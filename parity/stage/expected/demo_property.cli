@@ -1,0 +1,12 @@
+$ voqalize stage gen parity/stage/specs/demo_property.json --ts parity/stage/expected/demo_property.ts --json parity/stage/expected/demo_property.json --prompt parity/stage/expected/demo_property.prompt
+[exit 0]
+9 moves → parity/stage/expected/demo_property.ts
+9 moves → parity/stage/expected/demo_property.json
+1 cue line → parity/stage/expected/demo_property.prompt
+$ voqalize stage check parity/stage/specs/demo_property.json
+[exit 0]
+$ voqalize stage check --strict parity/stage/specs/demo_property.json
+[exit 1]
+$ voqalize types --scene parity/stage/specs/demo_property.json -o /dev/null
+[exit 0]
+9 moves → /dev/null

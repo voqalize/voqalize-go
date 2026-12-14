@@ -1,0 +1,10 @@
+parity/stage/specs/demo_fashio.json: 22 moves, 1 cue; 938847e045b8
+  warning: product.size: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: fit.fill: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: fit.recommend: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: gifts.brief: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: returns.fill: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: kiosk.search: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: kiosk.shortlist: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: kiosk.assist: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+0 errors, 8 warnings

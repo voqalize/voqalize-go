@@ -1,0 +1,82 @@
+{
+  "$schema": "https://example.com/stage.schema.json",
+  "stage": 1,
+  "id": "features",
+  "languages": ["en", "es", "hi"],
+  "kits": [
+    {"id": "commerce", "major": 1, "moves": ["commerce.sort", "commerce.cart_add"],
+     "events": {"cart.changed": {"react": "speak", "ask": "Offer to help them check out: {count} items."}}},
+    {"id": "watch", "major": 1, "moves": [], "events": {"view.changed": {"react": "note"}}}
+  ],
+  "moves": [
+    {"id": "core.show", "verb": "show", "class": "look",
+     "args": [{"name": "target", "doc": "A heading, as the page writes it: \"Rooms\"."}],
+     "say": "{show: Heading} scrolls to it and rings it.",
+     "doc": "Scroll to a part of the page.\nThen ring it.",
+     "notes": ["Call 12: \"show\" was \"scroll\" before.", "Two lines\nin one note."]},
+    {"id": "trip.pick", "verb": "pick", "class": "navigate",
+     "args": [
+       {"name": "place", "enum": ["Málaga", "São Paulo", "東京", "a b", "", "1st"]},
+       {"name": "nights", "type": "integer", "optional": true, "doc": "How many."},
+       {"name": "adults", "type": "integer", "default": 2},
+       {"name": "budget", "type": "number", "default": 99.5}
+     ],
+     "say": "{pick: Place | Nights} opens the place; {pick : Place} too.",
+     "claims": ["opening * place", "abro el * lugar"],
+     "objects": ["place", "lugar", "जगह"]},
+    {"id": "trip.filter", "class": "reversible",
+     "args": [
+       {"name": "tags", "type": "array"},
+       {"name": "colors", "type": "array", "items": {"type": "string", "enum": ["red", "dark-blue"]}, "optional": true},
+       {"name": "sizes", "type": "array", "items": {"type": "integer"}},
+       {"name": "weights", "type": "array", "items": {"type": "number", "enum": null}, "optional": true},
+       {"name": "flags", "type": "array", "items": {"type": "boolean"}},
+       {"name": "exact", "type": "boolean", "default": false},
+       {"name": "rated", "type": "boolean", "default": true},
+       {"name": "zero", "type": "number", "default": 0.0},
+       {"name": "zeroint", "type": "integer", "default": 0},
+       {"name": "neg", "type": "number", "default": -1e-7},
+       {"name": "big", "type": "number", "default": 1e+16},
+       {"name": "label", "default": "all `of` them"}
+     ],
+     "claims": ["filtering by"],
+     "doc": "Filter the trips."},
+    {"id": "trip.book", "class": "confirmed",
+     "args": [{"name": "trip_id"}, {"name": "when", "type": "string", "optional": true}],
+     "objects": ["booking", "reserva"]},
+    {"id": "trip.print", "class": "look"}
+  ],
+  "slices": [
+    {"id": "trip", "doc": "the trip in front: its place, nights, travellers",
+     "window": 5,
+     "fields": [
+       {"name": "place", "doc": "Where."},
+       {"name": "nights", "type": "integer", "optional": true},
+       {"name": "price", "type": "number"},
+       {"name": "open", "type": "boolean"},
+       {"name": "kind", "enum": ["beach", "city"]},
+       {"name": "email", "private": true},
+       {"name": "tags", "type": "array", "items": {"type": "string"}},
+       {"name": "rooms", "type": "array", "doc": "Each room.", "fields": [
+         {"name": "name", "doc": "The room's name."},
+         {"name": "beds", "type": "object", "fields": [{"name": "count", "type": "integer", "doc": "Beds."}]}
+       ]},
+       {"name": "owner", "type": "object", "doc": "Who.", "fields": [{"name": "name"}]}
+     ]},
+    {"id": "notes", "fields": []}
+  ],
+  "events": [
+    {"id": "trip.shown", "slice": "trip", "op": "set", "note": "{by} opened {place}: {nights} nights", "doc": "Shown."},
+    {"id": "trip.changed", "slice": "trip", "note": "{by} changed the trip", "react": "speak", "ask": "Ask about {place}."},
+    {"id": "trip.cleared", "slice": "trip", "op": "clear", "react": "silent"},
+    {"id": "notes.set", "slice": "notes", "op": "merge"}
+  ],
+  "plugins": [
+    {"name": "trip.prices", "major": 2, "side": "page", "class": "reversible",
+     "args": [{"name": "ids", "type": "array", "doc": "Trip ids."}],
+     "output": [{"name": "price", "type": "number", "doc": "Live."}, {"name": "rows", "type": "array", "fields": [{"name": "id", "doc": "Row."}]}],
+     "egress": ["https://api.example.com", "https://cdn.example.com:8443"],
+     "deadline_ms": 5000, "pii": true, "doc": "Live prices."},
+    {"name": "math.sum", "major": 1, "side": "brain", "class": "look", "deadline_ms": 1}
+  ]
+}

@@ -1,0 +1,12 @@
+$ voqalize stage gen parity/stage/specs/demo_ethics.json --ts parity/stage/expected/demo_ethics.ts --json parity/stage/expected/demo_ethics.json --prompt parity/stage/expected/demo_ethics.prompt
+[exit 0]
+14 moves → parity/stage/expected/demo_ethics.ts
+14 moves → parity/stage/expected/demo_ethics.json
+1 cue line → parity/stage/expected/demo_ethics.prompt
+$ voqalize stage check parity/stage/specs/demo_ethics.json
+[exit 0]
+$ voqalize stage check --strict parity/stage/specs/demo_ethics.json
+[exit 0]
+$ voqalize types --scene parity/stage/specs/demo_ethics.json -o /dev/null
+[exit 0]
+14 moves → /dev/null

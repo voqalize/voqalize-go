@@ -1,0 +1,59 @@
+parity/stage/specs/defaults.json: 3 moves, 1 cue; 926cb1aa719a
+parity/stage/specs/demo_agroplanet.json: 20 moves, 9 cues; c4f771bd5d36
+parity/stage/specs/demo_bank.json: 15 moves, 1 cue; 3dd166b5fa4d
+parity/stage/specs/demo_belmonte.json: 25 moves, 2 cues; eb0bd4926d2a
+parity/stage/specs/demo_cannonhome.json: 15 moves, 6 cues; b4e528b6f992
+  warning: filter_listing: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: open_product: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: start_checkout: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: fill_checkout: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+parity/stage/specs/demo_dental.json: 12 moves, 3 cues; 9208d81188b3
+parity/stage/specs/demo_ethics.json: 14 moves, 1 cue; 12a479c73b21
+parity/stage/specs/demo_explora.json: 9 moves, 2 cues; a830ff360825
+  warning: explora.navigate: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: explora.twin: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: explora.send_enquiry: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+parity/stage/specs/demo_fashio.json: 22 moves, 1 cue; 938847e045b8
+  warning: product.size: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: fit.fill: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: fit.recommend: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: gifts.brief: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: returns.fill: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: kiosk.search: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: kiosk.shortlist: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: kiosk.assist: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+parity/stage/specs/demo_fernhollow.json: 14 moves, 0 cues; 3f61e44a5afc
+parity/stage/specs/demo_holidays.json: 12 moves, 3 cues; aad631e27d5f
+parity/stage/specs/demo_insurance.json: 12 moves, 0 cues; 53a37187127d
+parity/stage/specs/demo_payroll_app.json: 19 moves, 2 cues; 40050a71fe0d
+parity/stage/specs/demo_payroll_site.json: 11 moves, 3 cues; 19d39696cc2e
+parity/stage/specs/demo_pcfactory.json: 22 moves, 10 cues; 62d1e39417db
+parity/stage/specs/demo_property.json: 9 moves, 1 cue; 0cb6a031857e
+  warning: visit.fill: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+parity/stage/specs/demo_university.json: 10 moves, 10 cues; 16265cb40239
+parity/stage/specs/example_stage_shop.json: 4 moves, 3 cues; 72e1aa04cf42
+parity/stage/specs/features.json: 7 moves, 3 cues; 012f18e0c437
+parity/stage/specs/findings.json: 16 moves, 11 cues; 0cb67927643d
+  warning: f.untaught: no say line: the model is never taught {ring: …}
+  warning: f.miss: its say line never writes {miss: …}, so the model learns no example of it
+  error: f.miss: its say line teaches {missing: …}, which no move declares: the model writes it and it is dropped
+  error: f.other: its say line teaches {ab: …}, which no move declares: the model writes it and it is dropped
+  error: f.other: its say line teaches {ghost: …}, which no move declares: the model writes it and it is dropped
+  error: f.other: its say line teaches {phantom: …}, which no move declares: the model writes it and it is dropped
+  error: f.fence: '{fence: ```py}' in the middle of a reply is taken for a function call and cut there
+  error: f.leak: '{leak: x | certain_tool_call}' in the middle of a reply is taken for a function call and cut there
+  error: f.api: '{api: DEFAULT_APİ.read}' in the middle of a reply is taken for a function call and cut there
+  error: f.json: "{json: {'Name' :1 \t}" in the middle of a reply is taken for a function call and cut there
+  error: f.tag: '{tag: <Tool_Code>\n\x85\u200b😀é\u0378}' in the middle of a reply is taken for a function call and cut there
+  error: f.empty: a's enum allows nothing
+  error: f.emptytool: a's enum allows nothing
+  warning: f.bare: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: f.nav: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: spec: the cue lines take about 878 tokens in every request; the budget is 800
+  warning: lonely: no event changes this slice: it always reads unknown
+parity/stage/specs/kit_commerce.json: 9 moves, 5 cues; 4d91845556ce
+parity/stage/specs/kit_watch.json: 0 moves, 0 cues; 1446764afc69
+parity/stage/specs/minimal.json: 0 moves, 0 cues; 294d85135e58
+parity/stage/specs/names.json: 7 moves, 2 cues; a8b72b99978e
+  warning: id: no event changes this slice: it always reads unknown
+11 errors, 23 warnings

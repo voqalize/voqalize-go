@@ -1,0 +1,395 @@
+{
+  "stage": 1,
+  "id": "commerce_kit",
+  "kits": [
+    {
+      "id": "commerce",
+      "major": 1
+    }
+  ],
+  "moves": [
+    {
+      "id": "commerce.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "facet",
+          "doc": "The filter as the listing names it: Tamaño, Color."
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "doc": "One option as the listing writes it, or several joined by commas."
+        },
+        {
+          "name": "path",
+          "optional": true,
+          "doc": "The listing's path, when it is not the one in front; it is opened first."
+        }
+      ],
+      "say": "{filter: Facet | Option} as you name a filter of the listing in front, one per sentence; {filter: Facet | Option, Option} for several options of one filter.",
+      "claims": [
+        "filtering by",
+        "filtro por",
+        "filtrando por"
+      ],
+      "objects": [
+        "filter",
+        "filtro"
+      ],
+      "doc": "Apply one filter of the listing in front, one option or several of it, with the listing's own control."
+    },
+    {
+      "id": "commerce.sort",
+      "verb": "sort",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "order",
+          "enum": [
+            "price_asc",
+            "price_desc",
+            "relevance",
+            "newest"
+          ]
+        },
+        {
+          "name": "path",
+          "optional": true,
+          "doc": "The listing's path, when it is not the one in front; it is opened first."
+        }
+      ],
+      "say": "{sort: price_asc} as you say how the listing is ordered: price_asc, price_desc, relevance or newest.",
+      "claims": [
+        "sorting by",
+        "ordenando por",
+        "ordeno por"
+      ],
+      "doc": "Order the listing in front."
+    },
+    {
+      "id": "commerce.search",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "query",
+          "doc": "The words to type, in the store's language."
+        },
+        {
+          "name": "open_index",
+          "type": "integer",
+          "optional": true,
+          "doc": "Open the suggestion at this place, 0 for the first."
+        }
+      ],
+      "claims": [
+        "searching for",
+        "buscando",
+        "busco"
+      ],
+      "objects": [
+        "search",
+        "busqueda"
+      ],
+      "doc": "Type into the store's own search box at a human pace and let its suggestions open; open one when asked."
+    },
+    {
+      "id": "commerce.compare",
+      "verb": "compare",
+      "class": "look",
+      "args": [
+        {
+          "name": "first",
+          "type": "integer",
+          "doc": "A product card's place in the listing in front, 1 for the first, as the listing slice orders its items (a numeral, \"2\", is read as 2)."
+        },
+        {
+          "name": "second",
+          "type": "integer",
+          "doc": "Another card's place."
+        },
+        {
+          "name": "third",
+          "type": "integer",
+          "optional": true,
+          "doc": "A third card's place."
+        },
+        {
+          "name": "fourth",
+          "type": "integer",
+          "optional": true,
+          "doc": "A fourth card's place."
+        }
+      ],
+      "say": "{compare: 1 | 3} as you set products of the listing side by side, by their place in it, two to four.",
+      "claims": [
+        "i'll compare",
+        "let me compare",
+        "i'm comparing",
+        "comparo",
+        "voy a comparar",
+        "comparando"
+      ],
+      "objects": [
+        "comparison",
+        "comparación"
+      ],
+      "doc": "Ring the named cards of the listing in front side by side, each in its own ring, after scrolling the first into view; a page that can lay them out together may. Nothing on the page changes. Refuses a place the listing does not show, with the places it does."
+    },
+    {
+      "id": "commerce.open_item",
+      "class": "navigate",
+      "args": [
+        {
+          "name": "path",
+          "doc": "The item's path on the store."
+        }
+      ],
+      "claims": [
+        "opening the * product",
+        "abro el * producto"
+      ],
+      "objects": [
+        "product",
+        "producto"
+      ],
+      "doc": "Open an item's page."
+    },
+    {
+      "id": "commerce.variant",
+      "verb": "variant",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "option",
+          "doc": "The product's option as its page names it: Talla, Tamaño, Peso, Color."
+        },
+        {
+          "name": "value",
+          "doc": "One value of it as the page writes it: King, 1 kg."
+        }
+      ],
+      "say": "{variant: Option | Value} as you pick an option of the product in front, such as its size or weight.",
+      "claims": [
+        "choosing the * option",
+        "choosing the * size",
+        "selecting the * size",
+        "picking the * size",
+        "elijo la talla",
+        "elijo el tamaño",
+        "elijo la opción",
+        "selecciono la talla",
+        "selecciono el tamaño"
+      ],
+      "objects": [
+        "variant",
+        "variante"
+      ],
+      "doc": "Pick one value of an option of the product in front (size, weight, color) with the page's own control, so its price and stock follow. Never adds it to the cart. Refuses a value the page does not offer, with those it does."
+    },
+    {
+      "id": "commerce.cart_add",
+      "class": "confirmed",
+      "args": [
+        {
+          "name": "path",
+          "doc": "The item's path; it is opened first when it is not in front."
+        },
+        {
+          "name": "qty",
+          "type": "integer",
+          "default": 1
+        }
+      ],
+      "claims": [
+        "adding * to your cart",
+        "agrego * al carro",
+        "agregando * al carro"
+      ],
+      "objects": [
+        "cart",
+        "carro",
+        "carrito"
+      ],
+      "doc": "Add an item to the cart, once the visitor said yes. Never the checkout."
+    },
+    {
+      "id": "commerce.cart_update",
+      "class": "confirmed",
+      "args": [
+        {
+          "name": "path"
+        },
+        {
+          "name": "qty",
+          "type": "integer",
+          "doc": "0 takes it out."
+        }
+      ],
+      "claims": [
+        "changing * in your cart",
+        "cambio * en el carro"
+      ],
+      "objects": [
+        "cart",
+        "carro",
+        "carrito"
+      ],
+      "doc": "Set how many of a cart line they have, or take it out, once the visitor said yes. Never the checkout."
+    },
+    {
+      "id": "commerce.cart_show",
+      "verb": "cart",
+      "class": "look",
+      "args": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "default": true
+        }
+      ],
+      "say": "{cart} as you point them to their cart; it opens.",
+      "claims": [
+        "opening your cart",
+        "opening the cart",
+        "abro el carro",
+        "abro tu carro",
+        "abro el carrito",
+        "te muestro el carro"
+      ],
+      "doc": "Open the cart's drawer or page, or close it. As a cue, {cart} opens it; closing is a tool's."
+    }
+  ],
+  "slices": [
+    {
+      "id": "listing",
+      "fields": [
+        {
+          "name": "path"
+        },
+        {
+          "name": "title"
+        },
+        {
+          "name": "count",
+          "type": "integer",
+          "optional": true
+        },
+        {
+          "name": "filters",
+          "type": "array",
+          "fields": [
+            {
+              "name": "facet"
+            },
+            {
+              "name": "on",
+              "type": "array"
+            },
+            {
+              "name": "options",
+              "type": "array"
+            }
+          ]
+        },
+        {
+          "name": "sort",
+          "optional": true
+        },
+        {
+          "name": "items",
+          "type": "array",
+          "fields": [
+            {
+              "name": "path"
+            },
+            {
+              "name": "name"
+            },
+            {
+              "name": "price",
+              "type": "number",
+              "optional": true
+            },
+            {
+              "name": "regular_price",
+              "type": "number",
+              "optional": true,
+              "doc": "The price before a discount."
+            }
+          ]
+        }
+      ],
+      "doc": "the listing in front: its title, how many it shows, the filters on and offered, the order, the first items"
+    },
+    {
+      "id": "cart",
+      "fields": [
+        {
+          "name": "count",
+          "type": "integer"
+        },
+        {
+          "name": "subtotal",
+          "type": "number",
+          "optional": true
+        },
+        {
+          "name": "items",
+          "type": "array",
+          "fields": [
+            {
+              "name": "path"
+            },
+            {
+              "name": "name"
+            },
+            {
+              "name": "qty",
+              "type": "integer"
+            },
+            {
+              "name": "price",
+              "type": "number",
+              "optional": true
+            }
+          ]
+        },
+        {
+          "name": "free_shipping_left",
+          "type": "number",
+          "optional": true,
+          "doc": "What is left to spend for free shipping, when the store says."
+        }
+      ],
+      "doc": "what is in their cart: each line, how many, the subtotal"
+    }
+  ],
+  "events": [
+    {
+      "id": "listing.shown",
+      "slice": "listing",
+      "op": "set",
+      "note": "{by} opened the listing {title}: {count} products"
+    },
+    {
+      "id": "listing.filtered",
+      "slice": "listing",
+      "op": "set",
+      "note": "{by} changed the listing's filters: {count} products"
+    },
+    {
+      "id": "listing.sorted",
+      "slice": "listing",
+      "op": "set",
+      "note": "{by} sorted the listing"
+    },
+    {
+      "id": "cart.changed",
+      "slice": "cart",
+      "op": "set",
+      "note": "{by} changed the cart: {count} items"
+    }
+  ]
+}

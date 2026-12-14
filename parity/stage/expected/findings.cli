@@ -1,0 +1,12 @@
+$ voqalize stage gen parity/stage/specs/findings.json --ts parity/stage/expected/findings.ts --json parity/stage/expected/findings.json --prompt parity/stage/expected/findings.prompt
+[exit 0]
+16 moves → parity/stage/expected/findings.ts
+16 moves → parity/stage/expected/findings.json
+10 cue lines → parity/stage/expected/findings.prompt
+$ voqalize stage check parity/stage/specs/findings.json
+[exit 1]
+$ voqalize stage check --strict parity/stage/specs/findings.json
+[exit 1]
+$ voqalize types --scene parity/stage/specs/findings.json -o /dev/null
+[exit 0]
+16 moves → /dev/null

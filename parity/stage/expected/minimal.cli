@@ -1,0 +1,12 @@
+$ voqalize stage gen parity/stage/specs/minimal.json --ts parity/stage/expected/minimal.ts --json parity/stage/expected/minimal.json --prompt parity/stage/expected/minimal.prompt
+[exit 0]
+0 moves → parity/stage/expected/minimal.ts
+0 moves → parity/stage/expected/minimal.json
+0 cue lines → parity/stage/expected/minimal.prompt
+$ voqalize stage check parity/stage/specs/minimal.json
+[exit 0]
+$ voqalize stage check --strict parity/stage/specs/minimal.json
+[exit 0]
+$ voqalize types --scene parity/stage/specs/minimal.json -o /dev/null
+[exit 0]
+0 moves → /dev/null

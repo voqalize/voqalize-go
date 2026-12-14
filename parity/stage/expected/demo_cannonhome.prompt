@@ -1,0 +1,6 @@
+{page: /path}
+{show: Heading}
+{faq: Question}
+{filter: Facet | Option} as you name a filter of the listing in front, one per sentence; {filter: Facet | Option, Option} for several options of one filter.
+{sort: price_asc} as you say how the listing is ordered: price_asc, price_desc, relevance or newest.
+{cart} as you point them to their cart; it opens.

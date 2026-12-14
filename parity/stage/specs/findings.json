@@ -1,0 +1,197 @@
+{
+  "stage": 1,
+  "id": "findings",
+  "moves": [
+    {
+      "id": "f.untaught",
+      "verb": "ring",
+      "class": "look"
+    },
+    {
+      "id": "f.miss",
+      "verb": "miss",
+      "class": "navigate",
+      "say": "Never {ring: X}; say {Miss: x} maybe {missing: no}.",
+      "claims": [
+        "missing"
+      ]
+    },
+    {
+      "id": "f.wrong",
+      "verb": "tell",
+      "class": "look",
+      "args": [
+        {
+          "name": "topic"
+        }
+      ],
+      "say": "{tell: Topic} xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "id": "f.other",
+      "verb": "mark",
+      "class": "look",
+      "say": "{mark: X} and {ghost: Y} and {phantom} and {mark : z}, {ab\u001c}"
+    },
+    {
+      "id": "f.fence",
+      "verb": "fence",
+      "class": "look",
+      "args": [
+        {
+          "name": "code",
+          "enum": [
+            "```py"
+          ]
+        }
+      ],
+      "say": "{fence: ```py}"
+    },
+    {
+      "id": "f.leak",
+      "verb": "leak",
+      "class": "look",
+      "args": [
+        {
+          "name": "a",
+          "enum": [
+            "x"
+          ]
+        },
+        {
+          "name": "b",
+          "enum": [
+            "certain_tool_call"
+          ]
+        }
+      ],
+      "say": "{leak: x | certain_tool_call}"
+    },
+    {
+      "id": "f.api",
+      "verb": "api",
+      "class": "look",
+      "args": [
+        {
+          "name": "a",
+          "enum": [
+            "DEFAULT_APİ.read",
+            "z"
+          ]
+        }
+      ],
+      "say": "{api: A}"
+    },
+    {
+      "id": "f.json",
+      "verb": "json",
+      "class": "look",
+      "args": [
+        {
+          "name": "a",
+          "enum": [
+            "{'Name' :1 \t"
+          ]
+        }
+      ],
+      "say": "{json: A}"
+    },
+    {
+      "id": "f.tag",
+      "verb": "tag",
+      "class": "look",
+      "args": [
+        {
+          "name": "a",
+          "enum": [
+            "<Tool_Code>\n​😀é͸"
+          ]
+        }
+      ],
+      "say": "{tag: A}"
+    },
+    {
+      "id": "f.word",
+      "verb": "word",
+      "class": "look",
+      "args": [
+        {
+          "name": "a",
+          "enum": [
+            "xcertain_tool_call",
+            "y"
+          ]
+        }
+      ],
+      "say": "{word: A}"
+    },
+    {
+      "id": "f.empty",
+      "verb": "nothing",
+      "class": "look",
+      "args": [
+        {
+          "name": "a",
+          "enum": []
+        }
+      ],
+      "say": "{nothing: A}"
+    },
+    {
+      "id": "f.emptytool",
+      "class": "look",
+      "args": [
+        {
+          "name": "a",
+          "enum": []
+        },
+        {
+          "name": "b",
+          "enum": [
+            "it's \"q\""
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f.bare",
+      "class": "confirmed"
+    },
+    {
+      "id": "f.nav",
+      "class": "navigate"
+    },
+    {
+      "id": "f.ok",
+      "class": "reversible",
+      "objects": [
+        "thing"
+      ]
+    },
+    {
+      "id": "f.look",
+      "class": "look"
+    }
+  ],
+  "slices": [
+    {
+      "id": "lonely",
+      "fields": [
+        {
+          "name": "a"
+        }
+      ]
+    },
+    {
+      "id": "used",
+      "fields": []
+    }
+  ],
+  "events": [
+    {
+      "id": "used.set",
+      "slice": "used",
+      "op": "set"
+    }
+  ]
+}

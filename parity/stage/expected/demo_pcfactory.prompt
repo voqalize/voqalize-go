@@ -1,0 +1,10 @@
+{page: /path} at the start of the sentence that takes them there.
+{show: Heading} as you start talking about a part of the page.
+{faq: Question} as you answer one of the page's questions.
+{tab: specs} as you talk about the product's specifications; about, warranty, stock (by store), photos, zoom (the big photos), pickup (which stores have it for pickup) or price_note (what Transferencia means) likewise.
+{store: Name} as you talk about one of the stores.
+{compare: RAM} on the comparison page as you contrast one spec across the products; {compare: diferencias} as you say what changes between them.
+{menu: Categoría} as you walk them through what the store sells, one top category per sentence.
+{filter: Facet | Option} as you name a filter of the listing in front, one per sentence; {filter: Facet | Option, Option} for several options of one filter.
+{sort: price_asc} as you say how the listing is ordered: price_asc, price_desc, relevance or newest.
+{cart} as you point them to their cart; it opens.

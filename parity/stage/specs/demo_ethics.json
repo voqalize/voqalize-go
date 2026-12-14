@@ -1,0 +1,227 @@
+{
+  "$schema": "../../../../../sdk/js/stage/stage.schema.json",
+  "stage": 1,
+  "id": "ethics",
+  "languages": ["en", "hi"],
+  "moves": [
+    {
+      "id": "site.go",
+      "class": "navigate",
+      "args": [
+        {
+          "name": "page",
+          "enum": ["contact", "speakup"],
+          "doc": "contact: the Contact Us page with the helpline section. speakup: the Speak-Up intake room."
+        }
+      ],
+      "claims": ["taking you to", "opening the"],
+      "objects": ["contact page", "helpline", "speak-up"],
+      "doc": "Go to a page of the site, ringing the link that leads there first."
+    },
+    {
+      "id": "intake.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        {
+          "name": "target",
+          "doc": "A step or a thing in the workspace by its id: a field id (when, where, people, evidence, anonymity, description, category, or a category question such as posh_nature), review, submit, reference, pin, danger."
+        }
+      ],
+      "say": "{show: evidence} at the start of the sentence about one step or thing in the workspace, to ring it.",
+      "doc": "Scroll to a step or thing in the workspace and ring it. Changes nothing."
+    },
+    {
+      "id": "intake.begin",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "track",
+          "enum": ["ethics", "danger", "service", "hr"],
+          "doc": "ethics: a genuine ethics or whistleblower concern. danger: someone is in danger right now (shows the call-112 banner, priority critical). service: a customer-service matter. hr: an HR request with no misconduct."
+        }
+      ],
+      "claims": ["opening your report", "starting a report", "let me note this"],
+      "objects": ["report", "workspace", "case"],
+      "doc": "Open the case workspace for a track: the call moves to the right rail and the first step of the track opens on the left. Calling it again switches the track and keeps what was filled."
+    },
+    {
+      "id": "intake.step",
+      "class": "navigate",
+      "args": [
+        {
+          "name": "step",
+          "doc": "A step id of the open track: description, category, relationship, anonymity, a category question id (posh_role, brib_form…), when, where, people, how_known, reported_before, evidence, retaliation_fear, outcome, service_kind, order_ref, store, hr_kind, hr_unit, review."
+        }
+      ],
+      "claims": ["moving to", "next, the"],
+      "objects": ["step", "question"],
+      "doc": "Open one step of the workspace and ring it. A step the track does not have is refused with the steps it has."
+    },
+    {
+      "id": "intake.category",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "category",
+          "enum": ["posh", "bribery", "fraud", "coi", "safety", "labour", "harassment", "data", "retaliation", "product", "conduct"]
+        },
+        {
+          "name": "issue_types",
+          "type": "array",
+          "optional": true,
+          "doc": "Issue type ids within the category from data/intake.json issue_types: kickbacks, false_expense_claims, child_labour…"
+        }
+      ],
+      "claims": ["noting this as", "marking this as"],
+      "objects": ["category", "type of concern"],
+      "doc": "Set what the concern is about on the category step (ringed), which adds that category's questions to the steps."
+    },
+    {
+      "id": "intake.choose",
+      "class": "reversible",
+      "args": [
+        { "name": "field", "doc": "A choice or multi-choice field id: relationship, posh_nature, brib_form, safety_injury, how_known, service_kind…" },
+        { "name": "options", "type": "array", "doc": "Option ids from the field's options; one for a single choice, the full set for a multi choice. prefer_not_to_say on any choice the caller declines. Field people with options [none] records 'no one else'." }
+      ],
+      "claims": ["noting that", "selecting", "ticking"],
+      "objects": ["answer", "option"],
+      "doc": "Open the field's step if needed, ring and select the options. A multi choice is set to exactly the given options."
+    },
+    {
+      "id": "intake.text",
+      "class": "reversible",
+      "args": [
+        { "name": "field", "doc": "A text field id (or evidence_note: evidence that exists but is not uploaded): description, brib_linked, fraud_systems, coi_relationship, coi_beneficiary, labour_ages, data_how, ret_earlier, prod_item, reported_outcome, outcome, order_ref." },
+        { "name": "text", "doc": "The text in the reporter's words, neutral, first person kept as said." },
+        { "name": "mode", "enum": ["replace", "append"], "default": "replace" }
+      ],
+      "claims": ["writing that down", "noting that down", "adding that"],
+      "objects": ["description", "note", "details"],
+      "doc": "Write into a text field (ringed), replacing or appending. The visitor can always edit it."
+    },
+    {
+      "id": "intake.number",
+      "class": "reversible",
+      "args": [
+        { "name": "field", "doc": "A number or amount field id: brib_amount, fraud_amount, coi_value (rupees), safety_exposed, labour_workers, data_count (people)." },
+        { "name": "value", "type": "integer", "doc": "The number; for an amount, whole rupees (1.5 lakh is 150000)." },
+        { "name": "approx", "type": "boolean", "default": true, "doc": "Shown as 'about' when the reporter guessed." }
+      ],
+      "claims": ["noting the amount", "noting about"],
+      "objects": ["amount", "number"],
+      "doc": "Set a number or rupee amount field (ringed)."
+    },
+    {
+      "id": "intake.when",
+      "class": "reversible",
+      "args": [
+        { "name": "kind", "enum": ["date", "period", "ongoing", "unsure"] },
+        { "name": "start", "optional": true, "doc": "YYYY-MM-DD, or YYYY-MM for a month. The date, or the start of the period or of what is ongoing." },
+        { "name": "end", "optional": true, "doc": "YYYY-MM-DD or YYYY-MM, the end of a period." },
+        { "name": "note", "optional": true, "doc": "As said, when it is vague: 'around Diwali', 'last two weeks of October'." }
+      ],
+      "claims": ["noting the date", "noting when"],
+      "objects": ["date", "period"],
+      "doc": "Fill the When step (ringed)."
+    },
+    {
+      "id": "intake.where",
+      "class": "reversible",
+      "args": [
+        { "name": "unit_code", "optional": true, "doc": "A unit, store, warehouse or vendor code from data/company.json: FAC-PNY, ST-BLR-07, WH-BHW, JW-TUP-03." },
+        { "name": "field", "default": "where", "enum": ["where", "store", "hr_unit"], "doc": "Which place field." },
+        { "name": "city", "optional": true },
+        { "name": "pin", "optional": true, "doc": "Six-digit PIN code, if they know it." },
+        { "name": "note", "optional": true, "doc": "Where exactly, as said: 'cutting floor, line 4', 'the trial rooms'." }
+      ],
+      "claims": ["noting the place", "noting where"],
+      "objects": ["place", "unit", "store", "location"],
+      "doc": "Fill a place step (ringed): pick the unit by code, or a city and note when no unit fits."
+    },
+    {
+      "id": "intake.person",
+      "class": "reversible",
+      "args": [
+        { "name": "kind", "enum": ["subject", "witness", "affected"] },
+        { "name": "role", "doc": "Their role as said: 'line supervisor', 'store manager', 'purchase executive'." },
+        { "name": "name", "optional": true, "doc": "Only if the reporter said it." },
+        { "name": "unit_code", "optional": true },
+        { "name": "note", "optional": true }
+      ],
+      "claims": ["adding", "noting them as"],
+      "objects": ["person", "witness", "people"],
+      "doc": "Add a person card to the People step (ringed). The same name and role again updates the card."
+    },
+    {
+      "id": "intake.anonymity",
+      "class": "reversible",
+      "args": [{ "name": "mode", "enum": ["named", "confidential", "anonymous"] }],
+      "claims": ["noting that you want", "keeping this"],
+      "objects": ["anonymity", "identity", "name"],
+      "doc": "Ring and pick the anonymity card. For named or confidential the visitor types their own name and contact; the agent never fills them."
+    },
+    {
+      "id": "intake.review",
+      "class": "reversible",
+      "args": [
+        { "name": "title", "doc": "A neutral one-line case title, no names: 'Kickbacks on fabric purchase orders at the Peenya unit'." },
+        { "name": "summary", "doc": "The executive summary for the investigating officer, 3 to 6 sentences, neutral and factual, only what was said, people by role (names only as the reporter gave them, never the reporter's own if not named)." },
+        { "name": "timeline", "type": "array", "doc": "Events in order, each 'when | what': '12 Oct 2026 | Supervisor asked for ₹2,000 to approve leave'." },
+        { "name": "statements", "type": "array", "optional": true, "doc": "Up to three key statements in the reporter's own words, verbatim." },
+        { "name": "triage", "type": "array", "doc": "Why this is a genuine concern: specificity, corroboration signals (documents, witnesses, a pattern), each one sentence." },
+        { "name": "next_steps", "type": "array", "doc": "Suggested next steps for the investigation, each one sentence." },
+        { "name": "questions", "type": "array", "doc": "Questions the investigator should answer, each one sentence." }
+      ],
+      "claims": ["writing up your report", "putting your report together", "here's the summary"],
+      "objects": ["review", "summary", "report"],
+      "doc": "Open the Review step with the agent's polished write-up beside every field. The visitor presses Submit."
+    },
+    {
+      "id": "intake.noted",
+      "class": "reversible",
+      "args": [
+        { "name": "summary", "doc": "One or two neutral sentences of what the customer or employee needs." },
+        { "name": "order_ref", "optional": true, "doc": "An order number exactly as said, SUT-…" }
+      ],
+      "claims": ["I've noted this", "passing this to the team"],
+      "objects": ["note", "team"],
+      "doc": "Service and HR tracks: show the 'Noted' card and file the record for customer care or HR (the page gives it a reference). The call can then end."
+    }
+  ],
+  "slices": [
+    {
+      "id": "screen",
+      "doc": "the page in front of the visitor",
+      "fields": [{ "name": "path" }, { "name": "page" }]
+    },
+    {
+      "id": "intake",
+      "doc": "the intake workspace: the last change, by field id",
+      "fields": [
+        { "name": "track", "optional": true },
+        { "name": "step", "optional": true },
+        { "name": "field", "optional": true },
+        { "name": "value", "optional": true },
+        { "name": "values", "type": "array", "optional": true },
+        { "name": "count", "type": "integer", "optional": true },
+        { "name": "names", "type": "array", "optional": true },
+        { "name": "ref", "optional": true },
+        { "name": "pin", "optional": true },
+        { "name": "kind", "optional": true },
+        { "name": "label", "optional": true }
+      ]
+    }
+  ],
+  "events": [
+    { "id": "screen.viewed", "slice": "screen", "op": "set", "react": "silent", "note": "{by} opened {page}" },
+    { "id": "intake.opened", "slice": "intake", "op": "merge", "react": "silent", "note": "{by} opened the {track} workspace" },
+    { "id": "intake.step_opened", "slice": "intake", "op": "merge", "react": "silent", "note": "{by} opened the step {step}" },
+    { "id": "intake.changed", "slice": "intake", "op": "merge", "note": "{by} set {field}: {label}" },
+    { "id": "person.changed", "slice": "intake", "op": "merge", "note": "{by} changed the people: {label}" },
+    { "id": "evidence.changed", "slice": "intake", "op": "merge", "note": "{by} changed the evidence: {label}" },
+    { "id": "contact.changed", "slice": "intake", "op": "merge", "note": "{by} {label}" },
+    { "id": "case.submitted", "slice": "intake", "op": "merge", "note": "{by} submitted the report: {label}" },
+    { "id": "case.noted", "slice": "intake", "op": "merge", "note": "the {kind} note was filed: {label}" }
+  ]
+}

@@ -1,0 +1,19 @@
+parity/stage/specs/findings.json: 16 moves, 11 cues; 0cb67927643d
+  warning: f.untaught: no say line: the model is never taught {ring: …}
+  warning: f.miss: its say line never writes {miss: …}, so the model learns no example of it
+  error: f.miss: its say line teaches {missing: …}, which no move declares: the model writes it and it is dropped
+  error: f.other: its say line teaches {ab: …}, which no move declares: the model writes it and it is dropped
+  error: f.other: its say line teaches {ghost: …}, which no move declares: the model writes it and it is dropped
+  error: f.other: its say line teaches {phantom: …}, which no move declares: the model writes it and it is dropped
+  error: f.fence: '{fence: ```py}' in the middle of a reply is taken for a function call and cut there
+  error: f.leak: '{leak: x | certain_tool_call}' in the middle of a reply is taken for a function call and cut there
+  error: f.api: '{api: DEFAULT_APİ.read}' in the middle of a reply is taken for a function call and cut there
+  error: f.json: "{json: {'Name' :1 \t}" in the middle of a reply is taken for a function call and cut there
+  error: f.tag: '{tag: <Tool_Code>\n\x85\u200b😀é\u0378}' in the middle of a reply is taken for a function call and cut there
+  error: f.empty: a's enum allows nothing
+  error: f.emptytool: a's enum allows nothing
+  warning: f.bare: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: f.nav: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: spec: the cue lines take about 878 tokens in every request; the budget is 800
+  warning: lonely: no event changes this slice: it always reads unknown
+11 errors, 6 warnings

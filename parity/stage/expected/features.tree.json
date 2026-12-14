@@ -1,0 +1,585 @@
+{
+  "$schema": "https://example.com/stage.schema.json",
+  "stage": 1,
+  "id": "features",
+  "languages": [
+    "en",
+    "es",
+    "hi"
+  ],
+  "kits": [
+    {
+      "id": "commerce",
+      "major": 1,
+      "moves": [
+        "commerce.sort",
+        "commerce.cart_add"
+      ],
+      "events": {
+        "cart.changed": {
+          "react": "speak",
+          "ask": "Offer to help them check out: {count} items."
+        }
+      }
+    },
+    {
+      "id": "watch",
+      "major": 1,
+      "moves": [],
+      "events": {
+        "view.changed": {
+          "react": "note"
+        }
+      }
+    }
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        {
+          "name": "target",
+          "doc": "A heading, as the page writes it: \"Rooms\"."
+        }
+      ],
+      "say": "{show: Heading} scrolls to it and rings it.",
+      "doc": "Scroll to a part of the page.\nThen ring it.",
+      "notes": [
+        "Call 12: \"show\" was \"scroll\" before.",
+        "Two lines\nin one note."
+      ]
+    },
+    {
+      "id": "trip.pick",
+      "verb": "pick",
+      "class": "navigate",
+      "args": [
+        {
+          "name": "place",
+          "enum": [
+            "Málaga",
+            "São Paulo",
+            "東京",
+            "a b",
+            "",
+            "1st"
+          ]
+        },
+        {
+          "name": "nights",
+          "type": "integer",
+          "optional": true,
+          "doc": "How many."
+        },
+        {
+          "name": "adults",
+          "type": "integer",
+          "default": 2
+        },
+        {
+          "name": "budget",
+          "type": "number",
+          "default": 99.5
+        }
+      ],
+      "say": "{pick: Place | Nights} opens the place; {pick : Place} too.",
+      "claims": [
+        "opening * place",
+        "abro el * lugar"
+      ],
+      "objects": [
+        "place",
+        "lugar",
+        "जगह"
+      ]
+    },
+    {
+      "id": "trip.filter",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "tags",
+          "type": "array"
+        },
+        {
+          "name": "colors",
+          "type": "array",
+          "items": {
+            "enum": [
+              "red",
+              "dark-blue"
+            ]
+          },
+          "optional": true
+        },
+        {
+          "name": "sizes",
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "weights",
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "optional": true
+        },
+        {
+          "name": "flags",
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "exact",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "rated",
+          "type": "boolean",
+          "default": true
+        },
+        {
+          "name": "zero",
+          "type": "number",
+          "default": 0.0
+        },
+        {
+          "name": "zeroint",
+          "type": "integer",
+          "default": 0
+        },
+        {
+          "name": "neg",
+          "type": "number",
+          "default": -1e-07
+        },
+        {
+          "name": "big",
+          "type": "number",
+          "default": 1e+16
+        },
+        {
+          "name": "label",
+          "default": "all `of` them"
+        }
+      ],
+      "claims": [
+        "filtering by"
+      ],
+      "doc": "Filter the trips."
+    },
+    {
+      "id": "trip.book",
+      "class": "confirmed",
+      "args": [
+        {
+          "name": "trip_id"
+        },
+        {
+          "name": "when",
+          "optional": true
+        }
+      ],
+      "objects": [
+        "booking",
+        "reserva"
+      ]
+    },
+    {
+      "id": "trip.print",
+      "class": "look"
+    },
+    {
+      "id": "commerce.sort",
+      "verb": "sort",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "order",
+          "enum": [
+            "price_asc",
+            "price_desc",
+            "relevance",
+            "newest"
+          ]
+        },
+        {
+          "name": "path",
+          "optional": true,
+          "doc": "The listing's path, when it is not the one in front; it is opened first."
+        }
+      ],
+      "say": "{sort: price_asc} as you say how the listing is ordered: price_asc, price_desc, relevance or newest.",
+      "claims": [
+        "sorting by",
+        "ordenando por",
+        "ordeno por"
+      ],
+      "doc": "Order the listing in front."
+    },
+    {
+      "id": "commerce.cart_add",
+      "class": "confirmed",
+      "args": [
+        {
+          "name": "path",
+          "doc": "The item's path; it is opened first when it is not in front."
+        },
+        {
+          "name": "qty",
+          "type": "integer",
+          "default": 1
+        }
+      ],
+      "claims": [
+        "adding * to your cart",
+        "agrego * al carro",
+        "agregando * al carro"
+      ],
+      "objects": [
+        "cart",
+        "carro",
+        "carrito"
+      ],
+      "doc": "Add an item to the cart, once the visitor said yes. Never the checkout."
+    }
+  ],
+  "slices": [
+    {
+      "id": "trip",
+      "fields": [
+        {
+          "name": "place",
+          "doc": "Where."
+        },
+        {
+          "name": "nights",
+          "type": "integer",
+          "optional": true
+        },
+        {
+          "name": "price",
+          "type": "number"
+        },
+        {
+          "name": "open",
+          "type": "boolean"
+        },
+        {
+          "name": "kind",
+          "enum": [
+            "beach",
+            "city"
+          ]
+        },
+        {
+          "name": "email",
+          "private": true
+        },
+        {
+          "name": "tags",
+          "type": "array",
+          "items": {}
+        },
+        {
+          "name": "rooms",
+          "type": "array",
+          "fields": [
+            {
+              "name": "name",
+              "doc": "The room's name."
+            },
+            {
+              "name": "beds",
+              "type": "object",
+              "fields": [
+                {
+                  "name": "count",
+                  "type": "integer",
+                  "doc": "Beds."
+                }
+              ]
+            }
+          ],
+          "doc": "Each room."
+        },
+        {
+          "name": "owner",
+          "type": "object",
+          "fields": [
+            {
+              "name": "name"
+            }
+          ],
+          "doc": "Who."
+        }
+      ],
+      "window": 5,
+      "doc": "the trip in front: its place, nights, travellers"
+    },
+    {
+      "id": "notes",
+      "fields": []
+    },
+    {
+      "id": "listing",
+      "fields": [
+        {
+          "name": "path"
+        },
+        {
+          "name": "title"
+        },
+        {
+          "name": "count",
+          "type": "integer",
+          "optional": true
+        },
+        {
+          "name": "filters",
+          "type": "array",
+          "fields": [
+            {
+              "name": "facet"
+            },
+            {
+              "name": "on",
+              "type": "array"
+            },
+            {
+              "name": "options",
+              "type": "array"
+            }
+          ]
+        },
+        {
+          "name": "sort",
+          "optional": true
+        },
+        {
+          "name": "items",
+          "type": "array",
+          "fields": [
+            {
+              "name": "path"
+            },
+            {
+              "name": "name"
+            },
+            {
+              "name": "price",
+              "type": "number",
+              "optional": true
+            },
+            {
+              "name": "regular_price",
+              "type": "number",
+              "optional": true,
+              "doc": "The price before a discount."
+            }
+          ]
+        }
+      ],
+      "doc": "the listing in front: its title, how many it shows, the filters on and offered, the order, the first items"
+    },
+    {
+      "id": "cart",
+      "fields": [
+        {
+          "name": "count",
+          "type": "integer"
+        },
+        {
+          "name": "subtotal",
+          "type": "number",
+          "optional": true
+        },
+        {
+          "name": "items",
+          "type": "array",
+          "fields": [
+            {
+              "name": "path"
+            },
+            {
+              "name": "name"
+            },
+            {
+              "name": "qty",
+              "type": "integer"
+            },
+            {
+              "name": "price",
+              "type": "number",
+              "optional": true
+            }
+          ]
+        },
+        {
+          "name": "free_shipping_left",
+          "type": "number",
+          "optional": true,
+          "doc": "What is left to spend for free shipping, when the store says."
+        }
+      ],
+      "doc": "what is in their cart: each line, how many, the subtotal"
+    },
+    {
+      "id": "view",
+      "fields": [
+        {
+          "name": "thing"
+        },
+        {
+          "name": "label"
+        }
+      ],
+      "doc": "the part of the page the visitor has stayed on, by its heading"
+    },
+    {
+      "id": "form",
+      "fields": [
+        {
+          "name": "form"
+        },
+        {
+          "name": "filled",
+          "type": "array"
+        },
+        {
+          "name": "missing",
+          "type": "array"
+        },
+        {
+          "name": "left",
+          "type": "integer"
+        },
+        {
+          "name": "done",
+          "type": "boolean"
+        }
+      ],
+      "doc": "the form the visitor is filling in: which fields hold something and which required ones are still empty, by name, never their values"
+    }
+  ],
+  "events": [
+    {
+      "id": "trip.shown",
+      "slice": "trip",
+      "op": "set",
+      "note": "{by} opened {place}: {nights} nights",
+      "doc": "Shown."
+    },
+    {
+      "id": "trip.changed",
+      "slice": "trip",
+      "note": "{by} changed the trip",
+      "react": "speak",
+      "ask": "Ask about {place}."
+    },
+    {
+      "id": "trip.cleared",
+      "slice": "trip",
+      "op": "clear",
+      "react": "silent"
+    },
+    {
+      "id": "notes.set",
+      "slice": "notes"
+    },
+    {
+      "id": "listing.shown",
+      "slice": "listing",
+      "op": "set",
+      "note": "{by} opened the listing {title}: {count} products"
+    },
+    {
+      "id": "listing.filtered",
+      "slice": "listing",
+      "op": "set",
+      "note": "{by} changed the listing's filters: {count} products"
+    },
+    {
+      "id": "listing.sorted",
+      "slice": "listing",
+      "op": "set",
+      "note": "{by} sorted the listing"
+    },
+    {
+      "id": "cart.changed",
+      "slice": "cart",
+      "op": "set",
+      "note": "{by} changed the cart: {count} items",
+      "react": "speak",
+      "ask": "Offer to help them check out: {count} items."
+    },
+    {
+      "id": "view.changed",
+      "slice": "view",
+      "op": "set",
+      "note": "{by} is reading {label}",
+      "doc": "The visitor stayed on another part of the page."
+    },
+    {
+      "id": "form.changed",
+      "slice": "form",
+      "op": "set",
+      "note": "{by} is filling in {form}: {left} required fields left",
+      "doc": "The visitor filled or emptied fields of a form, and then paused."
+    }
+  ],
+  "plugins": [
+    {
+      "name": "trip.prices",
+      "major": 2,
+      "side": "page",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "ids",
+          "type": "array",
+          "doc": "Trip ids."
+        }
+      ],
+      "output": [
+        {
+          "name": "price",
+          "type": "number",
+          "doc": "Live."
+        },
+        {
+          "name": "rows",
+          "type": "array",
+          "fields": [
+            {
+              "name": "id",
+              "doc": "Row."
+            }
+          ]
+        }
+      ],
+      "egress": [
+        "https://api.example.com",
+        "https://cdn.example.com:8443"
+      ],
+      "deadline_ms": 5000,
+      "pii": true,
+      "doc": "Live prices."
+    },
+    {
+      "name": "math.sum",
+      "major": 1,
+      "side": "brain",
+      "class": "look",
+      "deadline_ms": 1
+    }
+  ]
+}
