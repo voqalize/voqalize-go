@@ -231,15 +231,20 @@ func TestWireClosed(t *testing.T) {
 	}
 }
 
-// Zero WireConfig values are Python's defaults; a negative jitter is none.
+// Zero WireConfig values are Python's defaults; a negative InitialBackoff,
+// MaxBackoff or BackoffJitter is zero, as Python takes an explicit 0.0.
 func TestWireConfigDefaults(t *testing.T) {
 	tc := transportConfig(WireConfig{URL: "ws://x"}, nil)
 	if tc.InitialBackoff != 100*time.Millisecond || tc.MaxBackoff != 60*time.Second ||
 		tc.BackoffMultiplier != 2 || tc.BackoffJitter != 0.1 || tc.ConnectTimeout != 10*time.Second {
 		t.Fatalf("defaults: %+v", tc)
 	}
-	tc = transportConfig(WireConfig{URL: "ws://x", BackoffJitter: -1, InitialBackoff: time.Second}, nil)
-	if tc.BackoffJitter >= 0 || tc.InitialBackoff != time.Second {
+	tc = transportConfig(WireConfig{URL: "ws://x", BackoffJitter: -1, InitialBackoff: time.Second, MaxBackoff: 5 * time.Second}, nil)
+	if tc.BackoffJitter != 0 || tc.InitialBackoff != time.Second || tc.MaxBackoff != 5*time.Second {
 		t.Fatalf("explicit: %+v", tc)
+	}
+	tc = transportConfig(WireConfig{URL: "ws://x", InitialBackoff: -1, MaxBackoff: -1, BackoffJitter: -0.5}, nil)
+	if tc.InitialBackoff != 0 || tc.MaxBackoff != 0 || tc.BackoffJitter != 0 {
+		t.Fatalf("negative means zero: %+v", tc)
 	}
 }

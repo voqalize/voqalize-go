@@ -20,6 +20,14 @@ package wire
 // After each successful reconnect the OnReconnect callback runs, and what it
 // is for is teardown: the far side has lost the sessions this connection was
 // carrying. A session is never resumed by replaying its SessionStartFrame.
+//
+// A drop is acted on by Recv once it has returned every message the dead
+// connection delivered, or by a Send that hits it while no Recv is in
+// progress (the messages no Recv took are then dropped, as in Python). The
+// new connection reaches Send and Recv only after OnReconnect returned. Each
+// connection is pinged every 20 s and dropped when a pong does not come
+// within 20 s (the websockets client's keepalive), so a silent link
+// reconnects.
 
 import (
 	"context"
@@ -84,19 +92,21 @@ func (e *AuthRejected) Unwrap() error {
 var ErrWireClosed = errors.New("Wire was closed by caller")
 
 // WireConfig configures a Wire or MultiplexedWire. Zero values mean Python's
-// defaults.
+// defaults; for InitialBackoff, MaxBackoff and BackoffJitter a negative value
+// means zero (Python's 0.0, taken literally).
 type WireConfig struct {
 	// URL is the ws:// or wss:// URL to dial.
 	URL string
 	// InitialBackoff is the wait after the first failed connect attempt;
-	// 0 means 100 ms.
+	// 0 means 100 ms, and a negative value means no wait.
 	InitialBackoff time.Duration
-	// MaxBackoff caps the wait between attempts; 0 means 60 s.
+	// MaxBackoff caps the wait between attempts; 0 means 60 s, and a
+	// negative value means a cap of zero (no wait).
 	MaxBackoff time.Duration
 	// BackoffMultiplier grows the wait after each failed attempt; 0 means 2.
 	BackoffMultiplier float64
 	// BackoffJitter varies each wait by up to ± this fraction of it; 0 means
-	// 0.1, and a negative value means no jitter.
+	// 0.1, and a negative value means no jitter (Python's 0.0).
 	BackoffJitter float64
 	// ConnectTimeout bounds one connect attempt; 0 means 10 s.
 	ConnectTimeout time.Duration
@@ -133,17 +143,26 @@ func transportConfig(cfg WireConfig, onReconnect OnReconnect) transport.Config {
 	if onReconnect != nil {
 		tc.OnReconnect = onReconnect
 	}
-	if tc.InitialBackoff == 0 {
+	switch {
+	case tc.InitialBackoff == 0:
 		tc.InitialBackoff = transport.DefaultInitialBackoff
+	case tc.InitialBackoff < 0:
+		tc.InitialBackoff = 0
 	}
-	if tc.MaxBackoff == 0 {
+	switch {
+	case tc.MaxBackoff == 0:
 		tc.MaxBackoff = transport.DefaultMaxBackoff
+	case tc.MaxBackoff < 0:
+		tc.MaxBackoff = 0
 	}
 	if tc.BackoffMultiplier == 0 {
 		tc.BackoffMultiplier = transport.DefaultBackoffMultiplier
 	}
-	if tc.BackoffJitter == 0 {
+	switch {
+	case tc.BackoffJitter == 0:
 		tc.BackoffJitter = transport.DefaultBackoffJitter
+	case tc.BackoffJitter < 0:
+		tc.BackoffJitter = 0
 	}
 	if tc.ConnectTimeout == 0 {
 		tc.ConnectTimeout = transport.DefaultConnectTimeout
@@ -177,6 +196,11 @@ func (w *Wire) Start(ctx context.Context) error { return w.c.Start(ctx) }
 func (w *Wire) Close() error { return w.c.Close() }
 
 // Send sends one binary message, waiting through a reconnect.
+//
+// Cancelling ctx while the message is being written closes the socket (a
+// WebSocket cannot abandon half a message), and the wire reconnects: the far
+// side loses the session the connection carried, and OnReconnect runs.
+// Cancel a Send only when that is what you want.
 func (w *Wire) Send(ctx context.Context, payload []byte) error {
 	return w.c.Send(ctx, payload)
 }
@@ -217,7 +241,14 @@ func (w *MultiplexedWire) Start(ctx context.Context) error { return w.c.Start(ct
 // Wire.Close does.
 func (w *MultiplexedWire) Close() error { return w.c.Close() }
 
-// Send sends [sessionID][payload] as one binary message.
+// Send sends [sessionID][payload] as one binary message, waiting through a
+// reconnect.
+//
+// Cancelling ctx while the message is being written closes the socket (a
+// WebSocket cannot abandon half a message), and the wire reconnects: Cortex
+// drops every session the connection carried, not only sessionID, and
+// OnReconnect runs.
+// Cancel a Send only when that is what you want.
 func (w *MultiplexedWire) Send(ctx context.Context, sessionID [16]byte, payload []byte) error {
 	msg := make([]byte, 0, sessionIDLen+len(payload))
 	msg = append(msg, sessionID[:]...)
