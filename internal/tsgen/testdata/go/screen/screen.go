@@ -31,7 +31,7 @@ type ShowTable struct {
 
 // Take it down again.
 //
-// Answered by “table_closed“; see :meth:`Desk.on_rtvi` for what that does.
+// Answered by `table_closed`; see :meth:`Desk.on_rtvi` for what that does.
 // A comment end */ stays inside.
 type Dismiss struct{}
 
