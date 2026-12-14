@@ -305,3 +305,35 @@ func TestDurationsAreWrittenAsWholeMilliseconds(t *testing.T) {
 		t.Fatal(string(p))
 	}
 }
+
+// A null for a required choice (pydantic's Literal) is refused, as Python
+// refuses it: null is not one of the values.
+func TestANullChoiceIsRefused(t *testing.T) {
+	cases := []struct{ event, payload string }{
+		{"stage_result", `{"call_ref": "c1", "move": "m", "outcome": null}`},
+		{"stage_progress", `{"call_ref": "c1", "move": "m", "phase": null}`},
+		{"stage_event", `{"name": "cart.changed", "by": null}`},
+		{"stage_result", `{"call_ref": "c1", "move": "m", "outcome": "applied", "fired": null}`},
+	}
+	for i, c := range cases {
+		_, ok := parse(t, c.event, c.payload)
+		if want := i == 3; ok != want { // fired is optional: null reads as absent
+			t.Errorf("%s %s: parsed %v, want %v", c.event, c.payload, ok, want)
+		}
+	}
+	got := python(t, `
+from voqalize.sdk.stage import StageResult, StageProgress, StageEvent
+for cls, d in [(StageResult, {"call_ref": "c1", "move": "m", "outcome": None}),
+               (StageProgress, {"call_ref": "c1", "move": "m", "phase": None}),
+               (StageEvent, {"name": "cart.changed", "by": None}),
+               (StageResult, {"call_ref": "c1", "move": "m", "outcome": "applied", "fired": None})]:
+    try:
+        cls.model_validate(d)
+        print("ok")
+    except Exception:
+        print("refused")
+`)
+	if got != "refused\nrefused\nrefused\nok\n" {
+		t.Fatalf("python: %q", got)
+	}
+}

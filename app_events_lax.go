@@ -214,6 +214,18 @@ func (r laxReader) value(x any, v reflect.Value) error {
 		v.SetBytes(raw)
 		return nil
 	}
+	if tok == tokNull && t.Kind() != reflect.Interface && !reflect.PointerTo(t).Implements(jsonUnmarshalerType) &&
+		reflect.PointerTo(t).Implements(textUnmarshalerType) {
+		// encoding/json leaves a TextUnmarshaler alone on null; Python
+		// refuses None for a required str-like choice (a Literal) with the
+		// same message as any value not among the choices, which is what
+		// UnmarshalText gives for the empty text it cannot hold.
+		scratch := reflect.New(t).Interface().(encoding.TextUnmarshaler)
+		if err := scratch.UnmarshalText(nil); err != nil {
+			return err
+		}
+		return fmt.Errorf("input should be a valid %s, not null", t)
+	}
 	if t.Kind() == reflect.Interface || reflect.PointerTo(t).Implements(jsonUnmarshalerType) ||
 		reflect.PointerTo(t).Implements(textUnmarshalerType) {
 		raw, err := pyjson.Dump(x)
