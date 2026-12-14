@@ -1141,6 +1141,7 @@ go_only:
   voqalize/stage.StageProgress.EventName: {reason: "pins the event's wire name to stage_progress (Python: the name= class keyword)"}
   voqalize/stage.StageResult.EventName: {reason: "pins the event's wire name to stage_result (Python: the name= class keyword)"}
   voqalize/stage.WatchOptions: {reason: "options struct for Stage.Watch (poll_s, sleep): Go takes an options struct where Python takes keyword arguments"}
+  "cli:voqalize conformance --fail-on-skip": {reason: "any-brain conformance feature; Python follow-up pending (owner 2026-12-14)"}
   "cli:voqalize stage gen --go-package": {reason: "the generated Go file's package (default: the spec's id); Python's generated module needs none"}
   voqalize/wire.AuthRejected.Error: {reason: "Go's error method; Python's exception message has no item of its own"}
   voqalize/wire.AuthRejected.Unwrap: {reason: "returns the *PermanentClose an AuthRejected is (Python: AuthRejected subclasses PermanentClose)"}

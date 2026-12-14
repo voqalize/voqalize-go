@@ -172,6 +172,12 @@ type SuiteOptions struct {
 	DefaultTimeout time.Duration
 	// AgentID is the agent the tokens name ("agent_conformance").
 	AgentID string
+	// FailOnSkip makes a skipped scenario a failure (--fail-on-skip): Run
+	// fails its subtest ("skipped (<reason>), and FailOnSkip is set") rather
+	// than skipping it, and the voqalize command exits 1. RunSuite's report
+	// is the same either way (read Report.Skipped). Go only for now: the
+	// Python kit has no such option yet.
+	FailOnSkip bool
 }
 
 // RunSuite runs the catalog against the brain at brainURL and returns the
@@ -400,7 +406,7 @@ func speaksReferenceGrammar(ctx context.Context, sc *ScenarioContext, timeout ti
 
 // Run runs the suite from a Go test: one subtest per scenario (t.Run with the
 // scenario's name), failed with the scenario's reason or skipped with its skip
-// reason, and returns the report.
+// reason (failed, with SuiteOptions.FailOnSkip), and returns the report.
 //
 //	func TestConformance(t *testing.T) {
 //		srv, _ := conformance.StartBrainServer(ctx, newBrain, conformance.BrainServerOptions{PublicKeys: ...})
@@ -412,7 +418,7 @@ func speaksReferenceGrammar(ctx context.Context, sc *ScenarioContext, timeout ti
 // the test, with t.Fatal.
 func Run(t *testing.T, brainURL string, opts SuiteOptions) *Report {
 	t.Helper()
-	report, err := runSuite(t.Context(), brainURL, opts, suiteHooks{}, subtests(t))
+	report, err := runSuite(t.Context(), brainURL, opts, suiteHooks{}, subtests(t, opts.FailOnSkip))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -420,8 +426,9 @@ func Run(t *testing.T, brainURL string, opts SuiteOptions) *Report {
 	return report
 }
 
-// subtests runs each scenario in its own t.Run.
-func subtests(t *testing.T) func(Scenario, func() (ScenarioResult, error)) (ScenarioResult, error) {
+// subtests runs each scenario in its own t.Run; with failOnSkip a skipped
+// scenario fails its subtest.
+func subtests(t *testing.T, failOnSkip bool) func(Scenario, func() (ScenarioResult, error)) (ScenarioResult, error) {
 	return func(s Scenario, run func() (ScenarioResult, error)) (ScenarioResult, error) {
 		var res ScenarioResult
 		var err error
@@ -430,6 +437,8 @@ func subtests(t *testing.T) func(Scenario, func() (ScenarioResult, error)) (Scen
 			switch {
 			case err != nil:
 				t.Error(err)
+			case res.Skipped && failOnSkip:
+				t.Errorf("skipped (%s), and FailOnSkip is set", res.SkipReason)
 			case res.Skipped:
 				t.Skip(res.SkipReason)
 			case !res.Passed:

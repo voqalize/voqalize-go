@@ -20,7 +20,9 @@
 //	voqalize conformance --self-test
 //
 // The exit code is 0 unless a scenario fails (skips do not fail), 1 when one
-// does, and 2 for a usage error.
+// does, and 2 for a usage error. With --fail-on-skip (Go only, for now) a
+// skipped scenario fails the run too: after the report, one line on stderr
+// names the skipped scenarios, and the exit code is 1.
 //
 // Where the Python kit dies with a traceback (exit 1), this command prints one
 // line instead, "voqalize conformance: error: <cause>", on stderr and exits
@@ -179,6 +181,7 @@ type conformanceFlags struct {
 	only        string
 	timeout     float64
 	selfTest    bool
+	failOnSkip  bool
 }
 
 const prog = "voqalize conformance"
@@ -187,7 +190,7 @@ const prog = "voqalize conformance"
 const usage = `usage: voqalize conformance [-h] [--brain-url BRAIN_URL]
                             [--private-key PRIVATE_KEY] [--no-auth]
                             [--no-reference] [--reference] [--only ONLY]
-                            [--timeout TIMEOUT] [--self-test]
+                            [--timeout TIMEOUT] [--self-test] [--fail-on-skip]
 `
 
 const help = usage + `
@@ -209,6 +212,7 @@ options:
   --timeout TIMEOUT     per-wait timeout (s)
   --self-test           host the bundled reference brain and run the full
                         catalog against it
+  --fail-on-skip        exit 1 when a scenario is skipped
 `
 
 // usageError is argparse's parser.error: usage and the message on stderr,
@@ -237,11 +241,13 @@ func parseConformance(args []string) (*conformanceFlags, error) {
 	fs.StringVar(&f.only, "only", "", "comma-separated scenario names to run")
 	fs.Float64Var(&f.timeout, "timeout", 5.0, "per-wait timeout (s)")
 	fs.BoolVar(&f.selfTest, "self-test", false, "host the bundled reference brain and run the full catalog against it")
+	// Go only (owner 2026-12-14); the Python kit's flag is a follow-up.
+	fs.BoolVar(&f.failOnSkip, "fail-on-skip", false, "exit 1 when a scenario is skipped")
 
 	// argparse's option order: -h/--help first, then as declared. An
 	// ambiguous prefix lists its matches in this order.
 	options := []string{"--help"}
-	for _, name := range []string{"brain-url", "private-key", "no-auth", "no-reference", "reference", "only", "timeout", "self-test"} {
+	for _, name := range []string{"brain-url", "private-key", "no-auth", "no-reference", "reference", "only", "timeout", "self-test", "fail-on-skip"} {
 		options = append(options, "--"+name)
 	}
 
@@ -402,7 +408,7 @@ func runConformance(args, topUnknown []string, stdout, stderr io.Writer) int {
 	var runErr error
 	if f.selfTest {
 		var setupErr error
-		report, runErr, setupErr = selfTest(ctx, timeout)
+		report, runErr, setupErr = selfTest(ctx, timeout, f.failOnSkip)
 		if setupErr != nil {
 			fmt.Fprintf(stderr, "%s: %v\n", prog, setupErr)
 			return 1
@@ -442,6 +448,7 @@ func runConformance(args, topUnknown []string, stdout, stderr io.Writer) int {
 			NoAuth:         f.noAuth,
 			Only:           only,
 			DefaultTimeout: timeout,
+			FailOnSkip:     f.failOnSkip,
 		})
 	}
 	if runErr != nil {
@@ -451,16 +458,26 @@ func runConformance(args, topUnknown []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	fmt.Fprintln(stdout, report.Summary())
-	if report.OK() {
-		return 0
+	if !report.OK() {
+		return 1
 	}
-	return 1
+	if f.failOnSkip && report.Skipped() > 0 {
+		var names []string
+		for _, res := range report.Results {
+			if res.Skipped {
+				names = append(names, res.Name)
+			}
+		}
+		fmt.Fprintf(stderr, "%s: --fail-on-skip: %d scenario(s) skipped: %s\n", prog, len(names), strings.Join(names, ", "))
+		return 1
+	}
+	return 0
 }
 
 // selfTest hosts the bundled reference brain on an ephemeral port and runs
 // the full catalog against it: proof the driver and checks are consistent.
 // runErr is the suite's (the run stopped); setupErr is hosting the brain's.
-func selfTest(ctx context.Context, timeout time.Duration) (report *conformance.Report, runErr, setupErr error) {
+func selfTest(ctx context.Context, timeout time.Duration, failOnSkip bool) (report *conformance.Report, runErr, setupErr error) {
 	kp, err := conformance.GenerateKeypair()
 	if err != nil {
 		return nil, nil, err
@@ -475,6 +492,7 @@ func selfTest(ctx context.Context, timeout time.Duration) (report *conformance.R
 		PrivateKeyPEM:    kp.PrivatePEM,
 		IncludeReference: ptr(true),
 		DefaultTimeout:   timeout,
+		FailOnSkip:       failOnSkip,
 	})
 	return report, runErr, nil
 }

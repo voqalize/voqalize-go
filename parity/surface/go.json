@@ -23,6 +23,13 @@
       "value": "ws://host:port base URL of the brain under test"
     },
     {
+      "id": "cli:voqalize conformance --fail-on-skip",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize conformance",
+      "signature": "names=--fail-on-skip type=bool default=false",
+      "value": "exit 1 when a scenario is skipped"
+    },
+    {
       "id": "cli:voqalize conformance --no-auth",
       "kind": "cli_flag",
       "parent": "cli:voqalize conformance",
@@ -1853,6 +1860,12 @@
       "kind": "field",
       "parent": "voqalize/conformance.SuiteOptions",
       "signature": "time.Duration"
+    },
+    {
+      "id": "voqalize/conformance.SuiteOptions.FailOnSkip",
+      "kind": "field",
+      "parent": "voqalize/conformance.SuiteOptions",
+      "signature": "bool"
     },
     {
       "id": "voqalize/conformance.SuiteOptions.IncludeReference",
