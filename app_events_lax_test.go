@@ -8,6 +8,7 @@ package voqalize
 // so).
 
 import (
+	"context"
 	"math"
 	"strconv"
 	"testing"
@@ -456,7 +457,7 @@ func TestAppEventValuesAreReadAsPydanticLaxModeReadsThem(t *testing.T) {
 	for _, c := range pydanticLax {
 		msg := RTVIMessage{Type: wire.RTVITypeUIEvent,
 			Data: wire.JSON(`{"event": "lax_` + c.kind + `", "payload": {"v": ` + c.value + `}}`)}
-		got, ok := ev.Parse(msg)
+		got, ok := ev.Parse(context.Background(), msg)
 		if ok != c.ok {
 			t.Errorf("%s %s: parsed=%v, pydantic=%v (%#v)", c.kind, c.value, ok, c.ok, got)
 			continue
@@ -514,7 +515,7 @@ func TestAppEventLaxValuesInsideOtherTypes(t *testing.T) {
 		t.Fatal(err)
 	}
 	parse := func(payload string) (Mixed, bool) {
-		got, ok := ev.Parse(RTVIMessage{Type: wire.RTVITypeUIEvent,
+		got, ok := ev.Parse(context.Background(), RTVIMessage{Type: wire.RTVITypeUIEvent,
 			Data: wire.JSON(`{"event": "mixed", "payload": ` + payload + `}`)})
 		m, _ := got.(Mixed)
 		return m, ok

@@ -152,7 +152,7 @@
       "id": "voqalize.AppEvents.Parse",
       "kind": "method",
       "parent": "voqalize.AppEvents",
-      "signature": "(*AppEvents) func(msg RTVIMessage) (AppEvent, bool)"
+      "signature": "(*AppEvents) func(ctx context.Context, msg RTVIMessage) (AppEvent, bool)"
     },
     {
       "id": "voqalize.Brain",

@@ -2,7 +2,7 @@
 //
 // types writes the TypeScript half of your app contract from the Action and
 // AppEvent types of a Go package, the same file Python's `voqalize types`
-// writes for a Python module (see internal/tsgen for which types it reads):
+// writes for the equivalent Python module, byte for byte:
 //
 //	voqalize types ./brain -o frontend/src/actions.gen.ts
 //
@@ -29,6 +29,41 @@
 //     driver could not decode, or a send that failed while it answered one;
 //     see conformance.RunSuite);
 //   - the --private-key file cannot be read.
+//
+// # voqalize types: differences from Python
+//
+// The file differs from Python's only where Go types cannot say what the
+// Python classes say:
+//
+//   - Which types are actions and events. Python generates the Action and
+//     AppEvent subclasses a module names; a Go action is any struct, so the
+//     command looks for what marks one in the package: an ActionName() or
+//     EventName() string method, a struct passed to (*voqalize.Session).Dispatch,
+//     voqalize.ActionPayload or voqalize.NewAppEvents in the package (a type
+//     from another package included), or a doc comment holding the
+//     directive line //voqalize:action or //voqalize:event. A struct with
+//     none of these marks is not generated. The wire name is the constant
+//     ActionName/EventName returns, else the type name in snake_case
+//     (OpenURL is open_url), as Python names a class.
+//   - time.Duration is a number (integer nanoseconds, as encoding/json
+//     writes it), where Python's timedelta is a string.
+//   - Two structs of one name in different packages are an error ("two
+//     types are named ..."), where pydantic qualifies the names with their
+//     modules. Rename one.
+//   - A field is optional (name?:) exactly when its json tag says omitempty
+//     or omitzero, in every shape; Python marks a field optional only when
+//     it has a default and only in a shape no action reaches.
+//   - A nil slice or map is sent as null but typed T[] or Record<...>, as
+//     Python types list[T] and dict; use *[]T for one that may be null.
+//   - Descriptions come from doc comments, and gofmt turns a doc comment's
+//     pair of backquotes into a curly quote: write one backquote (`x`)
+//     where a Python docstring writes two.
+//   - There is no --scene yet (it comes with the Stage tools).
+//
+// An instantiated generic struct is named as pydantic names the Python
+// generic model, by its type arguments' Python names (Box[string] is
+// Box_str_, Box[[]int] Box_list_int__). internal/tsgen documents the whole
+// mapping of Go types.
 package main
 
 import (
@@ -38,6 +73,7 @@ import (
 	"io"
 	"math"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -49,21 +85,85 @@ func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 
+// rootUsage and rootHelp are argparse's for Python's `voqalize` parser,
+// with Go's two commands.
+const rootUsage = "usage: voqalize [-h] {types,conformance} ...\n"
+
+const rootHelp = rootUsage + `
+Voqalize agent SDK developer tools.
+
+positional arguments:
+  {types,conformance}
+    types              generate TypeScript action and event types from a brain
+                       package
+    conformance        run the conformance suite against a brain
+
+options:
+  -h, --help           show this help message and exit
+`
+
 // run is the whole command, for tests: it returns the exit code.
+//
+// The arguments before the command are read as Python's top-level argparse
+// parser reads them: -h/--help (or a prefix, or an -h cluster) prints the
+// root help and exits 0; any other option is unrecognized, reported (after
+// the command's own arguments are parsed, with the command's unrecognized
+// ones) as "voqalize: error: unrecognized arguments: ..." under the root
+// usage, exit 2; no command, or one that is not types or conformance, is a
+// root usage error too.
 func run(args []string, stdout, stderr io.Writer) int {
-	if len(args) == 0 {
-		fmt.Fprintln(stderr, "usage: voqalize <command> [flags]\n\ncommands:\n  types        generate TypeScript action and event types from a brain package\n  conformance  run the conformance suite against a brain")
-		return 2
+	var unknown []string
+	i := 0
+	for ; i < len(args); i++ {
+		arg := args[i]
+		if arg == "--" || !looksLikeOption(arg) {
+			break // the command (argparse takes a "--" here as one, and refuses it)
+		}
+		if strings.HasPrefix(arg, "-h") {
+			if err := helpCluster(arg); err != nil {
+				return rootFail(stderr, err.Error())
+			}
+			fmt.Fprint(stdout, rootHelp)
+			return 0
+		}
+		if name, value, hasValue := strings.Cut(arg, "="); strings.HasPrefix(name, "--") && strings.HasPrefix("--help", name) && name != "--" {
+			if hasValue {
+				return rootFail(stderr, "argument -h/--help: ignored explicit argument "+pyRepr(value))
+			}
+			fmt.Fprint(stdout, rootHelp)
+			return 0
+		}
+		unknown = append(unknown, arg)
 	}
-	switch args[0] {
+	if i == len(args) {
+		return rootFail(stderr, "the following arguments are required: command")
+	}
+	switch args[i] {
 	case "conformance":
-		return runConformance(args[1:], stdout, stderr)
+		return runConformance(args[i+1:], unknown, stdout, stderr)
 	case "types":
-		return runTypes(args[1:], stdout, stderr)
+		return runTypes(args[i+1:], unknown, stdout, stderr)
 	default:
-		fmt.Fprintf(stderr, "voqalize: unknown command %q\n", args[0])
-		return 2
+		return rootFail(stderr, fmt.Sprintf("argument command: invalid choice: %s (choose from 'types', 'conformance')", pyRepr(args[i])))
 	}
+}
+
+// rootFail is the top-level parser's error: root usage and the message on
+// stderr, exit 2.
+func rootFail(stderr io.Writer, msg string) int {
+	fmt.Fprintf(stderr, "%svoqalize: error: %s\n", rootUsage, msg)
+	return 2
+}
+
+// unrecognized reports the arguments neither the top-level parser nor the
+// command's read, as argparse does once both have parsed: top-level ones
+// first. It returns -1 when there are none.
+func unrecognized(stderr io.Writer, top, sub []string) int {
+	all := append(slices.Clone(top), sub...)
+	if len(all) == 0 {
+		return -1
+	}
+	return rootFail(stderr, "unrecognized arguments: "+strings.Join(all, " "))
 }
 
 // conformanceFlags are `voqalize conformance`'s flags, named and documented as
@@ -281,7 +381,7 @@ func pyRepr(s string) string {
 var suite = conformance.RunSuite
 
 // runConformance runs the suite and prints conformance.Report.Summary.
-func runConformance(args []string, stdout, stderr io.Writer) int {
+func runConformance(args, topUnknown []string, stdout, stderr io.Writer) int {
 	f, err := parseConformance(args)
 	if err == errHelp {
 		fmt.Fprint(stdout, help)
@@ -289,6 +389,9 @@ func runConformance(args []string, stdout, stderr io.Writer) int {
 	}
 	if err != nil {
 		return usageFail(stderr, err.Error())
+	}
+	if code := unrecognized(stderr, topUnknown, nil); code >= 0 {
+		return code
 	}
 	timeout := secondsToDuration(f.timeout)
 	ctx := context.Background()

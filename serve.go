@@ -125,6 +125,10 @@ type cortexSession struct {
 	sid    [16]byte
 	r      *runner.Runner
 	cancel context.CancelFunc
+	// logCtx carries the session's identity (WithSession), for the lines
+	// logged about it outside its runner: they carry session_id as the
+	// runner's own do, as Python's session_context tags them.
+	logCtx context.Context
 	// queued: in agent.ready; torn: torn down by a reconnect or shutdown, so
 	// its remaining outbound frames are dropped (a session that ended by
 	// itself still has them written). Both guarded by the agent's mu.
@@ -262,7 +266,7 @@ func (a *cortexAgent) open(ctx context.Context, sid [16]byte) (*cortexSession, e
 		return nil, err
 	}
 	sctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
-	s := &cortexSession{sid: sid, r: runner.New(factory, runner.Options{BulkMax: a.bulkMax}), cancel: cancel}
+	s := &cortexSession{sid: sid, r: runner.New(factory, runner.Options{BulkMax: a.bulkMax}), cancel: cancel, logCtx: sctx}
 	a.mu.Lock()
 	a.sessions[sid] = s
 	a.mu.Unlock()
@@ -276,7 +280,7 @@ func (a *cortexAgent) open(ctx context.Context, sid [16]byte) (*cortexSession, e
 		a.mu.Lock()
 		if a.sessions[sid] == s {
 			delete(a.sessions, sid)
-			slog.Info("cortex: closed session " + sidString(sid))
+			slog.InfoContext(sctx, "cortex: closed session "+sidString(sid))
 		}
 		a.mu.Unlock()
 	}()
@@ -347,10 +351,10 @@ func (a *cortexAgent) write(ctx context.Context) {
 				if ctx.Err() != nil || errors.As(err, &pc) || errors.Is(err, wire.ErrWireClosed) {
 					return
 				}
-				slog.Error("cortex: wire.send failed for session "+sidString(s.sid), "err", err)
+				slog.ErrorContext(s.logCtx, "cortex: wire.send failed for session "+sidString(s.sid), "err", err)
 			}
 		} else {
-			slog.Error("cortex: serialize failed for session "+sidString(s.sid), "err", err)
+			slog.ErrorContext(s.logCtx, "cortex: serialize failed for session "+sidString(s.sid), "err", err)
 		}
 		a.markReady(s) // fair re-queue at the tail; dropped next time if empty
 	}

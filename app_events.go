@@ -1,6 +1,7 @@
 package voqalize
 
 import (
+	"context"
 	"fmt"
 	"iter"
 	"log/slog"
@@ -209,7 +210,9 @@ func (s *AppEvents) Len() int {
 // clientMessageWarned makes the client-message deprecation once per process.
 var clientMessageWarned atomic.Bool
 
-// Parse returns the event msg names, and true; or nil and false.
+// Parse returns the event msg names, and true; or nil and false. Pass the
+// hook's ctx (OnRTVI's): the lines Parse logs carry its session, as
+// Python's parse logs inside the session's session_context.
 //
 // It reads RTVI's ui-event ({"event": name, "payload": {...}}), which is what
 // a stock pipecat client's sendUIEvent sends, and, deprecated, a
@@ -279,7 +282,7 @@ var clientMessageWarned atomic.Bool
 // refused: an integer outside the field's range (Python's int has none; a
 // uint also refuses a negative one), and a finite float beyond float32's
 // range for a float32 field.
-func (s *AppEvents) Parse(msg RTVIMessage) (AppEvent, bool) {
+func (s *AppEvents) Parse(ctx context.Context, msg RTVIMessage) (AppEvent, bool) {
 	if s == nil {
 		return nil, false
 	}
@@ -309,11 +312,11 @@ func (s *AppEvents) Parse(msg RTVIMessage) (AppEvent, bool) {
 	}
 	i, ok := s.byName[kind]
 	if !ok {
-		log := slog.Debug
+		level := slog.LevelDebug
 		if dedicated {
-			log = slog.Warn
+			level = slog.LevelWarn
 		}
-		log("voqalize: no app event answers to this name; the app knows an act this brain does not",
+		slog.Log(ctx, level, "voqalize: no app event answers to this name; the app knows an act this brain does not",
 			"event", kind)
 		return nil, false
 	}
@@ -321,12 +324,12 @@ func (s *AppEvents) Parse(msg RTVIMessage) (AppEvent, bool) {
 	payload, _ := data.Get(payloadKey)
 	ev, err := s.decode(et, payload)
 	if err != nil {
-		slog.Warn("voqalize: app event did not fit", "event", kind, "type", et.typ.Name(), "err", err)
+		slog.WarnContext(ctx, "voqalize: app event did not fit", "event", kind, "type", et.typ.Name(), "err", err)
 		return nil, false
 	}
 	if !dedicated && clientMessageWarned.CompareAndSwap(false, true) {
-		slog.Warn(pyStrRepr(kind) + " arrived on the deprecated 'client-message' envelope. Send it with " +
-			"client.sendUIEvent(name, payload) instead — it parses to the same typed event, " +
+		slog.WarnContext(ctx, pyStrRepr(kind)+" arrived on the deprecated 'client-message' envelope. Send it with "+
+			"client.sendUIEvent(name, payload) instead — it parses to the same typed event, "+
 			"and this path will be removed.")
 	}
 	return ev, true

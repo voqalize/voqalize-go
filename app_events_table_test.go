@@ -222,7 +222,7 @@ func TestAppEventsMatchPydanticTable(t *testing.T) {
 	ev := tableEvents(t)
 	narrower, fails := 0, 0
 	for _, row := range rows {
-		got, ok := ev.Parse(RTVIMessage{Type: wire.RTVIType(row.Type), Data: wire.JSON(row.Data)})
+		got, ok := ev.Parse(context.Background(), RTVIMessage{Type: wire.RTVIType(row.Type), Data: wire.JSON(row.Data)})
 		var goRes map[string]any
 		if ok {
 			goRes = map[string]any{"name": got.(interface{ EventName() string }).EventName(), "fields": tableNorm(reflect.ValueOf(got))}
@@ -281,8 +281,8 @@ func TestAppEventNonFiniteFloatsThroughTheWireDecoder(t *testing.T) {
 
 	got := make(chan AppEvent, 1)
 	v := newVoq(t)
-	errc := v.open(&fnBrain{onRTVI: func(_ context.Context, _ *Session, msg RTVIMessage) error {
-		ev, ok := events.Parse(msg)
+	errc := v.open(&fnBrain{onRTVI: func(ctx context.Context, _ *Session, msg RTVIMessage) error {
+		ev, ok := events.Parse(ctx, msg)
 		if !ok {
 			ev = nil
 		}
@@ -318,14 +318,14 @@ func TestAppEventNestedEventOfTheSetIsStrict(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, ok := plain.Parse(msg); !ok || got.(Basket).Item.ID != 1 {
+	if got, ok := plain.Parse(context.Background(), msg); !ok || got.(Basket).Item.ID != 1 {
 		t.Fatalf("plain nested: Parse = %#v, %v", got, ok)
 	}
 	strict, err := NewAppEvents(Basket{}, Picked{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, ok := strict.Parse(msg); ok {
+	if got, ok := strict.Parse(context.Background(), msg); ok {
 		t.Fatalf("nested event: parsed as %#v", got)
 	}
 }

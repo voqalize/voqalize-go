@@ -173,7 +173,10 @@ type brainAdapter struct {
 	watermark uint64
 	// Speech-capable work, which a barge-in cuts; floor-free work (OnRTVI),
 	// cancelled only at teardown.
-	turns     map[*turn]struct{}
+	turns map[*turn]struct{}
+	// greeted is closed once the greeting's turn is over; every later turn
+	// waits on it (see spawnTurn). nil when there is no greeting.
+	greeted   chan struct{}
 	ambient   map[uint64]context.CancelFunc
 	ambientID uint64
 	// App messages waiting for OnRTVI, in arrival order, and whether the
@@ -232,7 +235,7 @@ func (a *brainAdapter) HandleFrame(ctx context.Context, f wire.Frame) {
 		msg := UserMessage{Text: f.Text, Language: f.Language}
 		a.spawnTurn(ctx, c, f.TurnID, func(ctx context.Context, s *Session, out Speaker) error {
 			return a.brain.OnUserMessage(ctx, s, msg, out)
-		})
+		}, false)
 	case *wire.UserIdleFrame:
 		h, ok := a.brain.(IdleHandler)
 		if !ok {
@@ -241,7 +244,7 @@ func (a *brainAdapter) HandleFrame(ctx context.Context, f wire.Frame) {
 		idle := UserIdle{Level: int(f.Level), Idle: f.Idle}
 		a.spawnTurn(ctx, c, f.TurnID, func(ctx context.Context, s *Session, out Speaker) error {
 			return h.OnUserIdle(ctx, s, idle, out)
-		})
+		}, false)
 	case *wire.InterruptionFrame:
 		a.raiseWatermark(f.ThroughTurn)
 	case *wire.FinalizeFrame:
@@ -342,7 +345,7 @@ func (a *brainAdapter) start(ctx context.Context, f *wire.SessionStartFrame) {
 	if opening != "" {
 		// A turn like any other: SessionStart is turn 1, and a user who
 		// talks over the greeting interrupts it through that turn.
-		a.spawnTurn(ctx, c, f.TurnID, oneUnit(opening))
+		a.spawnTurn(ctx, c, f.TurnID, oneUnit(opening), true)
 	}
 }
 
@@ -385,7 +388,19 @@ func oneUnit(opening string) speakFunc {
 
 // spawnTurn runs a speaking hook on a goroutine of its own, so HandleFrame
 // returns promptly. A turn already under the watermark never starts.
-func (a *brainAdapter) spawnTurn(ctx context.Context, c *sessionCore, turnID uint64, hook speakFunc) {
+//
+// The greeting is over before any later turn begins. Python spawns every turn
+// as an asyncio task (brain.py _spawn_turn), and the loop starts tasks first
+// in, first out, each running until its first await. The greeting's task
+// (_one_unit) never awaits, so it runs whole before the task of a message
+// queued meanwhile even starts: _start spawns it, and only then does the
+// feeder take the queued message. Goroutines promise no such order, so a
+// later turn waits for the greeting's goroutine. The greeting is the SDK's
+// own and never blocks, so the wait is short. (Brain hooks get no such
+// order: Go cannot see where a hook's first await would be, so turns beside
+// each other run beside each other.) A turn cut while it waited never calls
+// its hook, as Python's cancelled, never-started task never runs the brain.
+func (a *brainAdapter) spawnTurn(ctx context.Context, c *sessionCore, turnID uint64, hook speakFunc, greeting bool) {
 	a.mu.Lock()
 	if a.closed || turnID <= a.watermark {
 		a.mu.Unlock()
@@ -394,13 +409,29 @@ func (a *brainAdapter) spawnTurn(ctx context.Context, c *sessionCore, turnID uin
 	tctx, cancel := context.WithCancel(ctx)
 	t := &turn{id: turnID, ctx: tctx, cancel: cancel}
 	a.turns[t] = struct{}{}
+	wait, done := a.greeted, (chan struct{})(nil)
+	if greeting {
+		wait, done = nil, make(chan struct{})
+		a.greeted = done
+	}
 	a.wg.Add(1)
 	a.mu.Unlock()
 
 	go func() {
 		defer a.wg.Done()
+		if done != nil {
+			// Deferred, so a greeting that failed or panicked still lets
+			// the turns behind it go.
+			defer close(done)
+		}
+		if wait != nil {
+			<-wait
+		}
 		sp := &speaker{t: t, c: c}
-		err := call(func() error { return hook(tctx, c.view(turnID), sp) })
+		var err error
+		if tctx.Err() == nil {
+			err = call(func() error { return hook(tctx, c.view(turnID), sp) })
+		}
 		if err != nil && tctx.Err() == nil {
 			// The session goes on; a unit left open is closed below.
 			slog.Error("voqalize: turn failed", "session_id", c.id, "turn_id", turnID, "err", err)

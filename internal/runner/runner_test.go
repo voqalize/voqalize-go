@@ -38,6 +38,7 @@ func TestMain(m *testing.M) {
 type recorder struct {
 	em      Emitter
 	onFrame func(f wire.Frame, r *recorder)
+	onClose func()
 
 	mu       sync.Mutex
 	received []wire.Frame
@@ -68,7 +69,12 @@ func (r *recorder) SettleResponse(f *wire.ResponseFrame) {
 	r.note(func() { r.received = append(r.received, f) })
 }
 
-func (r *recorder) Close(context.Context) { r.note(func() { r.closed = true }) }
+func (r *recorder) Close(context.Context) {
+	r.note(func() { r.closed = true })
+	if r.onClose != nil {
+		r.onClose()
+	}
+}
 
 func (r *recorder) frames() []wire.Frame {
 	r.mu.Lock()
@@ -635,5 +641,70 @@ func TestQueuedFramesAreNotHandledAfterTheSessionEnds(t *testing.T) {
 	}
 	if !rec.closed {
 		t.Fatal("adapter not closed")
+	}
+}
+
+// ctxKey marks the session's ctx in TestLogLinesCarryTheSessionContext.
+type ctxKey struct{}
+
+// ctxRecorder is a slog.Handler keeping each record's message and the
+// ctxKey value of the context it was logged with.
+type ctxRecorder struct {
+	mu   sync.Mutex
+	seen map[string]any
+}
+
+func (h *ctxRecorder) Enabled(context.Context, slog.Level) bool { return true }
+func (h *ctxRecorder) WithAttrs([]slog.Attr) slog.Handler       { return h }
+func (h *ctxRecorder) WithGroup(string) slog.Handler            { return h }
+func (h *ctxRecorder) Handle(ctx context.Context, r slog.Record) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.seen[r.Message] = ctx.Value(ctxKey{})
+	return nil
+}
+
+// The lines the runner and the codec log about a session are logged with
+// its ctx, which carries the session's identity (voqalize.WithSession), so
+// NewLogHandler writes session_id and agent_id on them.
+func TestLogLinesCarryTheSessionContext(t *testing.T) {
+	h := &ctxRecorder{seen: map[string]any{}}
+	prev := slog.Default()
+	slog.SetDefault(slog.New(h))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+	ctx := context.WithValue(context.Background(), ctxKey{}, "sess-1")
+
+	r, rec := build(Options{}, func(f wire.Frame, _ *recorder) {
+		if _, ok := f.(*wire.UserMessageFrame); ok {
+			panic("boom")
+		}
+	})
+	rec.onClose = func() { panic("close boom") }
+	r.Enqueue(&wire.UserMessageFrame{Text: "boom"})
+	r.Enqueue(&wire.EndFrame{})
+	if err := r.Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	codecReady(t)
+	bc := &byteConn{in: make(chan []byte, 8), out: make(chan []byte, 8)}
+	fc := Codec(bc)
+	bc.in <- []byte{0xff, 0xff, 0xff}
+	if _, err := fc.Recv(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := fc.Send(ctx, &wire.RTVIFrame{Type: wire.RTVITypeServerMessage, Data: wire.JSON("{")}); err != nil {
+		t.Fatal(err)
+	}
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, msg := range []string{
+		"voqalize: adapter.HandleFrame panicked", "voqalize: adapter.Close panicked",
+		"voqalize: malformed payload; skipping", "voqalize: serialize failed; dropping frame",
+	} {
+		if v, ok := h.seen[msg]; !ok || v != "sess-1" {
+			t.Errorf("%q: logged %v with ctx value %v", msg, ok, v)
+		}
 	}
 }
