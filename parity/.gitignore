@@ -5,3 +5,5 @@ report.md
 /calls/
 # Layer 3 output (make parity-cases): both runners' results
 /cases/results/
+# Layer 3s output (make parity-stage): both runners' results
+/stage/results/

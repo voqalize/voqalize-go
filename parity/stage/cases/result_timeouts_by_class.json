@@ -1,0 +1,89 @@
+{
+  "name": "result_timeouts_by_class",
+  "about": "A mapping by class overrides only the classes it names.",
+  "topics": [
+    "result_timeouts"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "page",
+      "class": "navigate",
+      "args": [
+        "path"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product"
+      ]
+    }
+  ],
+  "options": {
+    "result_timeouts_ms": {
+      "look": 1500,
+      "confirmed": 60000
+    }
+  },
+  "steps": [
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 1500, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 60000}}"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "x"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.show\", \"args\": {\"target\": \"x\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.show {'target': 'x'} (now)"
+        ]
+      }
+    },
+    {
+      "advance_ms": 1500,
+      "expect": {}
+    },
+    {
+      "expire": true,
+      "expect": {
+        "events": [
+          "return [{\"call_ref\": \"c1\", \"move\": \"core.show\", \"outcome\": \"unknown\", \"detail\": \"the page did not answer in time\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}]"
+        ],
+        "log": [
+          "WARNING stage: c1 core.show never answered (last phase none); unknown"
+        ]
+      }
+    }
+  ]
+}

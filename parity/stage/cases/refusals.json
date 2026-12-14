@@ -1,0 +1,160 @@
+{
+  "name": "refusals",
+  "about": "Exactly the move already running, or already queued, is refused; different arguments are another move; an unknown move id is refused.",
+  "topics": [
+    "refusals"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "page",
+      "class": "navigate",
+      "args": [
+        "path"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "send": {
+        "move": "core.page",
+        "args": {
+          "path": "/rooms"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.page\", \"args\": {\"path\": \"/rooms\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.page {'path': '/rooms'} (now)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.page",
+        "args": {
+          "path": "/rooms"
+        }
+      },
+      "expect": {
+        "events": [
+          "return {\"error\": \"refused\", \"move\": \"core.page\", \"call_ref\": \"c1\", \"why\": \"running\", \"message\": \"core.page is already running (c1)\"}"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "cart.add",
+        "args": {
+          "product": "p1"
+        }
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ],
+        "log": [
+          "INFO stage: cart.add queued behind core.page (c1)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "cart.add",
+        "args": {
+          "product": "p1"
+        }
+      },
+      "expect": {
+        "events": [
+          "return {\"error\": \"refused\", \"move\": \"cart.add\", \"call_ref\": null, \"why\": \"queued\", \"message\": \"cart.add is already queued\"}"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.page",
+        "args": {
+          "path": "/spa"
+        }
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ],
+        "log": [
+          "INFO stage: core.page replaces cart.add in the queue",
+          "INFO stage: core.page queued behind core.page (c1)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.nope",
+        "args": {}
+      },
+      "expect": {
+        "events": [
+          "return {\"error\": \"unknown_move\"}"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.page",
+        "args": {
+          "path": 1
+        }
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ],
+        "log": [
+          "INFO stage: core.page replaces core.page in the queue",
+          "INFO stage: core.page queued behind core.page (c1)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.page",
+        "args": {
+          "path": 1.0
+        }
+      },
+      "expect": {
+        "events": [
+          "return {\"error\": \"refused\", \"move\": \"core.page\", \"call_ref\": null, \"why\": \"queued\", \"message\": \"core.page is already queued\"}"
+        ]
+      }
+    }
+  ]
+}

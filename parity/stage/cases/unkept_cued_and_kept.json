@@ -1,0 +1,135 @@
+{
+  "name": "unkept_cued_and_kept",
+  "about": "A promise heard only by its shape is kept by a cue the model wrote in its sentence; a written claim is not; a move running from an earlier turn keeps it; a sentence claiming several moves is kept by any.",
+  "topics": [
+    "unkept",
+    "labels"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you",
+        "here are"
+      ]
+    },
+    {
+      "id": "cal.open",
+      "class": "look",
+      "claims": [
+        "opening the * calendar",
+        "abro el calendario"
+      ],
+      "objects": [
+        "calendar"
+      ]
+    },
+    {
+      "id": "room.pick",
+      "class": "reversible",
+      "args": [
+        "room"
+      ],
+      "objects": [
+        "room",
+        "nights"
+      ]
+    },
+    {
+      "id": "rate.pick",
+      "class": "reversible",
+      "args": [
+        "rate"
+      ],
+      "objects": [
+        "room"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "turn": [
+        [
+          "{show: Rooms} I'll show you the room now. Showing you the spa here."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"{show: Rooms} I'll show you the room now. Showing you the spa here.\"",
+          "dispatch stage_cue {\"call_ref\": \"c1\", \"move\": \"core.show\", \"verb\": \"show\", \"args\": [\"Rooms\"], \"at\": \"I'll show you the room now. Showing you the spa\", \"before\": 0, \"unit\": 0}",
+          "speak chunk \" I'll show you the room now. Showing you the spa here.\"",
+          "in end",
+          "speak end"
+        ],
+        "log": [
+          "INFO stage: c1 cue {show: Rooms} as core.show ['Rooms'] at \"I'll show you the room now. Showing you the spa\" before 0 in \"I'll show you the room now.\""
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "room.pick",
+        "args": {
+          "room": "a"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c2\", \"move\": \"room.pick\", \"args\": {\"room\": \"a\"}, \"when\": \"now\"}",
+          "return \"c2\""
+        ],
+        "log": [
+          "INFO stage: c2 move room.pick {'room': 'a'} (now)"
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    },
+    {
+      "turn": [
+        [
+          "I'm choosing the room for you."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"I'm choosing the room for you.\"",
+          "speak chunk \"I'm choosing the room for you.\"",
+          "in end",
+          "speak end"
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    }
+  ]
+}

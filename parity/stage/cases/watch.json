@@ -1,0 +1,128 @@
+{
+  "name": "watch",
+  "about": "Watch sleeps until the next deadline (at most the poll), expires what fell due and hands it on.",
+  "topics": [
+    "watch",
+    "result_timeouts"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "page",
+      "class": "navigate",
+      "args": [
+        "path"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "watch": {
+        "sleeps": 2
+      },
+      "expect": {
+        "events": [
+          "sleep 250",
+          "sleep 250"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "a"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.show\", \"args\": {\"target\": \"a\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.show {'target': 'a'} (now)"
+        ]
+      }
+    },
+    {
+      "advance_ms": 9500,
+      "expect": {}
+    },
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "b"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c2\", \"move\": \"core.show\", \"args\": {\"target\": \"b\"}, \"when\": \"now\"}",
+          "return \"c2\""
+        ],
+        "log": [
+          "INFO stage: c2 move core.show {'target': 'b'} (now)"
+        ]
+      }
+    },
+    {
+      "watch": {
+        "sleeps": 4,
+        "poll_ms": 375
+      },
+      "expect": {
+        "events": [
+          "sleep 375",
+          "sleep 125",
+          "expired {\"call_ref\": \"c1\", \"move\": \"core.show\", \"outcome\": \"unknown\", \"detail\": \"the page did not answer in time\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}",
+          "sleep 375",
+          "sleep 375"
+        ],
+        "log": [
+          "WARNING stage: c1 core.show never answered (last phase none); unknown"
+        ]
+      }
+    },
+    {
+      "watch": {
+        "sleeps": 3,
+        "poll_ms": 5000
+      },
+      "expect": {
+        "events": [
+          "sleep 5000",
+          "sleep 3750",
+          "expired {\"call_ref\": \"c2\", \"move\": \"core.show\", \"outcome\": \"unknown\", \"detail\": \"the page did not answer in time\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}",
+          "sleep 5000"
+        ],
+        "log": [
+          "WARNING stage: c2 core.show never answered (last phase none); unknown"
+        ]
+      }
+    }
+  ]
+}

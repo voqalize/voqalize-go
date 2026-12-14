@@ -1,0 +1,94 @@
+{
+  "name": "cue_open_unit",
+  "about": "A unit that never ends releases only the cues whose words followed; nothing is flushed, and the call_refs keep counting.",
+  "topics": [
+    "cue_streaming"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "page",
+      "class": "navigate",
+      "args": [
+        "path"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "turn": [
+        {
+          "chunks": [
+            "One {show: A} two three four {show: B} five"
+          ],
+          "end": false
+        }
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"One {show: A} two three four {show: B} five\"",
+          "dispatch stage_cue {\"call_ref\": \"c1\", \"move\": \"core.show\", \"verb\": \"show\", \"args\": [\"A\"], \"at\": \"two three four\", \"before\": 4, \"unit\": 0}",
+          "speak chunk \"One two three four five\""
+        ],
+        "log": [
+          "INFO stage: c1 cue {show: A} as core.show ['A'] at 'two three four' before 4 in 'One two three four five'"
+        ]
+      }
+    },
+    {
+      "turn": [
+        [
+          "{page: /rooms} Off we go to the rooms."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"{page: /rooms} Off we go to the rooms.\"",
+          "dispatch stage_cue {\"call_ref\": \"c2\", \"move\": \"core.page\", \"verb\": \"page\", \"args\": [\"/rooms\"], \"at\": \"Off we go to the\", \"before\": 0, \"unit\": 0}",
+          "speak chunk \" Off we go to the rooms.\"",
+          "in end",
+          "speak end"
+        ],
+        "log": [
+          "INFO stage: c2 cue {page: /rooms} as core.page ['/rooms'] at 'Off we go to the' before 0 in 'Off we go to the rooms.'"
+        ]
+      }
+    },
+    {
+      "running": true,
+      "expect": {
+        "events": [
+          "return [{\"move\": \"core.show\", \"call_ref\": \"c1\", \"phase\": null, \"elapsed_ms\": 0, \"shown\": false}, {\"move\": \"core.page\", \"call_ref\": \"c2\", \"phase\": null, \"elapsed_ms\": 0, \"shown\": false}]"
+        ]
+      }
+    }
+  ]
+}

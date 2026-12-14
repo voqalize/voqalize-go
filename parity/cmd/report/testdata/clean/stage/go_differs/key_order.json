@@ -1,0 +1,10 @@
+{
+  "name": "key_order",
+  "steps": [
+    {
+      "events": [
+        "return {\"a\": 2, \"b\": 1}"
+      ]
+    }
+  ]
+}

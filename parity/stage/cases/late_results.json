@@ -1,0 +1,257 @@
+{
+  "name": "late_results",
+  "about": "A result after unknown comes back late, once; an interim after unknown does not use up the correction; a duplicate and a stranger are ignored; finished moves are forgotten after a minute.",
+  "topics": [
+    "late",
+    "result_timeouts"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "page",
+      "class": "navigate",
+      "args": [
+        "path"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "send": {
+        "move": "shop.filter",
+        "args": {
+          "facet": "brand",
+          "value": "King"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"shop.filter\", \"args\": {\"facet\": \"brand\", \"value\": \"King\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move shop.filter {'facet': 'brand', 'value': 'King'} (now)"
+        ]
+      }
+    },
+    {
+      "advance_ms": 21000,
+      "expect": {}
+    },
+    {
+      "expire": true,
+      "expect": {
+        "events": [
+          "return [{\"call_ref\": \"c1\", \"move\": \"shop.filter\", \"outcome\": \"unknown\", \"detail\": \"the page did not answer in time\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}]"
+        ],
+        "log": [
+          "WARNING stage: c1 shop.filter never answered (last phase none); unknown"
+        ]
+      }
+    },
+    {
+      "advance_ms": 5000,
+      "expect": {}
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "shop.filter",
+          "outcome": "applied",
+          "moved": true
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return {\"result\": {\"call_ref\": \"c1\", \"move\": \"shop.filter\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": true, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": true}}"
+        ],
+        "log": [
+          "INFO stage: c1 shop.filter moved on, after it expired"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "shop.filter",
+          "outcome": "applied",
+          "detail": "King applied; 8 products",
+          "ms": 1200,
+          "fired": "now",
+          "received_ms": 900,
+          "lag_ms": 12
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return {\"result\": {\"call_ref\": \"c1\", \"move\": \"shop.filter\", \"outcome\": \"applied\", \"detail\": \"King applied; 8 products\", \"refused\": [], \"moved\": false, \"ms\": 1200, \"fired\": \"now\", \"received_ms\": 900, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": 12, \"late\": true}}"
+        ],
+        "log": [
+          "INFO stage: c1 shop.filter -> applied (late): King applied; 8 products [1200 ms acting; now; received 900, lag 12 ms]"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "shop.filter",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: result for c1 (shop.filter) after it was answered; ignored"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c9",
+          "move": "core.show",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: result for c9 (core.show) unknown; ignored"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "x"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c2\", \"move\": \"core.show\", \"args\": {\"target\": \"x\"}, \"when\": \"now\"}",
+          "return \"c2\""
+        ],
+        "log": [
+          "INFO stage: c2 move core.show {'target': 'x'} (now)"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c2",
+          "move": "core.show",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return {\"result\": {\"call_ref\": \"c2\", \"move\": \"core.show\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}"
+        ],
+        "log": [
+          "INFO stage: c2 core.show -> applied [0 ms acting; sent to answered 0 ms]"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c2",
+          "move": "core.show",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: result for c2 (core.show) after it was answered; ignored"
+        ]
+      }
+    },
+    {
+      "advance_ms": 60125,
+      "expect": {}
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c2",
+          "move": "core.show",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: result for c2 (core.show) unknown; ignored"
+        ]
+      }
+    },
+    {
+      "move_of": "c2",
+      "expect": {
+        "events": [
+          "return \"core.show\""
+        ]
+      }
+    },
+    {
+      "move_of": "c7",
+      "expect": {
+        "events": [
+          "return null"
+        ]
+      }
+    }
+  ]
+}
