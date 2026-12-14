@@ -1,0 +1,58 @@
+# Parity report
+
+- Python: voqalize-agent-sdk 0.18.0
+- Go: github.com/voqalize/voqalize-go@dev
+- surface.yaml matches: voqalize-agent-sdk 0.18.0
+- Result: PASS (0 errors)
+
+## Layer 1: interface
+
+Same: 33.3% (2 of 6 Python items not marked not_in_go)
+
+| Python status | Items |
+| --- | ---: |
+| same | 2 |
+| differs | 1 |
+| pending | 3 |
+| not_in_go | 1 |
+| not_in_go (inherited) | 2 |
+| total | 9 |
+
+| Pending phase | Items |
+| --- | ---: |
+| 1 | 2 |
+| 2 | 1 |
+| 3 | 0 |
+| 4 | 0 |
+
+| Go items | Items |
+| --- | ---: |
+| go target of an entry | 3 |
+| go_only | 1 |
+| go_only (inherited) | 1 |
+| unlisted | 0 |
+| total | 5 |
+
+## Layer 2: wire bytes
+
+| Golden result | Cases |
+| --- | ---: |
+| same | 2 |
+| differs | 0 |
+| pending | 1 |
+| total | 3 |
+
+| Frame | Cases | same | differs | pending |
+| --- | ---: | ---: | ---: | ---: |
+| ErrorFrame | 1 | 1 | 0 | 0 |
+| SessionStartFrame | 1 | 1 | 0 | 0 |
+| SpeechChunkFrame | 1 | 0 | 0 | 1 |
+
+## Layers 3-5
+
+| Layer | Status |
+| --- | ---: |
+| 3 Frame behavior | not started |
+| 4 Full calls (conformance) | not started |
+| 5 Adapters (contract clauses) | not started |
+
