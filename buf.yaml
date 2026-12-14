@@ -1,0 +1,5 @@
+# buf workspace for the wire definition. proto/ holds a verbatim copy of
+# voqalize/frames/frames.proto at the tag named in proto/PIN; never edit it.
+version: v2
+modules:
+  - path: proto

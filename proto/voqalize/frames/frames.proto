@@ -1,0 +1,1061 @@
+// The Voqalize wire.
+//
+// One Envelope per websocket binary message, between the Voqalize runtime (V)
+// and a brain (B). Cortex relays the bytes without reading them.
+//
+// The wire has two planes.
+//
+// The voice plane is ours: turns, speech units, what the caller actually heard,
+// and the control leg. Voqalize mints `turn_id` because Voqalize decides when a
+// turn commits. Speech must name the turn it answers.
+//
+// The RTVI plane is a tunnel. An RTVIFrame is one pipecat RTVI message
+// `{id, label: "rtvi-ai", type, data}`, minus the constant label. Voqalize
+// forwards the whitelisted types verbatim in both directions and interprets
+// nothing else about them.
+//
+// Every declaration below is documented in place. Those comments are the
+// contract's documentation — protoc carries them into SourceCodeInfo, so buf,
+// protoc-gen-doc and any descriptor consumer read the same words you do. Prose
+// that is not attached to a declaration is a section banner and nothing else.
+//
+// Regenerate with `make proto`.
+
+syntax = "proto3";
+
+package voqalize.frames;
+
+import "google/protobuf/descriptor.proto";
+
+// One websocket binary message. Exactly one body is set; an envelope with none
+// is a protocol error, not an empty frame.
+message Envelope {
+  // Which frame this is. The tag numbers are grouped by plane and direction,
+  // which is a reading convenience only — nothing enforces direction here.
+  oneof body {
+    // Voice plane, V→B.
+
+    // Opens the session. Always the first envelope.
+    SessionStart session_start = 1;
+    // A committed user utterance.
+    UserMessage user_message = 2;
+    // The caller has gone quiet past the idle timeout.
+    UserIdle user_idle = 3;
+    // Everything through a turn is dead; stop generating for it.
+    Interruption interruption = 4;
+    // What the caller actually heard of one speech unit.
+    Finalize finalize = 5;
+    // The answer to exactly one Request.
+    Response response = 6;
+
+    // Voice plane, B→V.
+
+    // Opens one speech unit.
+    SpeechStart speech_start = 7;
+    // One piece of that unit's text.
+    SpeechChunk speech_chunk = 8;
+    // Closes the unit.
+    SpeechEnd speech_end = 9;
+    // Asks the runtime to change something, and waits.
+    Request request = 10;
+
+    // RTVI plane, both directions.
+
+    // One tunnelled pipecat RTVI message.
+    RTVIFrame rtvi = 11;
+
+    // Voice plane, B→V, appended after the RTVI plane because tags are
+    // append-only.
+
+    // Stops one speech unit now and closes it. Its Finalize says what was
+    // heard.
+    SpeechCancel speech_cancel = 15;
+
+    // One piece of work the brain did for a turn: a model call, a tool.
+    // Recorded, never acknowledged.
+    TurnStep turn_step = 16;
+
+    // Lifecycle, both directions.
+
+    // Hang up, having said everything already sent.
+    End end = 12;
+    // Abandon the session now.
+    Cancel cancel = 13;
+    // Something went wrong, fatally or not.
+    Error error = 14;
+  }
+}
+
+// ─── Voice plane: V→B ────────────────────────────────────────────────────────
+
+// First envelope of a session, and the session's first turn. A brain that does
+// not speak `wire_version` refuses the session.
+message SessionStart {
+  // The call this is. Stable for the session's life, and the same id the brain
+  // was dialled with as `?session_id=`.
+  string session_id = 1;
+
+  // The session's first turn. The greeting answers it.
+  uint64 turn_id = 2;
+
+  // Whatever the app passed at connect, JSON-encoded and opaque to the runtime.
+  string init = 3;
+
+  // The wire version the runtime speaks. A brain that speaks another one must
+  // refuse rather than guess.
+  uint32 wire_version = 4;
+
+  // Deprecated: the list is frozen and no capability is added to it. A runtime
+  // keeps advertising the ones below because released SDKs check them before
+  // sending; a newer field is found out by sending it, since the runtime
+  // refuses a request carrying a field it does not read with
+  // UNSUPPORTED_FIELD.
+  repeated Capability capabilities = 5 [deprecated = true];
+}
+
+// An optional behaviour a runtime advertised in SessionStart. Deprecated and
+// frozen: nothing is added. See SessionStart.capabilities.
+enum Capability {
+  reserved 6;
+  reserved "CAPABILITY_STT_MODEL";
+
+  // Never sent. Present because proto3 requires a zero value.
+  CAPABILITY_UNSPECIFIED = 0;
+
+  // The runtime honours SpeechCancel.
+  CAPABILITY_SPEECH_CANCEL = 1;
+
+  // The runtime reads the string `voice_id` and `language_tag` fields of
+  // TtsConfig and SttConfig. A runtime that does not list it ignores them, and would
+  // answer a request carrying only them as accepted with nothing changed.
+  CAPABILITY_STRING_CONFIG = 2;
+
+  // The runtime records TurnStep. A runtime that does not list it skips the
+  // frame, so a brain that checks first sends nothing it will not keep.
+  CAPABILITY_TURN_STEPS = 3;
+
+  // The runtime honours RedialConfig: a session that turned it on survives its
+  // brain's socket dropping. A runtime that does not list it ignores the
+  // section, and any drop ends the call.
+  CAPABILITY_REDIAL = 4;
+
+  // The runtime honours LateConfig. A runtime that does not list it ignores
+  // the section and speaks its own late line, in its own time.
+  CAPABILITY_LATE = 5;
+}
+
+// A committed user utterance, on a turn of its own.
+message UserMessage {
+  // The turn this utterance opened. Speech answering it must name it.
+  uint64 turn_id = 1;
+
+  // The recognizer's committed transcript.
+  string text = 2;
+
+  // The language the recognizer heard this utterance in, as a BCP-47 tag such
+  // as `hi`. Under a multilingual model it can differ from turn to turn, which
+  // is how a brain learns the caller has switched; under a single-language
+  // model it is that language. Empty when the recognizer did not say, and
+  // from a runtime that predates this field.
+  string language_tag = 3;
+}
+
+// The caller has been silent past the idle timeout and the brain has the floor
+// to re-engage.
+message UserIdle {
+  // The turn the brain may speak on.
+  uint64 turn_id = 1;
+
+  // Consecutive escalations without intervening speech. Resets when the caller
+  // speaks, so a brain can say something different the third time.
+  uint32 level = 2;
+
+  // Silence elapsed since the runtime stopped speaking.
+  uint32 idle_ms = 3;
+}
+
+// Everything up to and including `through_turn` is dead: the caller will not
+// hear it, so the brain stops generating for it.
+message Interruption {
+  // The newest dead turn. Monotone, unacknowledged, and self-correcting — a
+  // brain that misses one is corrected by the next.
+  uint64 through_turn = 1;
+}
+
+// What the caller actually heard of one speech unit. This is the only place a
+// brain learns it, and on a barge-in it is not what was generated.
+message Finalize {
+  // The unit this closes.
+  uint64 speech_id = 1;
+
+  // The played prefix — a verbatim prefix of that unit's own text, never a
+  // cross-unit concatenation. Equal to what the brain generated means it played
+  // out; shorter means it was cut off; empty against chunks that were sent means
+  // nothing reached the ear.
+  //
+  // "Played" means released on the runtime's playout clock — handed to the
+  // outbound media — and it is word-granular. It is accurate to about one word
+  // either way: audio already in the network or the caller's jitter buffer
+  // still plays after a cut, so a cautious reader assumes the caller may have
+  // heard one word more.
+  string heard_text = 2;
+
+  // Was `FinalizeReason reason`, retired 2026-08-27. Whether a unit was cut is
+  // the comparison above, and the brain holds the half of it the runtime does
+  // not: it knows what it generated. Carrying the answer as well as the terms
+  // made a second copy of one fact, and a copy can disagree with the derivation
+  // where the derivation cannot disagree with itself. The tag stays reserved and
+  // an older brain still decodes the message, reading the field as unset.
+  reserved 3;
+  reserved "reason";
+}
+
+// ─── Voice plane: B→V ────────────────────────────────────────────────────────
+
+// Opens one speech unit and binds it to the turn it answers.
+message SpeechStart {
+  // Minted by the brain, unique within the session.
+  uint64 speech_id = 1;
+
+  // The turn being answered. A unit that names a dead turn is dropped.
+  uint64 turn_id = 2;
+}
+
+// One piece of an open speech unit's text, in order.
+message SpeechChunk {
+  // The unit this belongs to.
+  uint64 speech_id = 1;
+
+  // Text as generated. Chunk boundaries carry no meaning; the runtime
+  // re-segments for synthesis.
+  string text = 2;
+}
+
+// Closes one speech unit. A Finalize follows once the audio resolves. Every
+// SpeechStart is closed by exactly one of SpeechEnd or SpeechCancel; a
+// SpeechEnd after a SpeechCancel for the same unit is ignored.
+message SpeechEnd {
+  // The unit being closed.
+  uint64 speech_id = 1;
+}
+
+// Stops one speech unit now and closes it. Nothing more of it will be spoken:
+// text not yet played is dropped, and later SpeechChunk or SpeechEnd frames for
+// it are ignored rather than rejected, since a generator may race the cancel.
+// There is no acknowledgement — the unit's Finalize is the answer, carrying
+// what the caller heard before the cut. It does not end the turn: no
+// Interruption follows, and the brain may open a new unit on the same turn.
+//
+// Cancelling a unit that already finalized, or cancelling twice, changes
+// nothing and sends nothing; its one Finalize has arrived or is on its way.
+// A runtime honours this only if SessionStart lists CAPABILITY_SPEECH_CANCEL.
+message SpeechCancel {
+  // The unit to stop. Must name a unit this session opened.
+  uint64 speech_id = 1;
+}
+
+// One piece of work the brain did for a turn: a model call, a tool it ran, a
+// database query, an API or MCP call. A turn is the steps that name it, so a
+// turn that asked its model twice and ran a tool in between sends three, and a
+// reader groups them by turn_id. Steps may overlap: a tool run while the
+// model's stream is open lies inside that model step.
+//
+// Sent when the step ends, and never acknowledged. The runtime records it
+// beside the turn and changes nothing about the call because of it; a brain
+// that sends none loses nothing but the record.
+//
+// Facts about the work, never its content: no prompt, no arguments, no result,
+// nothing the caller said. Counts, never prices: a price moves on a date nobody
+// here controls, so cost is computed from the counts by whoever reads them.
+//
+// A runtime honours this only if SessionStart lists CAPABILITY_TURN_STEPS; one
+// that does not skips it.
+message TurnStep {
+  // The turn this step was part of.
+  uint64 turn_id = 1;
+
+  // What sort of work: "model" or "tool" for the steps the SDK reports itself,
+  // or any other word a brain uses for its own ("database", "http", "mcp").
+  // Open, like a voice_id: the documented words are in the wire reference, and
+  // a reader shows one it does not know as it is.
+  string kind = 2;
+
+  // Which one: the model as the brain asked for it ("gpt-6-sol"), the tool's
+  // name ("open_section"), the table or the endpoint.
+  string name = 3;
+
+  // Who served it: "openai", "google", "anthropic" — the company whose meter
+  // the counts ran on, never a router in between. Empty for the brain's own
+  // work.
+  string provider = 4;
+
+  // When the step began, in milliseconds after the brain received the
+  // stimulus that opened the turn.
+  uint32 start_ms = 5;
+
+  // How long it took, in milliseconds.
+  uint32 duration_ms = 6;
+
+  // Milliseconds from the step's start to the first piece of its output, for
+  // a step that streams. Unset for one that does not.
+  optional uint32 first_output_ms = 7;
+
+  // How much of what, by name: "input_tokens", "cached_input_tokens",
+  // "output_tokens", "rows". Open, like kind: the documented names are in the
+  // wire reference, and a brain may add its own. A name that is absent was not
+  // reported, which is not the same as one present with 0.
+  map<string, uint64> counts = 8;
+}
+
+// ─── The control leg ─────────────────────────────────────────────────────────
+
+// A brain asking the runtime to change something. Exactly one Response comes
+// back for every Request.
+//
+// The surface is deliberately narrow: how the session speaks, listens and
+// responds to idle time. The recognizer's thresholds are not settable from here
+// — they keep the runtime's own defaults. Recording is fixed when the session
+// starts and has no mid-call operation.
+message Request {
+  // Names the Response that answers this. Per session, never reused.
+  uint64 request_id = 1;
+
+  // What is being asked. One op today; the point of the oneof is that adding a
+  // second does not change the shape of the first.
+  oneof op {
+    // Change the session's configuration. See Config.
+    Config configure = 2;
+  }
+}
+
+// Whether the runtime took a Request.
+enum Status {
+  // Never sent. Present because proto3 requires a zero value.
+  STATUS_UNSPECIFIED = 0;
+
+  // Taken whole.
+  STATUS_ACCEPTED = 1;
+
+  // Applied not at all. `detail` says why.
+  STATUS_REJECTED = 2;
+}
+
+// The answer to exactly one Request. Says whether the runtime took the request,
+// not whether the effect is audible yet.
+message Response {
+  // The Request being answered.
+  uint64 request_id = 1;
+
+  // Accepted or rejected. There is no partial application.
+  Status status = 2;
+
+  // Why it was rejected, in words meant for the developer reading the log.
+  // Empty on acceptance.
+  string detail = 3;
+
+  // Why it was rejected, by kind, so a brain can act on it without reading
+  // `detail`. Set on rejection: UNSUPPORTED_VOICE, UNSUPPORTED_LANGUAGE or
+  // UNSUPPORTED_MODEL when the voice, a language or the recognizer model is
+  // the reason, INVALID_REQUEST for any other
+  // fault in the request — a language named on one leg and not the other, a
+  // patience off the scale, or a setting given both as a string and as an
+  // enum. Unset on acceptance, and from a runtime that predates the field.
+  ErrorCode code = 4;
+}
+
+// ─── Configuration ───────────────────────────────────────────────────────────
+
+// A session's speech configuration, used in two places: sessions.connect
+// supplies it immediately before the call starts, and the configure op changes
+// it while the call is running. The agent record stores neither this message nor
+// voice, language or idle settings; it stores the brain URL and a recording
+// default.
+//
+// "Unset" reads differently at each end. At session creation it means *take
+// Voqalize's default*. On the wire it means *leave it alone*: a Request carries
+// a delta, and the runtime is already running.
+//
+// One op carries every section rather than one op per section, because a
+// language change has to touch both legs at once. Separate ops would put a turn
+// boundary between the halves.
+message Config {
+  // How the session speaks.
+  TtsConfig tts = 1;
+
+  // How the session listens.
+  SttConfig stt = 2;
+
+  // How long it waits before re-engaging.
+  IdleConfig idle = 3;
+
+  // Whether the runtime acknowledges the caller while the brain thinks.
+  AckConfig ack = 4;
+
+  // Whether the runtime redials the brain when its socket drops mid-call.
+  RedialConfig redial = 5;
+
+  // What the runtime says when the brain is slow to answer a turn.
+  LateConfig late = 6;
+}
+
+// The speaking leg. Applies to the next speech unit, never mid-utterance.
+//
+// Voice and language are strings: `voice_id` and `language_tag`. The enum
+// fields `voice` and `language` are the earlier spelling of the same two
+// settings, kept so a brain written against them is still understood, and
+// they will be removed. Set at most one of each pair: a request that sets
+// both for one setting is refused with INVALID_REQUEST. The strings are read
+// only by a runtime that advertises CAPABILITY_STRING_CONFIG.
+message TtsConfig {
+  // Deprecated: use `voice_id`. The voice, from the fixed catalog below.
+  optional Voice voice = 1 [deprecated = true];
+
+  // Deprecated: use `language_tag`. The language, from the fixed catalog
+  // below.
+  optional Language language = 2 [deprecated = true];
+
+  // Which voice reads the text, by the id the speech tier serves it under,
+  // such as `aurivox-1/aditya`. The prefix before the slash names the speech
+  // model and its version (`aurivox/` floats to the newest; the older
+  // `omnivoice/` ids still work); there is no other model selector. The voices served are listed by the
+  // control plane's capabilities endpoint, and a voice the speech tier does
+  // not serve is refused with UNSUPPORTED_VOICE.
+  optional string voice_id = 3;
+
+  // Which language it reads in, as a BCP-47 tag such as `hi` or `en-IN`. A
+  // tag matches by its primary subtag, case-insensitively. Not every voice
+  // speaks every language: a cloned persona speaks the ones it has reference
+  // clips for, and a voice whose accent is baked into its checkpoint speaks
+  // only the language that checkpoint was trained on. Which is which is the
+  // speech tier's business rather than the wire's, and a language the voice
+  // cannot speak, or a malformed tag, is refused with UNSUPPORTED_LANGUAGE.
+  optional string language_tag = 4;
+}
+
+// The listening leg. Acceptance is the recognizer's own answer and is
+// all-or-nothing. When each field lands differs, and the field says which.
+//
+// The languages are `languages`, a list of BCP-47 tags. The single-language
+// fields `language` (an enum) and `language_tag` (a string) are earlier
+// spellings, kept so a brain written against them is still understood, and
+// they will be removed; each is read as a list of one. Set exactly one of the
+// three: a request that sets more is refused with INVALID_REQUEST.
+message SttConfig {
+  reserved 5;
+  reserved "other_language_tags";
+
+  // Deprecated: use `languages`. The language, from the fixed catalog below.
+  optional Language language = 1 [deprecated = true];
+
+  // How long the recognizer waits through a pause before it decides the caller
+  // has finished, on a scale from 0 to 10. Higher waits longer: 0 answers as
+  // soon as it can and will sometimes cut a slow speaker off mid-thought, 10
+  // lets a caller finish a sentence they are still assembling and costs a beat
+  // on every turn. Unset takes the deployment's own calibration, which is 7.
+  //
+  // Deliberately a scale and not a duration. What a caller wants to say is
+  // "wait longer for this one", and the silence that expresses it depends on
+  // how the recognizer segments audio, which moves when the speech tier is
+  // re-tuned. The speech tier owns the whole mapping; nothing between here and
+  // there converts this to a number of milliseconds or of frames.
+  //
+  // Unlike language, this applies immediately — mid-turn, to the pause in
+  // progress. It is a bound on a counter that resets itself at every word, so
+  // there is nothing in flight for it to corrupt.
+  optional uint32 patience = 2;
+
+  // Deprecated: use `languages`. One language, as a BCP-47 tag such as `ta`.
+  optional string language_tag = 3 [deprecated = true];
+
+  // Which recognizer model listens, by the name the speech tier serves it
+  // under. `audira` hears one language and is the default. `audira-multi`
+  // hears every one in `languages`, and decides for each turn which one was
+  // spoken.
+  // As with voice ids, a bare name floats to the newest version and a
+  // versioned one, such as `audira-1` or `audira-1-multi`, stays on that
+  // version. The models served are listed by the control plane's capabilities
+  // endpoint, and a name the speech tier does not serve is refused with
+  // UNSUPPORTED_MODEL. Applies once the open turn commits, like `languages`.
+  optional string model = 4;
+
+  // Every language the caller may speak, as BCP-47 tags, the primary one
+  // first. The primary language is the one a short opening turn is heard in,
+  // and the one the runtime's own acknowledgements are spoken in. A tag
+  // matches by its primary subtag, case-insensitively, and one the recognizer
+  // does not transcribe is refused with UNSUPPORTED_LANGUAGE.
+  //
+  // More than one needs a multilingual model: under a single-language model
+  // it is refused with INVALID_REQUEST. An Indic language pairs with English
+  // and with other Indic languages only: a list that holds an Indic language
+  // and any other language besides English is refused with
+  // UNSUPPORTED_LANGUAGE. A request that sets the list replaces the whole of
+  // it.
+  //
+  // Applies once the open turn commits, never mid-utterance: the recognizer
+  // reads its decode language again at every segment, so switching it under a
+  // turn in progress would re-decode audio already spoken in the old language.
+  repeated string languages = 6;
+}
+
+// Idle detection: when the brain gets the floor back after silence.
+message IdleConfig {
+  // Silence after the runtime stops speaking before the brain is handed the
+  // floor. 0 disables idle detection entirely.
+  optional uint32 timeout_ms = 1;
+}
+
+// The runtime's own acknowledgement: a short line such as "Let me check." or
+// "Sure.", spoken when the caller's turn ends and the brain's reply has not yet
+// begun, chosen from what the caller said. It is said only in the languages
+// the runtime has a vocabulary for, and otherwise nothing is said. A brain that
+// opens its replies with its own nod should turn this off, or the caller hears
+// two. The same switch covers the continuer: the "Mm-hm." the runtime says,
+// with the avatar's nod, when the caller pauses mid-turn and the runtime cannot
+// yet tell whether they are done. Neither line reaches the brain.
+message AckConfig {
+  // On or off. Unset at session creation is on; on the wire, unset leaves it
+  // alone. Applies from the next turn.
+  optional bool enabled = 1;
+}
+
+// Whether the call survives the brain's socket dropping. On, the runtime
+// redials the brain's URL when the socket fails with no close frame or closes
+// with 1001, 1011, 1012, 1013, 1014 or an unassigned code; End, and any other
+// close (1000, a protocol or policy code, 3000-4999), still ends the call. It
+// opens the new socket exactly as it opened the first: the same SessionStart,
+// the same session id, init and parameters. Nothing on the wire says it is a
+// redial. The brain tells a new call from a rejoined one by the session id,
+// from state it keeps itself, and every turn it had not answered is sent again
+// in order.
+//
+// Off, any drop after the brain answered ends the call. That is the default,
+// because a brain that keeps its state in the memory of one connection takes a
+// redial for a new call and answers it without the conversation so far.
+//
+// Turn it on only for a brain that can rejoin: one that stores what a session
+// needs under its id, somewhere every instance behind the URL can read it. Set
+// it at session creation or from the brain at any time; it applies at once, to
+// the next drop. Honoured only by a runtime that advertises CAPABILITY_REDIAL.
+message RedialConfig {
+  // On or off. Unset at session creation is off; on the wire, unset leaves it
+  // alone.
+  optional bool enabled = 1;
+}
+
+// The runtime's own line when the brain is slow: a caller's turn that has
+// produced no audio after after_ms hears it ("Sorry — that's taking longer
+// than I expected." in the voice's language), and the brain is not told. The
+// brain's answer, when it comes, plays after it as usual.
+//
+// The runtime keeps it rare whatever is set here: once a turn at most, never
+// for a turn it read as owing no answer (a noise, a nod, a goodbye), and not
+// again within a couple of minutes of the last one.
+//
+// A brain that sometimes stays quiet on purpose, or takes long over a turn as
+// a matter of course, should turn it off or raise after_ms; one that wants its
+// own words sets text. Set it at session creation or from the brain at any
+// time; it applies from the next turn. Honoured only by a runtime that
+// advertises CAPABILITY_LATE.
+message LateConfig {
+  // On or off. Unset at session creation is on; on the wire, unset leaves it
+  // alone.
+  optional bool enabled = 1;
+
+  // How long a turn may go without audio before the line, in milliseconds,
+  // from 5000 to 120000. Unset at session creation is 15000; on the wire,
+  // unset leaves it alone.
+  optional uint32 after_ms = 2;
+
+  // The line itself, spoken as given, in whatever language the session is
+  // speaking: a brain that changes language changes it too. At most 200
+  // characters. Unset at session creation, or "" on the wire, is the
+  // runtime's own line in the voice's language.
+  optional string text = 3;
+}
+
+// ─── The catalog ─────────────────────────────────────────────────────────────
+
+// Options carried by the catalog enums below.
+extend google.protobuf.EnumValueOptions {
+  // The code the speech tier wants for this language. Not derivable from the
+  // enum name: the catalog mixes ISO 639-1 two-letter codes with 639-3
+  // three-letter ones, because six of these languages have no two-letter code.
+  // The name is the language; this is only its spelling.
+  //
+  // It lives here rather than in each consumer because it is the identifier a
+  // developer writes and reads, and every end of the wire has to spell it the
+  // same way.
+  optional string iso_code = 50001;
+
+  // The id the speech tier routes on for this voice. The prefix before the
+  // slash picks the engine — that is the only engine selector there is, on
+  // the wire or anywhere else — and the part after it is the voice's own name.
+  //
+  // Not derivable from the enum name either, for the same reason `iso_code`
+  // is not: the name is the voice, this is only its spelling.
+  optional string voice_id = 50002;
+}
+
+// The voices the speech tier serves, across every engine it loads. The engine
+// is chosen by the voice — by the prefix on `voice_id` — and never by a model
+// field; there is no engine knob on the wire.
+//
+// Deprecated, with TtsConfig's `voice` field that carries it: name a voice by
+// its id in TtsConfig's `voice_id` instead. The enumeration was a copy of a
+// roster that lives in the speech tier, and a copy meant a proto release for
+// every voice added. It stays, frozen, so a brain written against it is still
+// understood, and it will be removed. Each value's `voice_id` is the string
+// the same voice goes by. Since Aurivox, our speech model, became the public
+// name (2026-12-01), every voice is listed twice under one number: the older
+// `omnivoice/` name first, deprecated, then its `aurivox-1/` alias.
+//
+// Which languages a voice speaks is not written down here, and neither is
+// which engine is loaded in a given environment. Both are per-deployment
+// facts that move when the speech tier does; a pairing the voice cannot
+// speak is refused where it is set, and in the worst case by the speech tier
+// itself, with a Response that says which languages it does speak.
+enum Voice {
+  // Each voice has two names for one number. VOICE_OMNIVOICE_<NAME> is the
+  // older name, declared first so a lookup by number still returns it, and
+  // deprecated; VOICE_AURIVOX_<NAME> is the alias that carries the voice's
+  // `aurivox-1/` id. The speech tier accepts either id.
+  option allow_alias = true;
+
+  // Unset. On the wire this means leave the voice alone.
+  VOICE_UNSPECIFIED = 0;
+
+  // Retired 2026-11-30; kept, never reserved, because old brains send it.
+  // The speech tier serves it as an alias: emily in English (en-IN read as
+  // en-US), ananya in hi, bn, gu, mr, or and pa, meera in ta, te, kn and ml.
+  VOICE_OMNIVOICE_GAURI = 1 [(voice_id) = "omnivoice/gauri", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_GAURI,
+  // with the same number on the wire.
+  VOICE_AURIVOX_GAURI = 1 [(voice_id) = "aurivox-1/gauri"];
+
+  // Retired 2026-11-30; kept, never reserved, because old brains send it.
+  // The speech tier serves it as an alias: aditya, and rohan in ml and or.
+  VOICE_OMNIVOICE_GAURAV = 2 [(voice_id) = "omnivoice/gaurav", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_GAURAV,
+  // with the same number on the wire.
+  VOICE_AURIVOX_GAURAV = 2 [(voice_id) = "aurivox-1/gaurav"];
+
+  // 3 to 8 were the Kokoro voices (kokoro/ava, sarah, noah, leo, emma, oliver),
+  // retired 2026-10-26: dev never served them after it moved to OmniVoice in
+  // Rust, and prod stops with the speech release that turns Kokoro off. A
+  // brain that still names one by its string is refused by the speech tier.
+  reserved 3 to 8;
+  reserved "VOICE_KOKORO_AVA", "VOICE_KOKORO_SARAH", "VOICE_KOKORO_NOAH",
+    "VOICE_KOKORO_LEO", "VOICE_KOKORO_EMMA", "VOICE_KOKORO_OLIVER";
+
+  // Retired 2026-11-30; kept, never reserved, because old brains send it.
+  // The speech tier serves it as an alias: aditya, and rohan in ml and or.
+  VOICE_OMNIVOICE_GAUTAM = 9 [(voice_id) = "omnivoice/gautam", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_GAUTAM,
+  // with the same number on the wire.
+  VOICE_AURIVOX_GAUTAM = 9 [(voice_id) = "aurivox-1/gautam"];
+
+  // Retired 2026-11-30; kept, never reserved, because old brains send it.
+  // The speech tier serves it as an alias: emily in English (en-IN read as
+  // en-US), ananya in hi, bn, gu, mr, or and pa, meera in ta, te, kn and ml.
+  VOICE_OMNIVOICE_GAYATRI = 10 [(voice_id) = "omnivoice/gayatri", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_GAYATRI,
+  // with the same number on the wire.
+  VOICE_AURIVOX_GAYATRI = 10 [(voice_id) = "aurivox-1/gayatri"];
+
+  // Female, American English. The voice of the character Emily Carter.
+  VOICE_OMNIVOICE_EMILY = 11 [(voice_id) = "omnivoice/emily", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_EMILY,
+  // with the same number on the wire.
+  VOICE_AURIVOX_EMILY = 11 [(voice_id) = "aurivox-1/emily"];
+
+  // Female, American English. The voice of the character Jasmine Brooks.
+  VOICE_OMNIVOICE_JASMINE = 12 [(voice_id) = "omnivoice/jasmine", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_JASMINE,
+  // with the same number on the wire.
+  VOICE_AURIVOX_JASMINE = 12 [(voice_id) = "aurivox-1/jasmine"];
+
+  // Female, American English. The voice of the character Sofia Ramirez.
+  VOICE_OMNIVOICE_SOFIA = 13 [(voice_id) = "omnivoice/sofia", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_SOFIA,
+  // with the same number on the wire.
+  VOICE_AURIVOX_SOFIA = 13 [(voice_id) = "aurivox-1/sofia"];
+
+  // Female, American English. The voice of the character Madison Hayes.
+  VOICE_OMNIVOICE_MADISON = 14 [(voice_id) = "omnivoice/madison", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_MADISON,
+  // with the same number on the wire.
+  VOICE_AURIVOX_MADISON = 14 [(voice_id) = "aurivox-1/madison"];
+
+  // Female, American English. The voice of the character Aaliyah Johnson.
+  VOICE_OMNIVOICE_AALIYAH = 15 [(voice_id) = "omnivoice/aaliyah", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_AALIYAH,
+  // with the same number on the wire.
+  VOICE_AURIVOX_AALIYAH = 15 [(voice_id) = "aurivox-1/aaliyah"];
+
+  // Male, American English. The voice of the character Ryan Mitchell.
+  VOICE_OMNIVOICE_RYAN = 16 [(voice_id) = "omnivoice/ryan", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_RYAN,
+  // with the same number on the wire.
+  VOICE_AURIVOX_RYAN = 16 [(voice_id) = "aurivox-1/ryan"];
+
+  // Male, American English. The voice of the character Marcus Williams.
+  VOICE_OMNIVOICE_MARCUS = 17 [(voice_id) = "omnivoice/marcus", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_MARCUS,
+  // with the same number on the wire.
+  VOICE_AURIVOX_MARCUS = 17 [(voice_id) = "aurivox-1/marcus"];
+
+  // Male, American English. The voice of the character Daniel Reyes.
+  VOICE_OMNIVOICE_DANIEL = 18 [(voice_id) = "omnivoice/daniel", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_DANIEL,
+  // with the same number on the wire.
+  VOICE_AURIVOX_DANIEL = 18 [(voice_id) = "aurivox-1/daniel"];
+
+  // Male, American English. The voice of the character Tyler Morgan.
+  VOICE_OMNIVOICE_TYLER = 19 [(voice_id) = "omnivoice/tyler", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_TYLER,
+  // with the same number on the wire.
+  VOICE_AURIVOX_TYLER = 19 [(voice_id) = "aurivox-1/tyler"];
+
+  // Male, American English. The voice of the character Jordan Ellis.
+  VOICE_OMNIVOICE_JORDAN = 20 [(voice_id) = "omnivoice/jordan", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_JORDAN,
+  // with the same number on the wire.
+  VOICE_AURIVOX_JORDAN = 20 [(voice_id) = "aurivox-1/jordan"];
+
+  // Female, European-accented English. The voice of the character Freya Lindqvist.
+  VOICE_OMNIVOICE_FREYA = 21 [(voice_id) = "omnivoice/freya", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_FREYA,
+  // with the same number on the wire.
+  VOICE_AURIVOX_FREYA = 21 [(voice_id) = "aurivox-1/freya"];
+
+  // Female, European-accented English. The voice of the character Chiara Romano.
+  VOICE_OMNIVOICE_CHIARA = 22 [(voice_id) = "omnivoice/chiara", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_CHIARA,
+  // with the same number on the wire.
+  VOICE_AURIVOX_CHIARA = 22 [(voice_id) = "aurivox-1/chiara"];
+
+  // Female, European-accented English. The voice of the character Élodie Martin.
+  VOICE_OMNIVOICE_ELODIE = 23 [(voice_id) = "omnivoice/elodie", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_ELODIE,
+  // with the same number on the wire.
+  VOICE_AURIVOX_ELODIE = 23 [(voice_id) = "aurivox-1/elodie"];
+
+  // Female, British English. The voice of the character Amara Mensah.
+  VOICE_OMNIVOICE_AMARA = 24 [(voice_id) = "omnivoice/amara", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_AMARA,
+  // with the same number on the wire.
+  VOICE_AURIVOX_AMARA = 24 [(voice_id) = "aurivox-1/amara"];
+
+  // Female, European-accented English. The voice of the character Kasia Nowak.
+  VOICE_OMNIVOICE_KASIA = 25 [(voice_id) = "omnivoice/kasia", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_KASIA,
+  // with the same number on the wire.
+  VOICE_AURIVOX_KASIA = 25 [(voice_id) = "aurivox-1/kasia"];
+
+  // Male, European-accented English. The voice of the character Lukas Becker.
+  VOICE_OMNIVOICE_LUKAS = 26 [(voice_id) = "omnivoice/lukas", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_LUKAS,
+  // with the same number on the wire.
+  VOICE_AURIVOX_LUKAS = 26 [(voice_id) = "aurivox-1/lukas"];
+
+  // Male, neutral Latin American accent, in English and Spanish, and Brazilian
+  // Portuguese (`pt`). The voice of the character Javier Morales.
+  VOICE_OMNIVOICE_JAVIER = 27 [(voice_id) = "omnivoice/javier", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_JAVIER,
+  // with the same number on the wire.
+  VOICE_AURIVOX_JAVIER = 27 [(voice_id) = "aurivox-1/javier"];
+
+  // Male, British English. The voice of the character Oliver Bennett.
+  VOICE_OMNIVOICE_OLIVERBENNETT = 28 [(voice_id) = "omnivoice/oliverbennett", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_OLIVERBENNETT,
+  // with the same number on the wire.
+  VOICE_AURIVOX_OLIVERBENNETT = 28 [(voice_id) = "aurivox-1/oliverbennett"];
+
+  // Male, British English. The voice of the character Samuel Adeyemi.
+  VOICE_OMNIVOICE_SAMUEL = 29 [(voice_id) = "omnivoice/samuel", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_SAMUEL,
+  // with the same number on the wire.
+  VOICE_AURIVOX_SAMUEL = 29 [(voice_id) = "aurivox-1/samuel"];
+
+  // Male, European-accented English. The voice of the character Andrei Popescu.
+  VOICE_OMNIVOICE_ANDREI = 30 [(voice_id) = "omnivoice/andrei", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_ANDREI,
+  // with the same number on the wire.
+  VOICE_AURIVOX_ANDREI = 30 [(voice_id) = "aurivox-1/andrei"];
+
+  // Female, Indian English. The voice of the character Ananya Sharma.
+  VOICE_OMNIVOICE_ANANYA = 31 [(voice_id) = "omnivoice/ananya", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_ANANYA,
+  // with the same number on the wire.
+  VOICE_AURIVOX_ANANYA = 31 [(voice_id) = "aurivox-1/ananya"];
+
+  // Female, Indian English. The voice of the character Meera Iyer.
+  VOICE_OMNIVOICE_MEERA = 32 [(voice_id) = "omnivoice/meera", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_MEERA,
+  // with the same number on the wire.
+  VOICE_AURIVOX_MEERA = 32 [(voice_id) = "aurivox-1/meera"];
+
+  // Female, Indian English. The voice of the character Priya Nair.
+  VOICE_OMNIVOICE_PRIYA = 33 [(voice_id) = "omnivoice/priya", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_PRIYA,
+  // with the same number on the wire.
+  VOICE_AURIVOX_PRIYA = 33 [(voice_id) = "aurivox-1/priya"];
+
+  // Female, Indian English. The voice of the character Riya Kapoor.
+  VOICE_OMNIVOICE_RIYA = 34 [(voice_id) = "omnivoice/riya", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_RIYA,
+  // with the same number on the wire.
+  VOICE_AURIVOX_RIYA = 34 [(voice_id) = "aurivox-1/riya"];
+
+  // Female, Indian English. The voice of the character Kavya Reddy.
+  VOICE_OMNIVOICE_KAVYA = 35 [(voice_id) = "omnivoice/kavya", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_KAVYA,
+  // with the same number on the wire.
+  VOICE_AURIVOX_KAVYA = 35 [(voice_id) = "aurivox-1/kavya"];
+
+  // Male, Indian English. The voice of the character Arjun Mehta.
+  VOICE_OMNIVOICE_ARJUN = 36 [(voice_id) = "omnivoice/arjun", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_ARJUN,
+  // with the same number on the wire.
+  VOICE_AURIVOX_ARJUN = 36 [(voice_id) = "aurivox-1/arjun"];
+
+  // Male, Indian English. The voice of the character Karthik Rao.
+  VOICE_OMNIVOICE_KARTHIK = 37 [(voice_id) = "omnivoice/karthik", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_KARTHIK,
+  // with the same number on the wire.
+  VOICE_AURIVOX_KARTHIK = 37 [(voice_id) = "aurivox-1/karthik"];
+
+  // Male, Indian English. The voice of the character Rohan Malhotra.
+  VOICE_OMNIVOICE_ROHAN = 38 [(voice_id) = "omnivoice/rohan", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_ROHAN,
+  // with the same number on the wire.
+  VOICE_AURIVOX_ROHAN = 38 [(voice_id) = "aurivox-1/rohan"];
+
+  // Male, Indian English. The voice of the character Aditya Verma.
+  VOICE_OMNIVOICE_ADITYA = 39 [(voice_id) = "omnivoice/aditya", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_ADITYA,
+  // with the same number on the wire.
+  VOICE_AURIVOX_ADITYA = 39 [(voice_id) = "aurivox-1/aditya"];
+
+  // Male, Indian English. The voice of the character Nikhil Joshi.
+  VOICE_OMNIVOICE_NIKHIL = 40 [(voice_id) = "omnivoice/nikhil", deprecated = true];
+  // The same voice under its Aurivox-1 id: an alias of VOICE_OMNIVOICE_NIKHIL,
+  // with the same number on the wire.
+  VOICE_AURIVOX_NIKHIL = 40 [(voice_id) = "aurivox-1/nikhil"];
+}
+
+// English and the Indic languages, which is what the speech tier served when
+// this enumeration was frozen. The recognizer hears more than it names — the
+// European languages have no value here and never will — so the speech tier,
+// not this list, is the record of what is heard.
+//
+// Deprecated, with the `language` fields that carry it: name a language by its
+// BCP-47 tag in the `language_tag` fields instead, which a runtime
+// refuses with UNSUPPORTED_LANGUAGE rather than falling back to English. The
+// enumeration stays, frozen, so a brain written against it is still
+// understood, and it will be removed. Each value's `iso_code` is the tag the
+// same language goes by.
+//
+// Which of these can be *spoken* is a smaller set, and it is not written down
+// here. Reference clips are a capability of the speech tier, they move when it
+// does, and a wire contract that froze today's roster would need a new proto
+// every time a clip is recorded. The runtime answers that question at the
+// moment it is asked, with a rejected Response.
+enum Language {
+  // Unset. On the wire this means leave the language alone.
+  LANGUAGE_UNSPECIFIED = 0;
+
+  // English.
+  LANGUAGE_EN = 1 [(iso_code) = "en"];
+
+  // Assamese.
+  LANGUAGE_AS = 2 [(iso_code) = "as"];
+
+  // Bengali.
+  LANGUAGE_BN = 3 [(iso_code) = "bn"];
+
+  // Bodo.
+  LANGUAGE_BRX = 4 [(iso_code) = "brx"];
+
+  // Dogri.
+  LANGUAGE_DOI = 5 [(iso_code) = "doi"];
+
+  // Gujarati.
+  LANGUAGE_GU = 6 [(iso_code) = "gu"];
+
+  // Hindi.
+  LANGUAGE_HI = 7 [(iso_code) = "hi"];
+
+  // Kannada.
+  LANGUAGE_KN = 8 [(iso_code) = "kn"];
+
+  // Konkani.
+  LANGUAGE_KOK = 9 [(iso_code) = "kok"];
+
+  // Kashmiri.
+  LANGUAGE_KS = 10 [(iso_code) = "ks"];
+
+  // Maithili.
+  LANGUAGE_MAI = 11 [(iso_code) = "mai"];
+
+  // Malayalam.
+  LANGUAGE_ML = 12 [(iso_code) = "ml"];
+
+  // Manipuri.
+  LANGUAGE_MNI = 13 [(iso_code) = "mni"];
+
+  // Marathi.
+  LANGUAGE_MR = 14 [(iso_code) = "mr"];
+
+  // Nepali.
+  LANGUAGE_NE = 15 [(iso_code) = "ne"];
+
+  // Odia.
+  LANGUAGE_OR = 16 [(iso_code) = "or"];
+
+  // Punjabi.
+  LANGUAGE_PA = 17 [(iso_code) = "pa"];
+
+  // Sanskrit.
+  LANGUAGE_SA = 18 [(iso_code) = "sa"];
+
+  // Santali.
+  LANGUAGE_SAT = 19 [(iso_code) = "sat"];
+
+  // Sindhi.
+  LANGUAGE_SD = 20 [(iso_code) = "sd"];
+
+  // Tamil.
+  LANGUAGE_TA = 21 [(iso_code) = "ta"];
+
+  // Telugu.
+  LANGUAGE_TE = 22 [(iso_code) = "te"];
+
+  // Urdu.
+  LANGUAGE_UR = 23 [(iso_code) = "ur"];
+}
+
+// ─── RTVI plane ──────────────────────────────────────────────────────────────
+
+// The whitelist. A type absent here does not cross the wire in either
+// direction: `bot-*` and `llm-*` are the runtime's own assertions about the
+// media and the model, and a brain must not be able to forge them.
+enum RTVIType {
+  // Never sent. An envelope carrying it is rejected.
+  RTVI_TYPE_UNSPECIFIED = 0;
+
+  // "server-message" — B→V→app.
+  RTVI_TYPE_SERVER_MESSAGE = 1;
+
+  // "server-response" — B→V→app.
+  RTVI_TYPE_SERVER_RESPONSE = 2;
+
+  // "error-response" — B→V→app.
+  RTVI_TYPE_ERROR_RESPONSE = 3;
+
+  // "ui-command" — B→V→app.
+  RTVI_TYPE_UI_COMMAND = 4;
+
+  // "ui-job-group" — B→V→app.
+  RTVI_TYPE_UI_JOB_GROUP = 5;
+
+  // "client-message" — app→V→B.
+  RTVI_TYPE_CLIENT_MESSAGE = 6;
+
+  // "send-text" — app→V→B.
+  RTVI_TYPE_SEND_TEXT = 7;
+
+  // "ui-event" — app→V→B.
+  RTVI_TYPE_UI_EVENT = 8;
+
+  // "ui-snapshot" — app→V→B.
+  RTVI_TYPE_UI_SNAPSHOT = 9;
+
+  // "ui-cancel-job-group" — app→V→B.
+  RTVI_TYPE_UI_CANCEL_JOB_GROUP = 10;
+}
+
+// One RTVI message, tunnelled.
+message RTVIFrame {
+  // Which whitelisted RTVI type this is.
+  RTVIType type = 1;
+
+  // The RTVI payload, JSON-encoded and opaque. Bounded by the client's 64 KiB
+  // message limit.
+  string data = 2;
+
+  // RTVI's own correlation id, present on requests and the responses that name
+  // them.
+  optional string id = 3;
+
+  // Annotates control-plane traces. Set only B→V, and never reaches the app.
+  optional uint64 turn_id = 4;
+}
+
+// ─── Lifecycle ───────────────────────────────────────────────────────────────
+
+// Hang up once everything already sent has played. Carries nothing: the reason
+// belongs in the brain's own logs, not in the caller's call.
+message End {}
+
+// Abandon the session now, without waiting for pending audio.
+message Cancel {
+  // Why, for the log. Empty is legal.
+  string reason = 1;
+}
+
+// What kind of thing went wrong.
+enum ErrorCode {
+  // Never sent. Present because proto3 requires a zero value.
+  ERROR_CODE_UNSPECIFIED = 0;
+
+  // Malformed or unexpected frame.
+  ERROR_CODE_PROTOCOL = 1;
+
+  // The two ends do not speak the same wire.
+  ERROR_CODE_WIRE_VERSION = 2;
+
+  // Not permitted on the RTVI plane, or oversized.
+  ERROR_CODE_REJECTED = 3;
+
+  // Dropped under congestion.
+  ERROR_CODE_OVERLOAD = 4;
+
+  // Our side failed: a bug, or a fault in a service or provider we depend on
+  // that did not clear. Never the caller's mistake.
+  ERROR_CODE_INTERNAL = 5;
+
+  // The caller's mistake: no voice by that id is served.
+  ERROR_CODE_UNSUPPORTED_VOICE = 6;
+
+  // The caller's mistake: the voice does not speak this language, the
+  // recognizer does not transcribe it, or the tag is malformed.
+  ERROR_CODE_UNSUPPORTED_LANGUAGE = 7;
+
+  // The caller's mistake: the request was refused for a fault other than the
+  // voice or the language — a language named on one leg and not the other, a
+  // patience off the scale, or one setting given both as a string and as an
+  // enum.
+  ERROR_CODE_INVALID_REQUEST = 8;
+
+  // The caller's mistake: no recognizer model by that name is served.
+  ERROR_CODE_UNSUPPORTED_MODEL = 9;
+
+  // The request carries a field this runtime does not read: the brain was
+  // built against a newer wire than the runtime speaks. Nothing applied. The
+  // detail names the message and the field number.
+  ERROR_CODE_UNSUPPORTED_FIELD = 10;
+}
+
+// Something went wrong. Fatal or not, it is reported rather than swallowed.
+message Error {
+  // What kind.
+  ErrorCode code = 1;
+
+  // What happened, for the developer reading the log.
+  string message = 2;
+
+  // Whether the session is over. Non-fatal errors are informational and the
+  // call continues.
+  bool fatal = 3;
+}

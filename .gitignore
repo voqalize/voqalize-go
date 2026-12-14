@@ -1,0 +1,27 @@
+# Binaries and build output
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+/bin/
+/dist/
+# `go build ./...` in parity/ writes the binary when it finds one command
+/parity/gosurface
+/parity/report
+
+# Test output
+*.test
+*.out
+coverage.*
+*.coverprofile
+
+# Workspace files (each module builds on its own)
+go.work
+go.work.sum
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store

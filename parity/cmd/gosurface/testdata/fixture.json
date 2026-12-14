@@ -1,0 +1,368 @@
+{
+  "language": "go",
+  "source": "example.com/fixture@dev",
+  "items": [
+    {
+      "id": "fixture",
+      "kind": "module",
+      "parent": null,
+      "signature": ""
+    },
+    {
+      "id": "fixture.Answer",
+      "kind": "constant",
+      "parent": "fixture",
+      "signature": "untyped int",
+      "value": "42"
+    },
+    {
+      "id": "fixture.Base",
+      "kind": "struct",
+      "parent": "fixture",
+      "signature": "struct"
+    },
+    {
+      "id": "fixture.Base.Describe",
+      "kind": "method",
+      "parent": "fixture.Base",
+      "signature": "(Base) func() string"
+    },
+    {
+      "id": "fixture.Base.ID",
+      "kind": "field",
+      "parent": "fixture.Base",
+      "signature": "string"
+    },
+    {
+      "id": "fixture.Brain",
+      "kind": "interface",
+      "parent": "fixture",
+      "signature": "interface"
+    },
+    {
+      "id": "fixture.Brain.Greeter",
+      "kind": "field",
+      "parent": "fixture.Brain",
+      "signature": "embedded Greeter"
+    },
+    {
+      "id": "fixture.Brain.OnIdle",
+      "kind": "method",
+      "parent": "fixture.Brain",
+      "signature": "func(level int)"
+    },
+    {
+      "id": "fixture.Brain.OnUserMessage",
+      "kind": "method",
+      "parent": "fixture.Brain",
+      "signature": "func(ctx context.Context, text string) error"
+    },
+    {
+      "id": "fixture.Brain.Stringer",
+      "kind": "field",
+      "parent": "fixture.Brain",
+      "signature": "embedded fmt.Stringer"
+    },
+    {
+      "id": "fixture.Client",
+      "kind": "struct",
+      "parent": "fixture",
+      "signature": "struct"
+    },
+    {
+      "id": "fixture.Client.Close",
+      "kind": "method",
+      "parent": "fixture.Client",
+      "signature": "(*Client) func() error"
+    },
+    {
+      "id": "fixture.Client.Name",
+      "kind": "method",
+      "parent": "fixture.Client",
+      "signature": "(Client) func() string"
+    },
+    {
+      "id": "fixture.Code",
+      "kind": "exception",
+      "parent": "fixture",
+      "signature": "string"
+    },
+    {
+      "id": "fixture.Code.Error",
+      "kind": "method",
+      "parent": "fixture.Code",
+      "signature": "(Code) func() string"
+    },
+    {
+      "id": "fixture.Color",
+      "kind": "type",
+      "parent": "fixture",
+      "signature": "int"
+    },
+    {
+      "id": "fixture.Config",
+      "kind": "struct",
+      "parent": "fixture",
+      "signature": "struct"
+    },
+    {
+      "id": "fixture.Config.Base",
+      "kind": "field",
+      "parent": "fixture.Config",
+      "signature": "embedded Base"
+    },
+    {
+      "id": "fixture.Config.Deeper",
+      "kind": "field",
+      "parent": "fixture.Config",
+      "signature": "bool"
+    },
+    {
+      "id": "fixture.Config.Dive",
+      "kind": "method",
+      "parent": "fixture.Config",
+      "signature": "(Config) func()"
+    },
+    {
+      "id": "fixture.Config.Hello",
+      "kind": "method",
+      "parent": "fixture.Config",
+      "signature": "(*Config) func() string"
+    },
+    {
+      "id": "fixture.Config.Mutex",
+      "kind": "field",
+      "parent": "fixture.Config",
+      "signature": "embedded sync.Mutex"
+    },
+    {
+      "id": "fixture.Config.Name",
+      "kind": "field",
+      "parent": "fixture.Config",
+      "signature": "string"
+    },
+    {
+      "id": "fixture.Config.Promoted",
+      "kind": "field",
+      "parent": "fixture.Config",
+      "signature": "int"
+    },
+    {
+      "id": "fixture.Config.Timeout",
+      "kind": "field",
+      "parent": "fixture.Config",
+      "signature": "*int"
+    },
+    {
+      "id": "fixture.Default",
+      "kind": "attribute",
+      "parent": "fixture",
+      "signature": "Config"
+    },
+    {
+      "id": "fixture.Envelope",
+      "kind": "type",
+      "parent": "fixture",
+      "signature": "= fixture/internal/wire.Envelope"
+    },
+    {
+      "id": "fixture.Envelope.Body",
+      "kind": "field",
+      "parent": "fixture.Envelope",
+      "signature": "[]byte"
+    },
+    {
+      "id": "fixture.Envelope.Size",
+      "kind": "method",
+      "parent": "fixture.Envelope",
+      "signature": "(*Envelope) func() int"
+    },
+    {
+      "id": "fixture.ErrClosed",
+      "kind": "exception",
+      "parent": "fixture",
+      "signature": "error"
+    },
+    {
+      "id": "fixture.ErrCoded",
+      "kind": "exception",
+      "parent": "fixture",
+      "signature": "*WireError"
+    },
+    {
+      "id": "fixture.Green",
+      "kind": "constant",
+      "parent": "fixture",
+      "signature": "Color",
+      "value": "1"
+    },
+    {
+      "id": "fixture.Greeter",
+      "kind": "interface",
+      "parent": "fixture",
+      "signature": "interface"
+    },
+    {
+      "id": "fixture.Greeter.Greet",
+      "kind": "method",
+      "parent": "fixture.Greeter",
+      "signature": "func() string"
+    },
+    {
+      "id": "fixture.Handler",
+      "kind": "type",
+      "parent": "fixture",
+      "signature": "func(string) error"
+    },
+    {
+      "id": "fixture.Item",
+      "kind": "struct",
+      "parent": "fixture",
+      "signature": "struct"
+    },
+    {
+      "id": "fixture.Item.ID",
+      "kind": "field",
+      "parent": "fixture.Item",
+      "signature": "string"
+    },
+    {
+      "id": "fixture.Limit",
+      "kind": "attribute",
+      "parent": "fixture",
+      "signature": "int"
+    },
+    {
+      "id": "fixture.Map",
+      "kind": "function",
+      "parent": "fixture",
+      "signature": "func[T, U any](xs []T, f func(T) U) []U"
+    },
+    {
+      "id": "fixture.Name",
+      "kind": "constant",
+      "parent": "fixture",
+      "signature": "untyped string",
+      "value": "\"brain\""
+    },
+    {
+      "id": "fixture.New",
+      "kind": "function",
+      "parent": "fixture",
+      "signature": "func(name string) *Client"
+    },
+    {
+      "id": "fixture.Number",
+      "kind": "interface",
+      "parent": "fixture",
+      "signature": "interface{~int | ~float64}"
+    },
+    {
+      "id": "fixture.On",
+      "kind": "constant",
+      "parent": "fixture",
+      "signature": "untyped bool",
+      "value": "true"
+    },
+    {
+      "id": "fixture.Pair",
+      "kind": "struct",
+      "parent": "fixture",
+      "signature": "[K comparable, V any] struct"
+    },
+    {
+      "id": "fixture.Pair.Key",
+      "kind": "field",
+      "parent": "fixture.Pair",
+      "signature": "K"
+    },
+    {
+      "id": "fixture.Pair.Swap",
+      "kind": "method",
+      "parent": "fixture.Pair",
+      "signature": "(Pair) func() Pair[K, V]"
+    },
+    {
+      "id": "fixture.Pair.Val",
+      "kind": "field",
+      "parent": "fixture.Pair",
+      "signature": "V"
+    },
+    {
+      "id": "fixture.Ratio",
+      "kind": "constant",
+      "parent": "fixture",
+      "signature": "untyped float",
+      "value": "0.25"
+    },
+    {
+      "id": "fixture.Red",
+      "kind": "constant",
+      "parent": "fixture",
+      "signature": "Color",
+      "value": "0"
+    },
+    {
+      "id": "fixture.Same",
+      "kind": "type",
+      "parent": "fixture",
+      "signature": "= Base"
+    },
+    {
+      "id": "fixture.Stream",
+      "kind": "function",
+      "parent": "fixture",
+      "signature": "func(ctx context.Context) <-chan *Item"
+    },
+    {
+      "id": "fixture.Third",
+      "kind": "constant",
+      "parent": "fixture",
+      "signature": "untyped float",
+      "value": "0.3333333333333333"
+    },
+    {
+      "id": "fixture.WireError",
+      "kind": "exception",
+      "parent": "fixture",
+      "signature": "struct"
+    },
+    {
+      "id": "fixture.WireError.Code",
+      "kind": "field",
+      "parent": "fixture.WireError",
+      "signature": "int"
+    },
+    {
+      "id": "fixture.WireError.Error",
+      "kind": "method",
+      "parent": "fixture.WireError",
+      "signature": "(*WireError) func() string"
+    },
+    {
+      "id": "fixture/stage",
+      "kind": "module",
+      "parent": null,
+      "signature": ""
+    },
+    {
+      "id": "fixture/stage.Apply",
+      "kind": "function",
+      "parent": "fixture/stage",
+      "signature": "func(m Move, c *fixture.Config) error"
+    },
+    {
+      "id": "fixture/stage.Move",
+      "kind": "type",
+      "parent": "fixture/stage",
+      "signature": "string"
+    },
+    {
+      "id": "fixture/stage.MoveLeft",
+      "kind": "constant",
+      "parent": "fixture/stage",
+      "signature": "Move",
+      "value": "\"left\""
+    }
+  ]
+}

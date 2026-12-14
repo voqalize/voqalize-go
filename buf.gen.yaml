@@ -1,0 +1,15 @@
+# Generates internal/framespb from proto/voqalize/frames/frames.proto.
+# Run scripts/generate.sh (or `make generate`), not buf directly.
+version: v2
+plugins:
+  # protoc-gen-go comes from google.golang.org/protobuf at the exact version
+  # go.mod requires (it is declared with a `tool` directive), so the stubs
+  # and the runtime they run on can never drift apart.
+  - local: ["go", "tool", "protoc-gen-go"]
+    out: .
+    opt:
+      # go_package is set here, not in the proto: the proto stays a
+      # byte-for-byte copy of the pinned upstream file, and the descriptor
+      # embedded in the stubs is the upstream one.
+      - Mvoqalize/frames/frames.proto=github.com/voqalize/voqalize-go/internal/framespb;framespb
+      - module=github.com/voqalize/voqalize-go
