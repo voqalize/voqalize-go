@@ -1,5 +1,18 @@
 package wire
 
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"reflect"
+
+	"github.com/voqalize/voqalize-go/internal/pyjson"
+)
+
+// Marshal (NewJSON) reads a JSON inside a value by parsing its text as Python
+// does, NaN included, not through MarshalJSON.
+func init() { pyjson.RegisterRaw(reflect.TypeFor[JSON]()) }
+
 // JSON is one JSON value as the wire carries it: the text of
 // [SessionStartFrame.Init] and [RTVIFrame.Data].
 //
@@ -29,29 +42,46 @@ type JSON []byte
 // type as an integer; NaN and ±Inf are written as NaN and Infinity, as Python
 // does.
 func NewJSON(v any) (JSON, error) {
-	panic("voqalize: not implemented")
+	b, err := pyjson.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	return JSON(b), nil
 }
 
 // Decode unmarshals j into v with encoding/json (so key order is lost, as it
 // is for any Go map or struct). A nil JSON decodes as null. It fails on NaN
 // or Infinity, which encoding/json cannot represent.
 func (j JSON) Decode(v any) error {
-	panic("voqalize: not implemented")
+	if j == nil {
+		return json.Unmarshal([]byte("null"), v)
+	}
+	return json.Unmarshal(j, v)
 }
 
 // String returns the JSON text; "null" for nil.
 func (j JSON) String() string {
-	panic("voqalize: not implemented")
+	if j == nil {
+		return "null"
+	}
+	return string(j)
 }
 
 // MarshalJSON returns j's text ("null" for nil), so a JSON inside a struct
 // marshals as its value rather than as base64. It fails on NaN or Infinity,
 // which standard JSON cannot hold.
 func (j JSON) MarshalJSON() ([]byte, error) {
-	panic("voqalize: not implemented")
+	if j == nil {
+		return []byte("null"), nil
+	}
+	if !json.Valid(j) {
+		return nil, errors.New("wire: JSON is not standard JSON (NaN or Infinity, or not JSON at all)")
+	}
+	return bytes.Clone(j), nil
 }
 
 // UnmarshalJSON stores a copy of data, so a JSON field decodes as raw text.
 func (j *JSON) UnmarshalJSON(data []byte) error {
-	panic("voqalize: not implemented")
+	*j = append(JSON(nil), data...)
+	return nil
 }
