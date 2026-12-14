@@ -1,0 +1,6 @@
+{
+  "cases": [
+    {"name": "error_internal", "encode": "same", "decode": "same"},
+    {"name": "session_start", "encode": "same", "decode": "same"}
+  ]
+}

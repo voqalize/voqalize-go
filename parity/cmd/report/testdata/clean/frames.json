@@ -1,0 +1,8 @@
+{
+  "source": "voqalize-agent-sdk 0.18.0",
+  "cases": [
+    {"name": "error_internal", "direction": "from_brain", "frame": "ErrorFrame", "fields": {"code": "internal", "message": "boom"}, "hex": "0a04"},
+    {"name": "session_start", "direction": "to_brain", "frame": "SessionStartFrame", "fields": {"session_id": "s1"}, "hex": "0a02"},
+    {"name": "speech_chunk_unicode", "direction": "from_brain", "frame": "SpeechChunkFrame", "fields": {"text": "नमस्ते"}, "hex": "1203"}
+  ]
+}
