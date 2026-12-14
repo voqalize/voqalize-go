@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Test the Go release the matrix names, never a toolchain go.mod asks for.
+  GOTOOLCHAIN: local
+
+jobs:
+  test:
+    name: Go ${{ matrix.go }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Go's supported releases. Raise both when Go drops one (Feb/Aug)
+        # and move the `go` line in go.mod to the older one.
+        go: ["1.26.x", "1.27.x"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ matrix.go }}
+          cache-dependency-path: |
+            go.sum
+            parity/go.sum
+      - name: Build, vet and test (SDK module)
+        run: |
+          go build ./...
+          go vet ./...
+          go test ./...
+      - name: Build, vet and test (parity module)
+        working-directory: parity
+        run: |
+          go build ./...
+          go vet ./...
+          go test ./...
+
+  generated:
+    name: Generated files up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: |
+            go.sum
+            parity/go.sum
+      - name: gofmt
+        run: test -z "$(gofmt -l . | tee /dev/stderr)"
+      - name: Proto copy matches the pinned upstream tag
+        run: |
+          tag="$(cat proto/PIN)"
+          curl -fsSL "https://raw.githubusercontent.com/voqalize/voqalize/${tag}/proto/voqalize/frames/frames.proto" -o /tmp/frames.proto
+          cmp proto/voqalize/frames/frames.proto /tmp/frames.proto
+      - name: Regenerate protobuf stubs
+        # Installs nothing: buf runs at its pinned version via `go run`,
+        # protoc-gen-go via the `tool` line in go.mod.
+        run: ./scripts/generate.sh
+      - name: Regenerate parity/surface/go.json
+        working-directory: parity
+        run: go run ./cmd/gosurface
+      - name: Fail if anything changed
+        run: |
+          git status --porcelain
+          git diff --exit-code
+          test -z "$(git status --porcelain)"

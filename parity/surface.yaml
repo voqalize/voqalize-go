@@ -1,0 +1,1085 @@
+# Interface map: every item of voqalize-agent-sdk (parity/surface/python.json) -> Go.
+# Format and rules: parity/CONTRACT.md. Seeded in phase 0: nothing exists in Go yet, so every
+# entry is pending (with its phase and planned Go id) or not_in_go (with the reason).
+# Public means: in a package __all__, named in the docs, or reachable from those. Modules that are
+# importable but undocumented (engine, outbound, conformance internals) stay internal in Go
+# (owner, 2026-12-14). Durations are time.Duration; there is no Language or Voice enum in Go.
+# Items under a not_in_go module or class inherit not_in_go and are not listed.
+# Naming rules used below:
+# - Error types keep their Python names (parity): RequestRejected, Refused, PermanentClose,
+#   AuthRejected, ReferenceBrainFault, ConfigError, ... Sentinels take Go's Err prefix
+#   (ErrSessionRejected, ErrUnsupported, ErrWireClosed).
+# - ErrorCode and RTVIType are defined once, in voqalize/wire. Package voqalize gets no aliases
+#   for them (one place only).
+# - Durations are time.Duration and instants are time.Time; unit suffixes (_ms, _s, _t) drop.
+# - A Speech item is a call on the Speaker interface (D2; Speaker is an interface, owner
+#   2026-12-14: Start() int64 / Chunk(string) error / End() error), so Stage.Cued and VoiceCore can
+#   wrap it.
+python: voqalize-agent-sdk 0.18.0
+golden_required: false
+items:
+
+  # --- voqalize.conformance (Go package voqalize/conformance) ---
+  voqalize.conformance: {status: pending, phase: 1, go: voqalize/conformance}
+  voqalize.conformance.BrainServer: {status: pending, phase: 1, go: voqalize/conformance.BrainServer}
+  voqalize.conformance.BrainServer.aclose: {status: pending, phase: 1, go: voqalize/conformance.BrainServer.Close}
+  voqalize.conformance.BrainServer.port: {status: pending, phase: 1, go: voqalize/conformance.BrainServer.Port}
+  voqalize.conformance.BrainServer.start: {status: pending, phase: 1, go: voqalize/conformance.BrainServer.Start}
+  voqalize.conformance.BrainServer.url: {status: pending, phase: 1, go: voqalize/conformance.BrainServer.URL}
+  voqalize.conformance.CATALOG: {status: pending, phase: 1, go: voqalize/conformance.Catalog}
+  voqalize.conformance.CONFORMANCE_DUMP_EVENT: {status: pending, phase: 1, go: voqalize/conformance.ConformanceDumpEvent}
+  voqalize.conformance.CONFORMANCE_STATE_ACTION: {status: pending, phase: 1, go: voqalize/conformance.ConformanceStateAction}
+  voqalize.conformance.ConformanceBrain: {status: pending, phase: 1, go: voqalize/conformance.ConformanceBrain}
+  voqalize.conformance.ConformanceBrain.app_messages: {status: pending, phase: 1, go: voqalize/conformance.ConformanceBrain.AppMessages}
+  voqalize.conformance.ConformanceBrain.cancelled: {status: pending, phase: 1, go: voqalize/conformance.ConformanceBrain.Cancelled}
+  voqalize.conformance.ConformanceBrain.greet: {status: pending, phase: 1, go: voqalize/conformance.ConformanceBrain.Greet}
+  voqalize.conformance.ConformanceBrain.messages: {status: pending, phase: 1, go: voqalize/conformance.ConformanceBrain.Messages}
+  voqalize.conformance.ConformanceBrain.on_error: {status: pending, phase: 1, go: voqalize/conformance.ConformanceBrain.OnError}
+  voqalize.conformance.ConformanceBrain.on_finalize: {status: pending, phase: 1, go: voqalize/conformance.ConformanceBrain.OnFinalize}
+  voqalize.conformance.ConformanceBrain.on_rtvi: {status: pending, phase: 1, go: voqalize/conformance.ConformanceBrain.OnRTVI}
+  voqalize.conformance.ConformanceBrain.on_session_end: {status: pending, phase: 1, go: voqalize/conformance.ConformanceBrain.OnSessionEnd}
+  voqalize.conformance.ConformanceBrain.on_session_start: {status: pending, phase: 1, go: voqalize/conformance.ConformanceBrain.OnSessionStart}
+  voqalize.conformance.ConformanceBrain.on_user_idle: {status: pending, phase: 1, go: voqalize/conformance.ConformanceBrain.OnUserIdle}
+  voqalize.conformance.ConformanceBrain.on_user_message: {status: pending, phase: 1, go: voqalize/conformance.ConformanceBrain.OnUserMessage}
+  voqalize.conformance.ConformanceBrain.session: {status: not_in_go, reason: "Python-only idiom: Go passes s *Session into every hook (D2), so a brain holds no session property"}
+  voqalize.conformance.ConformanceError: {status: pending, phase: 1, go: voqalize/conformance.ConformanceError}
+  voqalize.conformance.DirectConnection: {status: pending, phase: 1, go: voqalize/conformance.DirectConnection}
+  voqalize.conformance.DirectConnection.close: {status: pending, phase: 1, go: voqalize/conformance.DirectConnection.Close}
+  voqalize.conformance.DirectConnection.close_code: {status: pending, phase: 1, go: voqalize/conformance.DirectConnection.CloseCode}
+  voqalize.conformance.DirectConnection.connect: {status: pending, phase: 1, go: voqalize/conformance.DirectConnection.Connect}
+  voqalize.conformance.DirectConnection.recv_payload: {status: pending, phase: 1, go: voqalize/conformance.DirectConnection.RecvPayload}
+  voqalize.conformance.DirectConnection.send_payload: {status: pending, phase: 1, go: voqalize/conformance.DirectConnection.SendPayload}
+  voqalize.conformance.DirectConnection.url: {status: pending, phase: 1, go: voqalize/conformance.DirectConnection.URL}
+  voqalize.conformance.GREETING_TURN: {status: pending, phase: 1, go: voqalize/conformance.GreetingTurn}
+  voqalize.conformance.Keypair: {status: pending, phase: 1, go: voqalize/conformance.Keypair}
+  voqalize.conformance.Keypair.private_pem: {status: pending, phase: 1, go: voqalize/conformance.Keypair.PrivatePEM}
+  voqalize.conformance.Keypair.public_pem: {status: pending, phase: 1, go: voqalize/conformance.Keypair.PublicPEM}
+  voqalize.conformance.Report: {status: pending, phase: 1, go: voqalize/conformance.Report}
+  voqalize.conformance.Report.failed: {status: pending, phase: 1, go: voqalize/conformance.Report.Failed}
+  voqalize.conformance.Report.ok: {status: pending, phase: 1, go: voqalize/conformance.Report.OK}
+  voqalize.conformance.Report.passed: {status: pending, phase: 1, go: voqalize/conformance.Report.Passed}
+  voqalize.conformance.Report.results: {status: pending, phase: 1, go: voqalize/conformance.Report.Results}
+  voqalize.conformance.Report.skipped: {status: pending, phase: 1, go: voqalize/conformance.Report.Skipped}
+  voqalize.conformance.Report.summary: {status: pending, phase: 1, go: voqalize/conformance.Report.Summary}
+  voqalize.conformance.Scenario: {status: pending, phase: 1, go: voqalize/conformance.Scenario}
+  voqalize.conformance.Scenario.description: {status: pending, phase: 1, go: voqalize/conformance.Scenario.Description}
+  voqalize.conformance.Scenario.name: {status: pending, phase: 1, go: voqalize/conformance.Scenario.Name}
+  voqalize.conformance.Scenario.requires_reference: {status: pending, phase: 1, go: voqalize/conformance.Scenario.RequiresReference}
+  voqalize.conformance.Scenario.run: {status: pending, phase: 1, go: voqalize/conformance.Scenario.Run}
+  voqalize.conformance.Scenario.tags: {status: pending, phase: 1, go: voqalize/conformance.Scenario.Tags}
+  voqalize.conformance.ScenarioContext: {status: pending, phase: 1, go: voqalize/conformance.ScenarioContext}
+  voqalize.conformance.ScenarioContext.aclose: {status: pending, phase: 1, go: voqalize/conformance.ScenarioContext.Close}
+  voqalize.conformance.ScenarioContext.agent_id: {status: pending, phase: 1, go: voqalize/conformance.ScenarioContext.AgentID}
+  voqalize.conformance.ScenarioContext.brain_url: {status: pending, phase: 1, go: voqalize/conformance.ScenarioContext.BrainURL}
+  voqalize.conformance.ScenarioContext.connect: {status: pending, phase: 1, go: voqalize/conformance.ScenarioContext.Connect}
+  voqalize.conformance.ScenarioContext.default_timeout: {status: pending, phase: 1, go: voqalize/conformance.ScenarioContext.DefaultTimeout}
+  voqalize.conformance.ScenarioContext.new_session_id: {status: pending, phase: 1, go: voqalize/conformance.ScenarioContext.NewSessionID}
+  voqalize.conformance.ScenarioContext.private_key_pem: {status: pending, phase: 1, go: voqalize/conformance.ScenarioContext.PrivateKeyPEM}
+  voqalize.conformance.ScenarioResult: {status: pending, phase: 1, go: voqalize/conformance.ScenarioResult}
+  voqalize.conformance.ScenarioResult.description: {status: pending, phase: 1, go: voqalize/conformance.ScenarioResult.Description}
+  voqalize.conformance.ScenarioResult.duration_s: {status: pending, phase: 1, go: voqalize/conformance.ScenarioResult.Duration, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.conformance.ScenarioResult.error: {status: pending, phase: 1, go: voqalize/conformance.ScenarioResult.Error}
+  voqalize.conformance.ScenarioResult.name: {status: pending, phase: 1, go: voqalize/conformance.ScenarioResult.Name}
+  voqalize.conformance.ScenarioResult.passed: {status: pending, phase: 1, go: voqalize/conformance.ScenarioResult.Passed}
+  voqalize.conformance.ScenarioResult.skip_reason: {status: pending, phase: 1, go: voqalize/conformance.ScenarioResult.SkipReason}
+  voqalize.conformance.ScenarioResult.skipped: {status: pending, phase: 1, go: voqalize/conformance.ScenarioResult.Skipped}
+  voqalize.conformance.ScenarioResult.traceback: {status: pending, phase: 1, go: voqalize/conformance.ScenarioResult.Traceback}
+  voqalize.conformance.SpeechObs: {status: pending, phase: 1, go: voqalize/conformance.SpeechObs}
+  voqalize.conformance.SpeechObs.cancelled: {status: pending, phase: 1, go: voqalize/conformance.SpeechObs.Cancelled}
+  voqalize.conformance.SpeechObs.ended: {status: pending, phase: 1, go: voqalize/conformance.SpeechObs.Ended}
+  voqalize.conformance.SpeechObs.ended_t: {status: pending, phase: 1, go: voqalize/conformance.SpeechObs.EndedAt, reason: "time.Time instead of float seconds (instants as time.Time, like durations as time.Duration); zero time when not ended"}
+  voqalize.conformance.SpeechObs.speech_id: {status: pending, phase: 1, go: voqalize/conformance.SpeechObs.SpeechID}
+  voqalize.conformance.SpeechObs.spoke: {status: pending, phase: 1, go: voqalize/conformance.SpeechObs.Spoke}
+  voqalize.conformance.SpeechObs.started_t: {status: pending, phase: 1, go: voqalize/conformance.SpeechObs.StartedAt, reason: "time.Time instead of float seconds (instants as time.Time, like durations as time.Duration)"}
+  voqalize.conformance.SpeechObs.text: {status: pending, phase: 1, go: voqalize/conformance.SpeechObs.Text}
+  voqalize.conformance.SpeechObs.text_times: {status: pending, phase: 1, go: voqalize/conformance.SpeechObs.TextTimes, reason: "[]time.Time instead of float seconds (instants as time.Time, like durations as time.Duration)"}
+  voqalize.conformance.SpeechObs.texts: {status: pending, phase: 1, go: voqalize/conformance.SpeechObs.Texts}
+  voqalize.conformance.Turn: {status: pending, phase: 1, go: voqalize/conformance.Turn}
+  voqalize.conformance.Turn.completed: {status: pending, phase: 1, go: voqalize/conformance.Turn.Completed}
+  voqalize.conformance.Turn.heard: {status: pending, phase: 1, go: voqalize/conformance.Turn.Heard}
+  voqalize.conformance.Turn.interrupted: {status: pending, phase: 1, go: voqalize/conformance.Turn.Interrupted}
+  voqalize.conformance.Turn.text: {status: pending, phase: 1, go: voqalize/conformance.Turn.Text}
+  voqalize.conformance.Turn.turn_id: {status: pending, phase: 1, go: voqalize/conformance.Turn.TurnID}
+  voqalize.conformance.Turn.units: {status: pending, phase: 1, go: voqalize/conformance.Turn.Units}
+  voqalize.conformance.TurnObs: {status: pending, phase: 1, go: voqalize/conformance.TurnObs}
+  voqalize.conformance.TurnObs.completed: {status: pending, phase: 1, go: voqalize/conformance.TurnObs.Completed}
+  voqalize.conformance.TurnObs.finalized: {status: pending, phase: 1, go: voqalize/conformance.TurnObs.Finalized}
+  voqalize.conformance.TurnObs.turn_id: {status: pending, phase: 1, go: voqalize/conformance.TurnObs.TurnID}
+  voqalize.conformance.TurnObs.unit: {status: pending, phase: 1, go: voqalize/conformance.TurnObs.Unit}
+  voqalize.conformance.TurnObs.units: {status: pending, phase: 1, go: voqalize/conformance.TurnObs.Units}
+  voqalize.conformance.VoqalizeDriver: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver}
+  voqalize.conformance.VoqalizeDriver.aclose: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.Close}
+  voqalize.conformance.VoqalizeDriver.barge_in: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.BargeIn}
+  voqalize.conformance.VoqalizeDriver.cancels: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.Cancels}
+  voqalize.conformance.VoqalizeDriver.capabilities: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.Capabilities}
+  voqalize.conformance.VoqalizeDriver.close_code: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.CloseCode}
+  voqalize.conformance.VoqalizeDriver.collect_ui_commands: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.CollectUICommands}
+  voqalize.conformance.VoqalizeDriver.default_timeout: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.DefaultTimeout}
+  voqalize.conformance.VoqalizeDriver.dump_conversation: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.DumpConversation}
+  voqalize.conformance.VoqalizeDriver.end_session: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.EndSession}
+  voqalize.conformance.VoqalizeDriver.errors: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.Errors}
+  voqalize.conformance.VoqalizeDriver.heard_on_cancel: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.HeardOnCancel}
+  voqalize.conformance.VoqalizeDriver.log: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.Log}
+  voqalize.conformance.VoqalizeDriver.next_turn: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.NextTurn}
+  voqalize.conformance.VoqalizeDriver.open: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.Open}
+  voqalize.conformance.VoqalizeDriver.quiet_for: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.QuietFor}
+  voqalize.conformance.VoqalizeDriver.reject: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.Reject}
+  voqalize.conformance.VoqalizeDriver.reject_codes: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.RejectCodes}
+  voqalize.conformance.VoqalizeDriver.requests: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.Requests}
+  voqalize.conformance.VoqalizeDriver.rtvi: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.RTVI}
+  voqalize.conformance.VoqalizeDriver.send_cancel: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.SendCancel}
+  voqalize.conformance.VoqalizeDriver.send_client_message: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.SendClientMessage}
+  voqalize.conformance.VoqalizeDriver.send_rtvi: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.SendRTVI}
+  voqalize.conformance.VoqalizeDriver.send_ui_event: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.SendUIEvent}
+  voqalize.conformance.VoqalizeDriver.session_id: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.SessionID}
+  voqalize.conformance.VoqalizeDriver.start_session: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.StartSession}
+  voqalize.conformance.VoqalizeDriver.steps: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.Steps}
+  voqalize.conformance.VoqalizeDriver.turns: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.Turns}
+  voqalize.conformance.VoqalizeDriver.ui_commands: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.UICommands}
+  voqalize.conformance.VoqalizeDriver.user_idle: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.UserIdle}
+  voqalize.conformance.VoqalizeDriver.user_says: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.UserSays}
+  voqalize.conformance.VoqalizeDriver.wait_closed: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.WaitClosed}
+  voqalize.conformance.VoqalizeDriver.withhold: {status: pending, phase: 1, go: voqalize/conformance.VoqalizeDriver.Withhold}
+  voqalize.conformance.brain_server: {status: pending, phase: 1, go: voqalize/conformance.StartBrainServer, reason: "async context manager in Python; Go returns a started *BrainServer the caller closes. NewBrainServer stays the BrainServer constructor"}
+  voqalize.conformance.conformance_state: {status: pending, phase: 1, go: voqalize/conformance.ConformanceBrain.State, reason: "a method on the brain whose state it reads (Python: a function taking the brain)"}
+  voqalize.conformance.generate_keypair: {status: pending, phase: 1, go: voqalize/conformance.GenerateKeypair}
+  voqalize.conformance.mint_voqalize_token: {status: pending, phase: 1, go: voqalize/conformance.MintVoqalizeToken}
+  voqalize.conformance.run_suite: {status: pending, phase: 1, go: voqalize/conformance.RunSuite}
+
+  # --- voqalize.conformance.checks (not in Go) ---
+  voqalize.conformance.checks: {status: not_in_go, reason: "implementation module, not public API; undocumented, no __all__. The scenarios' assertions; ported as internal code of voqalize/conformance"}
+
+  # --- voqalize.conformance.driver (Go package voqalize/conformance) ---
+  voqalize.conformance.driver: {status: pending, phase: 1, go: voqalize/conformance, reason: "Python module layout; its names live in Go package voqalize/conformance"}
+  voqalize.conformance.driver.REQUEST_OPS: {status: not_in_go, reason: "implementation module, not public API; undocumented driver table"}
+  voqalize.conformance.driver.Recorded: {status: pending, phase: 1, go: voqalize/conformance.Recorded, reason: "element type of the public VoqalizeDriver.log"}
+  voqalize.conformance.driver.Recorded.frame: {status: pending, phase: 1, go: voqalize/conformance.Recorded.Frame}
+  voqalize.conformance.driver.Recorded.t: {status: pending, phase: 1, go: voqalize/conformance.Recorded.At, reason: "time.Time instead of float seconds (instants as time.Time, like durations as time.Duration)"}
+
+  # --- voqalize.conformance.host (Go package voqalize/conformance) ---
+  voqalize.conformance.host: {status: pending, phase: 1, go: voqalize/conformance, reason: "Python module layout; its names live in Go package voqalize/conformance"}
+
+  # --- voqalize.conformance.reference (Go package voqalize/conformance) ---
+  voqalize.conformance.reference: {status: pending, phase: 1, go: voqalize/conformance, reason: "Python module layout; its names live in Go package voqalize/conformance"}
+  voqalize.conformance.reference.BARGE_SENTINEL: {status: pending, phase: 1, go: voqalize/conformance.GrammarBargeSentinel, reason: "Grammar prefix groups the reference grammar in package conformance; the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.CANCEL_CORRECTION: {status: pending, phase: 1, go: voqalize/conformance.GrammarCancelCorrection, reason: "Grammar prefix groups the reference grammar in package conformance; the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.CANCEL_OPENING: {status: pending, phase: 1, go: voqalize/conformance.GrammarCancelOpening, reason: "Grammar prefix groups the reference grammar in package conformance; the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.CANCEL_PREFIX: {status: pending, phase: 1, go: voqalize/conformance.GrammarCancelPrefix, reason: "Grammar prefix groups the reference grammar in package conformance; the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.COUNT_SLOWLY: {status: pending, phase: 1, go: voqalize/conformance.GrammarCountSlowly, reason: "Grammar prefix groups the reference grammar in package conformance; the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.ConformanceState: {status: pending, phase: 1, go: voqalize/conformance.ConformanceState, reason: "the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.ConformanceState.app_messages: {status: pending, phase: 1, go: voqalize/conformance.ConformanceState.AppMessages, reason: "the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.ConformanceState.cancelled: {status: pending, phase: 1, go: voqalize/conformance.ConformanceState.Cancelled, reason: "the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.ConformanceState.messages: {status: pending, phase: 1, go: voqalize/conformance.ConformanceState.Messages, reason: "the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.ConformanceState.to_payload: {status: pending, phase: 1, go: voqalize.ActionPayload, reason: "one API for all actions: voqalize.ActionPayload(a) builds the payload of any Action (differs once Action.to_payload is same)"}
+  voqalize.conformance.reference.DO_PREFIX: {status: pending, phase: 1, go: voqalize/conformance.GrammarDoPrefix, reason: "Grammar prefix groups the reference grammar in package conformance; the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.GREETING_TEXT: {status: pending, phase: 1, go: voqalize/conformance.GrammarGreetingText, reason: "Grammar prefix groups the reference grammar in package conformance; the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.IDLE_NUDGE: {status: pending, phase: 1, go: voqalize/conformance.GrammarIdleNudge, reason: "Grammar prefix groups the reference grammar in package conformance; the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.OpenPanel: {status: pending, phase: 1, go: voqalize/conformance.OpenPanel, reason: "the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.OpenPanel.foo: {status: pending, phase: 1, go: voqalize/conformance.OpenPanel.Foo, reason: "the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.OpenPanel.to_payload: {status: pending, phase: 1, go: voqalize.ActionPayload, reason: "one API for all actions: voqalize.ActionPayload(a) builds the payload of any Action (differs once Action.to_payload is same)"}
+  voqalize.conformance.reference.RAISE: {status: pending, phase: 1, go: voqalize/conformance.GrammarRaise, reason: "Grammar prefix groups the reference grammar in package conformance; the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.ReferenceBrainFault: {status: pending, phase: 1, go: voqalize/conformance.ReferenceBrainFault, reason: "the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.SAY_PREFIX: {status: pending, phase: 1, go: voqalize/conformance.GrammarSayPrefix, reason: "Grammar prefix groups the reference grammar in package conformance; the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.SILENT_PREFIX: {status: pending, phase: 1, go: voqalize/conformance.GrammarSilentPrefix, reason: "Grammar prefix groups the reference grammar in package conformance; the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.SPEAK_RAISE_PREFIX: {status: pending, phase: 1, go: voqalize/conformance.GrammarSpeakRaisePrefix, reason: "Grammar prefix groups the reference grammar in package conformance; the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.STORY_OPENING: {status: pending, phase: 1, go: voqalize/conformance.GrammarStoryOpening, reason: "Grammar prefix groups the reference grammar in package conformance; the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.STORY_PREFIX: {status: pending, phase: 1, go: voqalize/conformance.GrammarStoryPrefix, reason: "Grammar prefix groups the reference grammar in package conformance; the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.STORY_TAIL: {status: pending, phase: 1, go: voqalize/conformance.GrammarStoryTail, reason: "Grammar prefix groups the reference grammar in package conformance; the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.TWO: {status: pending, phase: 1, go: voqalize/conformance.GrammarTwo, reason: "Grammar prefix groups the reference grammar in package conformance; the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.TWO_FIRST: {status: pending, phase: 1, go: voqalize/conformance.GrammarTwoFirst, reason: "Grammar prefix groups the reference grammar in package conformance; the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.TWO_SECOND: {status: pending, phase: 1, go: voqalize/conformance.GrammarTwoSecond, reason: "Grammar prefix groups the reference grammar in package conformance; the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+  voqalize.conformance.reference.story_opening: {status: pending, phase: 1, go: voqalize/conformance.StoryOpening, reason: "the reference grammar is the contract a brain's test mode implements; voqalize.conformance.reference is named in the testing docs"}
+
+  # --- voqalize.conformance.report (not in Go) ---
+  voqalize.conformance.report: {status: not_in_go, reason: "implementation module, not public API; run_suite (public, re-exported) and Go's conformance.Run(t, url, opts) cover running scenarios"}
+
+  # --- voqalize.conformance.scenarios (not in Go) ---
+  voqalize.conformance.scenarios: {status: not_in_go, reason: "implementation module, not public API; its scenario functions are reachable as conformance.Catalog[i].Run (CATALOG is public)"}
+
+  # --- voqalize.conformance.wire_voqalize (not in Go) ---
+  voqalize.conformance.wire_voqalize: {status: not_in_go, reason: "implementation module, not public API; its public names (DirectConnection, Keypair, generate_keypair, mint_voqalize_token) are re-exported by voqalize.conformance"}
+
+  # --- voqalize.sdk (Go package voqalize) ---
+  voqalize.sdk: {status: same, go: voqalize}
+  voqalize.sdk.Action: {status: pending, phase: 1, go: voqalize.Action, reason: "interface; wire name is the snake_case type name or ActionName() (handoff mapping rules); phase 1: the conformance reference brain needs it"}
+  voqalize.sdk.Action.to_payload: {status: pending, phase: 1, go: voqalize.ActionPayload, reason: "one API for all actions: a function over the Action interface (JSON body + wire name from the type or ActionName()); phase 1: the conformance reference brain needs it"}
+  voqalize.sdk.AppEvent: {status: pending, phase: 2, go: voqalize.AppEvent, reason: "interface implemented by the app's event structs"}
+  voqalize.sdk.AppEvents: {status: pending, phase: 2, go: voqalize.AppEvents}
+  voqalize.sdk.AppEvents.__iter__: {status: pending, phase: 2, go: voqalize.AppEvents.All, reason: "iter(events) -> All() iter.Seq[AppEvent]"}
+  voqalize.sdk.AppEvents.__len__: {status: pending, phase: 2, go: voqalize.AppEvents.Len, reason: "len(events) -> Len()"}
+  voqalize.sdk.AppEvents.parse: {status: pending, phase: 2, go: voqalize.AppEvents.Parse, reason: "returns (AppEvent, bool), never panics (handoff mapping rules)"}
+  voqalize.sdk.Brain: {status: pending, phase: 1, go: voqalize.Brain, reason: "interface requiring only OnUserMessage; a factory makes one per session"}
+  voqalize.sdk.Brain.greet: {status: pending, phase: 1, go: voqalize.Greeter, reason: "optional hook: its own one-method interface, detected with a type check (handoff mapping rules)"}
+  voqalize.sdk.Brain.on_error: {status: pending, phase: 1, go: voqalize.ErrorHandler, reason: "optional hook: its own one-method interface, detected with a type check (handoff mapping rules)"}
+  voqalize.sdk.Brain.on_finalize: {status: pending, phase: 1, go: voqalize.Finalizer, reason: "optional hook: its own one-method interface, detected with a type check (handoff mapping rules)"}
+  voqalize.sdk.Brain.on_rtvi: {status: pending, phase: 1, go: voqalize.RTVIHandler, reason: "optional hook: its own one-method interface, detected with a type check (handoff mapping rules)"}
+  voqalize.sdk.Brain.on_session_end: {status: pending, phase: 1, go: voqalize.SessionEnder, reason: "optional hook: its own one-method interface, detected with a type check (handoff mapping rules)"}
+  voqalize.sdk.Brain.on_session_start: {status: pending, phase: 1, go: voqalize.SessionStarter, reason: "optional hook: its own one-method interface, detected with a type check (handoff mapping rules)"}
+  voqalize.sdk.Brain.on_user_idle: {status: pending, phase: 1, go: voqalize.IdleHandler, reason: "optional hook: its own one-method interface, detected with a type check (handoff mapping rules)"}
+  voqalize.sdk.Brain.on_user_message: {status: pending, phase: 1, go: voqalize.Brain.OnUserMessage, reason: "Speaker passed in: OnUserMessage(ctx, s *Session, msg UserMessage, out Speaker) error (D2; Speaker is an interface, owner 2026-12-14)"}
+  voqalize.sdk.Brain.session: {status: not_in_go, reason: "Python-only idiom: Go passes s *Session into every hook (D2), so a brain holds no session property"}
+  voqalize.sdk.Channel: {status: pending, phase: 1, go: voqalize.Channel}
+  voqalize.sdk.Channel.recv: {status: pending, phase: 1, go: voqalize.Channel.Recv}
+  voqalize.sdk.Channel.send: {status: pending, phase: 1, go: voqalize.Channel.Send}
+  voqalize.sdk.Chunk: {status: pending, phase: 1, go: voqalize.Speaker.Chunk, reason: "older Python name of SpeechChunk; both are Speaker.Chunk in Go (D2; Speaker is an interface, owner 2026-12-14)", kind_ok: "a Speech item is a Speaker call in Go (D2): the class becomes the interface method"}
+  voqalize.sdk.Error: {status: pending, phase: 1, go: voqalize.Error}
+  voqalize.sdk.Error.code: {status: pending, phase: 1, go: voqalize.Error.Code}
+  voqalize.sdk.Error.fatal: {status: pending, phase: 1, go: voqalize.Error.Fatal}
+  voqalize.sdk.Error.message: {status: pending, phase: 1, go: voqalize.Error.Message}
+  voqalize.sdk.ErrorCode: {status: pending, phase: 1, go: voqalize/wire.ErrorCode, reason: "defined once, in voqalize/wire (the wire enum); no alias in package voqalize (one place only)"}
+  voqalize.sdk.ErrorCode.INTERNAL: {status: pending, phase: 1, go: voqalize/wire.ErrorCodeInternal}
+  voqalize.sdk.ErrorCode.INVALID_REQUEST: {status: pending, phase: 1, go: voqalize/wire.ErrorCodeInvalidRequest}
+  voqalize.sdk.ErrorCode.OVERLOAD: {status: pending, phase: 1, go: voqalize/wire.ErrorCodeOverload}
+  voqalize.sdk.ErrorCode.PROTOCOL: {status: pending, phase: 1, go: voqalize/wire.ErrorCodeProtocol}
+  voqalize.sdk.ErrorCode.REJECTED: {status: pending, phase: 1, go: voqalize/wire.ErrorCodeRejected}
+  voqalize.sdk.ErrorCode.UNKNOWN: {status: pending, phase: 1, go: voqalize/wire.ErrorCodeUnknown}
+  voqalize.sdk.ErrorCode.UNSUPPORTED_FIELD: {status: pending, phase: 1, go: voqalize/wire.ErrorCodeUnsupportedField}
+  voqalize.sdk.ErrorCode.UNSUPPORTED_LANGUAGE: {status: pending, phase: 1, go: voqalize/wire.ErrorCodeUnsupportedLanguage}
+  voqalize.sdk.ErrorCode.UNSUPPORTED_MODEL: {status: pending, phase: 1, go: voqalize/wire.ErrorCodeUnsupportedModel}
+  voqalize.sdk.ErrorCode.UNSUPPORTED_VOICE: {status: pending, phase: 1, go: voqalize/wire.ErrorCodeUnsupportedVoice}
+  voqalize.sdk.ErrorCode.WIRE_VERSION: {status: pending, phase: 1, go: voqalize/wire.ErrorCodeWireVersion}
+  voqalize.sdk.Finalize: {status: pending, phase: 1, go: voqalize.Finalize}
+  voqalize.sdk.Finalize.generated: {status: pending, phase: 1, go: voqalize.Finalize.Generated}
+  voqalize.sdk.Finalize.heard: {status: pending, phase: 1, go: voqalize.Finalize.Heard}
+  voqalize.sdk.Finalize.interrupted: {status: pending, phase: 1, go: voqalize.Finalize.Interrupted}
+  voqalize.sdk.Finalize.speech_id: {status: pending, phase: 1, go: voqalize.Finalize.SpeechID}
+  voqalize.sdk.RTVIMessage: {status: pending, phase: 1, go: voqalize.RTVIMessage}
+  voqalize.sdk.RTVIMessage.data: {status: pending, phase: 1, go: voqalize.RTVIMessage.Data}
+  voqalize.sdk.RTVIMessage.id: {status: pending, phase: 1, go: voqalize.RTVIMessage.ID}
+  voqalize.sdk.RTVIMessage.type: {status: pending, phase: 1, go: voqalize.RTVIMessage.Type}
+  voqalize.sdk.RTVIType: {status: pending, phase: 1, go: voqalize/wire.RTVIType, reason: "defined once, in voqalize/wire (the wire enum); no alias in package voqalize (one place only)"}
+  voqalize.sdk.RTVIType.CLIENT_MESSAGE: {status: pending, phase: 1, go: voqalize/wire.RTVITypeClientMessage}
+  voqalize.sdk.RTVIType.ERROR_RESPONSE: {status: pending, phase: 1, go: voqalize/wire.RTVITypeErrorResponse}
+  voqalize.sdk.RTVIType.SEND_TEXT: {status: pending, phase: 1, go: voqalize/wire.RTVITypeSendText}
+  voqalize.sdk.RTVIType.SERVER_MESSAGE: {status: pending, phase: 1, go: voqalize/wire.RTVITypeServerMessage}
+  voqalize.sdk.RTVIType.SERVER_RESPONSE: {status: pending, phase: 1, go: voqalize/wire.RTVITypeServerResponse}
+  voqalize.sdk.RTVIType.UI_CANCEL_JOB_GROUP: {status: pending, phase: 1, go: voqalize/wire.RTVITypeUICancelJobGroup}
+  voqalize.sdk.RTVIType.UI_COMMAND: {status: pending, phase: 1, go: voqalize/wire.RTVITypeUICommand}
+  voqalize.sdk.RTVIType.UI_EVENT: {status: pending, phase: 1, go: voqalize/wire.RTVITypeUIEvent}
+  voqalize.sdk.RTVIType.UI_JOB_GROUP: {status: pending, phase: 1, go: voqalize/wire.RTVITypeUIJobGroup}
+  voqalize.sdk.RTVIType.UI_SNAPSHOT: {status: pending, phase: 1, go: voqalize/wire.RTVITypeUISnapshot}
+  voqalize.sdk.RequestRejected: {status: pending, phase: 1, go: voqalize.RequestRejected}
+  voqalize.sdk.RequestRejected.code: {status: pending, phase: 1, go: voqalize.RequestRejected.Code}
+  voqalize.sdk.RequestRejected.detail: {status: pending, phase: 1, go: voqalize.RequestRejected.Detail}
+  voqalize.sdk.RequestRejected.op: {status: pending, phase: 1, go: voqalize.RequestRejected.Op}
+  voqalize.sdk.Session: {status: pending, phase: 1, go: voqalize.Session}
+  voqalize.sdk.Session.agent_id: {status: pending, phase: 1, go: voqalize.Session.AgentID}
+  voqalize.sdk.Session.can_cancel_speech: {status: pending, phase: 1, go: voqalize.Session.CanCancelSpeech}
+  voqalize.sdk.Session.can_configure_strings: {status: pending, phase: 1, go: voqalize.Session.CanConfigureStrings}
+  voqalize.sdk.Session.can_late: {status: pending, phase: 1, go: voqalize.Session.CanLate}
+  voqalize.sdk.Session.can_redial: {status: pending, phase: 1, go: voqalize.Session.CanRedial}
+  voqalize.sdk.Session.can_report_steps: {status: pending, phase: 1, go: voqalize.Session.CanReportSteps}
+  voqalize.sdk.Session.cancel_speech: {status: pending, phase: 1, go: voqalize.Session.CancelSpeech, reason: "phase 1: the conformance reference brain needs it (cancel after, speech_cancel)"}
+  voqalize.sdk.Session.capabilities: {status: pending, phase: 1, go: voqalize.Session.Capabilities}
+  voqalize.sdk.Session.configure: {status: pending, phase: 2, go: voqalize.Session.Configure}
+  voqalize.sdk.Session.dispatch: {status: pending, phase: 1, go: voqalize.Session.Dispatch, reason: "phase 1: the conformance reference brain needs it (do X, action_dispatch)"}
+  voqalize.sdk.Session.end: {status: pending, phase: 1, go: voqalize.Session.End}
+  voqalize.sdk.Session.id: {status: pending, phase: 1, go: voqalize.Session.ID}
+  voqalize.sdk.Session.init: {status: pending, phase: 1, go: voqalize.Session.Init}
+  voqalize.sdk.Session.report_step: {status: pending, phase: 2, go: voqalize.Session.ReportStep}
+  voqalize.sdk.Session.send_rtvi: {status: pending, phase: 1, go: voqalize.Session.SendRTVI}
+  voqalize.sdk.SessionRejected: {status: pending, phase: 1, go: voqalize.ErrSessionRejected, reason: "sentinel matched with errors.Is (handoff mapping rules)"}
+  voqalize.sdk.Speech: {status: pending, phase: 1, go: voqalize.Speaker, reason: "a brain speaks through the Speaker interface passed in (Start() int64 / Chunk(string) error / End() error) rather than yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
+  voqalize.sdk.SpeechChunk: {status: pending, phase: 1, go: voqalize.Speaker.Chunk, reason: "out.Chunk(text) error (D2; Speaker is an interface, owner 2026-12-14)", kind_ok: "a Speech item is a Speaker call in Go (D2): the class becomes the interface method"}
+  voqalize.sdk.SpeechChunk.text: {status: pending, phase: 1, go: voqalize.Speaker.Chunk, reason: "Chunk's argument (D2)"}
+  voqalize.sdk.SpeechEnd: {status: pending, phase: 1, go: voqalize.Speaker.End, reason: "out.End() error (D2; Speaker is an interface, owner 2026-12-14)", kind_ok: "a Speech item is a Speaker call in Go (D2): the class becomes the interface method"}
+  voqalize.sdk.SpeechStart: {status: pending, phase: 1, go: voqalize.Speaker.Start, reason: "id := out.Start() int64 (D2; Speaker is an interface, owner 2026-12-14)", kind_ok: "a Speech item is a Speaker call in Go (D2): the class becomes the interface method"}
+  voqalize.sdk.SpeechStart.speech_id: {status: pending, phase: 1, go: voqalize.Speaker.Start, reason: "the minted id is Start's return value (D2)"}
+  voqalize.sdk.TurnStep: {status: pending, phase: 2, go: voqalize.TurnStep}
+  voqalize.sdk.TurnStep.counts: {status: pending, phase: 2, go: voqalize.TurnStep.Counts}
+  voqalize.sdk.TurnStep.duration_ms: {status: pending, phase: 2, go: voqalize.TurnStep.Duration, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.TurnStep.first_output_ms: {status: pending, phase: 2, go: voqalize.TurnStep.FirstOutput, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.TurnStep.kind: {status: pending, phase: 2, go: voqalize.TurnStep.Kind}
+  voqalize.sdk.TurnStep.name: {status: pending, phase: 2, go: voqalize.TurnStep.Name}
+  voqalize.sdk.TurnStep.provider: {status: pending, phase: 2, go: voqalize.TurnStep.Provider}
+  voqalize.sdk.TurnStep.start_ms: {status: pending, phase: 2, go: voqalize.TurnStep.Start, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.Unsupported: {status: pending, phase: 1, go: voqalize.UnsupportedError, reason: "*UnsupportedError carries Op and Capability; errors.Is(err, ErrUnsupported) matches it (handoff mapping rules)"}
+  voqalize.sdk.Unsupported.capability: {status: pending, phase: 1, go: voqalize.UnsupportedError.Capability}
+  voqalize.sdk.Unsupported.op: {status: pending, phase: 1, go: voqalize.UnsupportedError.Op}
+  voqalize.sdk.UserIdle: {status: pending, phase: 1, go: voqalize.UserIdle}
+  voqalize.sdk.UserIdle.idle_ms: {status: pending, phase: 1, go: voqalize.UserIdle.Idle, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.UserIdle.level: {status: pending, phase: 1, go: voqalize.UserIdle.Level}
+  voqalize.sdk.UserMessage: {status: pending, phase: 1, go: voqalize.UserMessage}
+  voqalize.sdk.UserMessage.language: {status: pending, phase: 1, go: voqalize.UserMessage.Language}
+  voqalize.sdk.UserMessage.text: {status: pending, phase: 1, go: voqalize.UserMessage.Text}
+  voqalize.sdk.WireError: {status: pending, phase: 1, go: voqalize.WireError}
+  voqalize.sdk._portable.declare: {status: pending, phase: 4, go: voqalize/voice.NewTool, reason: "builds a Tool from a function; Go cannot read a func signature at runtime, so NewTool takes the name, description and input schema explicitly"}
+  voqalize.sdk.configure_logging: {status: pending, phase: 2, go: voqalize.NewLogHandler, reason: "Go way: a slog.Handler rendering the session fields that the app installs (slog.SetDefault); no loguru sink"}
+  voqalize.sdk.run_session: {status: pending, phase: 1, go: voqalize.RunSession, reason: "RunSession(ctx, ch Channel, newBrain, opts) (handoff mapping rules)"}
+  voqalize.sdk.serve: {status: pending, phase: 2, go: voqalize.Serve, reason: "Serve(ctx, newBrain, ServeOptions{APIKey, CortexURL}) (handoff mapping rules)"}
+  voqalize.sdk.session_context: {status: pending, phase: 2, go: voqalize.WithSession, reason: "Go way: WithSession(ctx, sessionID, agentID) returns a context.Context carrying the session fields the slog handler renders; no context manager"}
+
+  # --- voqalize.sdk._portable (only Tool survives, as voqalize/voice.Tool; listed by reachability) ---
+  voqalize.sdk._portable: {status: pending, phase: 4, go: voqalize/voice, reason: "private Python module, listed by reachability; its only Go survivor is Tool, which becomes the provider-neutral voqalize/voice.Tool"}
+  voqalize.sdk._portable.PortableBrain: {status: not_in_go, reason: "private shared base of OpenAIBrain and LiteLLMBrain; Go has no LiteLLMBrain (D1), so it folds into voqalize/openai.OpenAIBrain, where every member is listed"}
+  voqalize.sdk._portable.Request: {status: not_in_go, reason: "only OpenAIBrain's private provider hooks (not in Go: an unexported provider type implements voice.Provider) use it; no exported Go signature needs it"}
+  voqalize.sdk._portable.Tool: {status: pending, phase: 4, go: voqalize/voice.Tool, reason: "differs-to-be: the provider-neutral tool lives in voqalize/voice (VoiceCore.Tools returns []voice.Tool); Python keeps it in private _portable"}
+  voqalize.sdk._portable.Tool.call: {status: pending, phase: 4, go: voqalize/voice.Tool.Call}
+  voqalize.sdk._portable.Tool.description: {status: pending, phase: 4, go: voqalize/voice.Tool.Description}
+  voqalize.sdk._portable.Tool.fn: {status: pending, phase: 4, go: voqalize/voice.Tool.Fn}
+  voqalize.sdk._portable.Tool.name: {status: pending, phase: 4, go: voqalize/voice.Tool.Name}
+  voqalize.sdk._portable.Tool.parameters: {status: pending, phase: 4, go: voqalize/voice.Tool.Parameters}
+  voqalize.sdk._portable.Turn: {status: not_in_go, reason: "only OpenAIBrain's private provider hooks (not in Go: an unexported provider type implements voice.Provider) use it; no exported Go signature needs it"}
+
+  # --- voqalize.sdk.actions (Go package voqalize) ---
+  voqalize.sdk.actions: {status: differs, go: voqalize, reason: "Python module layout; its names live in Go package voqalize"}
+
+  # --- voqalize.sdk.app_events (Go package voqalize) ---
+  voqalize.sdk.app_events: {status: differs, go: voqalize, reason: "Python module layout; its names live in Go package voqalize"}
+
+  # --- voqalize.sdk.brain (Go package voqalize) ---
+  voqalize.sdk.brain: {status: differs, go: voqalize, reason: "Python module layout; its names live in Go package voqalize"}
+  voqalize.sdk.brain.REQUEST_TIMEOUT_S: {status: pending, phase: 1, go: voqalize.RequestTimeout, reason: "documented in reference/brain.md:264,288 though not in __all__; time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.brain._BrainAdapter: {status: not_in_go, reason: "private class; reachable only as Session's first constructor argument, which the SDK passes, never a brain. Go's Session is built by the internal runner"}
+
+  # --- voqalize.sdk.cli (not in Go) ---
+  voqalize.sdk.cli: {status: not_in_go, reason: "Python console-script module; Go's CLI is the package-main binary cmd/voqalize (see cli:voqalize)"}
+
+  # --- voqalize.sdk.engine (not in Go) ---
+  voqalize.sdk.engine: {status: not_in_go, reason: "implementation module, not public API; undocumented, no __all__. Go keeps the session runner internal (internal/runner); its behavior is covered by layer 3"}
+
+  # --- voqalize.sdk.events (Go package voqalize) ---
+  voqalize.sdk.events: {status: differs, go: voqalize, reason: "Python module layout; its names live in Go package voqalize"}
+
+  # --- voqalize.sdk.gemini (Go package voqalize/gemini) ---
+  voqalize.sdk.gemini: {status: pending, phase: 4, go: voqalize/gemini}
+  voqalize.sdk.gemini.DEFAULT_MODEL: {status: pending, phase: 4, go: voqalize/gemini.DefaultModel}
+  voqalize.sdk.gemini.GeminiBrain: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain}
+  voqalize.sdk.gemini.GeminiBrain._answer_now_request: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.gemini.GeminiBrain._call_name: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.gemini.GeminiBrain._model_stream: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.gemini.GeminiBrain._new_model_turn: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.gemini.GeminiBrain._new_results_turn: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.gemini.GeminiBrain._new_text_part: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.gemini.GeminiBrain._new_user_turn: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.gemini.GeminiBrain._part_is_call: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.gemini.GeminiBrain._part_is_thought: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.gemini.GeminiBrain._part_text: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.gemini.GeminiBrain._request_tools: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.gemini.GeminiBrain._retry_note_turn: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.gemini.GeminiBrain._run: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.gemini.GeminiBrain._set_part_text: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.gemini.GeminiBrain._set_turn_parts: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.gemini.GeminiBrain._turn_parts: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.gemini.GeminiBrain._turn_request: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.gemini.GeminiBrain.append_note: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.AppendNote}
+  voqalize.sdk.gemini.GeminiBrain.append_to_context: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.AppendToContext}
+  voqalize.sdk.gemini.GeminiBrain.greet: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.Greet}
+  voqalize.sdk.gemini.GeminiBrain.model: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.Model}
+  voqalize.sdk.gemini.GeminiBrain.on_error: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.OnError}
+  voqalize.sdk.gemini.GeminiBrain.on_finalize: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.OnFinalize}
+  voqalize.sdk.gemini.GeminiBrain.on_rtvi: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.OnRTVI}
+  voqalize.sdk.gemini.GeminiBrain.on_session_end: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.OnSessionEnd}
+  voqalize.sdk.gemini.GeminiBrain.on_session_start: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.OnSessionStart}
+  voqalize.sdk.gemini.GeminiBrain.on_user_idle: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.OnUserIdle}
+  voqalize.sdk.gemini.GeminiBrain.on_user_message: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.OnUserMessage}
+  voqalize.sdk.gemini.GeminiBrain.provider: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.ProviderName, reason: "renamed: Provider is the voice.Provider interface"}
+  voqalize.sdk.gemini.GeminiBrain.respond: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.Respond, reason: "writes the reply to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
+  voqalize.sdk.gemini.GeminiBrain.respond_with: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.RespondWith, reason: "writes the reply to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
+  voqalize.sdk.gemini.GeminiBrain.say_line: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.SayLine, reason: "writes the line to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
+  voqalize.sdk.gemini.GeminiBrain.session: {status: not_in_go, reason: "Python-only idiom: Go passes s *Session into every hook (D2), so a brain holds no session property"}
+  voqalize.sdk.gemini.GeminiBrain.system_instruction: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.SystemInstruction}
+  voqalize.sdk.gemini.GeminiBrain.tools: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.Tools, reason: "returns []voice.Tool (provider-neutral tool) instead of a list of Python callables"}
+  voqalize.sdk.gemini.VOICE_THINKING: {status: pending, phase: 4, go: voqalize/gemini.VoiceThinking}
+
+  # --- voqalize.sdk.gemini_interactions (not in Go) ---
+  voqalize.sdk.gemini_interactions: {status: not_in_go, reason: "GeminiInteractionsBrain is experimental; not planned in Go (D1, owner 2026-12-14)"}
+
+  # --- voqalize.sdk.litellm (not in Go) ---
+  voqalize.sdk.litellm: {status: not_in_go, reason: "LiteLLM is a Python-only library; LiteLLMBrain is not planned in Go (D1, owner 2026-12-14)"}
+
+  # --- voqalize.sdk.openai (Go package voqalize/openai) ---
+  voqalize.sdk.openai: {status: pending, phase: 4, go: voqalize/openai}
+  voqalize.sdk.openai.OpenAIBrain: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain}
+  voqalize.sdk.openai.OpenAIBrain._answer_now_request: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.openai.OpenAIBrain._call_name: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.openai.OpenAIBrain._model_stream: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.openai.OpenAIBrain._new_model_turn: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.openai.OpenAIBrain._new_results_turn: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.openai.OpenAIBrain._new_text_part: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.openai.OpenAIBrain._new_user_turn: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.openai.OpenAIBrain._part_is_call: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.openai.OpenAIBrain._part_is_thought: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.openai.OpenAIBrain._part_text: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.openai.OpenAIBrain._request_tools: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.openai.OpenAIBrain._run: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.openai.OpenAIBrain._set_part_text: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.openai.OpenAIBrain._set_turn_parts: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.openai.OpenAIBrain._turn_parts: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.openai.OpenAIBrain._turn_request: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
+  voqalize.sdk.openai.OpenAIBrain.append_note: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.AppendNote}
+  voqalize.sdk.openai.OpenAIBrain.greet: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.Greet}
+  voqalize.sdk.openai.OpenAIBrain.model: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.Model}
+  voqalize.sdk.openai.OpenAIBrain.on_error: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.OnError}
+  voqalize.sdk.openai.OpenAIBrain.on_finalize: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.OnFinalize}
+  voqalize.sdk.openai.OpenAIBrain.on_rtvi: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.OnRTVI}
+  voqalize.sdk.openai.OpenAIBrain.on_session_end: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.OnSessionEnd}
+  voqalize.sdk.openai.OpenAIBrain.on_session_start: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.OnSessionStart}
+  voqalize.sdk.openai.OpenAIBrain.on_user_idle: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.OnUserIdle}
+  voqalize.sdk.openai.OpenAIBrain.on_user_message: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.OnUserMessage}
+  voqalize.sdk.openai.OpenAIBrain.provider: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.ProviderName, reason: "renamed: Provider is the voice.Provider interface"}
+  voqalize.sdk.openai.OpenAIBrain.respond: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.Respond, reason: "writes the reply to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
+  voqalize.sdk.openai.OpenAIBrain.respond_with: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.RespondWith, reason: "writes the reply to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
+  voqalize.sdk.openai.OpenAIBrain.say_line: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.SayLine, reason: "writes the line to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
+  voqalize.sdk.openai.OpenAIBrain.session: {status: not_in_go, reason: "Python-only idiom: Go passes s *Session into every hook (D2), so a brain holds no session property"}
+  voqalize.sdk.openai.OpenAIBrain.system_instruction: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.SystemInstruction}
+  voqalize.sdk.openai.OpenAIBrain.tools: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.Tools, reason: "returns []voice.Tool (provider-neutral tool) instead of a list of Python callables"}
+
+  # --- voqalize.sdk.outbound (not in Go) ---
+  voqalize.sdk.outbound: {status: not_in_go, reason: "implementation module, not public API; undocumented, no __all__. The public Cortex path is serve (Go: voqalize.Serve)"}
+
+  # --- voqalize.sdk.session (Go package voqalize) ---
+  voqalize.sdk.session: {status: differs, go: voqalize, reason: "Python module layout; its names live in Go package voqalize"}
+  voqalize.sdk.session.BRAIN_AUDIENCE: {status: pending, phase: 1, go: voqalize.BrainAudience, reason: "token audience constant shared by VerifyToken and conformance.MintVoqalizeToken"}
+  voqalize.sdk.session.key_id: {status: not_in_go, reason: "implementation module, not public API; undocumented. Go computes the kid inside VerifyToken and conformance.MintVoqalizeToken"}
+  voqalize.sdk.session.normalize_keys: {status: not_in_go, reason: "private helper in all but name; Go takes PublicKeys []string, nothing to normalize (handoff mapping rules)"}
+  voqalize.sdk.session.serve_channel: {status: not_in_go, reason: "implementation module, not public API; undocumented no-auth loop used by the test host. Go: RunSession with AllowUnverified, or conformance.StartBrainServer"}
+  voqalize.sdk.session.session_id_bytes: {status: not_in_go, reason: "implementation module, not public API; undocumented Cortex mux key helper, internal to Serve in Go"}
+  voqalize.sdk.session.verify_token: {status: pending, phase: 1, go: voqalize.VerifyToken, reason: "exported in Go (handoff mapping rules)"}
+
+  # --- voqalize.sdk.stage (Go package voqalize/stage) ---
+  voqalize.sdk.stage: {status: pending, phase: 3, go: voqalize/stage}
+  voqalize.sdk.stage.ArgSpec: {status: pending, phase: 3, go: voqalize/stage.ArgSpec}
+  voqalize.sdk.stage.ArgSpec.default: {status: pending, phase: 3, go: voqalize/stage.ArgSpec.Default}
+  voqalize.sdk.stage.ArgSpec.doc: {status: pending, phase: 3, go: voqalize/stage.ArgSpec.Doc}
+  voqalize.sdk.stage.ArgSpec.enum: {status: pending, phase: 3, go: voqalize/stage.ArgSpec.Enum}
+  voqalize.sdk.stage.ArgSpec.items: {status: pending, phase: 3, go: voqalize/stage.ArgSpec.Items}
+  voqalize.sdk.stage.ArgSpec.name: {status: pending, phase: 3, go: voqalize/stage.ArgSpec.Name}
+  voqalize.sdk.stage.ArgSpec.optional: {status: pending, phase: 3, go: voqalize/stage.ArgSpec.Optional}
+  voqalize.sdk.stage.ArgSpec.required: {status: pending, phase: 3, go: voqalize/stage.ArgSpec.Required}
+  voqalize.sdk.stage.ArgSpec.type: {status: pending, phase: 3, go: voqalize/stage.ArgSpec.Type}
+  voqalize.sdk.stage.ArgValue: {status: pending, phase: 3, go: voqalize/stage.ArgValue}
+  voqalize.sdk.stage.AutoCue: {status: pending, phase: 3, go: voqalize/stage.AutoCue}
+  voqalize.sdk.stage.AutoCues: {status: pending, phase: 3, go: voqalize/stage.AutoCues}
+  voqalize.sdk.stage.By: {status: pending, phase: 3, go: voqalize/stage.By}
+  voqalize.sdk.stage.CLAIM_GAP: {status: pending, phase: 3, go: voqalize/stage.ClaimGap}
+  voqalize.sdk.stage.CUE_WAIT_S: {status: pending, phase: 3, go: voqalize/stage.CueWait, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.stage.CheckCue: {status: pending, phase: 3, go: voqalize/stage.CheckCue}
+  voqalize.sdk.stage.CueParser: {status: pending, phase: 3, go: voqalize/stage.CueParser}
+  voqalize.sdk.stage.CueParser.feed: {status: pending, phase: 3, go: voqalize/stage.CueParser.Feed}
+  voqalize.sdk.stage.CueParser.flush: {status: pending, phase: 3, go: voqalize/stage.CueParser.Flush}
+  voqalize.sdk.stage.Delivery: {status: pending, phase: 3, go: voqalize/stage.Delivery}
+  voqalize.sdk.stage.Dropped: {status: pending, phase: 3, go: voqalize/stage.Dropped}
+  voqalize.sdk.stage.EventSpec: {status: pending, phase: 3, go: voqalize/stage.EventSpec}
+  voqalize.sdk.stage.EventSpec.ask: {status: pending, phase: 3, go: voqalize/stage.EventSpec.Ask}
+  voqalize.sdk.stage.EventSpec.doc: {status: pending, phase: 3, go: voqalize/stage.EventSpec.Doc}
+  voqalize.sdk.stage.EventSpec.id: {status: pending, phase: 3, go: voqalize/stage.EventSpec.ID}
+  voqalize.sdk.stage.EventSpec.note: {status: pending, phase: 3, go: voqalize/stage.EventSpec.Note}
+  voqalize.sdk.stage.EventSpec.op: {status: pending, phase: 3, go: voqalize/stage.EventSpec.Op}
+  voqalize.sdk.stage.EventSpec.react: {status: pending, phase: 3, go: voqalize/stage.EventSpec.React}
+  voqalize.sdk.stage.EventSpec.slice: {status: pending, phase: 3, go: voqalize/stage.EventSpec.Slice}
+  voqalize.sdk.stage.FINISHED_KEEP_S: {status: pending, phase: 3, go: voqalize/stage.FinishedKeep, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.stage.FieldSpec: {status: pending, phase: 3, go: voqalize/stage.FieldSpec}
+  voqalize.sdk.stage.FieldSpec.doc: {status: pending, phase: 3, go: voqalize/stage.FieldSpec.Doc}
+  voqalize.sdk.stage.FieldSpec.enum: {status: pending, phase: 3, go: voqalize/stage.FieldSpec.Enum}
+  voqalize.sdk.stage.FieldSpec.fields: {status: pending, phase: 3, go: voqalize/stage.FieldSpec.Fields}
+  voqalize.sdk.stage.FieldSpec.items: {status: pending, phase: 3, go: voqalize/stage.FieldSpec.Items}
+  voqalize.sdk.stage.FieldSpec.name: {status: pending, phase: 3, go: voqalize/stage.FieldSpec.Name}
+  voqalize.sdk.stage.FieldSpec.optional: {status: pending, phase: 3, go: voqalize/stage.FieldSpec.Optional}
+  voqalize.sdk.stage.FieldSpec.private: {status: pending, phase: 3, go: voqalize/stage.FieldSpec.Private}
+  voqalize.sdk.stage.FieldSpec.sayable: {status: pending, phase: 3, go: voqalize/stage.FieldSpec.Sayable}
+  voqalize.sdk.stage.FieldSpec.type: {status: pending, phase: 3, go: voqalize/stage.FieldSpec.Type}
+  voqalize.sdk.stage.Fired: {status: pending, phase: 3, go: voqalize/stage.Fired}
+  voqalize.sdk.stage.Folded: {status: pending, phase: 3, go: voqalize/stage.Folded}
+  voqalize.sdk.stage.Folded.ask: {status: pending, phase: 3, go: voqalize/stage.Folded.Ask}
+  voqalize.sdk.stage.Folded.changed: {status: pending, phase: 3, go: voqalize/stage.Folded.Changed}
+  voqalize.sdk.stage.Folded.note: {status: pending, phase: 3, go: voqalize/stage.Folded.Note}
+  voqalize.sdk.stage.Folded.slice: {status: pending, phase: 3, go: voqalize/stage.Folded.Slice}
+  voqalize.sdk.stage.Folded.version: {status: pending, phase: 3, go: voqalize/stage.Folded.Version}
+  voqalize.sdk.stage.HOLDING_LINE_S: {status: pending, phase: 3, go: voqalize/stage.HoldingLine, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.stage.ItemSpec: {status: pending, phase: 3, go: voqalize/stage.ItemSpec}
+  voqalize.sdk.stage.ItemSpec.enum: {status: pending, phase: 3, go: voqalize/stage.ItemSpec.Enum}
+  voqalize.sdk.stage.ItemSpec.type: {status: pending, phase: 3, go: voqalize/stage.ItemSpec.Type}
+  voqalize.sdk.stage.KITS_DIR: {status: pending, phase: 3, go: voqalize/stage.Kits, reason: "differs-to-be: an embed.FS (fs.FS) holding the shipped kit JSON files, where Python has a directory Path"}
+  voqalize.sdk.stage.KitSpec: {status: pending, phase: 3, go: voqalize/stage.KitSpec}
+  voqalize.sdk.stage.KitSpec.doc: {status: pending, phase: 3, go: voqalize/stage.KitSpec.Doc}
+  voqalize.sdk.stage.KitSpec.events: {status: pending, phase: 3, go: voqalize/stage.KitSpec.Events}
+  voqalize.sdk.stage.KitSpec.id: {status: pending, phase: 3, go: voqalize/stage.KitSpec.ID}
+  voqalize.sdk.stage.KitSpec.kit: {status: pending, phase: 3, go: voqalize/stage.KitSpec.Kit}
+  voqalize.sdk.stage.KitSpec.moves: {status: pending, phase: 3, go: voqalize/stage.KitSpec.Moves}
+  voqalize.sdk.stage.KitSpec.slices: {status: pending, phase: 3, go: voqalize/stage.KitSpec.Slices}
+  voqalize.sdk.stage.KitSpec.version: {status: pending, phase: 3, go: voqalize/stage.KitSpec.Version}
+  voqalize.sdk.stage.KitUse: {status: pending, phase: 3, go: voqalize/stage.KitUse}
+  voqalize.sdk.stage.KitUse.events: {status: pending, phase: 3, go: voqalize/stage.KitUse.Events}
+  voqalize.sdk.stage.KitUse.id: {status: pending, phase: 3, go: voqalize/stage.KitUse.ID}
+  voqalize.sdk.stage.KitUse.major: {status: pending, phase: 3, go: voqalize/stage.KitUse.Major}
+  voqalize.sdk.stage.KitUse.moves: {status: pending, phase: 3, go: voqalize/stage.KitUse.Moves}
+  voqalize.sdk.stage.LANDED_AFTER_RESULT_S: {status: pending, phase: 3, go: voqalize/stage.LandedAfterResult, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.stage.LANDING_FLOOR_MS: {status: pending, phase: 3, go: voqalize/stage.LandingFloor, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.stage.LANDING_LINE_KEEP_S: {status: pending, phase: 3, go: voqalize/stage.LandingLineKeep, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.stage.Landing: {status: pending, phase: 3, go: voqalize/stage.Landing}
+  voqalize.sdk.stage.Landing.args: {status: pending, phase: 3, go: voqalize/stage.Landing.Args}
+  voqalize.sdk.stage.Landing.call_ref: {status: pending, phase: 3, go: voqalize/stage.Landing.CallRef}
+  voqalize.sdk.stage.Landing.cue_args: {status: pending, phase: 3, go: voqalize/stage.Landing.CueArgs}
+  voqalize.sdk.stage.Landing.event: {status: pending, phase: 3, go: voqalize/stage.Landing.Event}
+  voqalize.sdk.stage.Landing.move: {status: pending, phase: 3, go: voqalize/stage.Landing.Move}
+  voqalize.sdk.stage.Landing.result: {status: pending, phase: 3, go: voqalize/stage.Landing.Result}
+  voqalize.sdk.stage.Landing.seconds: {status: pending, phase: 3, go: voqalize/stage.Landing.Elapsed, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.stage.MAX_ARGS: {status: pending, phase: 3, go: voqalize/stage.MaxArgs}
+  voqalize.sdk.stage.MAX_CUE: {status: pending, phase: 3, go: voqalize/stage.MaxCue}
+  voqalize.sdk.stage.MAX_TOOL_ARGS: {status: pending, phase: 3, go: voqalize/stage.MaxToolArgs}
+  voqalize.sdk.stage.Mirror: {status: pending, phase: 3, go: voqalize/stage.Mirror}
+  voqalize.sdk.stage.Mirror.fold: {status: pending, phase: 3, go: voqalize/stage.Mirror.Fold}
+  voqalize.sdk.stage.Mirror.read: {status: pending, phase: 3, go: voqalize/stage.Mirror.Read}
+  voqalize.sdk.stage.Mirror.slices: {status: pending, phase: 3, go: voqalize/stage.Mirror.Slices}
+  voqalize.sdk.stage.Mirror.value: {status: pending, phase: 3, go: voqalize/stage.Mirror.Value}
+  voqalize.sdk.stage.Mirror.version: {status: pending, phase: 3, go: voqalize/stage.Mirror.Version}
+  voqalize.sdk.stage.Move: {status: pending, phase: 3, go: voqalize/stage.Move}
+  voqalize.sdk.stage.Move.args: {status: pending, phase: 3, go: voqalize/stage.Move.Args}
+  voqalize.sdk.stage.Move.claims: {status: pending, phase: 3, go: voqalize/stage.Move.Claims}
+  voqalize.sdk.stage.Move.cls: {status: pending, phase: 3, go: voqalize/stage.Move.Class}
+  voqalize.sdk.stage.Move.id: {status: pending, phase: 3, go: voqalize/stage.Move.ID}
+  voqalize.sdk.stage.Move.objects: {status: pending, phase: 3, go: voqalize/stage.Move.Objects}
+  voqalize.sdk.stage.Move.say: {status: pending, phase: 3, go: voqalize/stage.Move.Say}
+  voqalize.sdk.stage.Move.verb: {status: pending, phase: 3, go: voqalize/stage.Move.Verb}
+  voqalize.sdk.stage.MoveClass: {status: pending, phase: 3, go: voqalize/stage.MoveClass}
+  voqalize.sdk.stage.MoveClass.CONFIRMED: {status: pending, phase: 3, go: voqalize/stage.MoveClassConfirmed}
+  voqalize.sdk.stage.MoveClass.LOOK: {status: pending, phase: 3, go: voqalize/stage.MoveClassLook}
+  voqalize.sdk.stage.MoveClass.NAVIGATE: {status: pending, phase: 3, go: voqalize/stage.MoveClassNavigate}
+  voqalize.sdk.stage.MoveClass.REVERSIBLE: {status: pending, phase: 3, go: voqalize/stage.MoveClassReversible}
+  voqalize.sdk.stage.MoveSet: {status: pending, phase: 3, go: voqalize/stage.MoveSet}
+  voqalize.sdk.stage.MoveSet.__contains__: {status: pending, phase: 3, go: voqalize/stage.MoveSet.Has, reason: "move_id in moves -> Has(id)"}
+  voqalize.sdk.stage.MoveSet.__getitem__: {status: pending, phase: 3, go: voqalize/stage.MoveSet.Get, reason: "moves[id] raises KeyError; Go has the one lookup Get(id) (Move, bool), shared with MoveSet.get"}
+  voqalize.sdk.stage.MoveSet.__iter__: {status: pending, phase: 3, go: voqalize/stage.MoveSet.All, reason: "iter(moves) -> All() iter.Seq[Move]"}
+  voqalize.sdk.stage.MoveSet.__len__: {status: pending, phase: 3, go: voqalize/stage.MoveSet.Len, reason: "len(moves) -> Len()"}
+  voqalize.sdk.stage.MoveSet.add: {status: pending, phase: 3, go: voqalize/stage.MoveSet.Add}
+  voqalize.sdk.stage.MoveSet.by_verb: {status: pending, phase: 3, go: voqalize/stage.MoveSet.ByVerb}
+  voqalize.sdk.stage.MoveSet.get: {status: pending, phase: 3, go: voqalize/stage.MoveSet.Get}
+  voqalize.sdk.stage.MoveSet.verbs: {status: pending, phase: 3, go: voqalize/stage.MoveSet.Verbs}
+  voqalize.sdk.stage.MoveSpec: {status: pending, phase: 3, go: voqalize/stage.MoveSpec}
+  voqalize.sdk.stage.MoveSpec.args: {status: pending, phase: 3, go: voqalize/stage.MoveSpec.Args}
+  voqalize.sdk.stage.MoveSpec.claims: {status: pending, phase: 3, go: voqalize/stage.MoveSpec.Claims}
+  voqalize.sdk.stage.MoveSpec.cls: {status: pending, phase: 3, go: voqalize/stage.MoveSpec.Class}
+  voqalize.sdk.stage.MoveSpec.doc: {status: pending, phase: 3, go: voqalize/stage.MoveSpec.Doc}
+  voqalize.sdk.stage.MoveSpec.id: {status: pending, phase: 3, go: voqalize/stage.MoveSpec.ID}
+  voqalize.sdk.stage.MoveSpec.move: {status: pending, phase: 3, go: voqalize/stage.MoveSpec.Move}
+  voqalize.sdk.stage.MoveSpec.notes: {status: pending, phase: 3, go: voqalize/stage.MoveSpec.Notes}
+  voqalize.sdk.stage.MoveSpec.objects: {status: pending, phase: 3, go: voqalize/stage.MoveSpec.Objects}
+  voqalize.sdk.stage.MoveSpec.say: {status: pending, phase: 3, go: voqalize/stage.MoveSpec.Say}
+  voqalize.sdk.stage.MoveSpec.verb: {status: pending, phase: 3, go: voqalize/stage.MoveSpec.Verb}
+  voqalize.sdk.stage.OnDrop: {status: pending, phase: 3, go: voqalize/stage.OnDrop}
+  voqalize.sdk.stage.OnLanded: {status: pending, phase: 3, go: voqalize/stage.OnLanded}
+  voqalize.sdk.stage.OnProgress: {status: pending, phase: 3, go: voqalize/stage.OnProgress}
+  voqalize.sdk.stage.OnUnkept: {status: pending, phase: 3, go: voqalize/stage.OnUnkept}
+  voqalize.sdk.stage.Outcome: {status: pending, phase: 3, go: voqalize/stage.Outcome}
+  voqalize.sdk.stage.POLICY: {status: pending, phase: 3, go: voqalize/stage.Policies, reason: "renamed: Policy is the type"}
+  voqalize.sdk.stage.Phase: {status: pending, phase: 3, go: voqalize/stage.Phase}
+  voqalize.sdk.stage.PluginSpec: {status: pending, phase: 3, go: voqalize/stage.PluginSpec}
+  voqalize.sdk.stage.PluginSpec.args: {status: pending, phase: 3, go: voqalize/stage.PluginSpec.Args}
+  voqalize.sdk.stage.PluginSpec.cls: {status: pending, phase: 3, go: voqalize/stage.PluginSpec.Class}
+  voqalize.sdk.stage.PluginSpec.deadline_ms: {status: pending, phase: 3, go: voqalize/stage.PluginSpec.Deadline, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.stage.PluginSpec.doc: {status: pending, phase: 3, go: voqalize/stage.PluginSpec.Doc}
+  voqalize.sdk.stage.PluginSpec.egress: {status: pending, phase: 3, go: voqalize/stage.PluginSpec.Egress}
+  voqalize.sdk.stage.PluginSpec.major: {status: pending, phase: 3, go: voqalize/stage.PluginSpec.Major}
+  voqalize.sdk.stage.PluginSpec.name: {status: pending, phase: 3, go: voqalize/stage.PluginSpec.Name}
+  voqalize.sdk.stage.PluginSpec.output: {status: pending, phase: 3, go: voqalize/stage.PluginSpec.Output}
+  voqalize.sdk.stage.PluginSpec.pii: {status: pending, phase: 3, go: voqalize/stage.PluginSpec.PII}
+  voqalize.sdk.stage.PluginSpec.side: {status: pending, phase: 3, go: voqalize/stage.PluginSpec.Side}
+  voqalize.sdk.stage.Policy: {status: pending, phase: 3, go: voqalize/stage.Policy}
+  voqalize.sdk.stage.Policy.deliveries: {status: pending, phase: 3, go: voqalize/stage.Policy.Deliveries}
+  voqalize.sdk.stage.Policy.needs_effect: {status: pending, phase: 3, go: voqalize/stage.Policy.NeedsEffect}
+  voqalize.sdk.stage.Policy.needs_undo: {status: pending, phase: 3, go: voqalize/stage.Policy.NeedsUndo}
+  voqalize.sdk.stage.Policy.retries: {status: pending, phase: 3, go: voqalize/stage.Policy.Retries}
+  voqalize.sdk.stage.Policy.serial: {status: pending, phase: 3, go: voqalize/stage.Policy.Serial}
+  voqalize.sdk.stage.Policy.tells_model: {status: pending, phase: 3, go: voqalize/stage.Policy.TellsModel}
+  voqalize.sdk.stage.REACT_GAP_S: {status: pending, phase: 3, go: voqalize/stage.ReactGap, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.stage.REACT_QUIET_MS: {status: pending, phase: 3, go: voqalize/stage.ReactQuiet, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.stage.RESULT_TIMEOUTS: {status: pending, phase: 3, go: voqalize/stage.ResultTimeouts}
+  voqalize.sdk.stage.RawCue: {status: pending, phase: 3, go: voqalize/stage.RawCue}
+  voqalize.sdk.stage.RawCue.args: {status: pending, phase: 3, go: voqalize/stage.RawCue.Args}
+  voqalize.sdk.stage.RawCue.at: {status: pending, phase: 3, go: voqalize/stage.RawCue.At}
+  voqalize.sdk.stage.RawCue.auto: {status: pending, phase: 3, go: voqalize/stage.RawCue.Auto}
+  voqalize.sdk.stage.RawCue.before: {status: pending, phase: 3, go: voqalize/stage.RawCue.Before}
+  voqalize.sdk.stage.RawCue.resolved: {status: pending, phase: 3, go: voqalize/stage.RawCue.Resolved}
+  voqalize.sdk.stage.RawCue.sentence: {status: pending, phase: 3, go: voqalize/stage.RawCue.Sentence}
+  voqalize.sdk.stage.RawCue.unit: {status: pending, phase: 3, go: voqalize/stage.RawCue.Unit}
+  voqalize.sdk.stage.RawCue.verb: {status: pending, phase: 3, go: voqalize/stage.RawCue.Verb}
+  voqalize.sdk.stage.Refusal: {status: pending, phase: 3, go: voqalize/stage.Refusal}
+  voqalize.sdk.stage.Refusal.arg: {status: pending, phase: 3, go: voqalize/stage.Refusal.Arg}
+  voqalize.sdk.stage.Refusal.options: {status: pending, phase: 3, go: voqalize/stage.Refusal.Options}
+  voqalize.sdk.stage.Refusal.why: {status: pending, phase: 3, go: voqalize/stage.Refusal.Why}
+  voqalize.sdk.stage.Refused: {status: pending, phase: 3, go: voqalize/stage.Refused}
+  voqalize.sdk.stage.Refused.call_ref: {status: pending, phase: 3, go: voqalize/stage.Refused.CallRef}
+  voqalize.sdk.stage.Refused.move: {status: pending, phase: 3, go: voqalize/stage.Refused.Move}
+  voqalize.sdk.stage.Refused.why: {status: pending, phase: 3, go: voqalize/stage.Refused.Why}
+  voqalize.sdk.stage.Resolve: {status: pending, phase: 3, go: voqalize/stage.Resolve}
+  voqalize.sdk.stage.Running: {status: pending, phase: 3, go: voqalize/stage.Running}
+  voqalize.sdk.stage.Running.call_ref: {status: pending, phase: 3, go: voqalize/stage.Running.CallRef}
+  voqalize.sdk.stage.Running.move: {status: pending, phase: 3, go: voqalize/stage.Running.Move}
+  voqalize.sdk.stage.Running.phase: {status: pending, phase: 3, go: voqalize/stage.Running.Phase}
+  voqalize.sdk.stage.Running.seconds: {status: pending, phase: 3, go: voqalize/stage.Running.Elapsed, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.stage.Running.shown: {status: pending, phase: 3, go: voqalize/stage.Running.Shown}
+  voqalize.sdk.stage.SPEC_VERSION: {status: pending, phase: 3, go: voqalize/stage.SpecVersion}
+  voqalize.sdk.stage.STAGE_CONTRACT: {status: pending, phase: 3, go: voqalize/stage.StageContract}
+  voqalize.sdk.stage.SliceSpec: {status: pending, phase: 3, go: voqalize/stage.SliceSpec}
+  voqalize.sdk.stage.SliceSpec.doc: {status: pending, phase: 3, go: voqalize/stage.SliceSpec.Doc}
+  voqalize.sdk.stage.SliceSpec.fields: {status: pending, phase: 3, go: voqalize/stage.SliceSpec.Fields}
+  voqalize.sdk.stage.SliceSpec.id: {status: pending, phase: 3, go: voqalize/stage.SliceSpec.ID}
+  voqalize.sdk.stage.SliceSpec.window: {status: pending, phase: 3, go: voqalize/stage.SliceSpec.Window}
+  voqalize.sdk.stage.Stage: {status: pending, phase: 3, go: voqalize/stage.Stage}
+  voqalize.sdk.stage.Stage.abandon: {status: pending, phase: 3, go: voqalize/stage.Stage.Abandon}
+  voqalize.sdk.stage.Stage.begin_turn: {status: pending, phase: 3, go: voqalize/stage.Stage.BeginTurn}
+  voqalize.sdk.stage.Stage.busy: {status: pending, phase: 3, go: voqalize/stage.Stage.Busy}
+  voqalize.sdk.stage.Stage.cue: {status: pending, phase: 3, go: voqalize/stage.Stage.Cue}
+  voqalize.sdk.stage.Stage.cued: {status: pending, phase: 3, go: voqalize/stage.Stage.Cued, reason: "takes and returns a voqalize.Speaker: Cued(out Speaker) Speaker wraps the turn's Speaker and strips/handles cues in the text it is given (Python wraps an async generator of Speech) (D2; Speaker is an interface, owner 2026-12-14)"}
+  voqalize.sdk.stage.Stage.end_turn: {status: pending, phase: 3, go: voqalize/stage.Stage.EndTurn}
+  voqalize.sdk.stage.Stage.expire: {status: pending, phase: 3, go: voqalize/stage.Stage.Expire}
+  voqalize.sdk.stage.Stage.handle: {status: pending, phase: 3, go: voqalize/stage.Stage.Handle}
+  voqalize.sdk.stage.Stage.hello: {status: pending, phase: 3, go: voqalize/stage.Stage.Hello}
+  voqalize.sdk.stage.Stage.holding: {status: pending, phase: 3, go: voqalize/stage.Stage.Holding}
+  voqalize.sdk.stage.Stage.landed: {status: pending, phase: 3, go: voqalize/stage.Stage.Landed}
+  voqalize.sdk.stage.Stage.lines_waiting: {status: pending, phase: 3, go: voqalize/stage.Stage.LinesWaiting}
+  voqalize.sdk.stage.Stage.mirror: {status: pending, phase: 3, go: voqalize/stage.Stage.Mirror}
+  voqalize.sdk.stage.Stage.move_of: {status: pending, phase: 3, go: voqalize/stage.Stage.MoveOf}
+  voqalize.sdk.stage.Stage.moves: {status: pending, phase: 3, go: voqalize/stage.Stage.Moves}
+  voqalize.sdk.stage.Stage.next_deadline: {status: pending, phase: 3, go: voqalize/stage.Stage.NextDeadline, reason: "returns (time.Time, bool) instead of float seconds or None"}
+  voqalize.sdk.stage.Stage.queued: {status: pending, phase: 3, go: voqalize/stage.Stage.Queued}
+  voqalize.sdk.stage.Stage.reaction: {status: pending, phase: 3, go: voqalize/stage.Stage.Reaction}
+  voqalize.sdk.stage.Stage.running: {status: pending, phase: 3, go: voqalize/stage.Stage.Running}
+  voqalize.sdk.stage.Stage.send: {status: pending, phase: 3, go: voqalize/stage.Stage.Send}
+  voqalize.sdk.stage.Stage.shown: {status: pending, phase: 3, go: voqalize/stage.Stage.Shown}
+  voqalize.sdk.stage.Stage.take_lines: {status: pending, phase: 3, go: voqalize/stage.Stage.TakeLines}
+  voqalize.sdk.stage.Stage.take_reaction: {status: pending, phase: 3, go: voqalize/stage.Stage.TakeReaction}
+  voqalize.sdk.stage.Stage.timeout: {status: pending, phase: 3, go: voqalize/stage.Stage.Timeout}
+  voqalize.sdk.stage.Stage.visitor_spoke: {status: pending, phase: 3, go: voqalize/stage.Stage.VisitorSpoke}
+  voqalize.sdk.stage.Stage.watch: {status: pending, phase: 3, go: voqalize/stage.Stage.Watch}
+  voqalize.sdk.stage.StageCue: {status: pending, phase: 3, go: voqalize/stage.StageCue}
+  voqalize.sdk.stage.StageCue.args: {status: pending, phase: 3, go: voqalize/stage.StageCue.Args}
+  voqalize.sdk.stage.StageCue.at: {status: pending, phase: 3, go: voqalize/stage.StageCue.At}
+  voqalize.sdk.stage.StageCue.before: {status: pending, phase: 3, go: voqalize/stage.StageCue.Before}
+  voqalize.sdk.stage.StageCue.call_ref: {status: pending, phase: 3, go: voqalize/stage.StageCue.CallRef}
+  voqalize.sdk.stage.StageCue.move: {status: pending, phase: 3, go: voqalize/stage.StageCue.Move}
+  voqalize.sdk.stage.StageCue.to_payload: {status: pending, phase: 3, go: voqalize.ActionPayload, reason: "one API for all actions: voqalize.ActionPayload(a) builds the payload of any Action (differs once Action.to_payload is same)"}
+  voqalize.sdk.stage.StageCue.unit: {status: pending, phase: 3, go: voqalize/stage.StageCue.Unit}
+  voqalize.sdk.stage.StageCue.verb: {status: pending, phase: 3, go: voqalize/stage.StageCue.Verb}
+  voqalize.sdk.stage.StageEvent: {status: pending, phase: 3, go: voqalize/stage.StageEvent}
+  voqalize.sdk.stage.StageEvent.by: {status: pending, phase: 3, go: voqalize/stage.StageEvent.By}
+  voqalize.sdk.stage.StageEvent.call_ref: {status: pending, phase: 3, go: voqalize/stage.StageEvent.CallRef}
+  voqalize.sdk.stage.StageEvent.data: {status: pending, phase: 3, go: voqalize/stage.StageEvent.Data}
+  voqalize.sdk.stage.StageEvent.name: {status: pending, phase: 3, go: voqalize/stage.StageEvent.Name}
+  voqalize.sdk.stage.StageEvents: {status: pending, phase: 3, go: voqalize/stage.StageEvents}
+  voqalize.sdk.stage.StageHello: {status: pending, phase: 3, go: voqalize/stage.StageHello}
+  voqalize.sdk.stage.StageHello.contract: {status: pending, phase: 3, go: voqalize/stage.StageHello.Contract}
+  voqalize.sdk.stage.StageHello.runtime: {status: pending, phase: 3, go: voqalize/stage.StageHello.Runtime}
+  voqalize.sdk.stage.StageHello.title: {status: pending, phase: 3, go: voqalize/stage.StageHello.Title}
+  voqalize.sdk.stage.StageHello.url: {status: pending, phase: 3, go: voqalize/stage.StageHello.URL}
+  voqalize.sdk.stage.StageMove: {status: pending, phase: 3, go: voqalize/stage.StageMove}
+  voqalize.sdk.stage.StageMove.args: {status: pending, phase: 3, go: voqalize/stage.StageMove.Args}
+  voqalize.sdk.stage.StageMove.call_ref: {status: pending, phase: 3, go: voqalize/stage.StageMove.CallRef}
+  voqalize.sdk.stage.StageMove.move: {status: pending, phase: 3, go: voqalize/stage.StageMove.Move}
+  voqalize.sdk.stage.StageMove.to_payload: {status: pending, phase: 3, go: voqalize.ActionPayload, reason: "one API for all actions: voqalize.ActionPayload(a) builds the payload of any Action (differs once Action.to_payload is same)"}
+  voqalize.sdk.stage.StageMove.when: {status: pending, phase: 3, go: voqalize/stage.StageMove.When}
+  voqalize.sdk.stage.StagePageEvents: {status: pending, phase: 3, go: voqalize/stage.StagePageEvents}
+  voqalize.sdk.stage.StageProgress: {status: pending, phase: 3, go: voqalize/stage.StageProgress}
+  voqalize.sdk.stage.StageProgress.call_ref: {status: pending, phase: 3, go: voqalize/stage.StageProgress.CallRef}
+  voqalize.sdk.stage.StageProgress.move: {status: pending, phase: 3, go: voqalize/stage.StageProgress.Move}
+  voqalize.sdk.stage.StageProgress.ms: {status: pending, phase: 3, go: voqalize/stage.StageProgress.Elapsed, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.stage.StageProgress.phase: {status: pending, phase: 3, go: voqalize/stage.StageProgress.Phase}
+  voqalize.sdk.stage.StageResult: {status: pending, phase: 3, go: voqalize/stage.StageResult}
+  voqalize.sdk.stage.StageResult.call_ref: {status: pending, phase: 3, go: voqalize/stage.StageResult.CallRef}
+  voqalize.sdk.stage.StageResult.detail: {status: pending, phase: 3, go: voqalize/stage.StageResult.Detail}
+  voqalize.sdk.stage.StageResult.fired: {status: pending, phase: 3, go: voqalize/stage.StageResult.Fired}
+  voqalize.sdk.stage.StageResult.fired_ms: {status: pending, phase: 3, go: voqalize/stage.StageResult.FiredAfter, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.stage.StageResult.lag_ms: {status: pending, phase: 3, go: voqalize/stage.StageResult.Lag, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.stage.StageResult.late: {status: pending, phase: 3, go: voqalize/stage.StageResult.Late}
+  voqalize.sdk.stage.StageResult.move: {status: pending, phase: 3, go: voqalize/stage.StageResult.Move}
+  voqalize.sdk.stage.StageResult.moved: {status: pending, phase: 3, go: voqalize/stage.StageResult.Moved}
+  voqalize.sdk.stage.StageResult.ms: {status: pending, phase: 3, go: voqalize/stage.StageResult.Took, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.stage.StageResult.outcome: {status: pending, phase: 3, go: voqalize/stage.StageResult.Outcome}
+  voqalize.sdk.stage.StageResult.queued_ms: {status: pending, phase: 3, go: voqalize/stage.StageResult.QueuedAfter, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.stage.StageResult.received_ms: {status: pending, phase: 3, go: voqalize/stage.StageResult.ResultAfter, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.stage.StageResult.refused: {status: pending, phase: 3, go: voqalize/stage.StageResult.Refused}
+  voqalize.sdk.stage.StageResult.ringed_ms: {status: pending, phase: 3, go: voqalize/stage.StageResult.RingedAfter, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.stage.StageSpec: {status: pending, phase: 3, go: voqalize/stage.StageSpec}
+  voqalize.sdk.stage.StageSpec.canonical: {status: pending, phase: 3, go: voqalize/stage.StageSpec.Canonical}
+  voqalize.sdk.stage.StageSpec.event: {status: pending, phase: 3, go: voqalize/stage.StageSpec.Event}
+  voqalize.sdk.stage.StageSpec.events: {status: pending, phase: 3, go: voqalize/stage.StageSpec.Events}
+  voqalize.sdk.stage.StageSpec.get: {status: pending, phase: 3, go: voqalize/stage.StageSpec.Get}
+  voqalize.sdk.stage.StageSpec.id: {status: pending, phase: 3, go: voqalize/stage.StageSpec.ID}
+  voqalize.sdk.stage.StageSpec.kits: {status: pending, phase: 3, go: voqalize/stage.StageSpec.Kits}
+  voqalize.sdk.stage.StageSpec.languages: {status: pending, phase: 3, go: voqalize/stage.StageSpec.Languages}
+  voqalize.sdk.stage.StageSpec.move_set: {status: pending, phase: 3, go: voqalize/stage.StageSpec.MoveSet}
+  voqalize.sdk.stage.StageSpec.moves: {status: pending, phase: 3, go: voqalize/stage.StageSpec.Moves}
+  voqalize.sdk.stage.StageSpec.plugins: {status: pending, phase: 3, go: voqalize/stage.StageSpec.Plugins}
+  voqalize.sdk.stage.StageSpec.prompt_lines: {status: pending, phase: 3, go: voqalize/stage.StageSpec.PromptLines}
+  voqalize.sdk.stage.StageSpec.schema_: {status: pending, phase: 3, go: voqalize/stage.StageSpec.Schema}
+  voqalize.sdk.stage.StageSpec.sha256: {status: pending, phase: 3, go: voqalize/stage.StageSpec.SHA256}
+  voqalize.sdk.stage.StageSpec.slice: {status: pending, phase: 3, go: voqalize/stage.StageSpec.Slice}
+  voqalize.sdk.stage.StageSpec.slices: {status: pending, phase: 3, go: voqalize/stage.StageSpec.Slices}
+  voqalize.sdk.stage.StageSpec.stage: {status: pending, phase: 3, go: voqalize/stage.StageSpec.Stage}
+  voqalize.sdk.stage.Unkept: {status: pending, phase: 3, go: voqalize/stage.Unkept}
+  voqalize.sdk.stage.Unkept.move: {status: pending, phase: 3, go: voqalize/stage.Unkept.Move}
+  voqalize.sdk.stage.Unkept.phrase: {status: pending, phase: 3, go: voqalize/stage.Unkept.Phrase}
+  voqalize.sdk.stage.Unkept.sentence: {status: pending, phase: 3, go: voqalize/stage.Unkept.Sentence}
+  voqalize.sdk.stage.VERB_REACH: {status: pending, phase: 3, go: voqalize/stage.VerbReach}
+  voqalize.sdk.stage.WINDOW: {status: pending, phase: 3, go: voqalize/stage.Window}
+  voqalize.sdk.stage.check.Finding.__str__: {status: pending, phase: 3, go: voqalize/stage.Finding.String, reason: "SDK-written text form of a finding; fmt.Stringer in Go"}
+  voqalize.sdk.stage.cueable: {status: pending, phase: 3, go: voqalize/stage.Cueable}
+  voqalize.sdk.stage.fold: {status: pending, phase: 3, go: voqalize/stage.Fold}
+  voqalize.sdk.stage.landed_ask: {status: pending, phase: 3, go: voqalize/stage.LandedAsk}
+  voqalize.sdk.stage.load_kit: {status: pending, phase: 3, go: voqalize/stage.LoadKit}
+  voqalize.sdk.stage.load_spec: {status: pending, phase: 3, go: voqalize/stage.LoadSpec}
+  voqalize.sdk.stage.match_label: {status: pending, phase: 3, go: voqalize/stage.MatchLabel}
+  voqalize.sdk.stage.promise_in: {status: pending, phase: 3, go: voqalize/stage.PromiseIn}
+  voqalize.sdk.stage.spec_schema: {status: pending, phase: 3, go: voqalize/stage.SpecSchema}
+
+  # --- voqalize.sdk.stage.check (Go package voqalize/stage) ---
+  voqalize.sdk.stage.check: {status: pending, phase: 3, go: voqalize/stage, reason: "Python module layout; its names live in Go package voqalize/stage"}
+  voqalize.sdk.stage.check.Finding: {status: pending, phase: 3, go: voqalize/stage.Finding}
+  voqalize.sdk.stage.check.Finding.level: {status: pending, phase: 3, go: voqalize/stage.Finding.Level}
+  voqalize.sdk.stage.check.Finding.message: {status: pending, phase: 3, go: voqalize/stage.Finding.Message}
+  voqalize.sdk.stage.check.Finding.where: {status: pending, phase: 3, go: voqalize/stage.Finding.Where}
+  voqalize.sdk.stage.check.PROMPT_BUDGET_TOKENS: {status: pending, phase: 3, go: voqalize/stage.PromptBudgetTokens}
+  voqalize.sdk.stage.check.check_spec: {status: pending, phase: 3, go: voqalize/stage.CheckSpec}
+
+  # --- voqalize.sdk.stage.cues (Go package voqalize/stage) ---
+  voqalize.sdk.stage.cues: {status: pending, phase: 3, go: voqalize/stage, reason: "Python module layout; its names live in Go package voqalize/stage"}
+  voqalize.sdk.stage.cues.AT_CHARS: {status: pending, phase: 3, go: voqalize/stage.AtChars}
+  voqalize.sdk.stage.cues.MAX_ARG: {status: pending, phase: 3, go: voqalize/stage.MaxArg}
+  voqalize.sdk.stage.cues.RELEASE_CHARS: {status: pending, phase: 3, go: voqalize/stage.ReleaseChars}
+  voqalize.sdk.stage.cues.RELEASE_TOKENS: {status: pending, phase: 3, go: voqalize/stage.ReleaseTokens}
+  voqalize.sdk.stage.cues.sentences: {status: pending, phase: 3, go: voqalize/stage.Sentences}
+
+  # --- voqalize.sdk.stage.director (Go package voqalize/stage) ---
+  voqalize.sdk.stage.director: {status: pending, phase: 3, go: voqalize/stage, reason: "Python module layout; its names live in Go package voqalize/stage"}
+
+  # --- voqalize.sdk.stage.gen (Go package voqalize/stage) ---
+  voqalize.sdk.stage.gen: {status: pending, phase: 3, go: voqalize/stage, reason: "Python module layout; its names live in Go package voqalize/stage"}
+  voqalize.sdk.stage.gen.page_spec: {status: pending, phase: 3, go: voqalize/stage.PageSpec}
+  voqalize.sdk.stage.gen.render_json: {status: pending, phase: 3, go: voqalize/stage.RenderJSON}
+  voqalize.sdk.stage.gen.render_prompt: {status: pending, phase: 3, go: voqalize/stage.RenderPrompt}
+  voqalize.sdk.stage.gen.render_python: {status: pending, phase: 3, go: voqalize/stage.RenderGo, reason: "Go's stage gen writes Go types where Python writes Python (Full public surface decision)"}
+  voqalize.sdk.stage.gen.render_typescript: {status: pending, phase: 3, go: voqalize/stage.RenderTypeScript, reason: "TypeScript is one proper noun"}
+
+  # --- voqalize.sdk.stage.labels (Go package voqalize/stage) ---
+  voqalize.sdk.stage.labels: {status: pending, phase: 3, go: voqalize/stage, reason: "Python module layout; its names live in Go package voqalize/stage"}
+  voqalize.sdk.stage.labels.OVERLAP: {status: pending, phase: 3, go: voqalize/stage.Overlap}
+  voqalize.sdk.stage.labels.tokens: {status: pending, phase: 3, go: voqalize/stage.Tokens}
+
+  # --- voqalize.sdk.stage.moves (Go package voqalize/stage) ---
+  voqalize.sdk.stage.moves: {status: pending, phase: 3, go: voqalize/stage, reason: "Python module layout; its names live in Go package voqalize/stage"}
+
+  # --- voqalize.sdk.stage.policy (Go package voqalize/stage) ---
+  voqalize.sdk.stage.policy: {status: pending, phase: 3, go: voqalize/stage, reason: "Python module layout; its names live in Go package voqalize/stage"}
+
+  # --- voqalize.sdk.stage.promises (Go package voqalize/stage) ---
+  voqalize.sdk.stage.promises: {status: pending, phase: 3, go: voqalize/stage, reason: "Python module layout; its names live in Go package voqalize/stage"}
+  voqalize.sdk.stage.promises.claim_in: {status: pending, phase: 3, go: voqalize/stage.ClaimIn}
+
+  # --- voqalize.sdk.stage.spec (Go package voqalize/stage) ---
+  voqalize.sdk.stage.spec: {status: pending, phase: 3, go: voqalize/stage, reason: "Python module layout; its names live in Go package voqalize/stage"}
+  voqalize.sdk.stage.spec.PLUGIN_CLASSES: {status: pending, phase: 3, go: voqalize/stage.PluginClasses}
+  voqalize.sdk.stage.spec.PLUGIN_DEADLINES_MS: {status: pending, phase: 3, go: voqalize/stage.PluginDeadlines, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.stage.spec.PluginSide: {status: pending, phase: 3, go: voqalize/stage.PluginSide, reason: "type of PluginSpec.side; not in spec.__all__"}
+  voqalize.sdk.stage.spec.Reaction: {status: pending, phase: 3, go: voqalize/stage.Reaction, reason: "value type of KitUse.events; not in spec.__all__"}
+  voqalize.sdk.stage.spec.Reaction.ask: {status: pending, phase: 3, go: voqalize/stage.Reaction.Ask}
+  voqalize.sdk.stage.spec.Reaction.react: {status: pending, phase: 3, go: voqalize/stage.Reaction.React}
+  voqalize.sdk.stage.spec.Scalar: {status: pending, phase: 3, go: voqalize/stage.Scalar, reason: "type of ItemSpec.type and the scalar arm of ArgSpec/FieldSpec.type; not in spec.__all__"}
+  voqalize.sdk.stage.spec.Value: {status: pending, phase: 3, go: voqalize/stage.Value, reason: "type of ArgSpec.default; not in spec.__all__"}
+  voqalize.sdk.stage.spec._Strict: {status: not_in_go, reason: "private pydantic base of the spec models; its model_config (extra=forbid; frozen; populate_by_name) is recorded on every subclass's value"}
+
+  # --- voqalize.sdk.stage.state (Go package voqalize/stage) ---
+  voqalize.sdk.stage.state: {status: pending, phase: 3, go: voqalize/stage, reason: "Python module layout; its names live in Go package voqalize/stage"}
+
+  # --- voqalize.sdk.stage.wire (Go package voqalize/stage) ---
+  voqalize.sdk.stage.wire: {status: pending, phase: 3, go: voqalize/stage, reason: "Python module layout; its names live in Go package voqalize/stage"}
+
+  # --- voqalize.sdk.voice (Go package voqalize/voice) ---
+  voqalize.sdk.voice: {status: pending, phase: 4, go: voqalize/voice}
+  voqalize.sdk.voice.ModelChunk: {status: pending, phase: 4, go: voqalize/voice.ModelChunk}
+  voqalize.sdk.voice.ModelChunk.finished: {status: pending, phase: 4, go: voqalize/voice.ModelChunk.Finished}
+  voqalize.sdk.voice.ModelChunk.malformed: {status: pending, phase: 4, go: voqalize/voice.ModelChunk.Malformed}
+  voqalize.sdk.voice.ModelChunk.parts: {status: pending, phase: 4, go: voqalize/voice.ModelChunk.Parts}
+  voqalize.sdk.voice.ModelChunk.usage: {status: pending, phase: 4, go: voqalize/voice.ModelChunk.Usage}
+  voqalize.sdk.voice.ModelPart: {status: pending, phase: 4, go: voqalize/voice.ModelPart}
+  voqalize.sdk.voice.ModelPart.call: {status: pending, phase: 4, go: voqalize/voice.ModelPart.Call}
+  voqalize.sdk.voice.ModelPart.kind: {status: pending, phase: 4, go: voqalize/voice.ModelPart.Kind}
+  voqalize.sdk.voice.ModelPart.raw: {status: pending, phase: 4, go: voqalize/voice.ModelPart.Raw}
+  voqalize.sdk.voice.ModelPart.text: {status: pending, phase: 4, go: voqalize/voice.ModelPart.Text}
+  voqalize.sdk.voice.ModelUsage: {status: pending, phase: 4, go: voqalize/voice.ModelUsage}
+  voqalize.sdk.voice.ModelUsage.__add__: {status: pending, phase: 4, go: voqalize/voice.ModelUsage.Add, reason: "a + b -> a.Add(b)"}
+  voqalize.sdk.voice.ModelUsage.cache_write: {status: pending, phase: 4, go: voqalize/voice.ModelUsage.CacheWrite}
+  voqalize.sdk.voice.ModelUsage.cached_input: {status: pending, phase: 4, go: voqalize/voice.ModelUsage.CachedInput}
+  voqalize.sdk.voice.ModelUsage.counts: {status: pending, phase: 4, go: voqalize/voice.ModelUsage.Counts}
+  voqalize.sdk.voice.ModelUsage.input: {status: pending, phase: 4, go: voqalize/voice.ModelUsage.Input}
+  voqalize.sdk.voice.ModelUsage.output: {status: pending, phase: 4, go: voqalize/voice.ModelUsage.Output}
+  voqalize.sdk.voice.ModelUsage.reasoning: {status: pending, phase: 4, go: voqalize/voice.ModelUsage.Reasoning}
+  voqalize.sdk.voice.TOOL_BUDGET_MS: {status: pending, phase: 4, go: voqalize/voice.ToolBudget, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.voice.ToolChoice: {status: pending, phase: 4, go: voqalize/voice.ToolChoice}
+  voqalize.sdk.voice.ToolChoice.AUTO: {status: pending, phase: 4, go: voqalize/voice.ToolChoiceAuto, reason: "class constant becomes a package-level value"}
+  voqalize.sdk.voice.ToolChoice.NONE: {status: pending, phase: 4, go: voqalize/voice.ToolChoiceNone, reason: "class constant becomes a package-level value"}
+  voqalize.sdk.voice.ToolChoice.mode: {status: pending, phase: 4, go: voqalize/voice.ToolChoice.Mode}
+  voqalize.sdk.voice.ToolChoice.name: {status: pending, phase: 4, go: voqalize/voice.ToolChoice.Name}
+  voqalize.sdk.voice.ToolChoice.only: {status: pending, phase: 4, go: voqalize/voice.ToolChoiceOnly, reason: "classmethod becomes a constructor function"}
+  voqalize.sdk.voice.VoiceCore: {status: pending, phase: 4, go: voqalize/voice.VoiceCore}
+  voqalize.sdk.voice.VoiceCore._answer_now_request: {status: pending, phase: 4, go: voqalize/voice.Provider.AnswerNowRequest, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
+  voqalize.sdk.voice.VoiceCore._call_name: {status: pending, phase: 4, go: voqalize/voice.Provider.CallName, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
+  voqalize.sdk.voice.VoiceCore._invoke_tool: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.InvokeTool, reason: "helper provider layers call on VoiceCore; exported so voqalize/gemini and voqalize/openai can call it"}
+  voqalize.sdk.voice.VoiceCore._model_stream: {status: pending, phase: 4, go: voqalize/voice.Provider.ModelStream, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
+  voqalize.sdk.voice.VoiceCore._new_model_turn: {status: pending, phase: 4, go: voqalize/voice.Provider.NewModelTurn, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
+  voqalize.sdk.voice.VoiceCore._new_results_turn: {status: pending, phase: 4, go: voqalize/voice.Provider.NewResultsTurn, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
+  voqalize.sdk.voice.VoiceCore._new_text_part: {status: pending, phase: 4, go: voqalize/voice.Provider.NewTextPart, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
+  voqalize.sdk.voice.VoiceCore._new_user_turn: {status: pending, phase: 4, go: voqalize/voice.Provider.NewUserTurn, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
+  voqalize.sdk.voice.VoiceCore._part_is_call: {status: pending, phase: 4, go: voqalize/voice.Provider.PartIsCall, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
+  voqalize.sdk.voice.VoiceCore._part_is_thought: {status: pending, phase: 4, go: voqalize/voice.Provider.PartIsThought, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
+  voqalize.sdk.voice.VoiceCore._part_text: {status: pending, phase: 4, go: voqalize/voice.Provider.PartText, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
+  voqalize.sdk.voice.VoiceCore._request_tools: {status: pending, phase: 4, go: voqalize/voice.Provider.RequestTools, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
+  voqalize.sdk.voice.VoiceCore._retry_note_turn: {status: pending, phase: 4, go: voqalize/voice.Provider.RetryNoteTurn, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
+  voqalize.sdk.voice.VoiceCore._run: {status: pending, phase: 4, go: voqalize/voice.Provider.Run, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
+  voqalize.sdk.voice.VoiceCore._set_part_text: {status: pending, phase: 4, go: voqalize/voice.Provider.SetPartText, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
+  voqalize.sdk.voice.VoiceCore._set_turn_parts: {status: pending, phase: 4, go: voqalize/voice.Provider.SetTurnParts, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
+  voqalize.sdk.voice.VoiceCore._turn_parts: {status: pending, phase: 4, go: voqalize/voice.Provider.TurnParts, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
+  voqalize.sdk.voice.VoiceCore._turn_request: {status: pending, phase: 4, go: voqalize/voice.Provider.TurnRequest, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
+  voqalize.sdk.voice.VoiceCore.append_note: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.AppendNote}
+  voqalize.sdk.voice.VoiceCore.greet: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.Greet}
+  voqalize.sdk.voice.VoiceCore.model: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.Model}
+  voqalize.sdk.voice.VoiceCore.on_error: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.OnError}
+  voqalize.sdk.voice.VoiceCore.on_finalize: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.OnFinalize}
+  voqalize.sdk.voice.VoiceCore.on_rtvi: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.OnRTVI}
+  voqalize.sdk.voice.VoiceCore.on_session_end: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.OnSessionEnd}
+  voqalize.sdk.voice.VoiceCore.on_session_start: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.OnSessionStart}
+  voqalize.sdk.voice.VoiceCore.on_user_idle: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.OnUserIdle}
+  voqalize.sdk.voice.VoiceCore.on_user_message: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.OnUserMessage}
+  voqalize.sdk.voice.VoiceCore.provider: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.ProviderName, reason: "renamed: Provider is the voice.Provider interface"}
+  voqalize.sdk.voice.VoiceCore.respond: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.Respond, reason: "writes the reply to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
+  voqalize.sdk.voice.VoiceCore.respond_with: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.RespondWith, reason: "writes the reply to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
+  voqalize.sdk.voice.VoiceCore.say_line: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.SayLine, reason: "writes the line to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
+  voqalize.sdk.voice.VoiceCore.session: {status: not_in_go, reason: "Python-only idiom: Go passes s *Session into every hook (D2), so a brain holds no session property"}
+  voqalize.sdk.voice.VoiceCore.tools: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.Tools, reason: "returns []voice.Tool (provider-neutral tool) instead of a list of Python callables"}
+  voqalize.sdk.voice._RETRY_TEXT: {status: pending, phase: 4, go: voqalize/voice.RetryText, reason: "retry note text the provider layers share"}
+  voqalize.sdk.voice._SPOKEN_CALL_HEADS: {status: not_in_go, reason: "private spoken-call detection table; internal to the Go voice implementation"}
+  voqalize.sdk.voice._Unit: {status: not_in_go, reason: "private per-unit speech bookkeeping; internal state of the Go VoiceCore"}
+  voqalize.sdk.voice._looks_like_call: {status: not_in_go, reason: "private spoken-call detector; internal to the Go voice implementation"}
+  voqalize.sdk.voice._needs_result_now: {status: not_in_go, reason: "private twin of needs_result_now (mapped to voice.NeedsResultNow); Go has one function"}
+  voqalize.sdk.voice._require_async: {status: not_in_go, reason: "checks a Python tool is a coroutine function; Go has no sync/async split"}
+  voqalize.sdk.voice.needs_result_now: {status: pending, phase: 4, go: voqalize/voice.NeedsResultNow, reason: "decorator becomes a voice.Tool option/wrapper (marks a tool whose result the model must get before speaking)"}
+
+  # --- voqalize.sdk.wire (Go package voqalize/wire) ---
+  voqalize.sdk.wire: {status: pending, phase: 1, go: voqalize/wire}
+  voqalize.sdk.wire.AckConfig: {status: pending, phase: 1, go: voqalize/wire.AckConfig}
+  voqalize.sdk.wire.AckConfig.enabled: {status: pending, phase: 1, go: voqalize/wire.AckConfig.Enabled}
+  voqalize.sdk.wire.AuthRejected: {status: pending, phase: 2, go: voqalize/wire.AuthRejected}
+  voqalize.sdk.wire.AuthRejected.code: {status: pending, phase: 2, go: voqalize/wire.AuthRejected.Code}
+  voqalize.sdk.wire.AuthRejected.reason: {status: pending, phase: 2, go: voqalize/wire.AuthRejected.Reason}
+  voqalize.sdk.wire.AuthRejected.status: {status: pending, phase: 2, go: voqalize/wire.AuthRejected.Status}
+  voqalize.sdk.wire.CancelFrame: {status: pending, phase: 1, go: voqalize/wire.CancelFrame}
+  voqalize.sdk.wire.CancelFrame.reason: {status: pending, phase: 1, go: voqalize/wire.CancelFrame.Reason}
+  voqalize.sdk.wire.Capability: {status: pending, phase: 1, go: voqalize/wire.Capability}
+  voqalize.sdk.wire.Capability.LATE: {status: pending, phase: 1, go: voqalize/wire.CapabilityLate}
+  voqalize.sdk.wire.Capability.REDIAL: {status: pending, phase: 1, go: voqalize/wire.CapabilityRedial}
+  voqalize.sdk.wire.Capability.SPEECH_CANCEL: {status: pending, phase: 1, go: voqalize/wire.CapabilitySpeechCancel}
+  voqalize.sdk.wire.Capability.STRING_CONFIG: {status: pending, phase: 1, go: voqalize/wire.CapabilityStringConfig}
+  voqalize.sdk.wire.Capability.TURN_STEPS: {status: pending, phase: 1, go: voqalize/wire.CapabilityTurnSteps}
+  voqalize.sdk.wire.Config: {status: pending, phase: 1, go: voqalize/wire.Config}
+  voqalize.sdk.wire.Config.ack: {status: pending, phase: 1, go: voqalize/wire.Config.Ack}
+  voqalize.sdk.wire.Config.idle: {status: pending, phase: 1, go: voqalize/wire.Config.Idle}
+  voqalize.sdk.wire.Config.late: {status: pending, phase: 1, go: voqalize/wire.Config.Late}
+  voqalize.sdk.wire.Config.redial: {status: pending, phase: 1, go: voqalize/wire.Config.Redial}
+  voqalize.sdk.wire.Config.stt: {status: pending, phase: 1, go: voqalize/wire.Config.STT, reason: "initialism: STT"}
+  voqalize.sdk.wire.Config.tts: {status: pending, phase: 1, go: voqalize/wire.Config.TTS, reason: "initialism: TTS"}
+  voqalize.sdk.wire.ConfigError: {status: pending, phase: 2, go: voqalize/wire.ConfigError, reason: "error type kept; cfg.Validate() returns it instead of raising in __post_init__ (handoff mapping rules)"}
+  voqalize.sdk.wire.ConfigureFrame: {status: pending, phase: 1, go: voqalize/wire.ConfigureFrame}
+  voqalize.sdk.wire.ConfigureFrame.config: {status: pending, phase: 1, go: voqalize/wire.ConfigureFrame.Config}
+  voqalize.sdk.wire.ConfigureFrame.request_id: {status: pending, phase: 1, go: voqalize/wire.ConfigureFrame.RequestID}
+  voqalize.sdk.wire.ConfigureRequest: {status: pending, phase: 1, go: voqalize/wire.ConfigureRequest}
+  voqalize.sdk.wire.EndFrame: {status: pending, phase: 1, go: voqalize/wire.EndFrame}
+  voqalize.sdk.wire.ErrorFrame: {status: pending, phase: 1, go: voqalize/wire.ErrorFrame}
+  voqalize.sdk.wire.ErrorFrame.code: {status: pending, phase: 1, go: voqalize/wire.ErrorFrame.Code}
+  voqalize.sdk.wire.ErrorFrame.fatal: {status: pending, phase: 1, go: voqalize/wire.ErrorFrame.Fatal}
+  voqalize.sdk.wire.ErrorFrame.message: {status: pending, phase: 1, go: voqalize/wire.ErrorFrame.Message}
+  voqalize.sdk.wire.FinalizeFrame: {status: pending, phase: 1, go: voqalize/wire.FinalizeFrame}
+  voqalize.sdk.wire.FinalizeFrame.heard_text: {status: pending, phase: 1, go: voqalize/wire.FinalizeFrame.HeardText}
+  voqalize.sdk.wire.FinalizeFrame.speech_id: {status: pending, phase: 1, go: voqalize/wire.FinalizeFrame.SpeechID}
+  voqalize.sdk.wire.Frame: {status: pending, phase: 1, go: voqalize/wire.Frame}
+  voqalize.sdk.wire.IdleConfig: {status: pending, phase: 1, go: voqalize/wire.IdleConfig}
+  voqalize.sdk.wire.IdleConfig.timeout_ms: {status: pending, phase: 1, go: voqalize/wire.IdleConfig.Timeout, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.wire.InterruptionFrame: {status: pending, phase: 1, go: voqalize/wire.InterruptionFrame}
+  voqalize.sdk.wire.InterruptionFrame.through_turn: {status: pending, phase: 1, go: voqalize/wire.InterruptionFrame.ThroughTurn}
+  voqalize.sdk.wire.Language: {status: not_in_go, reason: "deprecated, frozen enum; Go takes BCP-47 language tag strings (owner 2026-12-14); the deprecated wire fields are still read"}
+  voqalize.sdk.wire.LateConfig: {status: pending, phase: 1, go: voqalize/wire.LateConfig}
+  voqalize.sdk.wire.LateConfig.after_ms: {status: pending, phase: 1, go: voqalize/wire.LateConfig.After, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.wire.LateConfig.enabled: {status: pending, phase: 1, go: voqalize/wire.LateConfig.Enabled}
+  voqalize.sdk.wire.LateConfig.text: {status: pending, phase: 1, go: voqalize/wire.LateConfig.Text}
+  voqalize.sdk.wire.MalformedFrameError: {status: pending, phase: 1, go: voqalize/wire.MalformedFrameError}
+  voqalize.sdk.wire.MultiplexedWire: {status: pending, phase: 2, go: voqalize/wire.MultiplexedWire}
+  voqalize.sdk.wire.MultiplexedWire.close: {status: pending, phase: 2, go: voqalize/wire.MultiplexedWire.Close}
+  voqalize.sdk.wire.MultiplexedWire.recv: {status: pending, phase: 2, go: voqalize/wire.MultiplexedWire.Recv}
+  voqalize.sdk.wire.MultiplexedWire.send: {status: pending, phase: 2, go: voqalize/wire.MultiplexedWire.Send}
+  voqalize.sdk.wire.MultiplexedWire.start: {status: pending, phase: 2, go: voqalize/wire.MultiplexedWire.Start}
+  voqalize.sdk.wire.PermanentClose: {status: pending, phase: 2, go: voqalize/wire.PermanentClose}
+  voqalize.sdk.wire.PermanentClose.code: {status: pending, phase: 2, go: voqalize/wire.PermanentClose.Code}
+  voqalize.sdk.wire.PermanentClose.reason: {status: pending, phase: 2, go: voqalize/wire.PermanentClose.Reason}
+  voqalize.sdk.wire.RTVIFrame: {status: pending, phase: 1, go: voqalize/wire.RTVIFrame}
+  voqalize.sdk.wire.RTVIFrame.data: {status: pending, phase: 1, go: voqalize/wire.RTVIFrame.Data}
+  voqalize.sdk.wire.RTVIFrame.id: {status: pending, phase: 1, go: voqalize/wire.RTVIFrame.ID}
+  voqalize.sdk.wire.RTVIFrame.turn_id: {status: pending, phase: 1, go: voqalize/wire.RTVIFrame.TurnID}
+  voqalize.sdk.wire.RTVIFrame.type: {status: pending, phase: 1, go: voqalize/wire.RTVIFrame.Type}
+  voqalize.sdk.wire.RedialConfig: {status: pending, phase: 1, go: voqalize/wire.RedialConfig}
+  voqalize.sdk.wire.RedialConfig.enabled: {status: pending, phase: 1, go: voqalize/wire.RedialConfig.Enabled}
+  voqalize.sdk.wire.ResponseFrame: {status: pending, phase: 1, go: voqalize/wire.ResponseFrame}
+  voqalize.sdk.wire.ResponseFrame.accepted: {status: pending, phase: 1, go: voqalize/wire.ResponseFrame.Accepted}
+  voqalize.sdk.wire.ResponseFrame.code: {status: pending, phase: 1, go: voqalize/wire.ResponseFrame.Code}
+  voqalize.sdk.wire.ResponseFrame.detail: {status: pending, phase: 1, go: voqalize/wire.ResponseFrame.Detail}
+  voqalize.sdk.wire.ResponseFrame.request_id: {status: pending, phase: 1, go: voqalize/wire.ResponseFrame.RequestID}
+  voqalize.sdk.wire.SessionStartFrame: {status: pending, phase: 1, go: voqalize/wire.SessionStartFrame}
+  voqalize.sdk.wire.SessionStartFrame.capabilities: {status: pending, phase: 1, go: voqalize/wire.SessionStartFrame.Capabilities}
+  voqalize.sdk.wire.SessionStartFrame.init: {status: pending, phase: 1, go: voqalize/wire.SessionStartFrame.Init}
+  voqalize.sdk.wire.SessionStartFrame.session_id: {status: pending, phase: 1, go: voqalize/wire.SessionStartFrame.SessionID}
+  voqalize.sdk.wire.SessionStartFrame.turn_id: {status: pending, phase: 1, go: voqalize/wire.SessionStartFrame.TurnID}
+  voqalize.sdk.wire.SessionStartFrame.wire_version: {status: pending, phase: 1, go: voqalize/wire.SessionStartFrame.WireVersion}
+  voqalize.sdk.wire.SpeechCancelFrame: {status: pending, phase: 1, go: voqalize/wire.SpeechCancelFrame}
+  voqalize.sdk.wire.SpeechCancelFrame.speech_id: {status: pending, phase: 1, go: voqalize/wire.SpeechCancelFrame.SpeechID}
+  voqalize.sdk.wire.SpeechChunkFrame: {status: pending, phase: 1, go: voqalize/wire.SpeechChunkFrame}
+  voqalize.sdk.wire.SpeechChunkFrame.speech_id: {status: pending, phase: 1, go: voqalize/wire.SpeechChunkFrame.SpeechID}
+  voqalize.sdk.wire.SpeechChunkFrame.text: {status: pending, phase: 1, go: voqalize/wire.SpeechChunkFrame.Text}
+  voqalize.sdk.wire.SpeechEndFrame: {status: pending, phase: 1, go: voqalize/wire.SpeechEndFrame}
+  voqalize.sdk.wire.SpeechEndFrame.speech_id: {status: pending, phase: 1, go: voqalize/wire.SpeechEndFrame.SpeechID}
+  voqalize.sdk.wire.SpeechStartFrame: {status: pending, phase: 1, go: voqalize/wire.SpeechStartFrame}
+  voqalize.sdk.wire.SpeechStartFrame.speech_id: {status: pending, phase: 1, go: voqalize/wire.SpeechStartFrame.SpeechID}
+  voqalize.sdk.wire.SpeechStartFrame.turn_id: {status: pending, phase: 1, go: voqalize/wire.SpeechStartFrame.TurnID}
+  voqalize.sdk.wire.SttConfig: {status: pending, phase: 1, go: voqalize/wire.STTConfig, reason: "initialism: STT"}
+  voqalize.sdk.wire.SttConfig.language: {status: pending, phase: 1, go: voqalize/wire.STTConfig.Language}
+  voqalize.sdk.wire.SttConfig.languages: {status: pending, phase: 1, go: voqalize/wire.STTConfig.Languages}
+  voqalize.sdk.wire.SttConfig.model: {status: pending, phase: 1, go: voqalize/wire.STTConfig.Model}
+  voqalize.sdk.wire.SttConfig.patience: {status: pending, phase: 1, go: voqalize/wire.STTConfig.Patience}
+  voqalize.sdk.wire.TtsConfig: {status: pending, phase: 1, go: voqalize/wire.TTSConfig, reason: "initialism: TTS"}
+  voqalize.sdk.wire.TtsConfig.language: {status: pending, phase: 1, go: voqalize/wire.TTSConfig.Language}
+  voqalize.sdk.wire.TtsConfig.voice: {status: pending, phase: 1, go: voqalize/wire.TTSConfig.Voice}
+  voqalize.sdk.wire.TurnStepFrame: {status: pending, phase: 1, go: voqalize/wire.TurnStepFrame}
+  voqalize.sdk.wire.TurnStepFrame.counts: {status: pending, phase: 1, go: voqalize/wire.TurnStepFrame.Counts}
+  voqalize.sdk.wire.TurnStepFrame.duration_ms: {status: pending, phase: 1, go: voqalize/wire.TurnStepFrame.Duration, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.wire.TurnStepFrame.first_output_ms: {status: pending, phase: 1, go: voqalize/wire.TurnStepFrame.FirstOutput, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.wire.TurnStepFrame.kind: {status: pending, phase: 1, go: voqalize/wire.TurnStepFrame.Kind}
+  voqalize.sdk.wire.TurnStepFrame.name: {status: pending, phase: 1, go: voqalize/wire.TurnStepFrame.Name}
+  voqalize.sdk.wire.TurnStepFrame.provider: {status: pending, phase: 1, go: voqalize/wire.TurnStepFrame.Provider}
+  voqalize.sdk.wire.TurnStepFrame.start_ms: {status: pending, phase: 1, go: voqalize/wire.TurnStepFrame.Start, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.wire.TurnStepFrame.turn_id: {status: pending, phase: 1, go: voqalize/wire.TurnStepFrame.TurnID}
+  voqalize.sdk.wire.UnsupportedFrameError: {status: pending, phase: 1, go: voqalize/wire.UnsupportedFrameError}
+  voqalize.sdk.wire.UserIdleFrame: {status: pending, phase: 1, go: voqalize/wire.UserIdleFrame}
+  voqalize.sdk.wire.UserIdleFrame.idle_ms: {status: pending, phase: 1, go: voqalize/wire.UserIdleFrame.Idle, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.wire.UserIdleFrame.level: {status: pending, phase: 1, go: voqalize/wire.UserIdleFrame.Level}
+  voqalize.sdk.wire.UserIdleFrame.turn_id: {status: pending, phase: 1, go: voqalize/wire.UserIdleFrame.TurnID}
+  voqalize.sdk.wire.UserMessageFrame: {status: pending, phase: 1, go: voqalize/wire.UserMessageFrame}
+  voqalize.sdk.wire.UserMessageFrame.language: {status: pending, phase: 1, go: voqalize/wire.UserMessageFrame.Language}
+  voqalize.sdk.wire.UserMessageFrame.text: {status: pending, phase: 1, go: voqalize/wire.UserMessageFrame.Text}
+  voqalize.sdk.wire.UserMessageFrame.turn_id: {status: pending, phase: 1, go: voqalize/wire.UserMessageFrame.TurnID}
+  voqalize.sdk.wire.Voice: {status: not_in_go, reason: "deprecated enum; Go names voices with string ids (TTSConfig.Voice *string) (owner 2026-12-14)"}
+  voqalize.sdk.wire.WIRE_VERSION: {status: pending, phase: 1, go: voqalize/wire.WireVersion}
+  voqalize.sdk.wire.Wire: {status: pending, phase: 2, go: voqalize/wire.Wire}
+  voqalize.sdk.wire.Wire.close: {status: pending, phase: 2, go: voqalize/wire.Wire.Close}
+  voqalize.sdk.wire.Wire.recv: {status: pending, phase: 2, go: voqalize/wire.Wire.Recv}
+  voqalize.sdk.wire.Wire.send: {status: pending, phase: 2, go: voqalize/wire.Wire.Send}
+  voqalize.sdk.wire.Wire.start: {status: pending, phase: 2, go: voqalize/wire.Wire.Start}
+  voqalize.sdk.wire.WireClosed: {status: pending, phase: 2, go: voqalize/wire.ErrWireClosed, reason: "sentinel matched with errors.Is (Go naming for a sentinel error)"}
+  voqalize.sdk.wire.WireConfig: {status: pending, phase: 2, go: voqalize/wire.WireConfig}
+  voqalize.sdk.wire.WireConfig.backoff_jitter: {status: pending, phase: 2, go: voqalize/wire.WireConfig.BackoffJitter}
+  voqalize.sdk.wire.WireConfig.backoff_multiplier: {status: pending, phase: 2, go: voqalize/wire.WireConfig.BackoffMultiplier}
+  voqalize.sdk.wire.WireConfig.connect_timeout: {status: pending, phase: 2, go: voqalize/wire.WireConfig.ConnectTimeout}
+  voqalize.sdk.wire.WireConfig.headers: {status: pending, phase: 2, go: voqalize/wire.WireConfig.Headers}
+  voqalize.sdk.wire.WireConfig.headers_provider: {status: pending, phase: 2, go: voqalize/wire.WireConfig.HeadersProvider}
+  voqalize.sdk.wire.WireConfig.initial_backoff_seconds: {status: pending, phase: 2, go: voqalize/wire.WireConfig.InitialBackoff, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.wire.WireConfig.max_backoff_seconds: {status: pending, phase: 2, go: voqalize/wire.WireConfig.MaxBackoff, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.wire.WireConfig.url: {status: pending, phase: 2, go: voqalize/wire.WireConfig.URL}
+  voqalize.sdk.wire.WireSerializer: {status: pending, phase: 1, go: voqalize/wire.WireSerializer}
+  voqalize.sdk.wire.WireSerializer.deserialize: {status: pending, phase: 1, go: voqalize/wire.WireSerializer.Deserialize}
+  voqalize.sdk.wire.WireSerializer.deserialize_message: {status: pending, phase: 1, go: voqalize/wire.WireSerializer.DeserializeMessage}
+  voqalize.sdk.wire.WireSerializer.serialize: {status: pending, phase: 1, go: voqalize/wire.WireSerializer.Serialize}
+
+  # --- voqalize.sdk.wire.frames (Go package voqalize/wire) ---
+  voqalize.sdk.wire.frames: {status: pending, phase: 1, go: voqalize/wire, reason: "Python module layout; its names live in Go package voqalize/wire"}
+  # PATIENCE_MIN/MAX stay public: they bound the documented 0-10 stt.patience scale.
+  voqalize.sdk.wire.frames.PATIENCE_MAX: {status: pending, phase: 2, go: voqalize/wire.PatienceMax, reason: "bounds of the documented stt.patience scale (0-10), used by Config.Validate"}
+  voqalize.sdk.wire.frames.PATIENCE_MIN: {status: pending, phase: 2, go: voqalize/wire.PatienceMin, reason: "bounds of the documented stt.patience scale (0-10), used by Config.Validate"}
+  voqalize.sdk.wire.frames.RTVI_TO_APP: {status: not_in_go, reason: "implementation module, not public API; undocumented, not in voqalize.sdk.wire.__all__. Runner/codec detail, internal in Go"}
+  voqalize.sdk.wire.frames.RTVI_TO_BRAIN: {status: not_in_go, reason: "implementation module, not public API; undocumented, not in voqalize.sdk.wire.__all__. Runner/codec detail, internal in Go"}
+  voqalize.sdk.wire.frames.WIRE_FRAME_CLASSES: {status: not_in_go, reason: "implementation module, not public API; undocumented, not in voqalize.sdk.wire.__all__. Runner/codec detail, internal in Go"}
+  voqalize.sdk.wire.frames.is_droppable: {status: not_in_go, reason: "implementation module, not public API; undocumented, not in voqalize.sdk.wire.__all__. Runner/codec detail, internal in Go"}
+  voqalize.sdk.wire.frames.is_priority: {status: not_in_go, reason: "implementation module, not public API; undocumented, not in voqalize.sdk.wire.__all__. Runner/codec detail, internal in Go"}
+
+  # --- voqalize.sdk.wire.serializer (Go package voqalize/wire) ---
+  voqalize.sdk.wire.serializer: {status: pending, phase: 1, go: voqalize/wire, reason: "Python module layout; its names live in Go package voqalize/wire"}
+
+  # --- voqalize.sdk.wire.transport (Go package voqalize/wire) ---
+  voqalize.sdk.wire.transport: {status: pending, phase: 2, go: voqalize/wire, reason: "Python module layout; its names live in Go package voqalize/wire"}
+  voqalize.sdk.wire.transport.CLOSE_AGENT_GONE: {status: not_in_go, reason: "implementation module, not public API; undocumented, not in voqalize.sdk.wire.__all__. Cortex transport detail, internal in Go"}
+  voqalize.sdk.wire.transport.CLOSE_NO_AGENT: {status: not_in_go, reason: "implementation module, not public API; undocumented, not in voqalize.sdk.wire.__all__. Cortex transport detail, internal in Go"}
+  voqalize.sdk.wire.transport.FATAL_HTTP_STATUSES: {status: not_in_go, reason: "implementation module, not public API; undocumented, not in voqalize.sdk.wire.__all__. Cortex transport detail, internal in Go"}
+  voqalize.sdk.wire.transport.OnReconnect: {status: pending, phase: 2, go: voqalize/wire.OnReconnect, reason: "callback type of MultiplexedWire, which is in voqalize.sdk.wire.__all__"}
+  voqalize.sdk.wire.transport.SESSION_ID_LEN: {status: not_in_go, reason: "implementation module, not public API; undocumented, not in voqalize.sdk.wire.__all__. Cortex transport detail, internal in Go"}
+  voqalize.sdk.wire.transport._Connection: {status: not_in_go, reason: "private base of Wire and MultiplexedWire; its methods are listed (and mapped) on both"}
+
+  # --- CLI (Go: one binary, cmd/voqalize; conformance is `voqalize conformance`) ---
+  "cli:python -m voqalize.conformance": {status: pending, phase: 1, go: "cli:voqalize conformance", reason: "Go ships one binary, cmd/voqalize; the conformance CLI is its conformance subcommand"}
+  "cli:python -m voqalize.conformance --brain-url": {status: pending, phase: 1, go: "cli:voqalize conformance --brain-url"}
+  "cli:python -m voqalize.conformance --no-auth": {status: pending, phase: 1, go: "cli:voqalize conformance --no-auth"}
+  "cli:python -m voqalize.conformance --no-reference": {status: pending, phase: 1, go: "cli:voqalize conformance --no-reference"}
+  "cli:python -m voqalize.conformance --only": {status: pending, phase: 1, go: "cli:voqalize conformance --only"}
+  "cli:python -m voqalize.conformance --private-key": {status: pending, phase: 1, go: "cli:voqalize conformance --private-key"}
+  "cli:python -m voqalize.conformance --reference": {status: pending, phase: 1, go: "cli:voqalize conformance --reference"}
+  "cli:python -m voqalize.conformance --self-test": {status: pending, phase: 1, go: "cli:voqalize conformance --self-test"}
+  "cli:python -m voqalize.conformance --timeout": {status: pending, phase: 1, go: "cli:voqalize conformance --timeout"}
+  "cli:voqalize": {status: pending, phase: 1, go: "cli:voqalize"}
+  "cli:voqalize stage": {status: pending, phase: 3, go: "cli:voqalize stage"}
+  "cli:voqalize stage check": {status: pending, phase: 3, go: "cli:voqalize stage check"}
+  "cli:voqalize stage check --budget": {status: pending, phase: 3, go: "cli:voqalize stage check --budget"}
+  "cli:voqalize stage check --strict": {status: pending, phase: 3, go: "cli:voqalize stage check --strict"}
+  "cli:voqalize stage check <spec>": {status: pending, phase: 3, go: "cli:voqalize stage check <spec>"}
+  "cli:voqalize stage gen": {status: pending, phase: 3, go: "cli:voqalize stage gen"}
+  "cli:voqalize stage gen --json": {status: pending, phase: 3, go: "cli:voqalize stage gen --json"}
+  "cli:voqalize stage gen --prompt": {status: pending, phase: 3, go: "cli:voqalize stage gen --prompt"}
+  "cli:voqalize stage gen --py": {status: pending, phase: 3, go: "cli:voqalize stage gen --go", reason: "writes Go types where Python writes Python (Full public surface decision)"}
+  "cli:voqalize stage gen --ts": {status: pending, phase: 3, go: "cli:voqalize stage gen --ts"}
+  "cli:voqalize stage gen <spec>": {status: pending, phase: 3, go: "cli:voqalize stage gen <spec>"}
+  "cli:voqalize stage schema": {status: pending, phase: 3, go: "cli:voqalize stage schema"}
+  "cli:voqalize stage schema --out": {status: pending, phase: 3, go: "cli:voqalize stage schema --out"}
+  "cli:voqalize types": {status: pending, phase: 2, go: "cli:voqalize types"}
+  "cli:voqalize types --event-union-name": {status: pending, phase: 2, go: "cli:voqalize types --event-union-name"}
+  "cli:voqalize types --out": {status: pending, phase: 2, go: "cli:voqalize types --out"}
+  "cli:voqalize types --scene": {status: pending, phase: 3, go: "cli:voqalize types --scene", reason: "writes the Stage Spec's moves as Go (the same as stage gen --go); needs the phase-3 Stage spec"}
+  "cli:voqalize types --union-name": {status: pending, phase: 2, go: "cli:voqalize types --union-name"}
+  "cli:voqalize types <module>": {status: pending, phase: 2, go: "cli:voqalize types <package>", reason: "Go reads a Go package's Action/AppEvent structs instead of a Python module"}
+# Planned go_only: a go_only key must exist in go.json, so these are added when the Go code lands.
+#   voqalize.Greeter.Greet, voqalize.IdleHandler.OnUserIdle, voqalize.RTVIHandler.OnRTVI,
+#   voqalize.Finalizer.OnFinalize, voqalize.ErrorHandler.OnError,
+#   voqalize.SessionStarter.OnSessionStart, voqalize.SessionEnder.OnSessionEnd:
+#     the one method of each optional-hook interface; the Brain.* hook maps to the interface itself.
+#     (The interfaces cannot be go_only: a same/differs go target may not sit under a go_only key.)
+#   voqalize.ErrUnsupported: the sentinel that *UnsupportedError (Python Unsupported) matches.
+#   voqalize/conformance.NewBrainServer: BrainServer's constructor (brain_server maps to
+#     StartBrainServer).
+#   The Error() method of each Go error type, unless a Python __str__ maps to it.
+# Open: voqalize/voice.Provider (the interface type) has no Python item to map, and cannot be
+#   go_only once VoiceCore._* map to its methods as same/differs. Decide in phase 4 (map one hook
+#   to the interface, or a report rule for go_only types whose members are mapped).
+go_only: {}
+
+# Golden exemptions (G5): round-trip cases whose encode needs a Language enum on tts. The decode
+# part stays checked (Python's decoded renders the tag as plain "hi").
+golden:
+  configure_all: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_every_section: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_language_enum_both_legs: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_language_every_enum: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_as: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_bn: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_brx: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_doi: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_en: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_gu: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_hi: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_kn: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_kok: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_ks: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_mai: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_ml: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_mni: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_mr: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_ne: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_or: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_pa: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_sa: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_sat: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_sd: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_ta: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_te: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}
+  configure_tts_language_ur: {part: encode, status: not_in_go, reason: "Go has no Language enum (owner 2026-12-14); Go sends tts.language_tag"}

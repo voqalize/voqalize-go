@@ -1,0 +1,516 @@
+# Parity bench formats
+
+The parity bench proves the Go SDK matches the Python SDK, which is always the
+reference. This file defines every file the bench reads or writes. The Python
+release the bench compares against is pinned in `parity/PIN`
+(`voqalize-agent-sdk==0.18.0`); the wire definition is
+`proto/voqalize/frames/frames.proto` from the matching voqalize tag
+(`proto/PIN`).
+
+| File | Written by | Committed |
+|---|---|---|
+| `parity/surface/python.json` | `parity/python/surface.py` (`make parity-python`) | yes |
+| `parity/golden/frames.json` | `parity/python/golden.py` (`make parity-python`) | yes |
+| `parity/surface/go.json` | `parity/cmd/gosurface` (`make parity-go`) | yes |
+| `parity/surface.yaml` | people (and the bump PR) | yes |
+| `parity/golden/go-results.json` | Go test `TestGoldenResults` (`make parity-go-golden`, from phase 1) | yes, once it exists |
+| `parity/report.md` | `parity/cmd/report` (`make parity`) | no (CI artifact + job summary) |
+
+`make check` regenerates the generated files (`go-results.json` too, once the
+Go test exists), fails if they differ from the committed ones, then runs the
+report. `make parity` regenerates `go.json` before reporting, so a local run
+cannot pass on a stale `go.json`. CI (`.github/workflows/parity.yml`) runs
+`make check` on every pull request and on pushes to `main`.
+
+## Surface JSON (`python.json` and `go.json`), identical schema
+
+```json
+{
+  "language": "python",
+  "source": "voqalize-agent-sdk 0.18.0",
+  "items": [
+    {"id": "voqalize.sdk.Brain.on_user_message",
+     "kind": "method",
+     "parent": "voqalize.sdk.Brain",
+     "signature": "async (self, session: Session, message: UserMessage) -> AsyncIterator[Speech]"
+    }
+  ]
+}
+```
+
+- `language`: `"python"` or `"go"`.
+- `source`: `"voqalize-agent-sdk 0.18.0"` for Python;
+  `"github.com/voqalize/voqalize-go@<git describe or 'dev'>"` for Go.
+- Item fields:
+  - `id` (string, unique).
+  - `kind`: one of `module class interface struct function method field
+    attribute constant enum enum_value exception type cli_command cli_flag`.
+  - `parent`: id of the enclosing item, `null` at top level. When not null it
+    must be another item's id.
+  - `signature`: normalized text, `""` if n/a.
+  - `value` (optional): enum/constant literal value as text; omitted otherwise.
+  - `aliases` (optional, Python): other public import paths of the same name.
+- No other fields: the report decodes these files strictly.
+- `items` must be non-empty (empty or missing is an **input** error).
+- `items` sorted by `id`; output is deterministic (same input, byte-identical
+  file), 2-space indent, trailing newline.
+- Python ids are the dotted import path where the name is publicly exported
+  (the shortest public path; a name re-exported in several public modules is
+  listed once, at its canonical module, with the other paths in `aliases`).
+  An alias is not an id: `surface.yaml` keys must be the canonical id.
+- Go ids: `<pkgpath-relative-to-module>.<Name>[.<Member>]`, root package
+  written `voqalize`, e.g. `voqalize.Brain.OnUserMessage`, `voqalize/stage.Move`.
+- `parity/cmd/gosurface` fails (exit 1, no file written) when a listed Go
+  item's type refers to a type of the module that is not listed (unexported,
+  or in an `internal` package): an exported function taking or returning
+  it, an exported field, method, variable or constant of it, a type built
+  on it, or a type-parameter constraint. Embedding such a type, or an
+  exported alias of it, is fine: its members are listed where it is embedded
+  or aliased. It also lists the module for `linux/amd64`, `darwin/arm64` and
+  `windows/amd64` and fails, naming the differing items, unless the three
+  lists are identical, so API behind a build constraint cannot hide.
+- Before listing, `gosurface` reads the module tree itself, regardless of
+  build constraints, and fails (naming every file or directory) when:
+  - a non-test `.go` file of a listed package (not `internal`, not
+    `package main`) that none of the three platforms compiles, with
+    `CGO_ENABLED=0` (so: cgo files, `//go:build cgo`, custom tags such as
+    `//go:build mytag` or `ignore`, other GOOS/GOARCH by tag or file name),
+    declares an exported top-level name: a constant, variable, type,
+    function, or a method of an exported type. A whole package no listed
+    platform builds counts too. Exception: the file holds a line comment
+    `//parity:platform-only <reason>` whose reason follows the reason rule
+    (see `surface.yaml`); such a file's API is deliberately not listed;
+  - a directory whose name starts with `_` or `.` holds `.go` files at any
+    depth (Go ignores such directories, so their code is listed nowhere);
+  - a directory other than `parity/` holds a `go.mod` (a nested module is a
+    different module; its API would be listed nowhere).
+  `testdata` directories are skipped, and `.git`.
+
+### What Python counts as public
+
+Modules: `voqalize.sdk`, `voqalize.sdk.wire`, `voqalize.sdk.stage`,
+`voqalize.sdk.voice`, `voqalize.sdk.gemini`, `voqalize.sdk.openai`,
+`voqalize.sdk.litellm`, `voqalize.sdk.gemini_interactions`,
+`voqalize.sdk.actions`, `voqalize.sdk.app_events`, `voqalize.sdk.events`,
+`voqalize.sdk.session`, `voqalize.sdk.brain`, `voqalize.conformance`, plus any
+other non-underscore submodule found by walking the package (each module
+walked is listed as kind `module`).
+
+- Module public names = `__all__` if defined, else names not starting with `_`
+  that are defined in that module (not imported).
+- Documented names: module-level names the public docs use in code although no
+  `__all__` exports them are public too. They are an explicit, commented
+  allowlist in `surface.py` (`DOCUMENTED`), each with its doc citation; today
+  `voqalize.sdk.brain.REQUEST_TIMEOUT_S` (reference/brain.md:264,288).
+- Reachability: every SDK class or type alias reachable from a listed item is
+  listed too, even when no `__all__` exports it and even when it is private
+  (`_`-prefixed class or module). Reachable means named in a listed signature
+  (parameter or return type), field type, property type, base class, type
+  alias value, or the type of a listed constant. It is a fixed-point walk:
+  listing a class lists its members, which can reach more. Such an item's id is
+  its defining module plus qualified name (`voqalize.sdk.stage.spec.Reaction`);
+  its module is listed as kind `module` when it was not already, together with
+  the functions that module's `__all__` exports and no other path lists
+  (`voqalize.sdk._portable.declare`). A plain
+  module-level alias (`Scalar = Literal[...]`) is found from the annotation
+  source, since the runtime annotation holds only its expansion. `surface.py`
+  prints what the walk added.
+- Class members: public methods (incl. async, classmethod, staticmethod,
+  properties), dataclass/pydantic fields with type and default, enum members
+  with values. Exclude `_`-prefixed members and members inherited unchanged
+  from stdlib/pydantic/Enum bases, except:
+  - container and operator protocols an SDK class defines (`__getitem__`,
+    `__contains__`, `__iter__`, `__len__`, `__add__`, `__call__`, context
+    managers, ...; the set is `PROTOCOL_DUNDERS`), listed as kind `method`;
+  - `__str__` and `__repr__` written in the SDK's own source (not those
+    `dataclass` or pydantic generate), listed as kind `method`
+    (`stage.check.Finding.__str__`);
+  - provider-layer hooks: the `_`-prefixed methods `VoiceCore` defines under
+    its "The provider layer" comment (sdk/voice.py), which a provider layer
+    implements. All of them are listed under `VoiceCore`; under a subclass,
+    those it or an SDK base below `VoiceCore` overrides;
+  - provider-layer helpers: what a provider layer (an SDK module defining a
+    `VoiceCore` subclass: sdk/gemini.py, sdk/_portable.py) uses of
+    sdk/voice.py beyond the hooks. The `_`-prefixed `VoiceCore` methods its
+    subclasses call on `self` are listed under `VoiceCore` only, kind `method`
+    (`VoiceCore._invoke_tool`); the `_`-prefixed names it imports from
+    `voqalize.sdk.voice` are listed under that module by their own kind
+    (`voice._RETRY_TEXT` constant, `voice._require_async` function,
+    `voice._Unit` class with its members).
+- Exceptions: kind `exception`.
+- CLI: the `voqalize` console script and `python -m voqalize.conformance`:
+  every subcommand (`cli_command`) and flag (`cli_flag`, signature =
+  metavar/type/default, value = first sentence of the help text), found by
+  walking the argparse parsers.
+
+How Python items read:
+
+- Hermetic: `surface.py` and `golden.py` delete every `VOQAL*` environment
+  variable before importing the SDK. A constant read from the environment
+  (`NAME = os.environ.get("VAR", default)`) has signature `<type> (env VAR)`
+  and the literal default as `value` (`gemini.DEFAULT_MODEL`).
+- Annotations are resolved in their module (forward refs and quoted names
+  included). An annotation written as source text (`from __future__ import
+  annotations`) keeps the names the author wrote, with quotes removed;
+  one held as an object is rendered from the object.
+- Field constraints follow the type in brackets, sorted by name, strings as
+  JSON strings: `str [pattern="^[a-z][a-z0-9_]*$"]`, `int [ge=1, le=100] = 20`.
+- A class's signature names its bases as written, generic arguments included:
+  `class(Brain, Generic[M, R]) (...)`, `class(VoiceCore[Content,
+  GenerateContentConfig]) (...)`.
+- A class's `value` is `; `-separated: first its wire name when it is an
+  `Action` (`action=stage_cue`) or `AppEvent` (`event=stage_result`), then its
+  pydantic `model_config` settings that change behaviour, in this order when
+  set: `extra=<v>`, `frozen`, `populate_by_name`, `strict`,
+  `validate_assignment`, `use_enum_values`, `arbitrary_types_allowed`.
+  Example: `action=stage_cue; extra=forbid; populate_by_name`.
+- A base whose `__init_subclass__` takes class keywords appends them to its
+  signature: `pydantic(BaseModel) () subclass(*, name: str | None = None)`.
+- Constant values: JSON when plain data; an `AppEvents` instance is
+  `{"<wire name>": "<class>"}`; a pydantic instance is
+  `Class(field=value, ...)` over the fields that were set only;
+  `conformance.CATALOG` is `[{"name", "requires_reference", "tags"}]` in
+  catalog order; `stage.KITS_DIR` is `{"<kit id>": {"sha256": "<hex of the kit
+  file's bytes>", "version": "<version>"}}` of the kits shipped there. An
+  `AppEvents` value (`StageEvents`) keeps registration order, the order
+  iterating it gives (not sorted). A path is never a value.
+
+## Golden frames (`parity/golden/frames.json`)
+
+```json
+{"source": "voqalize-agent-sdk 0.18.0",
+ "cases": [{"name": "session_start", "direction": "to_brain", "frame": "SessionStartFrame",
+            "fields": {"session_id": "s1"}, "hex": "0a02…"}]}
+```
+
+- `source` must equal `python.json`'s `source`.
+- `name` unique; `direction` is `to_brain` or `from_brain`; `frame` is the
+  frame class name; `fields` are the constructor args as JSON; `hex` is the
+  bytes from Python's `WireSerializer`.
+- `decoded` (every round-trip case, never a decode-only one): what strict
+  `WireSerializer.deserialize(hex)` returns, in the `expect` convention below
+  (every field of the frame; enum members, `Voice` and `Language` included,
+  as their plain value: `"hi"`, never `{"enum": ...}`). `fields` stays the
+  constructor args. Computed by running the SDK; `golden.py` fails unless
+  `decoded`, built back into a frame, re-encodes to `hex`. The one exception
+  it allows: a `Language` member on `tts` decodes to its plain tag, which
+  encodes to `tts.language_tag`; such a case must re-encode to `hex` once
+  that value is the member again.
+- Cases cover at least every frame type the SDK's serializer handles, plus edge
+  cases (empty/None fields, unicode, every Config section alone and together,
+  every RTVIType, every ErrorCode, every Language on `tts` and `stt`,
+  capabilities).
+- `cases` must be non-empty (empty or missing is a **golden schema** error).
+- Sorted by `name`, deterministic.
+
+### Decode-only cases
+
+What a newer Voqalize may send that no frame encodes to: unknown bodies and
+fields, enum numbers this build does not know, zero values, JSON text the SDK
+reads (`""`, `NaN`/`Infinity`, duplicate or combining-sequence keys, not an
+object, invalid), invalid UTF-8, truncated bytes; and what an older brain may
+send in a Request: no op, the deprecated catalog enums (`tts.voice` by its
+`OMNIVOICE` number, `tts.language`/`stt.language` numbers, known and
+unknown) and the deprecated `stt.language_tag`, with and without a tts
+language. Names start `decode_`; `direction` is the way such a frame travels
+(`from_brain` for a Request, else `to_brain`).
+
+```json
+{"name": "decode_unknown_body", "direction": "to_brain", "frame": "Envelope",
+ "fields": {}, "hex": "ba3e020801", "decode_only": true,
+ "expect_error": "MalformedFrameError", "expect_lenient": null}
+```
+
+- `decode_only`: `true`. `hex` was built by hand with the pb2 module (plus raw
+  unknown fields), not by the SDK's encoder: there is no encode check.
+- `frame`: the frame class the bytes are about, or `"Envelope"` when they carry
+  no known body.
+- `fields`: informational only, the envelope as protobuf itself reads the bytes
+  (`json_format.MessageToDict`, proto field names: int64 as strings, enums by
+  name, unknown fields not shown; `{}` when protobuf cannot parse them).
+- Exactly one of:
+  - `expect`: what strict `WireSerializer.deserialize` returns, every field of
+    the frame (nested config sections too, all their fields), as JSON: enum
+    members as their plain value (`Voice`/`Language` too, `"hi"`),
+    `capabilities` a sorted list, tuples as lists, `init`/`data` as decoded
+    with their key order, `TurnStepFrame.counts` (a protobuf map) with its
+    keys sorted by code point. A non-finite float, which JSON cannot hold, is
+    `{"nonfinite": "NaN" | "Infinity" | "-Infinity"}`.
+  - `expect_error`: the class name of the exception `deserialize` raises.
+- When lenient `deserialize_message` behaves differently, exactly one of:
+  - `expect_lenient`: what it returns, same convention; `null` means it
+    skipped the envelope (returned `None`).
+  - `expect_lenient_error`: the class name of the exception it raises.
+  When neither is present, lenient decoding equals strict.
+- Every `expect*` value is computed by running the SDK, never written by hand.
+- Report rules: a decode-only case has exactly one of `expect`/`expect_error`
+  and at most one of `expect_lenient`/`expect_lenient_error`, and no
+  `decoded`; a case without `decode_only` has none of the four and has
+  `decoded` (a JSON object). `expect` is a JSON object; `expect_lenient`
+  is a JSON object or `null`; error names are non-blank. Breaking these rules
+  is a **golden schema** error. These keys, and no others, are added; the
+  report decodes strictly.
+
+## Go golden results (`parity/golden/go-results.json`)
+
+Written by the Go test `TestGoldenResults`, which runs the Go codec over
+every case in `frames.json` and records what Go did. The test does **not**
+decide same or differs: the report compares. The file is optional unless
+`surface.yaml` sets `golden_required: true`.
+
+```json
+{"cases": [
+  {"name": "session_start", "hex": "0a02…", "decoded": {"session_id": "s1", "…": "…"}},
+  {"name": "decode_truncated", "error": "wire: unexpected EOF", "decoded_lenient": null},
+  {"name": "tts_language_hi", "decoded": {"tts": {"language": "hi", "…": "…"}}}
+]}
+```
+
+- `name`: a case name from `frames.json`, unique. A name not in `frames.json`
+  is an error (**stale go result**).
+- `hex`: Go's encoding of the case's `fields`, lowercase hex. Required on a
+  round-trip case, unless its encode part is exempt as `not_in_go`, where it
+  must be absent; never on a decode-only case.
+- `decoded` / `error`: what Go's strict decode of the case's `hex` (the
+  Python bytes) gave: `decoded` is the frame as a JSON object in the
+  `expect` convention (every field; enum fields hold the plain value, e.g.
+  `"hi"`; `capabilities` a sorted list; non-finite floats
+  `{"nonfinite": …}`); `error` is Go's error text when the decode failed.
+  Exactly one is present (`"decoded": null` counts as absent), unless the
+  decode part is exempt as `not_in_go`, where neither may be.
+- `decoded_lenient` / `error_lenient`: only on a decode-only case whose
+  `frames.json` entry has `expect_lenient` or `expect_lenient_error`, and
+  there exactly one is present: `decoded_lenient` is Go's lenient decode
+  (`null` = skipped the envelope), `error_lenient` its error text.
+- No other keys (strict decoding; the old `encode`/`decode`/`detail`
+  verdict keys are unknown keys). Error texts are non-blank. JSON objects
+  may not repeat a key. Breaking any of these is a **golden schema** error,
+  and the case is then not compared (nor reported missing).
+- Sorted by `name` (unsorted is an error), deterministic, 2-space indent,
+  trailing newline.
+
+How the report compares (per case, per part):
+
+- **encode** (round-trip cases): same when the bytes of `hex` equal the
+  bytes of the `frames.json` `hex`. Else differs; the detail names the first
+  differing byte and both lengths.
+- **decode**: same when the strict result matches, and, when the case has
+  `expect_lenient*`, the lenient result matches too. A result matches when
+  both decoded and their JSON is deep-equal (objects by key, in any order;
+  arrays by position; numbers by exact value, so `1` equals `1.0`), or both
+  failed. Error class names are not compared, only whether decoding failed.
+  Expected values: round trip, the `frames.json` `decoded`; decode only,
+  `expect` / `expect_error` and `expect_lenient` / `expect_lenient_error`
+  (`expect_lenient: null` matches `decoded_lenient: null`). The detail of a
+  difference lists every differing JSON path (`$.tts.language: got "en",
+  want "hi"`, `$.init.b: missing in Go, want 1`, `$.extra: got 1, not in
+  Python`; at most 8, then "and N more").
+- An exempted part (`surface.yaml` `golden:`) is shown in the report's
+  "Exempt" list with its reason: `not_in_go` parts are not compared; a
+  `differs` part is compared and, if it differs, listed with its detail but
+  not counted as an error.
+- A case's result: **differs** if any part differs (not exempt; an error),
+  else **pending** if any part has no result yet, else **exempt** if any
+  part is exempt, else **same**.
+- Missing results: without the file every case is pending. With
+  `golden_required: true`, a missing file is an error, and so is a case
+  with no entry (**missing go result**), unless all its parts are exempt as
+  `not_in_go`. With `golden_required: false` (phase 0) a missing entry is
+  pending.
+
+### The test that writes it
+
+- One test, `func TestGoldenResults(t *testing.T)`, in a package under
+  `internal/` of the SDK module (`github.com/voqalize/voqalize-go`).
+- It reads `parity/golden/frames.json`, finding the repository root by
+  walking up from its package directory to the first directory that holds
+  `parity/go.mod`.
+- When the environment has `PARITY_WRITE_RESULTS=1` it writes
+  `parity/golden/go-results.json` with a result for every case (except
+  parts exempt as `not_in_go` in `surface.yaml` `golden:`, whose keys it
+  leaves out); otherwise it writes nothing.
+- It records what Go did and never judges it: it passes whatever Go
+  produced, and the report decides same or differs. It fails only when it
+  cannot do its job (unreadable `frames.json`, a write error).
+- `make parity-go-golden` removes the old file, then runs, from the
+  repository root, `PARITY_WRITE_RESULTS=1 go test -count=1 -run
+  '^TestGoldenResults$' ./...`. Until the test exists this writes no file and
+  every case stays pending; once it exists, `make check` fails if the
+  regenerated file differs from the committed one, like the other generated
+  files.
+
+## `parity/surface.yaml`
+
+```yaml
+python: voqalize-agent-sdk 0.18.0
+items:
+  voqalize.sdk.Brain:            {status: pending, phase: 1, go: voqalize.Brain}
+  voqalize.sdk.litellm.LiteLLMBrain: {status: not_in_go, reason: "LiteLLM is a Python-only library (D1)"}
+  voqalize.sdk.Brain.on_user_message: {status: differs, go: voqalize.Brain.OnUserMessage, reason: "Speaker passed in (D2)"}
+  voqalize.sdk.SpeechStart: {status: differs, go: voqalize.Speaker.Start, reason: "a Speaker method, not a class (D2)",
+    kind_ok: "Go starts speech with a method call (D2)"}
+go_only:
+  voqalize.Speaker: {reason: "Go streams speech through a Speaker (D2)"}
+golden_required: false
+golden:
+  configure_tts_language_hi: {part: encode, status: not_in_go, reason: "Go has no Language enum; Go sends tts.language_tag"}
+```
+
+- `python`: the Python release Go matches (D4). Must equal `python.json`'s
+  `source`.
+- `golden_required` (optional, default `false`): when `true`,
+  `go-results.json` must exist and hold a result for every golden case (see
+  "Go golden results"). Phase 0 sets `false`.
+- `items`: keyed by Python id. Fields: `status`, `phase`, `go`, `reason`,
+  `kind_ok`. No other keys; duplicate keys are an error.
+- `golden` (optional): exemptions for golden cases, keyed by `frames.json`
+  case name: `{part: encode|decode|both, status: not_in_go|differs, reason:
+  "…"}`, all three required. `not_in_go`: Go does not do that part; Go's
+  result must then hold nothing for it (encode: no `hex`; decode: no
+  `decoded`/`error`/lenient keys), else **exempt but present**. `differs`:
+  the part is compared and a difference is shown but is not an error. A
+  name not in `frames.json` is an error (**stale golden key**); `part:
+  encode` or `both` on a decode-only case, or a bad `part`/`status`/
+  `reason`, is a **golden schema** error. The decode part covers strict and
+  lenient decoding.
+- The file is exactly one YAML document: a second document (any `---`
+  after the first, even an empty one) makes the file unreadable.
+- Reason rule, for every `reason` (when given, and where required),
+  `kind_ok`, `go_only` reason and `golden:` reason: at least 8 characters
+  after removing Unicode whitespace and format characters (category Cf,
+  e.g. U+200B, U+FEFF), so an empty-looking reason cannot pass.
+
+| status | `phase` | `go` | `reason` | `kind_ok` |
+|---|---|---|---|---|
+| `same` | not allowed | required, must exist in `go.json` | optional | optional |
+| `differs` | not allowed | required, must exist in `go.json` | required | optional |
+| `pending` | required, 1-4 | optional (planned name; need not exist yet) | optional | optional |
+| `not_in_go` | not allowed | not allowed | required | not allowed |
+
+- Inheritance: an item whose `parent` chain (in `python.json`) reaches an
+  entry marked `not_in_go` inherits `not_in_go` and need not be listed. This
+  applies to members of a class and to everything under a module. An
+  inheriting item may still be listed, but only as `not_in_go`; any other
+  status is a conflict error.
+- `go_only`: keyed by Go id, field `reason` (required). Items under a
+  `go_only` item (by `parent` chain in `go.json`) inherit it. A `go_only` key
+  must exist in `go.json` and must not also be the `go` of any entry.
+- A Go item counts as listed when it is the `go` of any entry (any status,
+  including `pending`) or is, or is under, a `go_only` key. Members of a Go
+  type that is a `go` target do not inherit: each needs its own entry.
+- A `go_only` key may not be a package (a `go.json` item of kind `module`):
+  list the package's items instead (**schema** error).
+- A `same`/`differs` entry's `go` may not be, or be under (by `parent`
+  chain in `go.json`), a `go_only` key (**conflict**).
+- At most one entry may be `same` for a given `go` target; other entries
+  mapping to the same Go item must be `differs`, with their reason
+  (**conflict**).
+- A `pending` entry whose `go` already exists in `go.json` is an error
+  (**pending but in Go**: mark it `same` or `differs`).
+- Kind compatibility: a `same`/`differs` entry's Python kind must fit its
+  Go item's kind (as `gosurface` writes it), else **kind mismatch**, unless
+  the entry has `kind_ok: "<reason>"` saying why the mapping is right.
+  `kind_ok` on an entry whose kinds fit is also a **kind mismatch** (remove
+  it); it is not allowed with `not_in_go` (**schema**), and allowed on
+  `pending` (checked once the Go item exists).
+
+  | Python kind | Go kinds allowed |
+  |---|---|
+  | `module` | `module` |
+  | `class`, `struct`, `enum`, `exception`, `type`, `interface` | `struct`, `interface`, `type`, `exception`, `enum`, `attribute` whose type is not a func (a constructor, function or func variable, goes under `go_only`) |
+  | `method`, `function` | `method`, `function`, `field` whose type is a func, `interface` that is a method set (signature `interface`, not a constraint) |
+  | `field`, `attribute` | `field`, `method`, `attribute`, `constant` |
+  | `constant`, `enum_value` | `constant`, `attribute` |
+  | `cli_command` | `cli_command` |
+  | `cli_flag` | `cli_flag` |
+
+## Report (`make parity`, `parity/cmd/report`)
+
+```
+go run ./cmd/report [-root DIR] [-python parity/surface/python.json] [-go parity/surface/go.json]
+  [-surface parity/surface.yaml] [-golden parity/golden/frames.json]
+  [-go-results parity/golden/go-results.json] [-out parity/report.md]
+```
+
+Paths are relative to `-root` (default: the nearest directory at or above the
+working directory that contains `parity/go.mod`). `-out ""` writes no file.
+
+Errors (each fails the run):
+
+- Layer 1
+  - **unlisted**: a `python.json` item with no entry that does not inherit
+    `not_in_go`.
+  - **missing in Go**: a `same`/`differs` entry whose `go` is not in `go.json`.
+  - **unlisted Go item**: a `go.json` item that is no entry's `go` and not
+    under `go_only`.
+  - **stale yaml key**: an `items` key not in `python.json`.
+  - **stale go_only key**: a `go_only` key not in `go.json`.
+  - **conflict**: a non-`not_in_go` entry under a `not_in_go` ancestor; a
+    `go_only` key that is also a `go` target; a `same`/`differs` `go` target
+    that is, or is under, a `go_only` key; a Go item that is the `go` of more
+    than one `same` entry.
+  - **pending but in Go**: a `pending` entry whose `go` exists in `go.json`.
+  - **schema**: a `surface.yaml` entry breaking the table above, a reason
+    or `kind_ok` breaking the reason rule, `kind_ok` on `not_in_go`, a
+    `go_only` without `reason`, a `go_only` key that is a package, or a
+    missing `python` header. Unknown keys, duplicate keys, wrong types or
+    more than one YAML document make the file unreadable (exit 1, no
+    report).
+  - **kind mismatch**: a `same`/`differs` entry whose Python kind does not
+    fit its Go item's kind (table above) and has no `kind_ok`, or has
+    `kind_ok` although the kinds fit.
+  - **version mismatch**: `surface.yaml` `python` differs from `python.json`
+    `source`.
+  - **input**: a surface file with the wrong `language`, a duplicate or empty
+    id, an unknown `kind`, a `parent` that is not an item, items not sorted,
+    or empty/missing `items`.
+- Layer 2
+  - **golden differs**: a part (encode or decode) of a case that Go does
+    differently, not exempted as `differs`; one error per part, its message
+    the detail (first differing byte; differing JSON paths).
+  - **stale go result**: a `go-results.json` name not in `frames.json`.
+  - **missing go result**: with `golden_required: true`, `go-results.json`
+    is absent, or has no result for a `frames.json` case that has a part
+    not exempt as `not_in_go`.
+  - **exempt but present**: a result for a part exempt as `not_in_go`.
+  - **stale golden key**: a `surface.yaml` `golden:` key not in
+    `frames.json`.
+  - **golden schema**: in `frames.json`, empty/missing `cases`,
+    duplicate/empty names, bad `direction`, empty `frame` (round-trip cases),
+    unsorted cases, `hex` that is not hex, a round-trip case without
+    `decoded` (a JSON object) or a decode-only case with it, decode-only keys
+    breaking their rules, or a JSON object with a repeated key; in
+    `go-results.json`, any break of the rules in "Go golden results";
+    in `surface.yaml` `golden:`, a bad `part`/`status`/`reason`, or `part:
+    encode|both` on a decode-only case.
+  - **golden source**: `frames.json` `source` differs from `python.json`'s.
+
+Output:
+
+- stdout: a plain-text table; `parity/report.md`: the same content in
+  Markdown. Both are deterministic (no timestamps; everything sorted).
+- Header: Python source, Go source, `surface.yaml` `python`, and
+  `Result: PASS (0 errors)` or `Result: FAIL (N errors)`.
+- Layer 1: count per Python status (`same`, `differs`, `pending`,
+  `not_in_go`, `not_in_go (inherited)`, and when non-zero `unlisted` and
+  `invalid entry`), pending count per phase 1-4, Go item counts (go target,
+  `go_only`, `go_only (inherited)`, unlisted), and
+  **% same = same / Python items whose status is not `not_in_go` (listed or
+  inherited)**, one decimal.
+- Layer 2: count of same / differs / exempt / pending cases, one column
+  each for round-trip and decode-only cases plus the total; then a per-frame
+  table for round-trip cases and, when there are any, a separate per-frame
+  table for decode-only cases (frame `(none)` when empty); then the list of
+  exempted parts with their reasons (and, for an exempt `differs` part that
+  differs, the detail).
+- Layers 3-5: "not started".
+- Each layer lists its errors.
+- Exit 1 on any error (or unreadable input), else 0. `parity/report.md` is
+  written even when there are errors, so CI can show it.
+
+Phase 0 expected: 0 errors, `golden_required: false`, every golden case
+pending (no `go-results.json`) or, when all its parts are exempt as
+`not_in_go`, exempt. `go.json` holds only the root package `voqalize`, so the
+`surface.yaml` entry mapped to it is `same` and any other Python module
+mapped to it is `differs` (a pending entry on an existing Go item is an
+error); everything else is pending.

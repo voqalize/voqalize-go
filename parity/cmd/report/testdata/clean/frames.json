@@ -1,0 +1,11 @@
+{
+  "source": "voqalize-agent-sdk 0.18.0",
+  "cases": [
+    {"name": "decode_unknown_body", "direction": "to_brain", "frame": "Envelope", "fields": {}, "hex": "ba3e020801", "decode_only": true, "expect": {"kind": "unknown", "ratio": 1.0, "tags": ["a", "b"]}, "expect_lenient": null},
+    {"name": "error_internal", "direction": "from_brain", "frame": "ErrorFrame", "fields": {"code": "internal", "message": "boom"}, "hex": "0a04", "decoded": {"code": "internal", "message": "boom"}},
+    {"name": "session_start", "direction": "to_brain", "frame": "SessionStartFrame", "fields": {"session_id": "s1"}, "hex": "0a02", "decoded": {"session_id": "s1", "init": {"b": 1, "a": {"nonfinite": "NaN"}}}},
+    {"name": "speech_chunk_unicode", "direction": "from_brain", "frame": "SpeechChunkFrame", "fields": {"text": "नमस्ते"}, "hex": "1203", "decoded": {"text": "नमस्ते"}},
+    {"name": "truncated_session_start", "direction": "to_brain", "frame": "SessionStartFrame", "decode_only": true, "hex": "0a05", "expect_error": "DecodeError", "expect_lenient": {"session_id": ""}},
+    {"name": "tts_language_hi", "direction": "to_brain", "frame": "ConfigFrame", "fields": {"tts": {"language": "hi"}}, "hex": "2a04", "decoded": {"tts": {"language": "hi", "voice": null}}}
+  ]
+}

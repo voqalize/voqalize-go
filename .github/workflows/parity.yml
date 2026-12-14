@@ -1,0 +1,61 @@
+name: parity
+
+# Regenerates the Python and Go surfaces and golden frames from the pinned
+# Python SDK (parity/PIN), fails if they differ from the committed files, then
+# runs the parity report. See parity/CONTRACT.md.
+
+# A pull request runs it once (pull_request); main runs it after merge.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: |
+            go.sum
+            parity/go.sum
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: parity/python/requirements.txt
+
+      - name: make check
+        run: make check
+
+      - name: Report to job summary
+        if: always()
+        run: |
+          if [ -f parity/report.md ]; then
+            cat parity/report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No parity/report.md was written (see the make check log)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: parity-report
+          path: parity/report.md
+          if-no-files-found: warn

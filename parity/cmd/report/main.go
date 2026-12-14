@@ -1,0 +1,101 @@
+// Command report is the parity bench report (`make parity`).
+//
+// It compares the Python SDK surface (parity/surface/python.json) with the Go
+// surface (parity/surface/go.json) through parity/surface.yaml (layer 1),
+// reports golden wire-frame results (layer 2), prints a table to stdout,
+// writes parity/report.md and exits 1 on any error. Formats are in
+// parity/CONTRACT.md.
+//
+// File flags are relative to -root, which defaults to the nearest directory at
+// or above the working directory that contains parity/go.mod.
+package main
+
+import (
+	"bytes"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+)
+
+func main() {
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+}
+
+func run(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("report", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	root := fs.String("root", "", "repo root; file flags are relative to it (default: nearest dir containing parity/go.mod)")
+	python := fs.String("python", "parity/surface/python.json", "Python surface JSON")
+	goSurf := fs.String("go", "parity/surface/go.json", "Go surface JSON")
+	surface := fs.String("surface", "parity/surface.yaml", "surface map")
+	golden := fs.String("golden", "parity/golden/frames.json", "golden frames from Python")
+	goResults := fs.String("go-results", "parity/golden/go-results.json", "Go golden results (optional; absent = all pending)")
+	out := fs.String("out", "parity/report.md", "markdown report to write (\"\" = do not write)")
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return 0
+		}
+		return 1
+	}
+	if fs.NArg() > 0 {
+		fmt.Fprintf(stderr, "report: unexpected arguments: %v\n", fs.Args())
+		return 1
+	}
+
+	base := *root
+	if base == "" {
+		base = findRoot()
+	}
+	at := func(p string) string {
+		if p == "" || filepath.IsAbs(p) {
+			return p
+		}
+		return filepath.Join(base, p)
+	}
+
+	in, err := loadInputs(Paths{
+		Python: at(*python), Go: at(*goSurf), Surface: at(*surface),
+		Golden: at(*golden), GoResults: at(*goResults),
+	})
+	if err != nil {
+		fmt.Fprintf(stderr, "report: %v\n", err)
+		return 1
+	}
+	res := analyze(in)
+	writeText(stdout, res)
+
+	if *out != "" {
+		var md bytes.Buffer
+		writeMarkdown(&md, res)
+		if err := os.WriteFile(at(*out), md.Bytes(), 0o644); err != nil {
+			fmt.Fprintf(stderr, "report: %v\n", err)
+			return 1
+		}
+	}
+	if !res.OK() {
+		return 1
+	}
+	return 0
+}
+
+// findRoot returns the nearest directory at or above the working directory
+// that contains parity/go.mod, or "." when there is none.
+func findRoot() string {
+	dir, err := os.Getwd()
+	if err != nil {
+		return "."
+	}
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "parity", "go.mod")); err == nil {
+			return dir
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return "."
+		}
+		dir = parent
+	}
+}

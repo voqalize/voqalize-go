@@ -1,0 +1,10 @@
+{
+  "cases": [
+    {"name": "decode_unknown_body", "decoded": {"tags": ["a", "b"], "ratio": 1, "kind": "unknown"}, "decoded_lenient": null},
+    {"name": "error_internal", "hex": "0a04", "decoded": {"code": "internal", "message": "boom"}},
+    {"name": "session_start", "hex": "0A02", "decoded": {"init": {"a": {"nonfinite": "NaN"}, "b": 1.0}, "session_id": "s1"}},
+    {"name": "speech_chunk_unicode", "hex": "1203", "decoded": {"text": "नमस्ते"}},
+    {"name": "truncated_session_start", "decoded": null, "error": "wire: unexpected EOF", "decoded_lenient": {"session_id": ""}},
+    {"name": "tts_language_hi", "decoded": {"tts": {"language": "hi", "voice": null}}}
+  ]
+}

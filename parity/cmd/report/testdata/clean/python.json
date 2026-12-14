@@ -1,0 +1,15 @@
+{
+  "language": "python",
+  "source": "voqalize-agent-sdk 0.18.0",
+  "items": [
+    {"id": "voqalize.sdk", "kind": "module", "parent": null, "signature": ""},
+    {"id": "voqalize.sdk.Brain", "kind": "class", "parent": "voqalize.sdk", "signature": "", "aliases": ["voqalize.sdk.brain.Brain"]},
+    {"id": "voqalize.sdk.Brain.on_greeting", "kind": "method", "parent": "voqalize.sdk.Brain", "signature": "async (self, session: Session) -> AsyncIterator[Speech]"},
+    {"id": "voqalize.sdk.Brain.on_user_message", "kind": "method", "parent": "voqalize.sdk.Brain", "signature": "async (self, session: Session, message: UserMessage) -> AsyncIterator[Speech]"},
+    {"id": "voqalize.sdk.litellm", "kind": "module", "parent": null, "signature": ""},
+    {"id": "voqalize.sdk.litellm.LiteLLMBrain", "kind": "class", "parent": "voqalize.sdk.litellm", "signature": ""},
+    {"id": "voqalize.sdk.litellm.LiteLLMBrain.respond", "kind": "method", "parent": "voqalize.sdk.litellm.LiteLLMBrain", "signature": "async (self) -> None"},
+    {"id": "voqalize.sdk.wire.ErrorCode", "kind": "enum", "parent": null, "signature": ""},
+    {"id": "voqalize.sdk.wire.ErrorCode.INTERNAL", "kind": "enum_value", "parent": "voqalize.sdk.wire.ErrorCode", "signature": "", "value": "internal"}
+  ]
+}

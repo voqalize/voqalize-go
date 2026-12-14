@@ -1,0 +1,12 @@
+{
+  "language": "go",
+  "source": "github.com/voqalize/voqalize-go@dev",
+  "items": [
+    {
+      "id": "voqalize",
+      "kind": "module",
+      "parent": null,
+      "signature": ""
+    }
+  ]
+}

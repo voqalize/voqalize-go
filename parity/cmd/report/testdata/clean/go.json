@@ -1,0 +1,11 @@
+{
+  "language": "go",
+  "source": "github.com/voqalize/voqalize-go@dev",
+  "items": [
+    {"id": "voqalize", "kind": "module", "parent": null, "signature": ""},
+    {"id": "voqalize.Brain", "kind": "interface", "parent": "voqalize", "signature": "interface"},
+    {"id": "voqalize.Brain.OnUserMessage", "kind": "method", "parent": "voqalize.Brain", "signature": "func(ctx context.Context, s *Session, msg UserMessage, out *Speaker) error"},
+    {"id": "voqalize.Speaker", "kind": "struct", "parent": "voqalize", "signature": "struct"},
+    {"id": "voqalize.Speaker.Start", "kind": "method", "parent": "voqalize.Speaker", "signature": "(*Speaker) func() string"}
+  ]
+}

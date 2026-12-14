@@ -1,0 +1,14 @@
+python: voqalize-agent-sdk 0.18.0
+golden_required: true
+items:
+  voqalize.sdk: {status: same, go: voqalize}
+  voqalize.sdk.Brain: {status: same, go: voqalize.Brain}
+  voqalize.sdk.Brain.on_greeting: {status: pending, phase: 2, go: voqalize.Greeter}
+  voqalize.sdk.Brain.on_user_message: {status: differs, go: voqalize.Brain.OnUserMessage, reason: "Speaker passed in (D2)"}
+  voqalize.sdk.litellm: {status: not_in_go, reason: "LiteLLM is a Python-only library (D1)"}
+  voqalize.sdk.wire.ErrorCode: {status: pending, phase: 1}
+  voqalize.sdk.wire.ErrorCode.INTERNAL: {status: pending, phase: 1}
+go_only:
+  voqalize.Speaker: {reason: "Go streams speech through a Speaker (D2)"}
+golden:
+  tts_language_hi: {part: encode, status: not_in_go, reason: "Go has no Language enum; Go sends tts.language_tag"}
