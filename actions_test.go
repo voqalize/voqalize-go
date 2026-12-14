@@ -125,7 +125,7 @@ func TestActionPayloadIsTheDeclaredFields(t *testing.T) {
 		{OpenItinerary{Name: "Poddar Vietnam"}, `{"name": "Poddar Vietnam"}`},
 		{&OpenItinerary{Name: "x"}, `{"name": "x"}`},
 		{SearchFlights{LegID: "blr-out", Legs: []Leg{{Label: "BLR → SGN", From: "BLR", To: "SGN"}}, From: "top"},
-			`{"leg_id": "blr-out", "legs": [{"label": "BLR → SGN", "from": "BLR", "to": "SGN"}], "from": "top"}`},
+			`{"leg_id": "blr-out", "legs": [{"label": "BLR \u2192 SGN", "from": "BLR", "to": "SGN"}], "from": "top"}`}, // ensure_ascii
 		// Nil fields are sent as null, not dropped.
 		{Rich{When: "2026-08-12", Board: "breakfast"}, `{"when": "2026-08-12", "board": "breakfast", "note": null}`},
 		// No field can shadow the envelope: the payload is nested.
