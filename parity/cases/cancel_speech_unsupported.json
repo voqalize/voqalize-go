@@ -1,0 +1,49 @@
+{
+  "name": "cancel_speech_unsupported",
+  "about": "Without the speech_cancel capability, cancel_speech is refused before anything is sent, and the unit is the hook's to close.",
+  "brain": {
+    "message": {
+      "flag": [
+        {"do": "start"},
+        {"do": "chunk", "text": "x"},
+        {"do": "cancel_speech", "id": "last"},
+        {"do": "end"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_STRING_CONFIG"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[\"string_config\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "flag"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "1", "text": "x"}},
+          {"speech_end": {"speech_id": "1"}}
+        ],
+        "log": [
+          "[message flag] called language=\"\"",
+          "[message flag] start -> 1",
+          "[message flag] cancel_speech 1 !Unsupported: cancel_speech: the Voqalize serving this session does not support it (it did not advertise 'speech_cancel'). Check the matching session.can_* property before calling."
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

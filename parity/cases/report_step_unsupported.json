@@ -1,0 +1,48 @@
+{
+  "name": "report_step_unsupported",
+  "about": "Without the turn_steps capability, report_step is refused before anything is sent.",
+  "phase": 2,
+  "brain": {
+    "message": {
+      "work": [
+        {"do": "report_step", "step": {"kind": "tool", "name": "t", "duration_ms": 1, "start_ms": 0}},
+        {"do": "say", "text": "done"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[\"speech_cancel\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "work"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "1", "text": "done"}},
+          {"speech_end": {"speech_id": "1"}}
+        ],
+        "log": [
+          "[message work] called language=\"\"",
+          "[message work] report_step !Unsupported: report_step: the Voqalize serving this session does not support it (it did not advertise 'turn_steps'). Check the matching session.can_* property before calling.",
+          "[message work] start -> 1"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

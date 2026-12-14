@@ -3,3 +3,5 @@ __pycache__/
 report.md
 # Layer 4 output (make parity-calls): results.json and raw traces
 /calls/
+# Layer 3 output (make parity-cases): both runners' results
+/cases/results/

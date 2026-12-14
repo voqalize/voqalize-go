@@ -1,0 +1,72 @@
+{
+  "name": "inv_session_start_first",
+  "about": "Frames that arrive before SessionStart reach no hook and draw nothing back; the session starts on SessionStart as usual.",
+  "invariant": "session_start_first",
+  "brain": {
+    "greet": {
+      "*": [
+        {"do": "return", "text": "Hello"}
+      ]
+    },
+    "message": {
+      "early": [
+        {"do": "say", "text": "too early"}
+      ],
+      "hi": [
+        {"do": "say", "text": "hi back"}
+      ]
+    },
+    "rtvi": {
+      "*": [
+        {"do": "send_rtvi", "type": "server-message", "data": {"seen": true}}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "early"}},
+      "expect": {}
+    },
+    {
+      "send": {"rtvi": {"type": "RTVI_TYPE_CLIENT_MESSAGE", "data": "{\"t\": \"x\"}", "id": "r0"}},
+      "expect": {}
+    },
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "1"}},
+          {"speech_chunk": {"speech_id": "1", "text": "Hello"}},
+          {"speech_end": {"speech_id": "1"}}
+        ],
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 3, "text": "hi"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "2", "turn_id": "3"}},
+          {"speech_chunk": {"speech_id": "2", "text": "hi back"}},
+          {"speech_end": {"speech_id": "2"}}
+        ],
+        "log": [
+          "[message hi] called language=\"\"",
+          "[message hi] start -> 2"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

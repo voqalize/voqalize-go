@@ -1,0 +1,134 @@
+{
+  "name": "inv_brackets_balance",
+  "about": "Every SpeechStart the SDK sends is closed by a SpeechEnd: one a hook left open (by returning or failing) is closed for it, and what would unbalance a bracket (a chunk or End outside a unit, a Start inside one) never reaches the wire.",
+  "invariant": "brackets_balance",
+  "brain": {
+    "message": {
+      "open": [
+        {"do": "start"},
+        {"do": "chunk", "text": "left open"}
+      ],
+      "fail": [
+        {"do": "start"},
+        {"do": "chunk", "text": "about to fail"},
+        {"do": "raise", "message": "model crashed"}
+      ],
+      "stray": [
+        {"do": "chunk", "text": "no unit"}
+      ],
+      "double": [
+        {"do": "start"},
+        {"do": "chunk", "text": "first"},
+        {"do": "start"}
+      ],
+      "end twice": [
+        {"do": "say", "text": "once"},
+        {"do": "end"}
+      ],
+      "after": [
+        {"do": "say", "text": "still balanced"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "open"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "1", "text": "left open"}},
+          {"speech_end": {"speech_id": "1"}}
+        ],
+        "log": [
+          "[message open] called language=\"\"",
+          "[message open] start -> 1"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 3, "text": "fail"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "2", "turn_id": "3"}},
+          {"speech_chunk": {"speech_id": "2", "text": "about to fail"}},
+          {"speech_end": {"speech_id": "2"}}
+        ],
+        "log": [
+          "[message fail] called language=\"\"",
+          "[message fail] start -> 2"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 4, "text": "stray"}},
+      "expect": {
+        "log": [
+          "[message stray] called language=\"\"",
+          "[message stray] closed"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 5, "text": "double"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "3", "turn_id": "5"}},
+          {"speech_chunk": {"speech_id": "3", "text": "first"}},
+          {"speech_end": {"speech_id": "3"}}
+        ],
+        "log": [
+          "[message double] called language=\"\"",
+          "[message double] start -> 3",
+          "[message double] closed"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 6, "text": "end twice"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "4", "turn_id": "6"}},
+          {"speech_chunk": {"speech_id": "4", "text": "once"}},
+          {"speech_end": {"speech_id": "4"}}
+        ],
+        "log": [
+          "[message end twice] called language=\"\"",
+          "[message end twice] start -> 4",
+          "[message end twice] closed"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 7, "text": "after"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "5", "turn_id": "7"}},
+          {"speech_chunk": {"speech_id": "5", "text": "still balanced"}},
+          {"speech_end": {"speech_id": "5"}}
+        ],
+        "log": [
+          "[message after] called language=\"\"",
+          "[message after] start -> 5"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

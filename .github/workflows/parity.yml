@@ -2,7 +2,7 @@ name: parity
 
 # Regenerates the Python and Go surfaces and golden frames from the pinned
 # Python SDK (parity/PIN), fails if they differ from the committed files, runs
-# both conformance kits against both reference brains through the relay
+# the shared frame-behavior cases on both SDKs (layer 3), runs both conformance kits against both reference brains through the relay
 # (layer 4), then runs the parity report. See parity/CONTRACT.md.
 
 # A pull request runs it once (pull_request); main runs it after merge.
@@ -59,6 +59,14 @@ jobs:
         with:
           name: parity-report
           path: parity/report.md
+          if-no-files-found: warn
+
+      - name: Upload case results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: parity-cases
+          path: parity/cases/results/
           if-no-files-found: warn
 
       - name: Upload call traces

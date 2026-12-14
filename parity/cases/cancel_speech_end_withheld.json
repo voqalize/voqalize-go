@@ -1,0 +1,88 @@
+{
+  "name": "cancel_speech_end_withheld",
+  "about": "A SpeechEnd the hook sends while a cancel of its unit is pending is held back; when the cancel times out, the held SpeechEnd is sent after all.",
+  "brain": {
+    "message": {
+      "m": [
+        {"do": "start"},
+        {"do": "chunk", "text": "x"},
+        {"do": "gate", "name": "g"},
+        {"do": "end"},
+        {"do": "say", "text": "after"}
+      ]
+    },
+    "rtvi": {
+      "c": [
+        {"do": "cancel_speech", "id": 1}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "m"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "1", "text": "x"}}
+        ],
+        "log": [
+          "[message m] called language=\"\"",
+          "[message m] start -> 1"
+        ]
+      }
+    },
+    {
+      "send": {"rtvi": {"type": "RTVI_TYPE_CLIENT_MESSAGE", "data": "{\"t\": \"cancel\"}", "id": "c"}},
+      "expect": {
+        "frames": [
+          {"speech_cancel": {"speech_id": "1"}}
+        ],
+        "log": [
+          "[rtvi c] called type=client-message data={\"t\":\"cancel\"}"
+        ]
+      }
+    },
+    {
+      "open": "g",
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "2", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "2", "text": "after"}},
+          {"speech_end": {"speech_id": "2"}}
+        ],
+        "log": [
+          "[message m] start -> 2"
+        ]
+      }
+    },
+    {
+      "advance_ms": 10000,
+      "expect": {
+        "frames": [
+          {"speech_end": {"speech_id": "1"}}
+        ],
+        "log": [
+          "[rtvi c] cancel_speech 1 !Timeout: cancel_speech: Voqalize did not finalize speech 1 within 10s"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

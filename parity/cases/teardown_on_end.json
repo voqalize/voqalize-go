@@ -1,0 +1,67 @@
+{
+  "name": "teardown_on_end",
+  "about": "End from Voqalize tears the session down: running turns and app-message hooks are cut, nothing more is sent, on_session_end runs.",
+  "go_differs": "Open finding F1 (not yet accepted): Go's RunSession returns as soon as an End or Cancel from Voqalize has torn the session down; Python's run_session tears down at the same point but returns only when the socket next delivers or closes",
+  "brain": {
+    "message": {
+      "long": [
+        {"do": "start"},
+        {"do": "chunk", "text": "partial"},
+        {"do": "await_cut"}
+      ]
+    },
+    "rtvi": {
+      "*": [
+        {"do": "await_cut"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "long"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "1", "text": "partial"}}
+        ],
+        "log": [
+          "[message long] called language=\"\"",
+          "[message long] start -> 1"
+        ]
+      }
+    },
+    {
+      "send": {"rtvi": {"type": "RTVI_TYPE_CLIENT_MESSAGE", "data": "{\"t\": \"slow\"}", "id": "s"}},
+      "expect": {
+        "log": [
+          "[rtvi s] called type=client-message data={\"t\":\"slow\"}"
+        ]
+      }
+    },
+    {
+      "send": {"end": {}},
+      "expect": {
+        "log": [
+          "[message long] cut",
+          "[rtvi s] cut",
+          "[session_end] called"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "returned": true
+      }
+    }
+  ]
+}

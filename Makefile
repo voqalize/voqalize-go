@@ -5,11 +5,13 @@
 #   make parity-python     regenerate parity/surface/python.json and parity/golden/frames.json
 #   make parity-go         regenerate parity/surface/go.json
 #   make parity-go-golden  regenerate parity/golden/go-results.json (Go test TestGoldenResults; absent until it exists)
+#   make parity-cases      layer 3: the shared frame-behavior cases (parity/cases) on both SDKs
+#                          -> parity/cases/results/{python,go}.json (needs parity/.venv)
 #   make parity-calls      layer 4: both kits x both brains through the relay -> parity/calls/results.json + traces/
 #                          (needs parity/.venv; REPEAT=N runs the matrix N times and compares the repeats)
 #   make generate          regenerate Go code from proto (scripts/generate.sh)
-#   make check             regenerate everything, fail if committed outputs changed, run parity-calls
-#                          when parity/.venv exists, then report
+#   make check             regenerate everything, fail if committed outputs changed, run parity-cases
+#                          and parity-calls when parity/.venv exists, then report
 
 GO     ?= go
 UV     ?= uv
@@ -21,7 +23,7 @@ OUTPUTS := parity/surface parity/golden
 
 REPEAT ?= 1
 
-.PHONY: parity parity-python parity-go parity-go-golden parity-calls generate check
+.PHONY: parity parity-python parity-go parity-go-golden parity-cases parity-calls generate check
 
 # Depends on parity-go so a local run cannot pass on a stale go.json.
 parity: parity-go
@@ -50,6 +52,14 @@ parity-go-golden:
 	rm -f parity/golden/go-results.json
 	PARITY_WRITE_RESULTS=1 $(GO) test -count=1 -run '^TestGoldenResults$$' ./...
 
+# Layer 3 (parity/CONTRACT.md, "Layer 3: frame behavior"). Writes
+# parity/cases/results/ (not committed): what each SDK did for every case,
+# never a verdict; the report compares both with the cases' expect.
+parity-cases: $(VENV)/.installed
+	rm -f parity/cases/results/python.json parity/cases/results/go.json
+	$(VENV_PY) parity/python/cases_runner.py --write
+	cd parity && PARITY_WRITE_RESULTS=1 $(GO) test -count=1 -run '^TestCaseResults$$' ./internal/cases
+
 # Layer 4 (parity/CONTRACT.md, "Layer 4"). Writes parity/calls/ (not
 # committed); the report reads parity/calls/results.json when it exists.
 parity-calls: $(VENV)/.installed
@@ -65,5 +75,6 @@ check: parity-python parity-go parity-go-golden
 		git --no-pager diff --stat -- $(OUTPUTS); \
 		exit 1; \
 	fi
+	@if [ -d $(VENV) ]; then $(MAKE) parity-cases; else rm -f parity/cases/results/*.json; echo "No $(VENV): layer 3 not run"; fi
 	@if [ -d $(VENV) ]; then $(MAKE) parity-calls; else rm -f parity/calls/results.json; echo "No $(VENV): layer 4 not run"; fi
 	$(MAKE) parity

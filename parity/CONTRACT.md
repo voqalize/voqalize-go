@@ -14,15 +14,18 @@ release the bench compares against is pinned in `parity/PIN`
 | `parity/surface/go.json` | `parity/cmd/gosurface` (`make parity-go`) | yes |
 | `parity/surface.yaml` | people (and the bump PR) | yes |
 | `parity/golden/go-results.json` | Go test `TestGoldenResults` (`make parity-go-golden`, from phase 1) | yes, once it exists |
+| `parity/cases/*.json` | people (`cases_runner.py --record` fills `expect`) | yes |
+| `parity/cases/results/python.json` | `parity/python/cases_runner.py --write` (`make parity-cases`) | no (CI artifact) |
+| `parity/cases/results/go.json` | Go test `TestCaseResults` (`make parity-cases`) | no (CI artifact) |
 | `parity/calls/results.json`, `parity/calls/traces/` | `parity/cmd/calls` (`make parity-calls`) | no (CI artifact) |
 | `parity/report.md` | `parity/cmd/report` (`make parity`) | no (CI artifact + job summary) |
 
 `make check` regenerates the generated files (`go-results.json` too, once the
 Go test exists), fails if they differ from the committed ones, runs the
-layer 4 calls (`make parity-calls`) when `parity/.venv` exists (it always
-does in CI, where `make parity-python` creates it; without it the old
-`results.json` is removed and layer 4 reads "not run"), then runs the
-report. `make parity` regenerates `go.json` before reporting, so a local run
+layer 3 cases (`make parity-cases`) and the layer 4 calls (`make
+parity-calls`) when `parity/.venv` exists (it always does in CI, where `make
+parity-python` creates it; without it the old results are removed and
+layers 3 and 4 read "not run"), then runs the report. `make parity` regenerates `go.json` before reporting, so a local run
 cannot pass on a stale `go.json`. CI (`.github/workflows/parity.yml`) runs
 `make check` on every pull request and on pushes to `main`.
 
@@ -490,12 +493,14 @@ golden:
 ```
 go run ./cmd/report [-root DIR] [-python parity/surface/python.json] [-go parity/surface/go.json]
   [-surface parity/surface.yaml] [-golden parity/golden/frames.json]
-  [-go-results parity/golden/go-results.json] [-calls parity/calls/results.json]
-  [-out parity/report.md]
+  [-go-results parity/golden/go-results.json] [-cases parity/cases]
+  [-cases-python parity/cases/results/python.json] [-cases-go parity/cases/results/go.json]
+  [-calls parity/calls/results.json] [-out parity/report.md]
 ```
 
 Paths are relative to `-root` (default: the nearest directory at or above the
-working directory that contains `parity/go.mod`). `-out ""` writes no file.
+working directory that contains `parity/go.mod`). `-out ""` writes no file;
+`-cases ""` reads no layer 3.
 
 Errors (each fails the run):
 
@@ -546,6 +551,22 @@ Errors (each fails the run):
     in `surface.yaml` `golden:`, a bad `part`/`status`/`reason`, or `part:
     encode|both` on a decode-only case.
   - **golden source**: `frames.json` `source` differs from `python.json`'s.
+- Layer 3 (see "Layer 3: frame behavior")
+  - **case python fails**: Python's result does not match the case's
+    `expect` (Python is the reference: the case, or the pin, is wrong).
+  - **case differs**: Go's result does not match, and the case has no
+    `go_differs`.
+  - **go_differs but same**: Go matches a case marked `go_differs` (remove
+    the mark).
+  - **missing case result**: a results file exists but has no result for a
+    case (for Go: one the Go brain can run).
+  - **stale case result**: a result names no case.
+  - **case source**: `results/python.json` `source` differs from
+    `python.json`'s.
+  - **invariant without case**: one of the nine wire.md invariants no case
+    names.
+  - A case file breaking the schema, or a results file that does not decode
+    (unknown key, wrong type), is unreadable input (exit 1, no report).
 - Layer 4 (only when `parity/calls/results.json` exists; see "Layer 4")
   - **call differs**: one per `differs` cell, named `<group>/<scenario>`,
     its message the aspect and the detail.
@@ -572,11 +593,16 @@ Output:
   table for decode-only cases (frame `(none)` when empty); then the list of
   exempted parts with their reasons (and, for an exempt `differs` part that
   differs, the detail).
+- Layer 3: how many cases Python matches; per Go result (`same`,
+  `differs`, `exempt`: differs under `go_differs`, `pending`: the Go brain
+  cannot run it yet, `not run`: no Go results) a count; one row per case
+  (case, invariant, phase, Python `pass`/`FAIL`/`not run`, Go result); then
+  each `exempt` case with its reason and the differences.
 - Layer 4: "not run" when `results.json` is absent; else how many cells
   differ, the kit runs (passed / failed / skipped / exit), one table per
   brain group (scenario × aspect: `same`, `differs`, `n/a`), and the relay's
   notes.
-- Layers 3 and 5: "not started".
+- Layer 5: "not started".
 - Each layer lists its errors.
 - Exit 1 on any error (or unreadable input), else 0. `parity/report.md` is
   written even when there are errors, so CI can show it.
@@ -752,3 +778,191 @@ four runs' normalized traces of a scenario equal.
 Expected today: 0 differences, 0 bench errors; reference runs 17 passed;
 plain runs 3 passed, 1 failed (`greeting`: the plain brain does not greet,
 which both kits fail the same way), 13 skipped.
+
+## Layer 3: frame behavior (`make parity-cases`)
+
+Layer 3 drives one session per case through each SDK's public entry point
+with the same frames in, and checks that the same frames come out and the
+brain's hooks see the same things. Python is the reference: every case must
+pass on Python first, and a Go result that differs is a finding (reported,
+or accepted by the case's `go_differs`), never a reason to edit the case.
+
+### The pieces
+
+- `parity/cases/<name>.json`: one case per file (below).
+- The scripted test brain, in each language: `parity/brains/python/scripted.py`
+  and `parity/brains/scripted` (Go). The case's `brain` says what each hook
+  does; the brain does it and logs what it saw, in one format. The two are
+  line-for-line equivalents; a change to an action or the log is a change to
+  both and to this section.
+- Runners. Python: `parity/python/cases_runner.py` (a script, and a pytest
+  module: `pytest parity/python/cases_runner.py`), each case one
+  `run_session(channel, brain=..., session_id="s", allow_unverified=True,
+  inbound_queue_maxsize=...)` over an in-memory channel, on an event loop
+  whose `time()` moves only when the runner moves it (the session's
+  `time.monotonic` is that clock too). Go: the test `TestCaseResults` in
+  `parity/internal/cases`, each case one `voqalize.RunSession(ctx, ch,
+  factory, RunOptions{SessionID: "s", AllowUnverified: true,
+  InboundQueueSize: ...})` over an in-memory `Channel`, inside a
+  `testing/synctest` bubble (the bubble's clock is the fake clock: the SDK
+  exports no clock to inject, and inside the bubble its real timers run in
+  virtual time).
+- Both runners record what happened and never judge; `parity/internal/cases`
+  holds the one comparison rule, which the report applies to both.
+
+### A step, and "settled"
+
+The runner starts the session, lets it settle, then runs the steps in order.
+Each step does one thing as Voqalize would, lets the session settle, and
+records what came out during it. *Settled* means no part of the session can
+run without something from outside: Python, no callback is ready on the loop
+(checked three times in a row); Go, `synctest.Wait()` (every goroutine of the
+bubble durably blocked). A wait on a timer counts as blocked: time moves only
+in an `advance_ms` step, or at the very end.
+
+| Step key | What the runner does |
+|---|---|
+| `send` | sends one Envelope, given as protobuf JSON (the arm name and its fields, proto field names: `{"user_message": {"turn_id": 2, "text": "hi"}}`), encoded with the protobuf library (`json_format.ParseDict` / `protojson.Unmarshal`), not with the SDK |
+| `send_hex` | sends these bytes as one message (unknown bodies, unknown fields, bytes that do not parse) |
+| `open` | opens a gate a hook may be waiting on (`{"do": "gate"}`) |
+| `advance_ms` | moves the clock that far, firing each timer due on the way at its own time and settling after each |
+| `hold_writes` | `true`: the channel's `send` blocks (the socket takes no writes); `false`: it takes them again |
+| `close` | the channel's `recv` fails from now on (the socket closed). Required, and only as the last step |
+
+Exactly one of these per step; `note` (optional) is a comment. After the last
+step the runner waits for `run_session` / `RunSession` to return, moving the
+clock to the next timer whenever the session is settled; if it is settled
+with no timer left, the session is `hung` (the runner then cancels it; what
+the cancelling does is not recorded).
+
+### Case files
+
+```json
+{
+  "name": "inv_watermark_one_way",
+  "about": "An Interruption cuts every turn through its watermark ...",
+  "invariant": "watermark_one_way",
+  "phase": 2,
+  "inbound_queue_size": 2,
+  "go_differs": "why Go may differ (at least 8 characters)",
+  "brain": {"message": {"long": [{"do": "start"}, {"do": "await_cut"}]}},
+  "steps": [
+    {"send": {"user_message": {"turn_id": 2, "text": "long"}},
+     "expect": {"frames": [{"speech_start": {"speech_id": "1", "turn_id": "2"}}],
+                "log": ["[message long] called language=\"\"", "[message long] start -> 1"]}},
+    {"close": true, "expect": {"log": ["[session_end] called"], "returned": true}}
+  ],
+  "ended": "ok"
+}
+```
+
+- `name` (the file name without `.json`), `about` (non-blank), `brain` and
+  `steps` are required; no other keys than these (an unknown key is an error).
+- `invariant`: the wire.md invariant ("### Invariants") the case is the named
+  test of, one of `session_start_first`, `brackets_balance`,
+  `one_speech_id_per_unit`, `speech_names_its_turn`, `watermark_one_way`,
+  `one_response_per_request`, `floor_free_outside_turn`,
+  `heard_text_is_delivered_prefix`, `one_finalize_per_bracket`. Every one of
+  the nine must be named by some case.
+- `phase`: the Go phase that brings what the case needs; absent means 1.
+  Informational: whether Go runs a case is decided by its actions (below).
+- `inbound_queue_size`: `inbound_queue_maxsize` / `InboundQueueSize`
+  (absent: the default). In Python it bounds both directions' bulk lanes.
+- `go_differs`: Go's difference on this case is known; the report lists it
+  with this reason and does not count it as an error. Write "Open finding"
+  in the reason until the owner accepts the difference.
+- `ended`: how `run_session` / `RunSession` ended: `ok` (default: returned
+  normally), `error` (raised / returned an error), `hung`.
+- `expect` of each step: `frames` (what the brain wrote, in order, each the
+  Envelope decoded by the protobuf library and rendered as protobuf JSON with
+  proto field names: `json_format.MessageToDict(...,
+  preserving_proto_field_name=True)` / `protojson` `UseProtoNames`; so 64-bit
+  ids are strings, enums their names, zero values left out), `log` (the
+  scripted brain's entries), `returned` (`true` when the session returned
+  during this step). Absent keys mean empty / false.
+- `expect` is recorded from Python (`cases_runner.py --record`) and then
+  reviewed by a person against what the case claims; never written to make
+  Go pass.
+
+### The scripted brain
+
+`brain` maps a hook to a table of key → actions; `"*"` is the fallback key.
+
+| Hook | Key | Log stream | First log entry |
+|---|---|---|---|
+| `session_start` | `*` | `session_start` | `called init=<init as Python's json.dumps writes it> capabilities=<sorted values, JSON>` |
+| `greet` | `*` | `greet` | `called` (returns the last `return` action's text; none or `""` = silent) |
+| `message` | the message text | `message <text>` | `called language=<JSON string>` |
+| `idle` | the level | `idle <level>` | `called idle_ms=<n>` |
+| `rtvi` | the RTVI id (`-` for none) | `rtvi <id>` | `called type=<RTVI type> data=<data as JSON, keys sorted>` |
+| `finalize` | the speech id | `finalize <id>` | `called heard=<JSON> generated=<JSON> interrupted=<bool>` |
+| `error` | the error code value | `error <code>` | `called fatal=<bool> message=<JSON>` |
+| `session_end` | `*` | `session_end` | `called` |
+
+An entry is `[<stream>] <text>`. A speaking hook (`message`, `idle`) logs
+`called` when its body starts running, so a turn the SDK never starts logs
+nothing. JSON in the log is compact with sorted keys and non-ASCII kept
+(Python `json.dumps(v, separators=(",", ":"), sort_keys=True,
+ensure_ascii=False)`; Go `encoding/json` without HTML escaping); cases keep
+texts ASCII.
+
+Actions (`{"do": "<action>", ...}`):
+
+| Action | Fields | What it does / logs |
+|---|---|---|
+| `start` | | opens a unit; logs `start -> <id>` |
+| `chunk` | `text` | speaks text in the open unit |
+| `end` | | closes the open unit |
+| `say` | `text` | `start`, `chunk`, `end` |
+| `raise` | `message` (default `boom`) | the hook fails with this message |
+| `gate` | `name` | waits until a step opens the gate |
+| `await_cut` | | waits until the hook is cancelled |
+| `cancel_speech` | `id` (a number, or `"last"`: the last id `start` returned) | logs `cancel_speech <id> -> heard=… generated=… interrupted=…` or `cancel_speech <id> !<Kind>: <message>` |
+| `send_rtvi` | `type` (RTVI name), `data` (any JSON, sent as written), `id` | logs only a refusal: `send_rtvi !<Kind>: <message>` |
+| `dispatch` | `action`: `ShowItem` fields | dispatches `ShowItem{item_id: str, qty: int, note: str \| None = None}` |
+| `end_session` | `reason` | `session.end(reason)` / `Session.End(reason)` |
+| `return` | `text` | `greet` returns this text |
+| `configure` | `config`: Python's constructor fields per section (`{"tts": {"voice": …, "language": …}, "stt": {"languages": […], "patience": …}, "idle": {"timeout_ms": …}, "ack": {…}, "redial": {…}, "late": {…}}`) | logs `configure -> accepted` or `configure !<Kind>: <message>` (phase 2) |
+| `report_step` | `step`: `TurnStep` fields (`kind`, `name`, `duration_ms`, `provider`, `start_ms`, `first_output_ms`, `counts`); `turn_id` | logs only a refusal: `report_step !<Kind>: <message>` (phase 2) |
+| `parse_app_event` | (only in `rtvi`) | parses the message with `AppEvents(QuantitySet, ItemRemoved)` (`QuantitySet{item_id: str, quantity: int}`, `ItemRemoved{item_id: str}` pinned as `item_gone`); logs `app_event <wire name> <fields as JSON>` or `app_event none` (phase 2) |
+
+A hook cancelled while it waits (`gate`, `await_cut`, `cancel_speech`, a
+`configure`) logs `cut` and stops. A speaking hook whose speech the SDK
+refuses stops and logs `closed` (Python: the SDK closed the generator at the
+refused `yield`; Go: a Speaker call returned an error while the turn was not
+cut; a Speaker error on a cut turn is `cut`). `<Kind>` is `Unsupported`,
+`RequestRejected(code=<JSON code or null>)`, `WireError`, `ConfigError`,
+`Timeout` (Python `TimeoutError`, Go `context.DeadlineExceeded`) or `error`
+(anything else); the message is `str(exc)` / `err.Error()`.
+
+The Go brain lists the actions it can do with this build (`scripted.Supported`);
+`configure`, `report_step` and `parse_app_event` are not among them until the
+Go SDK has `Configure`, `ReportStep` and `AppEvents` (phase 2). A case using an
+action the Go brain cannot do is not run in Go: its Go result is `pending`.
+Adding one: implement it in `parity/brains/scripted` exactly as the table
+says (with the error kinds, `ConfigError` included), add it to `Supported`,
+and the cases run.
+
+### Results (`parity/cases/results/{python,go}.json`)
+
+```json
+{"source": "voqalize-agent-sdk 0.18.0",
+ "cases": [{"name": "inv_watermark_one_way",
+            "steps": [{"frames": [...], "log": [...], "returned": true}],
+            "ended": "ok"}]}
+```
+
+`source` is the pin (Python) or `github.com/voqalize/voqalize-go@dev` (Go);
+one result per case run, sorted by name, one step result per step. No other
+keys. Not committed: `make parity-cases` writes both (`make check` runs it
+when `parity/.venv` exists) and CI uploads them.
+
+### Comparison
+
+A result matches a case when, step by step: the frames are equal, in order
+(JSON equality: objects by key, numbers by value); each log stream's entries
+are equal and in order, while the order *between* streams is not compared
+(two hooks running at once may log in either order; that is scheduling, not
+behavior); `returned` is equal; and `ended` is equal. Frame order across
+hooks running at once is compared, so a case keeps one hook speaking per step
+(the steps, gates and settling make it so).

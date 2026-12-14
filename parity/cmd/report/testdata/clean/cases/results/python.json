@@ -1,0 +1,225 @@
+{
+  "source": "voqalize-agent-sdk 0.18.0",
+  "cases": [
+    {
+      "name": "configure_later",
+      "steps": [
+        {
+          "frames": [],
+          "log": [
+            "[session_start] called init={} capabilities=[]",
+            "[greet] called"
+          ]
+        },
+        {
+          "frames": [],
+          "log": [
+            "[session_end] called"
+          ],
+          "returned": true
+        }
+      ],
+      "ended": "ok"
+    },
+    {
+      "name": "inv_brackets_balance",
+      "steps": [
+        {
+          "frames": [],
+          "log": [
+            "[session_start] called init={} capabilities=[]",
+            "[greet] called"
+          ]
+        },
+        {
+          "frames": [],
+          "log": [
+            "[session_end] called"
+          ],
+          "returned": true
+        }
+      ],
+      "ended": "ok"
+    },
+    {
+      "name": "inv_floor_free_outside_turn",
+      "steps": [
+        {
+          "frames": [],
+          "log": [
+            "[session_start] called init={} capabilities=[]",
+            "[greet] called"
+          ]
+        },
+        {
+          "frames": [],
+          "log": [
+            "[session_end] called"
+          ],
+          "returned": true
+        }
+      ],
+      "ended": "ok"
+    },
+    {
+      "name": "inv_heard_text_is_delivered_prefix",
+      "steps": [
+        {
+          "frames": [],
+          "log": [
+            "[session_start] called init={} capabilities=[]",
+            "[greet] called"
+          ]
+        },
+        {
+          "frames": [],
+          "log": [
+            "[session_end] called"
+          ],
+          "returned": true
+        }
+      ],
+      "ended": "ok"
+    },
+    {
+      "name": "inv_one_finalize_per_bracket",
+      "steps": [
+        {
+          "frames": [],
+          "log": [
+            "[session_start] called init={} capabilities=[]",
+            "[greet] called"
+          ]
+        },
+        {
+          "frames": [],
+          "log": [
+            "[session_end] called"
+          ],
+          "returned": true
+        }
+      ],
+      "ended": "ok"
+    },
+    {
+      "name": "inv_one_response_per_request",
+      "steps": [
+        {
+          "frames": [],
+          "log": [
+            "[session_start] called init={} capabilities=[]",
+            "[greet] called"
+          ]
+        },
+        {
+          "frames": [],
+          "log": [
+            "[session_end] called"
+          ],
+          "returned": true
+        }
+      ],
+      "ended": "ok"
+    },
+    {
+      "name": "inv_one_speech_id_per_unit",
+      "steps": [
+        {
+          "frames": [],
+          "log": [
+            "[session_start] called init={} capabilities=[]",
+            "[greet] called"
+          ]
+        },
+        {
+          "frames": [],
+          "log": [
+            "[session_end] called"
+          ],
+          "returned": true
+        }
+      ],
+      "ended": "ok"
+    },
+    {
+      "name": "inv_session_start_first",
+      "steps": [
+        {
+          "frames": [],
+          "log": [
+            "[session_start] called init={} capabilities=[]",
+            "[greet] called"
+          ]
+        },
+        {
+          "frames": [],
+          "log": [
+            "[session_end] called"
+          ],
+          "returned": true
+        }
+      ],
+      "ended": "ok"
+    },
+    {
+      "name": "inv_speech_names_its_turn",
+      "steps": [
+        {
+          "frames": [],
+          "log": [
+            "[session_start] called init={} capabilities=[]",
+            "[greet] called"
+          ]
+        },
+        {
+          "frames": [],
+          "log": [
+            "[session_end] called"
+          ],
+          "returned": true
+        }
+      ],
+      "ended": "ok"
+    },
+    {
+      "name": "inv_watermark_one_way",
+      "steps": [
+        {
+          "frames": [],
+          "log": [
+            "[session_start] called init={} capabilities=[]",
+            "[greet] called"
+          ]
+        },
+        {
+          "frames": [],
+          "log": [
+            "[session_end] called"
+          ],
+          "returned": true
+        }
+      ],
+      "ended": "ok"
+    },
+    {
+      "name": "overlap",
+      "steps": [
+        {
+          "frames": [],
+          "log": [
+            "[session_start] called init={} capabilities=[]",
+            "[greet] called"
+          ]
+        },
+        {
+          "frames": [],
+          "log": [
+            "[session_end] called"
+          ],
+          "returned": true
+        }
+      ],
+      "ended": "ok"
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "name": "inv_one_speech_id_per_unit",
+  "about": "Each unit gets its own speech_id, minted by the brain, increasing through the session and never reused, a cancelled unit's included.",
+  "invariant": "one_speech_id_per_unit",
+  "brain": {
+    "greet": {
+      "*": [
+        {"do": "return", "text": "Hello"}
+      ]
+    },
+    "message": {
+      "two": [
+        {"do": "say", "text": "one. "},
+        {"do": "say", "text": "two."}
+      ],
+      "cut": [
+        {"do": "start"},
+        {"do": "chunk", "text": "wrong"},
+        {"do": "cancel_speech", "id": "last"},
+        {"do": "say", "text": "right"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "1"}},
+          {"speech_chunk": {"speech_id": "1", "text": "Hello"}},
+          {"speech_end": {"speech_id": "1"}}
+        ],
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "two"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "2", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "2", "text": "one. "}},
+          {"speech_end": {"speech_id": "2"}},
+          {"speech_start": {"speech_id": "3", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "3", "text": "two."}},
+          {"speech_end": {"speech_id": "3"}}
+        ],
+        "log": [
+          "[message two] called language=\"\"",
+          "[message two] start -> 2",
+          "[message two] start -> 3"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 3, "text": "cut"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "4", "turn_id": "3"}},
+          {"speech_chunk": {"speech_id": "4", "text": "wrong"}},
+          {"speech_cancel": {"speech_id": "4"}}
+        ],
+        "log": [
+          "[message cut] called language=\"\"",
+          "[message cut] start -> 4"
+        ]
+      }
+    },
+    {
+      "send": {"finalize": {"speech_id": 4, "heard_text": "wr"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "5", "turn_id": "3"}},
+          {"speech_chunk": {"speech_id": "5", "text": "right"}},
+          {"speech_end": {"speech_id": "5"}}
+        ],
+        "log": [
+          "[finalize 4] called heard=\"wr\" generated=\"wrong\" interrupted=true",
+          "[message cut] cancel_speech 4 -> heard=\"wr\" generated=\"wrong\" interrupted=true",
+          "[message cut] start -> 5"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

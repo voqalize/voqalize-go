@@ -1,0 +1,68 @@
+{
+  "name": "cancel_speech_unanswered_times_out",
+  "about": "A cancel Voqalize never answers times out after the request timeout (10 s) and not before; the unit then counts as open, so the hook's SpeechEnd goes out and the turn goes on.",
+  "brain": {
+    "message": {
+      "flag": [
+        {"do": "start"},
+        {"do": "chunk", "text": "x"},
+        {"do": "cancel_speech", "id": "last"},
+        {"do": "end"},
+        {"do": "say", "text": "unanswered"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "flag"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "1", "text": "x"}},
+          {"speech_cancel": {"speech_id": "1"}}
+        ],
+        "log": [
+          "[message flag] called language=\"\"",
+          "[message flag] start -> 1"
+        ]
+      }
+    },
+    {
+      "advance_ms": 9999,
+      "expect": {}
+    },
+    {
+      "advance_ms": 1,
+      "expect": {
+        "frames": [
+          {"speech_end": {"speech_id": "1"}},
+          {"speech_start": {"speech_id": "2", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "2", "text": "unanswered"}},
+          {"speech_end": {"speech_id": "2"}}
+        ],
+        "log": [
+          "[message flag] cancel_speech 1 !Timeout: cancel_speech: Voqalize did not finalize speech 1 within 10s",
+          "[message flag] start -> 2"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}
