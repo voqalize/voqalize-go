@@ -6,6 +6,8 @@ import (
 	"sort"
 	"strings"
 	"unicode"
+
+	"github.com/voqalize/voqalize-go/parity/internal/calltrace"
 )
 
 // Statuses a surface.yaml entry may have.
@@ -108,6 +110,9 @@ type Result struct {
 	GoldenByFrame    map[string]map[string]map[string]int // kind -> frame -> result -> count
 	GoResultsFound   bool
 	GoldenNotes      []string // exempted parts, for the report
+
+	// Layer 4: nil when parity/calls/results.json is absent.
+	Calls *calltrace.Results
 
 	Problems []Problem
 }
@@ -291,6 +296,7 @@ func analyze(in *Inputs) *Result {
 	}
 
 	analyzeGolden(in, r, add)
+	analyzeCalls(in, r, add)
 
 	sort.SliceStable(r.Problems, func(i, j int) bool {
 		a, b := r.Problems[i], r.Problems[j]

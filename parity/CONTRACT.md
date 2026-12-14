@@ -14,10 +14,14 @@ release the bench compares against is pinned in `parity/PIN`
 | `parity/surface/go.json` | `parity/cmd/gosurface` (`make parity-go`) | yes |
 | `parity/surface.yaml` | people (and the bump PR) | yes |
 | `parity/golden/go-results.json` | Go test `TestGoldenResults` (`make parity-go-golden`, from phase 1) | yes, once it exists |
+| `parity/calls/results.json`, `parity/calls/traces/` | `parity/cmd/calls` (`make parity-calls`) | no (CI artifact) |
 | `parity/report.md` | `parity/cmd/report` (`make parity`) | no (CI artifact + job summary) |
 
 `make check` regenerates the generated files (`go-results.json` too, once the
-Go test exists), fails if they differ from the committed ones, then runs the
+Go test exists), fails if they differ from the committed ones, runs the
+layer 4 calls (`make parity-calls`) when `parity/.venv` exists (it always
+does in CI, where `make parity-python` creates it; without it the old
+`results.json` is removed and layer 4 reads "not run"), then runs the
 report. `make parity` regenerates `go.json` before reporting, so a local run
 cannot pass on a stale `go.json`. CI (`.github/workflows/parity.yml`) runs
 `make check` on every pull request and on pushes to `main`.
@@ -486,7 +490,8 @@ golden:
 ```
 go run ./cmd/report [-root DIR] [-python parity/surface/python.json] [-go parity/surface/go.json]
   [-surface parity/surface.yaml] [-golden parity/golden/frames.json]
-  [-go-results parity/golden/go-results.json] [-out parity/report.md]
+  [-go-results parity/golden/go-results.json] [-calls parity/calls/results.json]
+  [-out parity/report.md]
 ```
 
 Paths are relative to `-root` (default: the nearest directory at or above the
@@ -541,6 +546,13 @@ Errors (each fails the run):
     in `surface.yaml` `golden:`, a bad `part`/`status`/`reason`, or `part:
     encode|both` on a decode-only case.
   - **golden source**: `frames.json` `source` differs from `python.json`'s.
+- Layer 4 (only when `parity/calls/results.json` exists; see "Layer 4")
+  - **call differs**: one per `differs` cell, named `<group>/<scenario>`,
+    its message the aspect and the detail.
+  - **calls bench**: one per entry of `results.json` `errors`.
+  - An unreadable `results.json` (bad JSON, an unknown key, a cell whose
+    aspect is not in `aspects` or whose status is not `same`, `differs` or
+    `n/a`) fails the run (exit 1, no report), like the other inputs.
 
 Output:
 
@@ -560,7 +572,11 @@ Output:
   table for decode-only cases (frame `(none)` when empty); then the list of
   exempted parts with their reasons (and, for an exempt `differs` part that
   differs, the detail).
-- Layers 3-5: "not started".
+- Layer 4: "not run" when `results.json` is absent; else how many cells
+  differ, the kit runs (passed / failed / skipped / exit), one table per
+  brain group (scenario × aspect: `same`, `differs`, `n/a`), and the relay's
+  notes.
+- Layers 3 and 5: "not started".
 - Each layer lists its errors.
 - Exit 1 on any error (or unreadable input), else 0. `parity/report.md` is
   written even when there are errors, so CI can show it.
@@ -571,3 +587,168 @@ pending (no `go-results.json`) or, when all its parts are exempt as
 `surface.yaml` entry mapped to it is `same` and any other Python module
 mapped to it is `differs` (a pending entry on an existing Go item is an
 error); everything else is pending.
+
+## Layer 4: full calls (`make parity-calls`)
+
+Layer 4 runs the conformance suite with both kits against both SDKs' brains,
+every call through a recording relay, and checks that the four runs agree:
+on the verdict of each scenario, and on what crossed the wire.
+
+### The pieces
+
+- `parity/cmd/relay` (`parity/internal/relay`): a WebSocket relay between a
+  conformance driver and a brain. Per accepted connection it dials the
+  brain first, with the same path, query and `Authorization` header (the
+  only header either kit sends), so a refused upgrade reaches the driver
+  as the same HTTP status; then it forwards every message both ways byte
+  for byte, keeping its type (binary or text), and forwards the first
+  close frame with its code and reason. Codes a close frame cannot carry
+  (1005, 1006, 1015) go on as 1000, with a note in the trace; a connection
+  that ends without a close frame ends the other side the same way. Each
+  message is recorded after it is forwarded (one JSON object per line,
+  `parity/internal/calltrace.Event`): the connection number (accept order,
+  from 1), a per-connection sequence number, milliseconds since the
+  connection opened, the kind (`open`, `rejected`, `frame`, `text`,
+  `close`, `drop`), the direction (`d2b` driver to brain, `b2d` brain to
+  driver), and for a frame its type and fields as decoded by the SDK's wire
+  codec (`wire.WireSerializer.DeserializeMessage`, forward-compatible as the
+  read loops are: `(unknown)` for a body this build does not know,
+  `(undecodable)` with the codec's error for bytes that do not parse, both
+  with the bytes in hex). Field names are those of `frames.proto`,
+  durations in milliseconds, JSON values (`init`, RTVI `data`) as their
+  exact text. `open` records the path, the query and the bearer token's
+  JOSE header and claims (decoded, not verified; never the signature).
+  Only the first side to close is recorded; the other side's close is its
+  echo.
+- `parity/brains/python/brain.py` and `parity/brains/go` (`go run
+  ./brains/go`): `{reference|plain} <public-key.pem>` serves one brain on
+  an ephemeral localhost port, verifying tokens against the key, prints
+  the URL as one line and runs until stdin closes. `reference` is the
+  kit's reference brain (`ConformanceBrain`,
+  `conformance.NewConformanceBrain`); `plain` implements only
+  `on_user_message` / `OnUserMessage`, answering every turn with one unit,
+  "Happy to help with that." (no greeting, no other hook).
+- `parity/cmd/calls`: builds the Go kit (`cmd/voqalize`) and the Go brain,
+  mints one keypair, and runs 8 kit runs: {Python kit `python -I -m
+  voqalize.conformance`, Go kit `voqalize conformance`} × {Python brain, Go
+  brain} × {reference, plain}, each with `--brain-url <relay>
+  --private-key <key>` and no other flag (so both kits probe for the
+  grammar, and the auth scenario runs), each against a fresh brain process
+  and a fresh relay. `-repeat N` runs the whole matrix N times. Writes
+  `parity/calls/traces/<repeat>-<group>-<kit>-kit-<brain>-brain.jsonl`
+  (raw trace) and `.txt` (the kit's output), then `results.json`. It
+  exits 1 only when the bench cannot run (a build, a brain or a kit does
+  not start, a kit exits 2 or prints no scenario lines); everything else
+  is a result.
+
+### One connection per scenario
+
+Each scenario opens exactly one connection, after the previous one closed,
+and the grammar probe opens one before them (both kits: `run_suite` /
+`RunSuite` probe when no `--reference`/`--no-reference` is given;
+`ScenarioContext.connect` / `Connect` is called once per scenario,
+`reject_bad_token` included, whose connection the brain closes with 4000; a
+skipped scenario opens none). So connection 1 is the probe and connection
+k+1 is the k-th scenario that ran, in catalog order. The runner checks this
+on every run: the number of connections must be 1 + the scenarios that ran,
+and connection 1 must carry the probe's `UserMessage` `say
+conformance-probe`; otherwise it is a bench error.
+
+### Normalization
+
+Each connection's events are normalized before comparing. Rules, each with
+the reason the dropped value may vary between runs:
+
+1. **Timing dropped**: `t_ms` and `seq` go. Each direction keeps its own
+   order; the interleaving of the two directions goes (it depends on
+   scheduling: whether a brain frame is read before or after the driver's
+   next frame is timing, not behavior).
+2. **Session id** (random per connection, `conf-` + 12 hex): the
+   `session_id` query parameter, `SessionStart.session_id` and the token's
+   `sub` become `<session>` when they equal the connection's query
+   `session_id`; a value that does not equal it stays, so a kit that sent
+   mismatched ids would show.
+3. **Token times** (wall clock): `iat` and `exp` become one claim
+   `exp-iat` (the TTL, 60 in both kits). Every other claim and header field
+   stays (`iss`, `aud`, `kind`, `agent_id`, `organization_id`, `alg`,
+   `typ`).
+4. **Key id** (the keypair is minted per run; `reject_bad_token` mints a
+   second, random key): `kid` becomes `<key N>`, N numbering the distinct
+   kids of one kit run in order of first appearance, so the bench key and
+   the wrong key stay apart.
+5. **Speech ids relative to the session**: every `speech_id`
+   (`SpeechStart`, `SpeechChunk`, `SpeechEnd`, `SpeechCancel`, `Finalize`)
+   becomes `id - first + 1`, `first` being the id of the connection's first
+   brain `SpeechStart`. An offset, not a renumbering, so gaps and reuse stay
+   visible. (Both SDKs number units per session from 1 today, so this rule
+   changes nothing in the current traces; it keeps a process-wide counter
+   from reading as a difference.)
+6. **TurnStep timings** (measured): `start_ms` and `duration_ms` go;
+   `first_output_ms` becomes `<present>` when present. The reference
+   brains send no TurnStep today.
+7. **Codec error wording**: in an `(undecodable)` event's error,
+   `proto:` followed by U+00A0 becomes `proto: `. protobuf-go picks one of
+   the two per binary on purpose (its `internal/detrand`), so the same bytes
+   decoded by two builds of the relay word the error differently.
+8. **Relay details**: a `drop` keeps only its kind (the error text is the
+   OS's); notes go (they are listed in `results.json` `notes` instead).
+
+Kept as they are: frame types, frame order per direction, turn ids, texts
+(speech, heard, user), languages, capabilities and wire version, error
+codes, messages and the fatal flag, RTVI types, ids and payload text (key
+order and spacing included), request ids, close codes and reasons, refused
+upgrade statuses, the path and every other query parameter.
+
+A normalized event is one line, the kind or frame type then its fields as
+JSON with sorted keys, e.g. `SpeechChunk {"speech_id":1,"text":"hello"}`.
+
+### Comparison (`results.json`)
+
+Groups: `reference` (the reference brains) and `plain` (the plain brains),
+each with four runs: Python kit + Python brain (PP), Python kit + Go brain
+(PG), Go kit + Python brain (GP), Go kit + Go brain (GG). Rows: `(probe)`,
+then every catalog scenario in order. Aspects (cells):
+
+| Aspect | Compares | Why this pair |
+|---|---|---|
+| `verdict` | the mark (PASS / FAIL / SKIP) and failure message of PP, PG, GP, GG | all four must agree |
+| `brain frames, Python kit` | brain → driver events, PP vs PG | same driver, so the brains must answer alike |
+| `brain frames, Go kit` | brain → driver events, GP vs GG | same |
+| `driver frames, Python brain` | driver → brain events, PP vs GP | same brain, so the kits must drive alike |
+| `driver frames, Go brain` | driver → brain events, PG vs GG | same |
+| `same across repeats` (only with `-repeat` > 1) | each run's verdict and both directions, repeat 1 vs every later repeat | a value that varies run to run without being timing is a finding |
+
+A cell is `same`, `differs` (with the first differing event of each side,
+or the differing verdicts), or `n/a` (no call in either run: a skipped
+scenario; the probe has no verdict). Together the four trace cells make the
+four runs' normalized traces of a scenario equal.
+
+`results.json`:
+
+```json
+{
+  "repeats": 1,
+  "aspects": ["verdict", "brain frames, Python kit", "..."],
+  "runs": [{"group": "reference", "kit": "python", "brain": "go", "exit": 0,
+            "passed": 17, "failed": 0, "skipped": 0}],
+  "groups": [{"name": "reference", "scenarios": [
+    {"name": "greeting", "cells": {"verdict": {"status": "same"},
+      "brain frames, Python kit": {"status": "differs", "detail": "event 3 of 5/5 differs: ..."}}}]}],
+  "notes": [],
+  "errors": []
+}
+```
+
+`runs` are the first repeat's. Bench `errors`:
+
+- a connection count or probe that breaks "One connection per scenario";
+- a reference run in which any scenario did not pass (the reference brains
+  are conformant by definition);
+- a plain run that did not run 4 scenarios (greeting, single_turn,
+  multi_turn, reject_bad_token) and skip 13;
+- the two kits' printed reports for the same brain differing (durations
+  masked as `(N ms)`), first differing line.
+
+Expected today: 0 differences, 0 bench errors; reference runs 17 passed;
+plain runs 3 passed, 1 failed (`greeting`: the plain brain does not greet,
+which both kits fail the same way), 13 skipped.

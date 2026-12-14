@@ -1,0 +1,20 @@
+{
+  "repeats": 1,
+  "aspects": ["verdict", "brain frames, Python kit", "brain frames, Go kit", "driver frames, Python brain", "driver frames, Go brain"],
+  "runs": [
+    {"group": "plain", "kit": "python", "brain": "python", "exit": 0, "passed": 1, "failed": 0, "skipped": 1},
+    {"group": "plain", "kit": "go", "brain": "go", "exit": 0, "passed": 1, "failed": 0, "skipped": 1}
+  ],
+  "groups": [
+    {
+      "name": "plain",
+      "scenarios": [
+        {"name": "(probe)", "cells": {"verdict": {"status": "n/a"}, "brain frames, Python kit": {"status": "same"}, "brain frames, Go kit": {"status": "same"}, "driver frames, Python brain": {"status": "same"}, "driver frames, Go brain": {"status": "same"}}},
+        {"name": "greeting", "cells": {"verdict": {"status": "same"}, "brain frames, Python kit": {"status": "same"}, "brain frames, Go kit": {"status": "same"}, "driver frames, Python brain": {"status": "same"}, "driver frames, Go brain": {"status": "same"}}},
+        {"name": "barge_in", "cells": {"verdict": {"status": "same"}, "brain frames, Python kit": {"status": "n/a"}, "brain frames, Go kit": {"status": "n/a"}, "driver frames, Python brain": {"status": "n/a"}, "driver frames, Go brain": {"status": "n/a"}}}
+      ]
+    }
+  ],
+  "notes": [],
+  "errors": []
+}
