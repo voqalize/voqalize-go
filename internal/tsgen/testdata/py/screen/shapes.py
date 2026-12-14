@@ -25,24 +25,24 @@ class Row(BaseModel):
 
     label: str = Field(description="What the row is called.")
     amount: float
-    count: int = 0
+    count: int
 
 
 class Node(BaseModel):
     """A tree, so a shape can reach itself."""
 
     name: str
-    children: list[Node] = []
+    children: list[Node]
 
 
 class Filter(BaseModel):
     """What the person narrowed the list to (only an event reaches this)."""
 
     query: str
-    limit: int = 10
+    limit: int = 0
     tags: list[str] | None = None
 
 
 class Point(BaseModel):
     x: float
-    y: float = 0
+    y: float

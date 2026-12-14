@@ -100,6 +100,13 @@
       "value": "name of the action union"
     },
     {
+      "id": "cli:voqalize types <package>",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize types",
+      "signature": "nargs=?",
+      "value": "the Go package declaring your actions and events, as `go list` names it (./brain, example.com/app/brain)"
+    },
+    {
       "id": "voqalize",
       "kind": "module",
       "parent": null,
@@ -351,6 +358,12 @@
       "kind": "method",
       "parent": "voqalize.IdleHandler",
       "signature": "func(ctx context.Context, s *Session, idle UserIdle, out Speaker) error"
+    },
+    {
+      "id": "voqalize.JSONSchema",
+      "kind": "function",
+      "parent": "voqalize",
+      "signature": "func(v any) (voqalize/wire.JSON, error)"
     },
     {
       "id": "voqalize.LogOptions",

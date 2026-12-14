@@ -10,14 +10,20 @@ import (
 // cliFlag is a CLI flag's signature after normalisation
 // (parity/CONTRACT.md, "CLI"): what a `same` cli_flag entry must agree on.
 type cliFlag struct {
-	Names []string // without dashes, shortest first
+	Names []string // without dashes, shortest first; nil for a positional
 	Type  string   // bool, str, int, uint, float, duration, or Python's type name
 	Def   string   // canonical default; "" for the type's zero/unset value
+	// Positional is a positional argument: no names, only Nargs.
+	Positional bool
+	Nargs      string // argparse's nargs, "1" for its default (exactly one)
 }
 
 // String renders the normalised type and default: "float = 5.0", "str",
-// "bool", `str = "AppEvent"`.
+// "bool", `str = "AppEvent"`; a positional is "positional nargs=?".
 func (f cliFlag) String() string {
+	if f.Positional {
+		return "positional nargs=" + f.Nargs
+	}
 	if f.Def == "" {
 		return f.Type
 	}
@@ -45,6 +51,12 @@ func compareCLIFlag(pySig, goSig string) string {
 		return fmt.Sprintf("go signature %q: %v", goSig, err)
 	}
 	var diffs []string
+	if p.Positional || g.Positional {
+		if p.String() != g.String() {
+			diffs = append(diffs, fmt.Sprintf("python %s, go %s", p.positionalOrFlag(), g.positionalOrFlag()))
+		}
+		return strings.Join(diffs, "; ")
+	}
 	if p.String() != g.String() {
 		diffs = append(diffs, fmt.Sprintf("type/default: python %s, go %s", p, g))
 	}
@@ -52,6 +64,38 @@ func compareCLIFlag(pySig, goSig string) string {
 		diffs = append(diffs, fmt.Sprintf("names: python %s, go %s", strings.Join(p.Names, ","), strings.Join(g.Names, ",")))
 	}
 	return strings.Join(diffs, "; ")
+}
+
+// positionalOrFlag names a positional by its nargs and a flag by its names.
+func (f cliFlag) positionalOrFlag() string {
+	if f.Positional {
+		return f.String()
+	}
+	return "flag " + strings.Join(f.Names, ",") + " " + f.String()
+}
+
+// positional normalises a signature with no names= (a positional) whose
+// other fields are in f: nargs (absent: argparse's default, exactly one) and
+// the keys in ignore. Anything else has no gosurface equivalent.
+func positional(f map[string]string, ignore ...string) (cliFlag, error) {
+	out := cliFlag{Positional: true, Nargs: "1"}
+	if n, ok := f["nargs"]; ok {
+		switch v, err := strconv.Atoi(n); {
+		case n == "?" || n == "*" || n == "+":
+		case err == nil && v >= 2 && strconv.Itoa(v) == n:
+		default: // argparse's 1 (a list of one), REMAINDER, ...
+			return cliFlag{}, fmt.Errorf("positional nargs %s has no gosurface equivalent", n)
+		}
+		out.Nargs = n
+	}
+	delete(f, "nargs")
+	for _, k := range ignore {
+		delete(f, k)
+	}
+	if len(f) > 0 {
+		return cliFlag{}, fmt.Errorf("positional with %s has no gosurface equivalent", strings.Join(sortedKeys(f), ", "))
+	}
+	return out, nil
 }
 
 // sigFields splits "k=v k=v flag" (values have no spaces, except a quoted
@@ -104,11 +148,22 @@ func flagNames(v string) ([]string, error) {
 // `flag` flag can express normalises: action store (with a type of str,
 // int or float, absent = str), store_true or store_false; metavar is
 // ignored (help text only). nargs (other than store_true's 0), choices,
-// required and any other action are errors.
+// required and any other action are errors. A positional (no names=)
+// normalises to its nargs; besides it only metavar, type=str and
+// default=None are allowed (what a //parity:positional directive can say).
 func normPythonFlag(sig string) (cliFlag, error) {
 	f, err := sigFields(sig)
 	if err != nil {
 		return cliFlag{}, err
+	}
+	if _, ok := f["names"]; !ok {
+		if t, ok := f["type"]; ok && t != "str" {
+			return cliFlag{}, fmt.Errorf("positional of type %s has no gosurface equivalent", t)
+		}
+		if d, ok := f["default"]; ok && d != "None" {
+			return cliFlag{}, fmt.Errorf("positional with default %s has no gosurface equivalent", d)
+		}
+		return positional(f, "metavar", "type", "default")
 	}
 	names, err := flagNames(f["names"])
 	if err != nil {
@@ -160,11 +215,15 @@ func normPythonFlag(sig string) (cliFlag, error) {
 	return out, err
 }
 
-// normGoFlag normalises gosurface's "names=... type=<Go type> default=<lit>".
+// normGoFlag normalises gosurface's "names=... type=<Go type> default=<lit>",
+// or a positional's "" or "nargs=<nargs>".
 func normGoFlag(sig string) (cliFlag, error) {
 	f, err := sigFields(sig)
 	if err != nil {
 		return cliFlag{}, err
+	}
+	if _, ok := f["names"]; !ok {
+		return positional(f)
 	}
 	names, err := flagNames(f["names"])
 	if err != nil {

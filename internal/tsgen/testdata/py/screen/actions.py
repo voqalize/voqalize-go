@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import Field
+from pydantic import Base64Bytes, Field
 
 from voqalize.sdk import Action, AppEvent
 
@@ -17,20 +17,20 @@ class ShowTable(Action):
     """Put the table up."""
 
     rows: list[Row]
-    title: str = ""
-    caption: str | None = None
-    urgency: Urgency = Urgency.LOW
-    level: Level = Level.ONE
-    meta: dict[str, str] = {}
-    extra: dict[str, Any] = {}
-    anything: Any = None
-    tag: str = Field(default="", alias="data-tag")
-    scores: list[int | None] = []
-    by_id: dict[str, Row] = {}
-    tree: Node | None = None
-    flag: bool = False
-    raw: bytes = b""
-    pin: Point = Field(default_factory=Point, description="Where it sits.")
+    title: str
+    caption: str | None
+    urgency: Urgency
+    level: Level
+    meta: dict[str, str]
+    extra: dict[str, Any]
+    anything: Any
+    tag: str = Field(alias="data-tag")
+    scores: list[int | None]
+    by_id: dict[str, Row]
+    tree: Node | None
+    flag: bool
+    raw: Base64Bytes
+    pin: Point = Field(description="Where it sits.")
 
 
 class Dismiss(Action, name="close_it"):
@@ -42,7 +42,7 @@ class Dismiss(Action, name="close_it"):
 
 class OpenURL(Action):
     url: str
-    new_tab: bool = True
+    new_tab: bool
 
 
 class RowPicked(AppEvent):
@@ -51,7 +51,7 @@ class RowPicked(AppEvent):
     row: Row
     index: int
     note: str | None = None
-    quantity: int = 1
+    quantity: int = 0
 
 
 class FilterChanged(AppEvent, name="filter_set"):

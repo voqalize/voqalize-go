@@ -26,8 +26,12 @@ type ShowTable struct {
 	Flag     bool                  `json:"flag"`
 	Raw      []byte                `json:"raw"`
 	// Where it sits.
-	Pin shapes.Point `json:"pin"`
+	Pin shapes.Point `json:"pin" jsonschema:"Where it sits."`
 }
+
+// The JSONSchemaDescription methods repeat the doc comments for
+// voqalize.JSONSchema, which reads types at run time.
+func (ShowTable) JSONSchemaDescription() string { return "Put the table up." }
 
 // Take it down again.
 //
@@ -36,6 +40,10 @@ type ShowTable struct {
 type Dismiss struct{}
 
 func (Dismiss) ActionName() string { return "close_it" }
+
+func (Dismiss) JSONSchemaDescription() string {
+	return "Take it down again.\n\nAnswered by ``table_closed``; see :meth:`Desk.on_rtvi` for what that does.\nA comment end */ stays inside."
+}
 
 //voqalize:action
 type OpenURL struct {
@@ -52,6 +60,8 @@ type RowPicked struct {
 	Note     *string    `json:"note,omitempty"`
 	Quantity int        `json:"quantity,omitempty"`
 }
+
+func (RowPicked) JSONSchemaDescription() string { return "The person picked a row." }
 
 type FilterChanged struct {
 	Filter shapes.Filter `json:"filter"`

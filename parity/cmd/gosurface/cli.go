@@ -48,6 +48,22 @@ type cliFlag struct {
 	command string
 }
 
+// PositionalDirective declares a positional argument of a command, which
+// flag.FlagSet cannot: "//parity:positional <name> <nargs> <help>" in the
+// comment directly above the line of the command's flag.NewFlagSet call.
+const PositionalDirective = "//parity:positional"
+
+// cliPositional is one //parity:positional directive.
+type cliPositional struct {
+	name    string // without the angle brackets
+	nargs   string // argparse's nargs: "" (exactly one), ?, *, + or N >= 2
+	help    string
+	pos     token.Position
+	command string
+}
+
+var positionalName = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
+
 // listCLI statically reads the non-test .go files of dir/cmd/voqalize
 // (build constraints ignored) and returns its commands and flags, kinds
 // cli_command and cli_flag (parity/CONTRACT.md, "CLI"). No such directory:
@@ -73,6 +89,13 @@ type cliFlag struct {
 //     missed: fs.Var/Func/BoolFunc/TextVar, a non-literal argument, the
 //     package-level flag.<T>(...) (flag.CommandLine), or a flag-defining
 //     call on a receiver that is not a NewFlagSet variable in scope.
+//   - A positional argument is declared with a directive in the comment
+//     directly above the line of its command's flag.NewFlagSet call:
+//     "//parity:positional <name> <nargs> <help>", nargs 1 (exactly one),
+//     ?, *, + or an integer N >= 2. It is a cli_flag, id cli:<command>
+//     <name>, signature "" for 1 and "nargs=<nargs>" otherwise (as
+//     surface.py renders an argparse positional), value the first sentence
+//     of help. A directive anywhere else, or malformed, is an error.
 func listCLI(dir string) ([]Item, error) {
 	cdir := filepath.Join(dir, filepath.FromSlash(CLIDir))
 	entries, err := os.ReadDir(cdir)
@@ -96,13 +119,18 @@ func listCLI(dir string) ([]Item, error) {
 		files = append(files, f)
 	}
 
-	r := &cliReader{fset: fset, commands: map[string]string{}}
+	r := &cliReader{fset: fset, commands: map[string]string{}, pending: map[string][]cliPositional{}}
 	rootDoc := ""
 	for _, f := range files {
 		if f.Doc != nil && rootDoc == "" {
 			rootDoc = f.Doc.Text()
 		}
 		r.file(f)
+	}
+	for _, ps := range r.pending {
+		for _, p := range ps {
+			r.errs = append(r.errs, fmt.Sprintf("%s: %s is not in the comment directly above a flag.NewFlagSet call", p.pos, PositionalDirective))
+		}
 	}
 	if len(r.errs) > 0 {
 		slices.Sort(r.errs)
@@ -158,6 +186,19 @@ func listCLI(dir string) ([]Item, error) {
 			Value:     firstSentence(unquoteUsage(f.usage)),
 		})
 	}
+	for _, p := range r.positionals {
+		cid := "cli:" + p.command
+		id := cid + " <" + p.name + ">"
+		if ids[id] {
+			return nil, fmt.Errorf("%s: positional <%s> of %q declared twice", p.pos, p.name, p.command)
+		}
+		ids[id] = true
+		sig := ""
+		if p.nargs != "" {
+			sig = "nargs=" + p.nargs
+		}
+		items = append(items, Item{ID: id, Kind: "cli_flag", Parent: &cid, Signature: sig, Value: firstSentence(p.help)})
+	}
 	slices.SortFunc(items, func(a, b Item) int { return strings.Compare(a.ID, b.ID) })
 	return items, nil
 }
@@ -206,7 +247,54 @@ type cliReader struct {
 	fset     *token.FileSet
 	commands map[string]string // command name -> doc first sentence
 	flags    []cliFlag
-	errs     []string
+	// pending are the positional directives not yet attached to a
+	// FlagSet, by the "file:line" of the line below their comment.
+	pending     map[string][]cliPositional
+	positionals []cliPositional
+	errs        []string
+}
+
+// lineKey is "file:line" of a position.
+func lineKey(p token.Position) string { return fmt.Sprintf("%s:%d", p.Filename, p.Line) }
+
+// directives records the file's //parity:positional directives in
+// r.pending, keyed by the line below their comment group.
+func (r *cliReader) directives(f *ast.File) {
+	for _, g := range f.Comments {
+		below := r.fset.Position(g.End())
+		below.Line++
+		for _, c := range g.List {
+			if !strings.Contains(c.Text, "parity:positional") {
+				continue
+			}
+			rest, ok := strings.CutPrefix(c.Text, PositionalDirective+" ")
+			fields := strings.Fields(rest)
+			if !ok || len(fields) < 3 {
+				r.errorf(c, "write %s <name> <nargs> <help>", PositionalDirective)
+				continue
+			}
+			name, nargs := fields[0], fields[1]
+			if !positionalName.MatchString(name) {
+				r.errorf(c, "positional name %q is not valid (lower-case letters, digits, - and _)", name)
+				continue
+			}
+			switch n, err := strconv.Atoi(nargs); {
+			case nargs == "1":
+				nargs = ""
+			case nargs == "?" || nargs == "*" || nargs == "+":
+			case err == nil && n >= 2 && strconv.Itoa(n) == nargs:
+			default:
+				r.errorf(c, "positional nargs %q is not 1, ?, *, + or an integer >= 2", nargs)
+				continue
+			}
+			help := strings.TrimSpace(rest)
+			for range 2 { // drop name and nargs
+				help = strings.TrimSpace(help[strings.IndexAny(help, " \t"):])
+			}
+			key := lineKey(below)
+			r.pending[key] = append(r.pending[key], cliPositional{name: name, nargs: nargs, help: help, pos: r.pos(c)})
+		}
+	}
 }
 
 func (r *cliReader) errorf(n ast.Node, format string, args ...any) {
@@ -229,6 +317,7 @@ func (r *cliReader) file(f *ast.File) {
 			}
 		}
 	}
+	r.directives(f)
 	if flagPkg == "" || flagPkg == "_" {
 		return
 	}
@@ -301,6 +390,12 @@ func (r *cliReader) collectSets(n ast.Node, flagPkg string, sets map[string]stri
 			}
 			r.commands[name] = doc
 			sets[id.Name] = name
+			key := lineKey(r.fset.Position(call.Pos()))
+			for _, p := range r.pending[key] {
+				p.command = name
+				r.positionals = append(r.positionals, p)
+			}
+			delete(r.pending, key)
 		}
 		return true
 	})
