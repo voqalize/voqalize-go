@@ -10,6 +10,8 @@ import (
 	"os"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/voqalize/voqalize-go/parity/internal/calltrace"
 )
 
 // Surface is python.json or go.json (see parity/CONTRACT.md, "Surface JSON").
@@ -199,11 +201,13 @@ type Inputs struct {
 	Map       *SurfaceMap
 	Golden    *Golden
 	GoResults *GoResults
+	// Calls is parity/calls/results.json (layer 4); nil when absent.
+	Calls *calltrace.Results
 }
 
 // Paths names the input files.
 type Paths struct {
-	Python, Go, Surface, Golden, GoResults string
+	Python, Go, Surface, Golden, GoResults, Calls string
 }
 
 func loadInputs(p Paths) (*Inputs, error) {
@@ -223,6 +227,15 @@ func loadInputs(p Paths) (*Inputs, error) {
 	}
 	if in.GoResults, err = loadGoResults(p.GoResults); err != nil {
 		return nil, err
+	}
+	if p.Calls != "" {
+		in.Calls, err = calltrace.LoadResults(p.Calls)
+		if errors.Is(err, fs.ErrNotExist) {
+			in.Calls, err = nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
 	}
 	return &in, nil
 }

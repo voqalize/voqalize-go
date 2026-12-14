@@ -59,11 +59,25 @@ Exempt by surface.yaml golden: (1):
 
 - tts_language_hi: encode not_in_go: Go has no Language enum; Go sends tts.language_tag
 
-## Layers 3-5
+## Layer 4: full calls (conformance)
+
+0 of 10 cells differ; matrix run 1 time.
+
+| Run (kit + brain) | passed | failed | skipped | exit |
+| --- | ---: | ---: | ---: | ---: |
+| plain: python kit + python brain | 1 | 0 | 1 | 0 |
+| plain: go kit + go brain | 1 | 0 | 1 | 0 |
+
+| Scenario (plain brains) | verdict | brain frames, Python kit | brain frames, Go kit | driver frames, Python brain | driver frames, Go brain |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| (probe) | n/a | same | same | same | same |
+| greeting | same | same | same | same | same |
+| barge_in | same | n/a | n/a | n/a | n/a |
+
+## Layers 3 and 5
 
 | Layer | Status |
 | --- | ---: |
 | 3 Frame behavior | not started |
-| 4 Full calls (conformance) | not started |
 | 5 Adapters (contract clauses) | not started |
 
