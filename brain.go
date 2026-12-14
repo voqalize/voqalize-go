@@ -18,6 +18,20 @@ import "context"
 // the SDK's own congestion report, which OnError gets from a goroutine of its
 // own so it reaches a brain whose consumer is stalled). A panic in a hook is
 // recovered and treated as the hook's error. Guard state they share.
+//
+// Every hook gets a ctx; stop when it is done. Go cannot kill a goroutine, so
+// where Python cancels a task the SDK cancels ctx and waits: session teardown
+// waits for every running hook to return before OnSessionEnd runs, and
+// RunSession (or Handler's connection) returns only after that. A hook that
+// ignores ctx and blocks keeps the session, OnSessionEnd and RunSession from
+// ever finishing.
+//
+// A turn cut by a barge-in is no longer listened to, but until its hook
+// returns its Session calls still go out: a SendRTVI or Dispatch (or End) made
+// after the Interruption can reach the wire after the next turn's speech, a
+// SendRTVI or Dispatch still tagged with the old turn. Speaker calls fail once
+// the turn is cut; Session calls do not. So on ctx.Done() stop, rather than
+// finish the turn's side effects.
 type Brain interface {
 	// OnUserMessage is called when the human finished speaking, so the floor
 	// is the brain's. Speak through out; return when done:

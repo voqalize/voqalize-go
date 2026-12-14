@@ -50,6 +50,10 @@ type RunOptions struct {
 // newBrain with the verified Identity (an error from it is returned, and the
 // session is not run) and runs the brain until End, Cancel, the socket closing
 // or ctx ending. A session that ended normally returns nil.
+//
+// Teardown cancels every hook's ctx and waits for each to return, then runs
+// OnSessionEnd; RunSession returns after that. A hook that ignores its ctx
+// keeps RunSession from returning (see [Brain]).
 func RunSession(ctx context.Context, ch Channel, newBrain BrainFactory, opts RunOptions) error {
 	return defaultHost.run(ctx, ch, newBrain, opts)
 }
@@ -68,6 +72,12 @@ type HandlerOptions struct {
 // Authorization header, verifies the token as RunSession does, and runs one
 // session per connection. A request without session_id is closed with 1008, a
 // rejected token with 4000; a session that ends is closed with 1000.
+//
+// It accepts a connection from any Origin, as Python's server does: the
+// token is the authentication (so with AllowUnverified, anyone who can reach
+// the URL gets a session). As with RunSession, a connection is closed only
+// after every hook has returned and OnSessionEnd has run; a hook that ignores
+// its ctx holds its connection open (see [Brain]).
 func Handler(newBrain BrainFactory, opts HandlerOptions) http.Handler {
 	return &wsHandler{h: defaultHost, newBrain: newBrain, opts: opts}
 }

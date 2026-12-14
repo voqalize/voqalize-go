@@ -20,8 +20,16 @@ const RequestTimeout = 10 * time.Second
 // The SDK makes the Session; a brain never builds one. Its methods are safe
 // for concurrent use, and the ones that send (SendRTVI, Dispatch, End) never
 // block: called inside a turn, what they send reaches the wire in the order
-// the turn runs, so it cannot jump ahead of speech already spoken, and it is
-// annotated with that turn for traces.
+// the turn runs, so it cannot jump ahead of speech already spoken.
+//
+// The turn tag (the turn id SendRTVI and Dispatch annotate their frame with,
+// for traces) comes only from the Session handed to that turn's speaking hook
+// (OnUserMessage, OnUserIdle): each turn gets its own. The Session other hooks
+// get (OnSessionStart, Greet, OnRTVI, OnFinalize, OnError, OnSessionEnd) is
+// the session's untagged one, and a Session stored from one of them, or from
+// an earlier turn, keeps its own tag: calling it inside a later turn sends no
+// turn id (or the earlier turn's). Use the Session the current hook was
+// handed.
 type Session struct {
 	c *sessionCore
 	// turn is the turn a speaking hook was handed this Session for (Python's
@@ -101,6 +109,10 @@ func (s *Session) CanReportSteps() bool {
 // (wire.RTVITypeServerMessage, ServerResponse, ErrorResponse, UICommand,
 // UIJobGroup) may be sent; any other type is a *WireError, and data NewJSON
 // cannot encode is its error. Nothing is sent when it returns an error.
+//
+// The frame carries the turn id of the turn whose speaking hook was handed
+// this Session, and none from any other Session (see [Session]); a Session
+// stored earlier, say from OnSessionStart, sends no turn id.
 func (s *Session) SendRTVI(typ wire.RTVIType, data any, id *string) error {
 	return s.sendRTVI(typ, data, id)
 }
@@ -109,7 +121,9 @@ func (s *Session) SendRTVI(typ wire.RTVIType, data any, id *string) error {
 // back. It is SendRTVI(wire.RTVITypeUICommand, {"command": <the action's wire
 // name>, "payload": ActionPayload(a)}, nil): RTVI's own ui-command, which a
 // pipecat client reads with useUICommandHandler. An answer is an ordinary
-// client-message arriving at OnRTVI. It returns ActionPayload's error.
+// client-message arriving at OnRTVI. It returns ActionPayload's error. Its
+// frame is tagged with a turn as SendRTVI's is: only from the Session handed
+// to that turn's speaking hook.
 func (s *Session) Dispatch(a Action) error {
 	return s.dispatch(a)
 }
