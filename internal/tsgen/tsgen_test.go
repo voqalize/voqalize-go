@@ -13,35 +13,52 @@ import (
 const (
 	pySource = "screen.actions" // what Python is pointed at, in testdata/py
 	goPkg    = "./testdata/go/screen"
-	pyOut    = "testdata/screen.ts" // Python's output, committed
 )
 
-// generate runs the generator on the Go twin with Python's header strings.
+// fixtures are the Python modules (in testdata/py) with Go twins (in
+// testdata/go) whose `voqalize types` output must be the same, byte for
+// byte; testdata/<name>.ts is Python's output, committed. rev1..rev3 are a
+// reviewer's: deep nesting and generics, enums and time, shared shapes and
+// imports. (A time.Duration field is a documented difference, so rev2 has
+// none; see TestDurationIsANumber.)
+var fixtures = []struct{ name, pySource, goPkg string }{
+	{"screen", pySource, goPkg},
+	{"rev1", "rev1.actions", "./testdata/go/rev1"},
+	{"rev2", "rev2.actions", "./testdata/go/rev2"},
+	{"rev3", "rev3.actions", "./testdata/go/rev3"},
+}
+
+func pyOut(name string) string { return "testdata/" + name + ".ts" }
+
+// generate runs the generator on the screen twin with Python's header
+// strings.
 func generate(t *testing.T, opts Options) string {
 	t.Helper()
+	return generateFrom(t, pySource, goPkg, opts)
+}
+
+func generateFrom(t *testing.T, source, pkg string, opts Options) string {
+	t.Helper()
 	if opts.Source == "" {
-		opts.Source = pySource
-		opts.Command = "voqalize types " + pySource
+		opts.Source = source
+		opts.Command = "voqalize types " + source
 	}
-	res, err := Generate(goPkg, opts)
+	res, err := Generate(pkg, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return res.Text
 }
 
-// TestPythonOutputIsCurrent re-runs Python's `voqalize types` on the Python
-// fixture when PARITY_PYTHON names a Python with the pinned SDK (the bench's
-// parity/.venv/bin/python; a relative path is from the repository root), and checks the committed output is what it
-// writes. PARITY_WRITE_RESULTS=1 rewrites it.
-func TestPythonOutputIsCurrent(t *testing.T) {
+// pythonPath is PARITY_PYTHON, a relative path taken from the repository
+// root (the first directory upward holding parity/go.mod), as make runs it;
+// "" skips.
+func pythonPath(t *testing.T) string {
 	py := os.Getenv("PARITY_PYTHON")
 	if py == "" {
 		t.Skip("PARITY_PYTHON not set: comparing against the committed Python output")
 	}
 	if !filepath.IsAbs(py) && strings.Contains(py, string(filepath.Separator)) {
-		// A relative path is relative to the repository root (the first
-		// directory upward holding parity/go.mod), as make runs it.
 		dir, err := filepath.Abs(".")
 		if err != nil {
 			t.Fatal(err)
@@ -58,50 +75,68 @@ func TestPythonOutputIsCurrent(t *testing.T) {
 		}
 		py = filepath.Join(dir, py)
 	}
-	cmd := exec.Command(py, "-m", "voqalize.sdk.cli", "types", pySource)
-	cmd.Dir = filepath.Join("testdata", "py")
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("python: %v\n%s", err, stderr.String())
-	}
-	if os.Getenv("PARITY_WRITE_RESULTS") == "1" {
-		if err := os.WriteFile(pyOut, out, 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	want, err := os.ReadFile(pyOut)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(out, want) {
-		t.Fatalf("%s is stale: Python now writes\n%s", pyOut, out)
+	return py
+}
+
+// TestPythonOutputIsCurrent re-runs Python's `voqalize types` on each
+// Python fixture when PARITY_PYTHON names a Python with the pinned SDK (the
+// bench's parity/.venv/bin/python), and checks the committed output is what
+// it writes. PARITY_WRITE_RESULTS=1 rewrites it.
+func TestPythonOutputIsCurrent(t *testing.T) {
+	py := pythonPath(t)
+	for _, f := range fixtures {
+		t.Run(f.name, func(t *testing.T) {
+			cmd := exec.Command(py, "-B", "-m", "voqalize.sdk.cli", "types", f.pySource)
+			cmd.Dir = filepath.Join("testdata", "py")
+			var stderr bytes.Buffer
+			cmd.Stderr = &stderr
+			out, err := cmd.Output()
+			if err != nil {
+				t.Fatalf("python: %v\n%s", err, stderr.String())
+			}
+			if os.Getenv("PARITY_WRITE_RESULTS") == "1" {
+				if err := os.WriteFile(pyOut(f.name), out, 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			want, err := os.ReadFile(pyOut(f.name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(out, want) {
+				t.Fatalf("%s is stale: Python now writes\n%s", pyOut(f.name), out)
+			}
+		})
 	}
 }
 
-// TestSameTypeScriptAsPython is the parity test: the Go twin of the Python
+// TestSameTypeScriptAsPython is the parity test: the Go twin of each Python
 // fixture generates Python's file byte for byte.
 func TestSameTypeScriptAsPython(t *testing.T) {
-	want, err := os.ReadFile(pyOut)
-	if err != nil {
-		t.Fatal(err)
-	}
-	got := generate(t, Options{})
-	if got != string(want) {
-		gl, wl := strings.Split(got, "\n"), strings.Split(string(want), "\n")
-		for i := range max(len(gl), len(wl)) {
-			var g, w string
-			if i < len(gl) {
-				g = gl[i]
+	for _, f := range fixtures {
+		t.Run(f.name, func(t *testing.T) {
+			want, err := os.ReadFile(pyOut(f.name))
+			if err != nil {
+				t.Fatal(err)
 			}
-			if i < len(wl) {
-				w = wl[i]
+			got := generateFrom(t, f.pySource, f.goPkg, Options{})
+			if got == string(want) {
+				return
 			}
-			if g != w {
-				t.Fatalf("differs from Python at line %d:\n go: %q\n py: %q\n\nGo wrote:\n%s", i+1, g, w, got)
+			gl, wl := strings.Split(got, "\n"), strings.Split(string(want), "\n")
+			for i := range max(len(gl), len(wl)) {
+				var g, w string
+				if i < len(gl) {
+					g = gl[i]
+				}
+				if i < len(wl) {
+					w = wl[i]
+				}
+				if g != w {
+					t.Fatalf("differs from Python at line %d:\n go: %q\n py: %q\n\nGo wrote:\n%s", i+1, g, w, got)
+				}
 			}
-		}
+		})
 	}
 }
 
@@ -196,5 +231,21 @@ func TestDocAndHelpersFollowPython(t *testing.T) {
 	}
 	if got := lit(`a\b`); got != `"a\\b"` {
 		t.Errorf("lit = %q", got)
+	}
+}
+
+func TestGenericsAreNamedByPythonTypes(t *testing.T) {
+	text := generateFrom(t, "generics", "./testdata/go/generics", Options{})
+	// pydantic's keys for the Python twin's genBox[list[int]], ...
+	// (pystr's tests hold the rule against Python).
+	for _, want := range []string{
+		"  a: Box_list_int__;", "  b: Box_float_;", "  c: Box_bool_;", "  d: Pair_int_str_;",
+		"  e: Box_dict_str__Union_Leaf__NoneType___;", "  f: Box_Pair_int__str__;", "  h: Box_Any_;",
+		"  i: Box_datetime_;", "  j: Box_bytes_;", "  k: Box_Union_list_dict_int__dict_str__Any_____NoneType__;",
+		"export interface Box_Pair_int__str__ {\n  item: Pair_int_str_;",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %q in\n%s", want, text)
+		}
 	}
 }

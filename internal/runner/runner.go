@@ -401,7 +401,7 @@ func (r *Runner) pump(ctx context.Context) {
 func (r *Runner) handle(ctx context.Context, f wire.Frame) {
 	defer func() {
 		if p := recover(); p != nil {
-			slog.Error("voqalize: adapter.HandleFrame panicked",
+			slog.ErrorContext(ctx, "voqalize: adapter.HandleFrame panicked",
 				"frame", fmt.Sprintf("%T", f), "panic", p, "stack", string(debug.Stack()))
 		}
 	}()
@@ -411,7 +411,7 @@ func (r *Runner) handle(ctx context.Context, f wire.Frame) {
 func (r *Runner) closeAdapter(ctx context.Context) {
 	defer func() {
 		if p := recover(); p != nil {
-			slog.Error("voqalize: adapter.Close panicked", "panic", p, "stack", string(debug.Stack()))
+			slog.ErrorContext(ctx, "voqalize: adapter.Close panicked", "panic", p, "stack", string(debug.Stack()))
 		}
 	}()
 	r.adapter.Close(ctx)

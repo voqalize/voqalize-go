@@ -71,7 +71,17 @@
 //
 // A nil slice or map is sent as null by encoding/json, but is typed T[] /
 // Record<...> (Python's list[T] / dict[str, V]); a slice that may be null is
-// a *[]T. A struct used under two names in different packages is an error
-// rather than pydantic's module-qualified name; an instantiated generic
-// struct is named Name_Arg_ as pydantic names Name[Arg].
+// a *[]T. Two structs of one name in different packages are an error rather
+// than pydantic's module-qualified names. time.Duration is a number where
+// Python's timedelta is a string.
+//
+// An instantiated generic struct is named as pydantic names the Python
+// generic model: the normalized Name[A,B] with each type argument in its
+// Python name (string str, integers int, floats float, bool bool, []byte
+// bytes, []T list[T], map[K]V dict[K, V], *T Union[T, NoneType], any Any,
+// time.Time datetime, a struct or enum its own name), so Box[string] is
+// Box_str_ and Box[[]int] Box_list_int__ (internal/pystr).
+//
+// These differences are also the user's: cmd/voqalize's doc and `voqalize
+// types --help` list them.
 package tsgen

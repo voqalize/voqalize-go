@@ -69,17 +69,24 @@ func TestTypesUsageErrorsAreArgparses(t *testing.T) {
 	for _, tc := range []struct {
 		args []string
 		msg  string
+		root bool // reported by the top-level parser, under the root usage
 	}{
-		{[]string{"a", "b", "--x", "c"}, "unrecognized arguments: b --x c"},
-		{[]string{"--x", "a", "b"}, "unrecognized arguments: --x b"},
-		{[]string{"-x", "a"}, "unrecognized arguments: -x"},
-		{[]string{"-o"}, "argument -o/--out: expected one argument"},
-		{[]string{"--ou"}, "argument -o/--out: expected one argument"},
-		{[]string{"--union-name"}, "argument --union-name: expected one argument"},
-		{[]string{"--u", "X", "--", "a", "b"}, "unrecognized arguments: b"},
+		{[]string{"a", "b", "--x", "c"}, "unrecognized arguments: b --x c", true},
+		{[]string{"--x", "a", "b"}, "unrecognized arguments: --x b", true},
+		{[]string{"-x", "a"}, "unrecognized arguments: -x", true},
+		{[]string{"--u", "X", "--", "a", "b"}, "unrecognized arguments: b", true},
+		{[]string{"-o"}, "argument -o/--out: expected one argument", false},
+		{[]string{"--ou"}, "argument -o/--out: expected one argument", false},
+		{[]string{"--union-name"}, "argument --union-name: expected one argument", false},
+		{[]string{"--help=1"}, "argument -h/--help: ignored explicit argument '1'", false},
+		{[]string{"--he="}, "argument -h/--help: ignored explicit argument ''", false},
 	} {
 		code, stdout, stderr := runArgs(append([]string{"types"}, tc.args...)...)
-		if want := typesUsage + "voqalize types: error: " + tc.msg + "\n"; code != 2 || stdout != "" || stderr != want {
+		want := typesUsage + "voqalize types: error: " + tc.msg + "\n"
+		if tc.root {
+			want = rootUsage + "voqalize: error: " + tc.msg + "\n"
+		}
+		if code != 2 || stdout != "" || stderr != want {
 			t.Errorf("%q: exit %d, stderr %q, want %q", tc.args, code, stderr, want)
 		}
 	}

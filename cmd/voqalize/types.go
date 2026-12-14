@@ -19,6 +19,9 @@ type typesFlags struct {
 	out            string
 	unionName      string
 	eventUnionName string
+	// unrecognized are the arguments it does not take, in order; the
+	// top-level parser reports them (see run).
+	unrecognized []string
 }
 
 const typesProg = "voqalize types"
@@ -41,15 +44,25 @@ options:
                         name of the action union
   --event-union-name EVENT_UNION_NAME
                         name of the app-event union
+
+Differences from Python's voqalize types: a struct is an action or an event
+when it has an ActionName or EventName method, is passed to Dispatch,
+ActionPayload or NewAppEvents in the package, or its doc comment holds
+//voqalize:action or //voqalize:event; time.Duration is a number
+(nanoseconds); two structs of one name are an error; a field is optional
+exactly when tagged omitempty or omitzero. See "go doc
+github.com/voqalize/voqalize-go/cmd/voqalize".
 `
 
 // parseTypes reads the arguments of `voqalize types`, which generates
 // TypeScript action and event types from a brain package.
 //
-// The arguments are parsed the way
-// Python's argparse parses them: "--opt value", "--opt=value", "-o value",
-// "-ovalue", any unambiguous prefix of a long option, -h/--help, "--" ending
-// the options, one positional, argparse's error messages.
+// The arguments are parsed the way Python's argparse parses them: "--opt
+// value", "--opt=value", "-o value", "-ovalue", any unambiguous prefix of a
+// long option, -h/--help, "--" ending the options, one positional,
+// argparse's error messages. Arguments it does not take are returned in
+// unrecognized: argparse reports them from the top-level parser, as
+// "voqalize: error: unrecognized arguments: ..." under the root usage.
 func parseTypes(args []string) (*typesFlags, error) {
 	var f typesFlags
 	// The positional is parsed by hand below; the directive declares it to
@@ -119,6 +132,9 @@ func parseTypes(args []string) (*typesFlags, error) {
 			continue
 		}
 		if opt == "--help" {
+			if hasValue {
+				return nil, &usageError{"argument -h/--help: ignored explicit argument " + pyRepr(value)}
+			}
 			return nil, errHelp
 		}
 		if !hasValue {
@@ -136,16 +152,12 @@ func parseTypes(args []string) (*typesFlags, error) {
 			return nil, err
 		}
 	}
-	var unrecognized []string
 	for _, r := range rest {
 		if r.positional && f.pkg == "" {
 			f.pkg = r.text
 			continue
 		}
-		unrecognized = append(unrecognized, r.text)
-	}
-	if len(unrecognized) > 0 {
-		return nil, &usageError{"unrecognized arguments: " + strings.Join(unrecognized, " ")}
+		f.unrecognized = append(f.unrecognized, r.text)
 	}
 	return &f, nil
 }
@@ -158,7 +170,7 @@ var generate = tsgen.Generate
 // as Python's `voqalize types <module>` does for a Python module. Errors
 // Python raises as SystemExit (a message, exit 1) are "voqalize types: ..."
 // on stderr, exit 1.
-func runTypes(args []string, stdout, stderr io.Writer) int {
+func runTypes(args, topUnknown []string, stdout, stderr io.Writer) int {
 	f, err := parseTypes(args)
 	if err == errHelp {
 		fmt.Fprint(stdout, typesHelp)
@@ -167,6 +179,9 @@ func runTypes(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		fmt.Fprintf(stderr, "%s%s: error: %s\n", typesUsage, typesProg, err.Error())
 		return 2
+	}
+	if code := unrecognized(stderr, topUnknown, f.unrecognized); code >= 0 {
+		return code
 	}
 	if f.pkg == "" {
 		fmt.Fprintf(stderr, "%s: name the package declaring your actions\n", typesProg)

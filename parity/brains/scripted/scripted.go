@@ -355,7 +355,7 @@ func (b *Brain) do(ctx context.Context, s *voqalize.Session, stream string, a Ac
 		var ev voqalize.AppEvent
 		ok := false
 		if msg != nil {
-			ev, ok = events.Parse(*msg)
+			ev, ok = events.Parse(ctx, *msg)
 		}
 		if !ok {
 			b.log.add(stream, "app_event none")

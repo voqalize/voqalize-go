@@ -6,13 +6,12 @@ import (
 	"fmt"
 	"maps"
 	"reflect"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/voqalize/voqalize-go/internal/pyjson"
+	"github.com/voqalize/voqalize-go/internal/pystr"
 	"github.com/voqalize/voqalize-go/wire"
 )
 
@@ -34,14 +33,23 @@ import (
 //     decoded event holds when the key is missing (null for a pointer or an
 //     interface, [] and {} for a slice and a map, its zero value otherwise;
 //     none for a struct, as pydantic writes none for a default_factory).
-//   - A field's "title" is pydantic's: its JSON name in Python's str.title()
-//     with _ as a space (by_id → "By Id"), left out when the field is a named
-//     struct or an enum, possibly a pointer to one (the def has its title).
+//   - A field's "title" is pydantic's: name.title().replace('_', ' ').strip()
+//     of its JSON name, with Python's str.title() (by_id → "By Id", _u → "U",
+//     x2y → "X2Y"), left out when the field is a named struct or an enum,
+//     possibly a pointer to one (the def has its title).
 //   - Named structs (and enums) a field reaches are "$defs" entries, keyed by
-//     type name ("Box_Row_" for the generic Box[Row], titled "Box[Row]"),
-//     referenced as {"$ref": "#/$defs/<name>"}; a type that reaches itself
-//     makes the whole schema {"$defs": {...}, "$ref": ...}, as pydantic does.
-//     Two types of one name are an error.
+//     type name, referenced as {"$ref": "#/$defs/<name>"}; a type that
+//     reaches itself makes the whole schema {"$defs": {...}, "$ref": ...}, as
+//     pydantic does. Two types of one name are an error. An instantiated
+//     generic is named as pydantic names the Python generic model, its type
+//     arguments in Python's names: Box[string] is "Box[str]" (key
+//     "Box_str_"), Box[[]int] "Box[list[int]]" ("Box_list_int__"),
+//     Pair[int, *Row] "Pair[int, Union[Row, NoneType]]"; float64 is float,
+//     map[string]V dict[str, V], []byte bytes, any Any, time.Time datetime.
+//   - A nested struct that is itself an action or an event (it has an
+//     ActionName or EventName method) has "additionalProperties": false in
+//     its def, as a nested Python Action or AppEvent forbids extra keys; any
+//     other nested struct allows them, as a plain BaseModel does.
 //   - *T is {"anyOf": [<T>, {"type": "null"}]}. string, bool, integer and
 //     float kinds are "string", "boolean", "integer" and "number"; []T and
 //     [N]T an array of T; []byte a string of format base64 (Base64Bytes);
@@ -67,6 +75,29 @@ import (
 //
 // It fails when v is not a struct or a pointer to one, or reaches a type
 // encoding/json cannot write (a channel, a func, a complex number).
+//
+// # Differences from Python
+//
+// Equivalent types give the same schema except where Go cannot say what the
+// Python class says:
+//
+//   - Defaults. A Go field has no default other than its zero value, so a
+//     field is either required (no omitempty/omitzero) or optional with its
+//     zero value as "default" (0, "", false, null, [], {}). A Python field
+//     with a non-zero default (retries: int = 3) has no Go equivalent: make
+//     it required, or optional with the zero default and treat zero as 3.
+//   - time.Duration is "integer" nanoseconds, as encoding/json writes it,
+//     where Python's timedelta is {"format": "duration", "type": "string"}
+//     (ISO 8601). Send a duration as an integer number of seconds or
+//     milliseconds in both SDKs to keep them alike.
+//   - "additionalProperties": false is on the top type and on nested types
+//     with an ActionName or EventName method only. A Go type marked an action
+//     only statically (passed to Dispatch, or a //voqalize:action directive,
+//     which `voqalize types` reads) is not known to be one at run time, so
+//     as a nested type it allows extra keys.
+//   - A named type argument of a generic is resolved through the types the
+//     top type reaches; one no field reaches (a phantom type parameter) keeps
+//     its Go name, so a named string type there is not written as str.
 func JSONSchema(v any) (wire.JSON, error) {
 	t := reflect.TypeOf(v)
 	if t != nil && t.Kind() == reflect.Pointer {
@@ -75,7 +106,8 @@ func JSONSchema(v any) (wire.JSON, error) {
 	if t == nil || t.Kind() != reflect.Struct {
 		return nil, fmt.Errorf("voqalize: JSONSchema takes a struct or a pointer to one; got %T", v)
 	}
-	g := &schemaGen{top: t, defs: schemaDefs{}, owner: map[string]reflect.Type{}}
+	g := &schemaGen{top: t, defs: schemaDefs{}, owner: map[string]reflect.Type{}, reached: map[string]reflect.Type{}}
+	g.reach(t)
 	top, err := g.structSchema(t, true)
 	if err != nil {
 		return nil, err
@@ -101,6 +133,9 @@ type schemaGen struct {
 	topRef bool // the top type reaches itself
 	defs   schemaDefs
 	owner  map[string]reflect.Type // def name -> its type
+	// reached are the named types the top type reaches, by package path
+	// and name (see generic).
+	reached map[string]reflect.Type
 }
 
 // schemaDefs is "$defs": keyed by def name, so no key is a keyword.
@@ -216,23 +251,220 @@ func nullable(s map[string]any) map[string]any {
 	return map[string]any{"anyOf": []any{s, map[string]any{"type": "null"}}}
 }
 
-var genericQualifier = regexp.MustCompile(`[\w./-]*\.`)
-var defNameSanitizer = regexp.MustCompile(`[^A-Za-z0-9_]+`)
-
-// title is a named type's title: its name, a generic's type arguments
-// without their package paths (Box[Row]).
+// title is a named type's title: its name, or for an instantiated generic
+// pydantic's Name[A, B], each type argument named as Python names the
+// equivalent type (string str, float64 float, []int list[int], *T
+// Union[T, NoneType]: pyName).
 func (g *schemaGen) title(t reflect.Type) string {
-	name := t.Name()
-	if i := strings.IndexByte(name, '['); i >= 0 {
-		name = name[:i] + genericQualifier.ReplaceAllString(name[i:], "")
+	base, args := g.generic(t)
+	if args == nil {
+		return base
 	}
-	return name
+	return pystr.GenericTitle(base, args)
 }
 
-// name is a named type's def key: its title with every run of characters
-// other than letters, digits and _ as one _ (pydantic's Box_Row_).
+// name is a named type's def key: pydantic's normalized Name[A,B] (Box_str_,
+// Box_list_int__).
 func (g *schemaGen) name(t reflect.Type) string {
-	return defNameSanitizer.ReplaceAllString(g.title(t), "_")
+	base, args := g.generic(t)
+	return pystr.DefKey(base, args)
+}
+
+// generic splits a named type's name into the name and its type arguments
+// as Python names (nil when not generic). reflect gives only the text of
+// the arguments, so a named argument is resolved by the types the top type
+// reaches (any argument a field uses); others keep their own name.
+func (g *schemaGen) generic(t reflect.Type) (string, []string) {
+	name := t.Name()
+	i := strings.IndexByte(name, '[')
+	if i < 0 {
+		return name, nil
+	}
+	p := &typeArgParser{g: g, s: name, i: i + 1}
+	var args []string
+	for p.i < len(p.s) && p.s[p.i] != ']' {
+		args = append(args, p.parse())
+		if p.i < len(p.s) && p.s[p.i] == ',' {
+			p.i++
+		}
+	}
+	return name[:i], args
+}
+
+// pyName is the Python name of the type pydantic would see for t, as a
+// generic model's name spells its type arguments.
+func (g *schemaGen) pyName(t reflect.Type) string {
+	switch t {
+	case timeType:
+		return pystr.Datetime
+	case durationType:
+		return pystr.Int
+	case jsonNumberType:
+		return pystr.Float
+	case rawMessageType, wireJSONType:
+		return pystr.Any
+	}
+	if t.Name() != "" && t.Kind() != reflect.Struct {
+		if _, ok := method[schemaEnum](t); ok {
+			return g.title(t)
+		}
+	}
+	switch {
+	case t.Kind() != reflect.Pointer && t.Kind() != reflect.Interface && implementsEither(t, marshalerType):
+		return pystr.Any
+	case t.Kind() != reflect.Pointer && t.Kind() != reflect.Interface && implementsEither(t, textMarshalType):
+		return pystr.Str
+	}
+	switch t.Kind() {
+	case reflect.Bool:
+		return pystr.Bool
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		return pystr.Int
+	case reflect.Float32, reflect.Float64:
+		return pystr.Float
+	case reflect.String:
+		return pystr.Str
+	case reflect.Interface:
+		return pystr.Any
+	case reflect.Pointer:
+		return pystr.Optional(g.pyName(t.Elem()))
+	case reflect.Slice:
+		if e := t.Elem(); e.Kind() == reflect.Uint8 && !implementsEither(e, marshalerType) && !implementsEither(e, textMarshalType) {
+			return pystr.Bytes
+		}
+		return pystr.List(g.pyName(t.Elem()))
+	case reflect.Array:
+		return pystr.List(g.pyName(t.Elem()))
+	case reflect.Map:
+		return pystr.Dict(g.pyName(t.Key()), g.pyName(t.Elem()))
+	case reflect.Struct:
+		if t.Name() == "" {
+			return pystr.Dict(pystr.Str, pystr.Any)
+		}
+		return g.title(t)
+	}
+	return t.String()
+}
+
+// reach records every named type t reaches (fields, elements, keys), by the
+// text reflect writes for it in a type argument: its package path, a dot,
+// its name.
+func (g *schemaGen) reach(t reflect.Type) {
+	if t.Name() != "" {
+		key := t.PkgPath() + "." + t.Name()
+		if _, ok := g.reached[key]; ok {
+			return
+		}
+		g.reached[key] = t
+	}
+	switch t.Kind() {
+	case reflect.Pointer, reflect.Slice, reflect.Array:
+		g.reach(t.Elem())
+	case reflect.Map:
+		g.reach(t.Key())
+		g.reach(t.Elem())
+	case reflect.Struct:
+		for i := range t.NumField() {
+			g.reach(t.Field(i).Type)
+		}
+	}
+}
+
+// typeArgParser reads the type arguments reflect writes in a generic type's
+// name (Box[[]int], Pair[int,map[string]*example.com/p.Leaf]) as Python
+// names.
+type typeArgParser struct {
+	g *schemaGen
+	s string
+	i int
+}
+
+var builtinPyNames = map[string]string{
+	"bool": pystr.Bool, "string": pystr.Str, "float32": pystr.Float, "float64": pystr.Float,
+	"int": pystr.Int, "int8": pystr.Int, "int16": pystr.Int, "int32": pystr.Int, "int64": pystr.Int,
+	"uint": pystr.Int, "uint8": pystr.Int, "uint16": pystr.Int, "uint32": pystr.Int, "uint64": pystr.Int,
+	"uintptr": pystr.Int,
+}
+
+func (p *typeArgParser) rest() string { return p.s[p.i:] }
+
+// parse reads one type and returns its Python name.
+func (p *typeArgParser) parse() string {
+	switch r := p.rest(); {
+	case strings.HasPrefix(r, "*"):
+		p.i++
+		return pystr.Optional(p.parse())
+	case strings.HasPrefix(r, "[]uint8") && !p.identContinues(len("[]uint8")):
+		p.i += len("[]uint8")
+		return pystr.Bytes
+	case strings.HasPrefix(r, "["):
+		p.i = p.i + strings.IndexByte(r, ']') + 1
+		return pystr.List(p.parse())
+	case strings.HasPrefix(r, "map["):
+		p.i += len("map[")
+		k := p.parse()
+		p.i++ // ]
+		return pystr.Dict(k, p.parse())
+	case strings.HasPrefix(r, "interface {"), strings.HasPrefix(r, "struct {"):
+		any_ := strings.HasPrefix(r, "interface")
+		p.skipBraces()
+		if any_ {
+			return pystr.Any
+		}
+		return pystr.Dict(pystr.Str, pystr.Any)
+	}
+	start := p.i
+	for p.i < len(p.s) && !strings.ContainsRune("[],", rune(p.s[p.i])) {
+		p.i++
+	}
+	ident := p.s[start:p.i]
+	if py, ok := builtinPyNames[ident]; ok {
+		return py
+	}
+	var args []string
+	if p.i < len(p.s) && p.s[p.i] == '[' {
+		p.i++
+		for p.i < len(p.s) && p.s[p.i] != ']' {
+			args = append(args, p.parse())
+			if p.i < len(p.s) && p.s[p.i] == ',' {
+				p.i++
+			}
+		}
+		p.i++ // ]
+	}
+	if t, ok := p.g.reached[p.s[start:p.i]]; ok {
+		return p.g.pyName(t)
+	}
+	base := ident[strings.LastIndexByte(ident, '.')+1:]
+	if args != nil {
+		return pystr.GenericTitle(base, args)
+	}
+	return base
+}
+
+func (p *typeArgParser) identContinues(n int) bool {
+	if p.i+n >= len(p.s) {
+		return false
+	}
+	return !strings.ContainsRune("[],", rune(p.s[p.i+n]))
+}
+
+// skipBraces moves past an interface { ... } or struct { ... }.
+func (p *typeArgParser) skipBraces() {
+	depth := 0
+	for ; p.i < len(p.s); p.i++ {
+		switch p.s[p.i] {
+		case '{':
+			depth++
+		case '}':
+			depth--
+			if depth == 0 {
+				p.i++
+				return
+			}
+		}
+	}
 }
 
 func (g *schemaGen) ref(t reflect.Type) map[string]any {
@@ -296,8 +528,9 @@ func (g *schemaGen) enumDef(t reflect.Type, e schemaEnum) (map[string]any, error
 	return g.ref(t), nil
 }
 
-// structSchema is a named struct's model schema; top adds
-// additionalProperties false (Python's Action and AppEvent forbid extras).
+// structSchema is a named struct's model schema. The top type, and a nested
+// one that is itself an action or an event (isActionOrEvent), get
+// additionalProperties false: Python's Action and AppEvent forbid extras.
 func (g *schemaGen) structSchema(t reflect.Type, top bool) (map[string]any, error) {
 	props := pyjson.Object{}
 	var required []any
@@ -308,7 +541,7 @@ func (g *schemaGen) structSchema(t reflect.Type, top bool) (map[string]any, erro
 			return nil, fmt.Errorf("%w (field %s.%s)", err, t.Name(), sf.Name)
 		}
 		if !refersToDef(s) {
-			s["title"] = pyTitle(f.Name)
+			s["title"] = pystr.FieldTitle(f.Name)
 		}
 		if desc := sf.Tag.Get("jsonschema"); desc != "" {
 			s["description"] = desc
@@ -326,13 +559,25 @@ func (g *schemaGen) structSchema(t reflect.Type, top bool) (map[string]any, erro
 	if len(required) > 0 {
 		d["required"] = required
 	}
-	if top {
+	if top || isActionOrEvent(t) {
 		d["additionalProperties"] = false
 	}
 	if desc, ok := method[schemaDescriber](t); ok {
 		d["description"] = desc.JSONSchemaDescription()
 	}
 	return d, nil
+}
+
+// isActionOrEvent reports whether a struct says it is an action or an event
+// at run time: an ActionName or EventName method (on T or *T). The static
+// marks `voqalize types` also reads (a Dispatch call, a //voqalize:action
+// directive) are not visible to reflect.
+func isActionOrEvent(t reflect.Type) bool {
+	if _, ok := method[actionNamer](t); ok {
+		return true
+	}
+	_, ok := method[appEventNamer](t)
+	return ok
 }
 
 func (g *schemaGen) fieldSchema(t reflect.Type, quoted bool) (map[string]any, error) {
@@ -395,25 +640,6 @@ func zeroDefault(t reflect.Type, quoted bool) (any, bool) {
 		}
 	}
 	return v, true
-}
-
-// pyTitle is pydantic's field title: Python's str.title() of the name, each
-// _ then a space.
-func pyTitle(name string) string {
-	var b strings.Builder
-	prevCased := false
-	for _, r := range name {
-		cased := unicode.IsUpper(r) || unicode.IsLower(r) || unicode.IsTitle(r)
-		switch {
-		case cased && prevCased:
-			r = unicode.ToLower(r)
-		case cased:
-			r = unicode.ToTitle(r)
-		}
-		prevCased = cased
-		b.WriteRune(r)
-	}
-	return strings.ReplaceAll(b.String(), "_", " ")
 }
 
 // sortedTree turns schema nodes into a pyjson tree with every object's keys

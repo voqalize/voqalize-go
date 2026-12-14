@@ -207,7 +207,7 @@ items:
   voqalize.sdk.AppEvents: {status: same, go: voqalize.AppEvents, reason: "built with NewAppEvents(QuantitySet{}, ...) from one value per event type"}
   voqalize.sdk.AppEvents.__iter__: {status: differs, go: voqalize.AppEvents.All, reason: "iter(events) -> All() iter.Seq[AppEvent], yielding the values the set was built from (Python yields the classes)"}
   voqalize.sdk.AppEvents.__len__: {status: same, go: voqalize.AppEvents.Len, reason: "len(events) -> Len()"}
-  voqalize.sdk.AppEvents.parse: {status: differs, go: voqalize.AppEvents.Parse, reason: "returns (AppEvent, bool), never panics (handoff mapping rules); keys exact (case too) and required unless omitempty/omitzero, as extra=forbid; one key per field (no populate_by_name alias pair), encoding/json types (no pydantic lax coercion)"}
+  voqalize.sdk.AppEvents.parse: {status: differs, go: voqalize.AppEvents.Parse, reason: "takes the hook's ctx first, so its log lines carry the session (Python's session_context is ambient); returns (AppEvent, bool), never panics (handoff mapping rules); keys exact (case too) and required unless omitempty/omitzero, as extra=forbid; one key per field (no populate_by_name alias pair), encoding/json types (no pydantic lax coercion)"}
   voqalize.sdk.Brain: {status: differs, go: voqalize.Brain, reason: "interface requiring only OnUserMessage; a factory makes one per session"}
   voqalize.sdk.Brain.greet: {status: differs, go: voqalize.Greeter, reason: "optional hook: its own one-method interface, detected with a type check (handoff mapping rules)"}
   voqalize.sdk.Brain.on_error: {status: differs, go: voqalize.ErrorHandler, reason: "optional hook: its own one-method interface, detected with a type check (handoff mapping rules)"}
