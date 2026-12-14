@@ -482,7 +482,7 @@
       "id": "voqalize.Speaker.Start",
       "kind": "method",
       "parent": "voqalize.Speaker",
-      "signature": "func() int64"
+      "signature": "func() (int64, error)"
     },
     {
       "id": "voqalize.UnsupportedError",

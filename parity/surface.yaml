@@ -13,7 +13,7 @@
 #   for them (one place only).
 # - Durations are time.Duration and instants are time.Time; unit suffixes (_ms, _s, _t) drop.
 # - A Speech item is a call on the Speaker interface (D2; Speaker is an interface, owner
-#   2026-12-14: Start() int64 / Chunk(string) error / End() error), so Stage.Cued and VoiceCore can
+#   2026-12-14: Start() (int64, error) / Chunk(string) error / End() error), so Stage.Cued and VoiceCore can
 #   wrap it.
 python: voqalize-agent-sdk 0.18.0
 golden_required: false
@@ -279,11 +279,11 @@ items:
   voqalize.sdk.Session.report_step: {status: pending, phase: 2, go: voqalize.Session.ReportStep}
   voqalize.sdk.Session.send_rtvi: {status: same, go: voqalize.Session.SendRTVI}
   voqalize.sdk.SessionRejected: {status: differs, go: voqalize.ErrSessionRejected, reason: "sentinel matched with errors.Is (handoff mapping rules)"}
-  voqalize.sdk.Speech: {status: differs, go: voqalize.Speaker, reason: "a brain speaks through the Speaker interface passed in (Start() int64 / Chunk(string) error / End() error) rather than yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
+  voqalize.sdk.Speech: {status: differs, go: voqalize.Speaker, reason: "a brain speaks through the Speaker interface passed in (Start() (int64, error) / Chunk(string) error / End() error) rather than yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
   voqalize.sdk.SpeechChunk: {status: differs, go: voqalize.Speaker.Chunk, reason: "out.Chunk(text) error (D2; Speaker is an interface, owner 2026-12-14)", kind_ok: "a Speech item is a Speaker call in Go (D2): the class becomes the interface method"}
   voqalize.sdk.SpeechChunk.text: {status: differs, go: voqalize.Speaker.Chunk, reason: "Chunk's argument (D2)"}
   voqalize.sdk.SpeechEnd: {status: differs, go: voqalize.Speaker.End, reason: "out.End() error (D2; Speaker is an interface, owner 2026-12-14)", kind_ok: "a Speech item is a Speaker call in Go (D2): the class becomes the interface method"}
-  voqalize.sdk.SpeechStart: {status: differs, go: voqalize.Speaker.Start, reason: "id := out.Start() int64 (D2; Speaker is an interface, owner 2026-12-14)", kind_ok: "a Speech item is a Speaker call in Go (D2): the class becomes the interface method"}
+  voqalize.sdk.SpeechStart: {status: differs, go: voqalize.Speaker.Start, reason: "id := out.Start() (int64, error) (D2; Speaker is an interface, owner 2026-12-14)", kind_ok: "a Speech item is a Speaker call in Go (D2): the class becomes the interface method"}
   voqalize.sdk.SpeechStart.speech_id: {status: differs, go: voqalize.Speaker.Start, reason: "the minted id is Start's return value (D2)"}
   voqalize.sdk.TurnStep: {status: pending, phase: 2, go: voqalize.TurnStep}
   voqalize.sdk.TurnStep.counts: {status: pending, phase: 2, go: voqalize.TurnStep.Counts}

@@ -246,8 +246,7 @@ the file (`make parity-go-golden`).
 
 These are choices the skeleton made that the plan did not settle:
 
-1. `Speaker.Start() int64` has no error: a Start inside an open unit returns
-   0 and the next call reports the `*WireError`.
+1. `Speaker.Start() (int64, error)` (orchestrator, 2026-12-14): Start inside an open unit, or after the turn was cut, returns an error; a wrapping Speaker can fail too.
 2. Brain ids are `int64` (`Speaker.Start`, `Finalize.SpeechID`,
    `Session.CancelSpeech`); the wire structs use the protobuf `uint64`.
 3. `Greet` returns `(string, error)`, `""` = silent; `OnSessionEnd` returns

@@ -111,9 +111,9 @@ type SessionEnder interface {
 type Speaker interface {
 	// Start opens a speech unit and returns the id the SDK minted for it, the
 	// id Session.CancelSpeech and Finalize name. Ids are positive and increase
-	// through the session. Start inside an open unit is a wire error: it
-	// returns 0, and the next Chunk or End returns a *WireError.
-	Start() int64
+	// through the session. Start inside an open unit returns a *WireError;
+	// after the turn was cut (barge-in) it returns the turn context's error.
+	Start() (int64, error)
 
 	// Chunk speaks text inside the open unit; stream chunks as you produce
 	// them. An empty text sends nothing. Outside a unit it returns a
