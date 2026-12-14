@@ -1,6 +1,7 @@
 package conformance
 
 import (
+	"strings"
 	"time"
 
 	"github.com/voqalize/voqalize-go/wire"
@@ -35,12 +36,12 @@ type SpeechObs struct {
 
 // Text returns the unit's chunks joined.
 func (u SpeechObs) Text() string {
-	panic("voqalize: not implemented")
+	return strings.Join(u.Texts, "")
 }
 
 // Spoke reports whether the unit carried any chunk.
 func (u SpeechObs) Spoke() bool {
-	panic("voqalize: not implemented")
+	return len(u.Texts) > 0
 }
 
 // TurnObs is the driver's observation of one turn (1 = the session's opening
@@ -56,12 +57,25 @@ type TurnObs struct {
 // closed (and it opened at least one). The wire has no end-of-turn frame; this
 // is what "the brain finished" means.
 func (o TurnObs) Completed() bool {
-	panic("voqalize: not implemented")
+	if len(o.Units) == 0 {
+		return false
+	}
+	for _, u := range o.Units {
+		if !u.Ended {
+			return false
+		}
+	}
+	return true
 }
 
 // Unit returns the unit with this speech id, or nil.
 func (o TurnObs) Unit(speechID uint64) *SpeechObs {
-	panic("voqalize: not implemented")
+	for i := range o.Units {
+		if o.Units[i].SpeechID == speechID {
+			return &o.Units[i]
+		}
+	}
+	return nil
 }
 
 // Turn is the result of one driven turn (UserSays, UserIdle, BargeIn or the
@@ -79,5 +93,18 @@ type Turn struct {
 
 // Text returns the text of the units that spoke, joined with spaces.
 func (t Turn) Text() string {
-	panic("voqalize: not implemented")
+	var parts []string
+	for _, u := range t.Units {
+		if u.Spoke() {
+			parts = append(parts, u.Text())
+		}
+	}
+	return strings.Join(parts, " ")
+}
+
+// clone returns a deep copy of the unit.
+func (u SpeechObs) clone() SpeechObs {
+	u.Texts = append([]string(nil), u.Texts...)
+	u.TextTimes = append([]time.Time(nil), u.TextTimes...)
+	return u
 }

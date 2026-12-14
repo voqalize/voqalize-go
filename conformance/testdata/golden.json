@@ -1,0 +1,955 @@
+{
+ "reports": [
+  {
+   "results": [],
+   "summary": "\n  0 passed, 0 failed — CONFORMANT",
+   "ok": true,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "results": [
+    {
+     "name": "greeting",
+     "passed": true,
+     "ns": 12345678
+    }
+   ],
+   "summary": "  [PASS] greeting                     (12 ms)\n\n  1 passed, 0 failed — CONFORMANT",
+   "ok": true,
+   "passed": 1,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "results": [
+    {
+     "name": "greeting",
+     "passed": true,
+     "ns": 2500000
+    },
+    {
+     "name": "single_turn",
+     "passed": true,
+     "ns": 3500000
+    },
+    {
+     "name": "multi_turn",
+     "passed": true,
+     "ns": 500000
+    },
+    {
+     "name": "reject_bad_token",
+     "passed": true,
+     "ns": 1500000
+    },
+    {
+     "name": "two_units_one_turn",
+     "passed": true,
+     "ns": 1234567891
+    }
+   ],
+   "summary": "  [PASS] greeting                     (2 ms)\n  [PASS] single_turn                  (4 ms)\n  [PASS] multi_turn                   (0 ms)\n  [PASS] reject_bad_token             (2 ms)\n  [PASS] two_units_one_turn           (1235 ms)\n\n  5 passed, 0 failed — CONFORMANT",
+   "ok": true,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "results": [
+    {
+     "name": "greeting",
+     "passed": true,
+     "ns": 301000000
+    },
+    {
+     "name": "single_turn",
+     "passed": false,
+     "ns": 5250123456,
+     "error": "ConformanceError: turn 2: brain produced no LLM text"
+    },
+    {
+     "name": "heard_truth_multi_interruption",
+     "passed": false,
+     "ns": 1000000000,
+     "error": "ConformanceError: committed conversation does not match heard-truth\n  got:      [{'role': 'assistant', 'content': 'hello'}]\n  expected: []"
+    },
+    {
+     "name": "multi_turn",
+     "passed": false,
+     "ns": 0,
+     "error": null
+    },
+    {
+     "name": "barge_in",
+     "passed": false,
+     "ns": 7,
+     "error": ""
+    }
+   ],
+   "summary": "  [PASS] greeting                     (301 ms)\n  [FAIL] single_turn                  (5250 ms)\n         → ConformanceError: turn 2: brain produced no LLM text\n  [FAIL] heard_truth_multi_interruption (1000 ms)\n         → ConformanceError: committed conversation does not match heard-truth\n  got:      [{'role': 'assistant', 'content': 'hello'}]\n  expected: []\n  [FAIL] multi_turn                   (0 ms)\n  [FAIL] barge_in                     (0 ms)\n\n  1 passed, 4 failed — NON-CONFORMANT",
+   "ok": false,
+   "passed": 1,
+   "failed": 4,
+   "skipped": 0
+  },
+  {
+   "results": [
+    {
+     "name": "greeting",
+     "passed": true,
+     "ns": 10000000
+    },
+    {
+     "name": "single_turn",
+     "passed": true,
+     "ns": 20000000
+    },
+    {
+     "name": "multi_turn",
+     "passed": true,
+     "ns": 30000000
+    },
+    {
+     "name": "two_units_one_turn",
+     "passed": false,
+     "skipped": true,
+     "skip_reason": "needs the reference command grammar — this brain answered the probe with its own words, which is what any real brain does"
+    },
+    {
+     "name": "barge_in",
+     "passed": false,
+     "skipped": true,
+     "skip_reason": "needs the reference command grammar — this brain answered the probe with its own words, which is what any real brain does"
+    },
+    {
+     "name": "reject_bad_token",
+     "passed": false,
+     "skipped": true,
+     "skip_reason": "needs token verification (--no-auth)"
+    },
+    {
+     "name": "heard_truth_conversation",
+     "passed": false,
+     "skipped": true,
+     "skip_reason": "needs the reference command grammar — this brain answered the probe with its own words, which is what any real brain does"
+    }
+   ],
+   "summary": "  [PASS] greeting                     (10 ms)\n  [PASS] single_turn                  (20 ms)\n  [PASS] multi_turn                   (30 ms)\n  [SKIP] two_units_one_turn\n  [SKIP] barge_in\n  [SKIP] reject_bad_token\n  [SKIP] heard_truth_conversation\n\n  3 skipped: needs the reference command grammar — this brain answered the probe with its own words, which is what any real brain does\n  1 skipped: needs token verification (--no-auth)\n\n  3 passed, 0 failed, 4 skipped — CONFORMANT on what ran (3 of 7 scenarios; see the skips above)",
+   "ok": true,
+   "passed": 3,
+   "failed": 0,
+   "skipped": 4
+  },
+  {
+   "results": [
+    {
+     "name": "greeting",
+     "passed": false,
+     "ns": 3000000000,
+     "error": "TimeoutError: "
+    },
+    {
+     "name": "barge_in",
+     "passed": false,
+     "skipped": true,
+     "skip_reason": "needs the reference command grammar (--no-reference)"
+    },
+    {
+     "name": "user_idle",
+     "passed": false,
+     "skipped": true,
+     "skip_reason": null
+    }
+   ],
+   "summary": "  [FAIL] greeting                     (3000 ms)\n         → TimeoutError: \n  [SKIP] barge_in\n  [SKIP] user_idle\n\n  1 skipped: needs the reference command grammar (--no-reference)\n\n  0 passed, 1 failed, 2 skipped — NON-CONFORMANT",
+   "ok": false,
+   "passed": 0,
+   "failed": 1,
+   "skipped": 2
+  },
+  {
+   "results": [
+    {
+     "name": "a_scenario_name_that_is_longer_than_28",
+     "passed": true,
+     "ns": 999999
+    },
+    {
+     "name": "exactly_twenty_eight_chars__",
+     "passed": true,
+     "ns": 1499999
+    },
+    {
+     "name": "ünïcødé_name",
+     "passed": false,
+     "ns": 42000000,
+     "error": "ConnectionRefusedError: [Errno 111] Connect call failed ('127.0.0.1', 1)"
+    },
+    {
+     "name": "",
+     "passed": true,
+     "ns": 60000000000
+    }
+   ],
+   "summary": "  [PASS] a_scenario_name_that_is_longer_than_28 (1 ms)\n  [PASS] exactly_twenty_eight_chars__ (1 ms)\n  [FAIL] ünïcødé_name                 (42 ms)\n         → ConnectionRefusedError: [Errno 111] Connect call failed ('127.0.0.1', 1)\n  [PASS]                              (60000 ms)\n\n  3 passed, 1 failed — NON-CONFORMANT",
+   "ok": false,
+   "passed": 3,
+   "failed": 1,
+   "skipped": 0
+  },
+  {
+   "results": [
+    {
+     "name": "skipped_only",
+     "passed": false,
+     "skipped": true,
+     "skip_reason": "needs the reference command grammar (--no-reference)"
+    }
+   ],
+   "summary": "  [SKIP] skipped_only\n\n  1 skipped: needs the reference command grammar (--no-reference)\n\n  0 passed, 0 failed, 1 skipped — CONFORMANT on what ran (0 of 1 scenarios; see the skips above)",
+   "ok": true,
+   "passed": 0,
+   "failed": 0,
+   "skipped": 1
+  }
+ ],
+ "values": [
+  {
+   "json": "null",
+   "repr": "None",
+   "str": "None",
+   "dumps": "null",
+   "truthy": false
+  },
+  {
+   "json": "true",
+   "repr": "True",
+   "str": "True",
+   "dumps": "true",
+   "truthy": true
+  },
+  {
+   "json": "false",
+   "repr": "False",
+   "str": "False",
+   "dumps": "false",
+   "truthy": false
+  },
+  {
+   "json": "0",
+   "repr": "0",
+   "str": "0",
+   "dumps": "0",
+   "truthy": false
+  },
+  {
+   "json": "-0",
+   "repr": "0",
+   "str": "0",
+   "dumps": "0",
+   "truthy": false
+  },
+  {
+   "json": "12345678901234567890123",
+   "repr": "12345678901234567890123",
+   "str": "12345678901234567890123",
+   "dumps": "12345678901234567890123",
+   "truthy": true
+  },
+  {
+   "json": "1.0",
+   "repr": "1.0",
+   "str": "1.0",
+   "dumps": "1.0",
+   "truthy": true
+  },
+  {
+   "json": "1.5",
+   "repr": "1.5",
+   "str": "1.5",
+   "dumps": "1.5",
+   "truthy": true
+  },
+  {
+   "json": "-2.25",
+   "repr": "-2.25",
+   "str": "-2.25",
+   "dumps": "-2.25",
+   "truthy": true
+  },
+  {
+   "json": "1e16",
+   "repr": "1e+16",
+   "str": "1e+16",
+   "dumps": "1e+16",
+   "truthy": true
+  },
+  {
+   "json": "1e15",
+   "repr": "1000000000000000.0",
+   "str": "1000000000000000.0",
+   "dumps": "1000000000000000.0",
+   "truthy": true
+  },
+  {
+   "json": "123456789012345678",
+   "repr": "123456789012345678",
+   "str": "123456789012345678",
+   "dumps": "123456789012345678",
+   "truthy": true
+  },
+  {
+   "json": "0.0001",
+   "repr": "0.0001",
+   "str": "0.0001",
+   "dumps": "0.0001",
+   "truthy": true
+  },
+  {
+   "json": "0.00001",
+   "repr": "1e-05",
+   "str": "1e-05",
+   "dumps": "1e-05",
+   "truthy": true
+  },
+  {
+   "json": "1.5e-07",
+   "repr": "1.5e-07",
+   "str": "1.5e-07",
+   "dumps": "1.5e-07",
+   "truthy": true
+  },
+  {
+   "json": "1E400",
+   "repr": "inf",
+   "str": "inf",
+   "dumps": "Infinity",
+   "truthy": true
+  },
+  {
+   "json": "-1e400",
+   "repr": "-inf",
+   "str": "-inf",
+   "dumps": "-Infinity",
+   "truthy": true
+  },
+  {
+   "json": "NaN",
+   "repr": "nan",
+   "str": "nan",
+   "dumps": "NaN",
+   "truthy": true
+  },
+  {
+   "json": "1e-400",
+   "repr": "0.0",
+   "str": "0.0",
+   "dumps": "0.0",
+   "truthy": false
+  },
+  {
+   "json": "0.1",
+   "repr": "0.1",
+   "str": "0.1",
+   "dumps": "0.1",
+   "truthy": true
+  },
+  {
+   "json": "100.0",
+   "repr": "100.0",
+   "str": "100.0",
+   "dumps": "100.0",
+   "truthy": true
+  },
+  {
+   "json": "\"\"",
+   "repr": "''",
+   "str": "",
+   "dumps": "\"\"",
+   "truthy": false
+  },
+  {
+   "json": "\"hello\"",
+   "repr": "'hello'",
+   "str": "hello",
+   "dumps": "\"hello\"",
+   "truthy": true
+  },
+  {
+   "json": "\"it's\"",
+   "repr": "\"it's\"",
+   "str": "it's",
+   "dumps": "\"it's\"",
+   "truthy": true
+  },
+  {
+   "json": "\"say \\\"hi\\\"\"",
+   "repr": "'say \"hi\"'",
+   "str": "say \"hi\"",
+   "dumps": "\"say \\\"hi\\\"\"",
+   "truthy": true
+  },
+  {
+   "json": "\"both ' and \\\"\"",
+   "repr": "'both \\' and \"'",
+   "str": "both ' and \"",
+   "dumps": "\"both ' and \\\"\"",
+   "truthy": true
+  },
+  {
+   "json": "\"back\\\\slash\"",
+   "repr": "'back\\\\slash'",
+   "str": "back\\slash",
+   "dumps": "\"back\\\\slash\"",
+   "truthy": true
+  },
+  {
+   "json": "\"tab\\tnew\\nline\\rcr\"",
+   "repr": "'tab\\tnew\\nline\\rcr'",
+   "str": "tab\tnew\nline\rcr",
+   "dumps": "\"tab\\tnew\\nline\\rcr\"",
+   "truthy": true
+  },
+  {
+   "json": "\"\\u0000\\u001f\\u007f\"",
+   "repr": "'\\x00\\x1f\\x7f'",
+   "str": "\u0000\u001f",
+   "dumps": "\"\\u0000\\u001f\\u007f\"",
+   "truthy": true
+  },
+  {
+   "json": "\"caf\\u00e9 \\u00a0nbsp \\u00ad shy\"",
+   "repr": "'café \\xa0nbsp \\xad shy'",
+   "str": "café  nbsp ­ shy",
+   "dumps": "\"caf\\u00e9 \\u00a0nbsp \\u00ad shy\"",
+   "truthy": true
+  },
+  {
+   "json": "\"\\u2028 sep \\u200b zw\"",
+   "repr": "'\\u2028 sep \\u200b zw'",
+   "str": "  sep ​ zw",
+   "dumps": "\"\\u2028 sep \\u200b zw\"",
+   "truthy": true
+  },
+  {
+   "json": "\"emoji \\ud83d\\ude00\"",
+   "repr": "'emoji 😀'",
+   "str": "emoji 😀",
+   "dumps": "\"emoji \\ud83d\\ude00\"",
+   "truthy": true
+  },
+  {
+   "json": "\"\\u0100\\uffff\"",
+   "repr": "'Ā\\uffff'",
+   "str": "Ā￿",
+   "dumps": "\"\\u0100\\uffff\"",
+   "truthy": true
+  },
+  {
+   "json": "\"\\u0085 next line\"",
+   "repr": "'\\x85 next line'",
+   "str": " next line",
+   "dumps": "\"\\u0085 next line\"",
+   "truthy": true
+  },
+  {
+   "json": "[]",
+   "repr": "[]",
+   "str": "[]",
+   "dumps": "[]",
+   "truthy": false
+  },
+  {
+   "json": "{}",
+   "repr": "{}",
+   "str": "{}",
+   "dumps": "{}",
+   "truthy": false
+  },
+  {
+   "json": "[1, \"a\", null, true, 2.5, [], {}]",
+   "repr": "[1, 'a', None, True, 2.5, [], {}]",
+   "str": "[1, 'a', None, True, 2.5, [], {}]",
+   "dumps": "[1, \"a\", null, true, 2.5, [], {}]",
+   "truthy": true
+  },
+  {
+   "json": "{\"role\": \"assistant\", \"content\": \"hello\"}",
+   "repr": "{'role': 'assistant', 'content': 'hello'}",
+   "str": "{'role': 'assistant', 'content': 'hello'}",
+   "dumps": "{\"role\": \"assistant\", \"content\": \"hello\"}",
+   "truthy": true
+  },
+  {
+   "json": "{\"b\": 1, \"a\": 2, \"b\": 3}",
+   "repr": "{'b': 3, 'a': 2}",
+   "str": "{'b': 3, 'a': 2}",
+   "dumps": "{\"b\": 3, \"a\": 2}",
+   "truthy": true
+  },
+  {
+   "json": "{\"messages\": [{\"role\": \"user\", \"content\": \"say banana\"}], \"app_messages\": [], \"cancelled\": [{\"speech_id\": 7, \"heard\": \"Here is a hint: \", \"generated\": \"x\"}]}",
+   "repr": "{'messages': [{'role': 'user', 'content': 'say banana'}], 'app_messages': [], 'cancelled': [{'speech_id': 7, 'heard': 'Here is a hint: ', 'generated': 'x'}]}",
+   "str": "{'messages': [{'role': 'user', 'content': 'say banana'}], 'app_messages': [], 'cancelled': [{'speech_id': 7, 'heard': 'Here is a hint: ', 'generated': 'x'}]}",
+   "dumps": "{\"messages\": [{\"role\": \"user\", \"content\": \"say banana\"}], \"app_messages\": [], \"cancelled\": [{\"speech_id\": 7, \"heard\": \"Here is a hint: \", \"generated\": \"x\"}]}",
+   "truthy": true
+  },
+  {
+   "json": "{\"nested\": {\"deep\": [{\"x\": \"\\u00e9\"}]}}",
+   "repr": "{'nested': {'deep': [{'x': 'é'}]}}",
+   "str": "{'nested': {'deep': [{'x': 'é'}]}}",
+   "dumps": "{\"nested\": {\"deep\": [{\"x\": \"\\u00e9\"}]}}",
+   "truthy": true
+  }
+ ],
+ "equality": [
+  {
+   "a": "1",
+   "b": "1.0",
+   "equal": true
+  },
+  {
+   "a": "true",
+   "b": "1",
+   "equal": true
+  },
+  {
+   "a": "false",
+   "b": "0",
+   "equal": true
+  },
+  {
+   "a": "0",
+   "b": "null",
+   "equal": false
+  },
+  {
+   "a": "{\"a\": 1, \"b\": 2}",
+   "b": "{\"b\": 2, \"a\": 1}",
+   "equal": true
+  },
+  {
+   "a": "[1, 2]",
+   "b": "[2, 1]",
+   "equal": false
+  },
+  {
+   "a": "{\"a\": [1, {\"b\": \"c\"}]}",
+   "b": "{\"a\": [1.0, {\"b\": \"c\"}]}",
+   "equal": true
+  },
+  {
+   "a": "\"1\"",
+   "b": "1",
+   "equal": false
+  },
+  {
+   "a": "12345678901234567890",
+   "b": "12345678901234567890.0",
+   "equal": false
+  },
+  {
+   "a": "9007199254740993",
+   "b": "9007199254740992.0",
+   "equal": false
+  },
+  {
+   "a": "NaN",
+   "b": "NaN",
+   "equal": false
+  },
+  {
+   "a": "[]",
+   "b": "{}",
+   "equal": false
+  },
+  {
+   "a": "\"\"",
+   "b": "null",
+   "equal": false
+  }
+ ],
+ "checks": [
+  {
+   "check": "brackets_closed",
+   "turn": {
+    "turn_id": 3,
+    "units": [
+     {
+      "id": 4,
+      "texts": [
+       "a"
+      ]
+     },
+     {
+      "id": 5,
+      "ended": false
+     }
+    ]
+   },
+   "error": "ConformanceError: turn 3 unit 5: bracket opened (SpeechStart) but never closed (SpeechEnd) — one-bracket-per-unit violated"
+  },
+  {
+   "check": "brackets_closed",
+   "turn": {
+    "turn_id": 3,
+    "units": [
+     {
+      "id": 4,
+      "texts": [
+       "a"
+      ]
+     }
+    ]
+   },
+   "error": null
+  },
+  {
+   "check": "speech_ids_monotonic",
+   "turn": {
+    "turn_id": 2,
+    "units": [
+     {
+      "id": 5
+     },
+     {
+      "id": 4
+     }
+    ]
+   },
+   "error": "ConformanceError: turn 2: speech ids [5, 4] are not strictly increasing / unique"
+  },
+  {
+   "check": "speech_ids_monotonic",
+   "turn": {
+    "turn_id": 2,
+    "units": [
+     {
+      "id": 5
+     },
+     {
+      "id": 5
+     }
+    ]
+   },
+   "error": "ConformanceError: turn 2: speech ids [5, 5] are not strictly increasing / unique"
+  },
+  {
+   "check": "speech_ids_monotonic",
+   "turn": {
+    "turn_id": 2,
+    "units": [
+     {
+      "id": 0
+     },
+     {
+      "id": 1
+     }
+    ]
+   },
+   "error": "ConformanceError: turn 2: first speech id 0 < 1"
+  },
+  {
+   "check": "speech_ids_monotonic",
+   "turn": {
+    "turn_id": 2,
+    "units": []
+   },
+   "error": null
+  },
+  {
+   "check": "bound_to_turn",
+   "turn": {
+    "turn_id": 9
+   },
+   "driver": {
+    "turns": [
+     {
+      "turn_id": 2
+     }
+    ]
+   },
+   "error": "ConformanceError: no speech observed bound to turn 9"
+  },
+  {
+   "check": "bound_to_turn",
+   "turn": {
+    "turn_id": 2
+   },
+   "driver": {
+    "turns": [
+     {
+      "turn_id": 2
+     }
+    ]
+   },
+   "error": null
+  },
+  {
+   "check": "completed",
+   "turn": {
+    "turn_id": 4,
+    "completed": false
+   },
+   "error": "ConformanceError: turn 4: the brain opened no bracket, or left one open — a clean turn answers and closes what it opened"
+  },
+  {
+   "check": "spoke",
+   "turn": {
+    "turn_id": 4,
+    "units": [
+     {
+      "id": 1
+     }
+    ]
+   },
+   "error": "ConformanceError: turn 4: brain produced no LLM text"
+  },
+  {
+   "check": "spoke",
+   "turn": {
+    "turn_id": 4,
+    "units": [
+     {
+      "id": 1,
+      "texts": [
+       ""
+      ]
+     }
+    ]
+   },
+   "error": null
+  },
+  {
+   "check": "greeting",
+   "turn": null,
+   "error": "ConformanceError: brain did not greet on session start"
+  },
+  {
+   "check": "greeting",
+   "turn": {
+    "turn_id": 2,
+    "units": [
+     {
+      "id": 1,
+      "texts": [
+       "hi"
+      ]
+     }
+    ]
+   },
+   "error": "ConformanceError: greeting bound to turn 2, must be 1"
+  },
+  {
+   "check": "greeting",
+   "turn": {
+    "turn_id": 1,
+    "units": [
+     {
+      "id": 1
+     }
+    ]
+   },
+   "error": "ConformanceError: turn 1: brain produced no LLM text"
+  },
+  {
+   "check": "greeting",
+   "turn": {
+    "turn_id": 1,
+    "units": [
+     {
+      "id": 1,
+      "texts": [
+       "hi"
+      ],
+      "ended": false
+     }
+    ]
+   },
+   "error": "ConformanceError: turn 1 unit 1: bracket opened (SpeechStart) but never closed (SpeechEnd) — one-bracket-per-unit violated"
+  },
+  {
+   "check": "watermark_not_echoed",
+   "driver": {
+    "turns": [],
+    "log": [
+     "end",
+     "interruption"
+    ]
+   },
+   "error": "ConformanceError: brain echoed InterruptionFrame — the watermark is V→B only"
+  },
+  {
+   "check": "watermark_not_echoed",
+   "driver": {
+    "turns": [],
+    "log": [
+     "end"
+    ]
+   },
+   "error": null
+  },
+  {
+   "check": "no_speech_after_barge_in",
+   "turn": {
+    "turn_id": 2
+   },
+   "forbidden": "NEVER_HEARD_AFTER_BARGE_IN",
+   "driver": {
+    "turns": [
+     {
+      "turn_id": 2,
+      "units": [
+       {
+        "id": 3,
+        "texts": [
+         "one. ",
+         "NEVER_HEARD_AFTER_BARGE_IN"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "error": "ConformanceError: turn 2 unit 3: emitted post-barge-in text 'NEVER_HEARD_AFTER_BARGE_IN' — brain kept speaking after cancel"
+  },
+  {
+   "check": "no_speech_after_barge_in",
+   "turn": {
+    "turn_id": 2
+   },
+   "forbidden": "it's",
+   "driver": {
+    "turns": [
+     {
+      "turn_id": 2,
+      "units": [
+       {
+        "id": 3,
+        "texts": [
+         "it's"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "error": "ConformanceError: turn 2 unit 3: emitted post-barge-in text \"it's\" — brain kept speaking after cancel"
+  },
+  {
+   "check": "no_unsolicited_turns",
+   "opened": [
+    2,
+    3
+   ],
+   "driver": {
+    "turns": [
+     {
+      "turn_id": 1
+     },
+     {
+      "turn_id": 2
+     },
+     {
+      "turn_id": 7
+     },
+     {
+      "turn_id": 5
+     }
+    ]
+   },
+   "error": "ConformanceError: brain produced output for turns [5, 7] that Voqalize never opened (opened=[1, 2, 3]) — no proactive brain speech allowed"
+  },
+  {
+   "check": "no_unsolicited_turns",
+   "opened": [],
+   "driver": {
+    "turns": [
+     {
+      "turn_id": 4
+     }
+    ]
+   },
+   "error": "ConformanceError: brain produced output for turns [4] that Voqalize never opened (opened=[1]) — no proactive brain speech allowed"
+  },
+  {
+   "check": "no_unsolicited_turns",
+   "opened": [
+    2
+   ],
+   "driver": {
+    "turns": [
+     {
+      "turn_id": 1
+     },
+     {
+      "turn_id": 2
+     }
+    ]
+   },
+   "error": null
+  },
+  {
+   "check": "conversation_sequence",
+   "state": "{\"messages\": \"nope\"}",
+   "expected": "[]",
+   "error": "ConformanceError: reference brain state has no 'messages' list to inspect"
+  },
+  {
+   "check": "conversation_sequence",
+   "state": "{}",
+   "expected": "[]",
+   "error": "ConformanceError: reference brain state has no 'messages' list to inspect"
+  },
+  {
+   "check": "conversation_sequence",
+   "state": "[]",
+   "expected": "[]",
+   "error": "AttributeError: 'list' object has no attribute 'get'"
+  },
+  {
+   "check": "conversation_sequence",
+   "state": "{\"messages\": [\"x\"]}",
+   "expected": "[]",
+   "error": "AttributeError: 'str' object has no attribute 'get'"
+  },
+  {
+   "check": "conversation_sequence",
+   "state": "{\"messages\": [{\"role\": \"assistant\", \"content\": \"hello\", \"extra\": 1}, {\"role\": \"user\"}]}",
+   "expected": "[{\"role\": \"assistant\", \"content\": \"hello\"}, {\"role\": \"user\", \"content\": \"it's\"}]",
+   "error": "ConformanceError: committed conversation does not match heard-truth\n  got:      [{'role': 'assistant', 'content': 'hello'}, {'role': 'user', 'content': None}]\n  expected: [{'role': 'assistant', 'content': 'hello'}, {'role': 'user', 'content': \"it's\"}]"
+  },
+  {
+   "check": "conversation_sequence",
+   "state": "{\"messages\": [{\"content\": \"hello\", \"role\": \"assistant\"}]}",
+   "expected": "[{\"role\": \"assistant\", \"content\": \"hello\"}]",
+   "error": null
+  },
+  {
+   "check": "conversation_heard",
+   "state": "{\"messages\": [{\"role\": \"user\", \"content\": \"a\"}, {\"role\": \"assistant\", \"content\": \"b\"}]}",
+   "expected": "[{\"role\": \"assistant\", \"content\": \"c\"}]",
+   "error": "ConformanceError: committed conversation tail [{'role': 'assistant', 'content': 'b'}] != expected [{'role': 'assistant', 'content': 'c'}] — heard-truth not recorded correctly"
+  },
+  {
+   "check": "conversation_heard",
+   "state": "{\"messages\": [{\"role\": \"assistant\", \"content\": \"b\"}]}",
+   "expected": "[{\"role\": \"user\", \"content\": \"a\"}, {\"role\": \"assistant\", \"content\": \"b\"}]",
+   "error": "ConformanceError: committed conversation tail [{'role': 'assistant', 'content': 'b'}] != expected [{'role': 'user', 'content': 'a'}, {'role': 'assistant', 'content': 'b'}] — heard-truth not recorded correctly"
+  },
+  {
+   "check": "conversation_heard",
+   "state": "{\"messages\": [1, 2]}",
+   "expected": "[]",
+   "error": null
+  },
+  {
+   "check": "conversation_heard",
+   "state": "{\"messages\": {}}",
+   "expected": "[]",
+   "error": "ConformanceError: reference brain state has no 'messages' list to inspect"
+  }
+ ]
+}
