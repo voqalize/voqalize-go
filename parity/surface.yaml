@@ -16,7 +16,7 @@
 #   2026-12-14: Start() (int64, error) / Chunk(string) error / End() error), so Stage.Cued and VoiceCore can
 #   wrap it.
 python: voqalize-agent-sdk 0.18.0
-golden_required: false
+golden_required: true
 items:
 
   # --- voqalize.conformance (Go package voqalize/conformance) ---
