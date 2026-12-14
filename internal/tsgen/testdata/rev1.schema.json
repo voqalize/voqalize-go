@@ -1,0 +1,392 @@
+{
+ "PlaceOrder": {
+  "$defs": {
+   "Box_Leaf_": {
+    "properties": {
+     "item": {
+      "$ref": "#/$defs/Leaf"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/$defs/Leaf"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "item",
+     "items"
+    ],
+    "title": "Box[Leaf]",
+    "type": "object"
+   },
+   "Box_str_": {
+    "properties": {
+     "item": {
+      "title": "Item",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "item",
+     "items"
+    ],
+    "title": "Box[str]",
+    "type": "object"
+   },
+   "Branch": {
+    "properties": {
+     "leaf": {
+      "$ref": "#/$defs/Leaf"
+     },
+     "leaves": {
+      "items": {
+       "items": {
+        "$ref": "#/$defs/Leaf"
+       },
+       "type": "array"
+      },
+      "title": "Leaves",
+      "type": "array"
+     },
+     "maybe": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Leaf"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "maybe_list": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/$defs/Leaf"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Maybe List"
+     },
+     "by_key": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/Leaf"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "By Key",
+      "type": "object"
+     },
+     "deep": {
+      "additionalProperties": {
+       "items": {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "title": "Deep",
+      "type": "object"
+     }
+    },
+    "required": [
+     "leaf",
+     "leaves",
+     "maybe",
+     "maybe_list",
+     "by_key",
+     "deep"
+    ],
+    "title": "Branch",
+    "type": "object"
+   },
+   "Leaf": {
+    "description": "A leaf.\n\nSecond paragraph with :class:`~a.b.Leaf` and ``code``.",
+    "properties": {
+     "v": {
+      "title": "V",
+      "type": "integer"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "required": [
+     "v",
+     "note"
+    ],
+    "title": "Leaf",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "Place it.",
+  "properties": {
+   "id": {
+    "title": "Id",
+    "type": "string"
+   },
+   "created": {
+    "title": "Created",
+    "type": "string"
+   },
+   "branch": {
+    "$ref": "#/$defs/Branch"
+   },
+   "boxed": {
+    "$ref": "#/$defs/Box_Leaf_"
+   },
+   "boxed_str": {
+    "$ref": "#/$defs/Box_str_"
+   },
+   "maybe_strs": {
+    "anyOf": [
+     {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "array"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Maybe Strs"
+   },
+   "twice": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "description": "Line one.\nLine two.",
+    "title": "Twice"
+   },
+   "weight": {
+    "title": "Weight",
+    "type": "number"
+   }
+  },
+  "required": [
+   "id",
+   "created",
+   "branch",
+   "boxed",
+   "boxed_str",
+   "maybe_strs",
+   "twice",
+   "weight"
+  ],
+  "title": "PlaceOrder",
+  "type": "object"
+ },
+ "HTTPRequestSent": {
+  "additionalProperties": false,
+  "properties": {
+   "url": {
+    "title": "Url",
+    "type": "string"
+   }
+  },
+  "required": [
+   "url"
+  ],
+  "title": "HTTPRequestSent",
+  "type": "object"
+ },
+ "Get2FACode": {
+  "additionalProperties": false,
+  "properties": {},
+  "title": "Get2FACode",
+  "type": "object"
+ },
+ "TreeChanged": {
+  "$defs": {
+   "Branch": {
+    "properties": {
+     "leaf": {
+      "$ref": "#/$defs/Leaf"
+     },
+     "leaves": {
+      "items": {
+       "items": {
+        "$ref": "#/$defs/Leaf"
+       },
+       "type": "array"
+      },
+      "title": "Leaves",
+      "type": "array"
+     },
+     "maybe": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Leaf"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "maybe_list": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/$defs/Leaf"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Maybe List"
+     },
+     "by_key": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/Leaf"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "By Key",
+      "type": "object"
+     },
+     "deep": {
+      "additionalProperties": {
+       "items": {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "title": "Deep",
+      "type": "object"
+     }
+    },
+    "required": [
+     "leaf",
+     "leaves",
+     "maybe",
+     "maybe_list",
+     "by_key",
+     "deep"
+    ],
+    "title": "Branch",
+    "type": "object"
+   },
+   "Leaf": {
+    "description": "A leaf.\n\nSecond paragraph with :class:`~a.b.Leaf` and ``code``.",
+    "properties": {
+     "v": {
+      "title": "V",
+      "type": "integer"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "required": [
+     "v",
+     "note"
+    ],
+    "title": "Leaf",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "branch": {
+    "$ref": "#/$defs/Branch"
+   },
+   "leaf": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Leaf"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "labels": {
+    "default": [],
+    "items": {
+     "type": "string"
+    },
+    "title": "Labels",
+    "type": "array"
+   },
+   "counts": {
+    "additionalProperties": {
+     "type": "integer"
+    },
+    "default": {},
+    "title": "Counts",
+    "type": "object"
+   },
+   "extra_note": {
+    "default": "",
+    "title": "Extra Note",
+    "type": "string"
+   }
+  },
+  "required": [
+   "branch"
+  ],
+  "title": "TreeChanged",
+  "type": "object"
+ }
+}

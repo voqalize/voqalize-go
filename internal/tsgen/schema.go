@@ -5,11 +5,11 @@ import (
 	"go/constant"
 	"go/types"
 	"reflect"
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/voqalize/voqalize-go/internal/pyjson"
+	"github.com/voqalize/voqalize-go/internal/pystr"
 )
 
 // node is one JSON Schema node, holding the keywords pydantic writes for the
@@ -61,25 +61,88 @@ func implements(t types.Type, name string) bool {
 	return sel.Obj().(*types.Func).Type().(*types.Signature).Params().Len() == 0
 }
 
-var defNameSanitizer = regexp.MustCompile(`[^A-Za-z0-9_]+`)
-
 // defName is pydantic's def key for a named type: its name, or for an
-// instantiated generic Name_Arg1_Arg2_ (pydantic's Name[Arg1, Arg2]).
-func defName(n *types.Named) string {
-	name := n.Obj().Name()
+// instantiated generic the normalized Name[A,B] with each type argument
+// named as Python names the equivalent type (Box[string] is Box_str_,
+// Box[[]int] Box_list_int__: pyName).
+func (c *converter) defName(n *types.Named) string {
 	args := n.TypeArgs()
 	if args.Len() == 0 {
-		return name
+		return n.Obj().Name()
 	}
-	var b strings.Builder
-	b.WriteString(name)
+	return pystr.DefKey(n.Obj().Name(), c.pyArgs(n))
+}
+
+func (c *converter) pyArgs(n *types.Named) []string {
+	args := n.TypeArgs()
+	out := make([]string, args.Len())
 	for i := range args.Len() {
-		b.WriteString("_")
-		s := types.TypeString(args.At(i), func(*types.Package) string { return "" })
-		b.WriteString(defNameSanitizer.ReplaceAllString(s, "_"))
+		out[i] = c.pyName(args.At(i))
 	}
-	b.WriteString("_")
-	return b.String()
+	return out
+}
+
+// pyName is the Python name of the type pydantic would see for t, as a
+// generic model's name spells its type arguments: str, int, float, bool,
+// bytes, Any, datetime, list[T], dict[K, V], Union[T, NoneType], a model's
+// or an enum's own name.
+func (c *converter) pyName(t types.Type) string {
+	t = types.Unalias(t)
+	switch x := t.(type) {
+	case *types.Named:
+		switch {
+		case isPkgType(x, "time", "Time"):
+			return pystr.Datetime
+		case isPkgType(x, "time", "Duration"):
+			return pystr.Int
+		case isPkgType(x, "encoding/json", "Number"):
+			return pystr.Float
+		case isPkgType(x, "encoding/json", "RawMessage"), isPkgType(x, sdkPath+"/wire", "JSON"):
+			return pystr.Any
+		case implements(x, "MarshalJSON"):
+			return pystr.Any
+		case implements(x, "MarshalText"):
+			return pystr.Str
+		}
+		if isStruct(x) {
+			if x.TypeArgs().Len() == 0 {
+				return x.Obj().Name()
+			}
+			return pystr.GenericTitle(x.Obj().Name(), c.pyArgs(x))
+		}
+		if len(c.enumValues(x)) > 0 {
+			return x.Obj().Name()
+		}
+		return c.pyName(x.Underlying())
+	case *types.Pointer:
+		return pystr.Optional(c.pyName(x.Elem()))
+	case *types.Slice:
+		if b, ok := types.Unalias(x.Elem()).(*types.Basic); ok && b.Kind() == types.Byte &&
+			!implements(x.Elem(), "MarshalJSON") && !implements(x.Elem(), "MarshalText") {
+			return pystr.Bytes
+		}
+		return pystr.List(c.pyName(x.Elem()))
+	case *types.Array:
+		return pystr.List(c.pyName(x.Elem()))
+	case *types.Map:
+		return pystr.Dict(c.pyName(x.Key()), c.pyName(x.Elem()))
+	case *types.Interface:
+		return pystr.Any
+	case *types.Struct:
+		return pystr.Dict(pystr.Str, pystr.Any)
+	case *types.Basic:
+		switch {
+		case x.Info()&types.IsBoolean != 0:
+			return pystr.Bool
+		case x.Info()&types.IsInteger != 0:
+			return pystr.Int
+		case x.Info()&types.IsFloat != 0:
+			return pystr.Float
+		case x.Info()&types.IsString != 0:
+			return pystr.Str
+		}
+	}
+	return types.TypeString(t, func(*types.Package) string { return "" })
 }
 
 // schema converts t.
@@ -185,7 +248,7 @@ func (c *converter) named(n *types.Named) (*node, error) {
 
 // def returns a $ref to n's def, building it on first use.
 func (c *converter) def(n *types.Named, build func(*types.Named) (*node, error)) (*node, error) {
-	name := defName(n)
+	name := c.defName(n)
 	if prev, ok := c.owner[name]; ok {
 		if !types.Identical(prev, n) {
 			return nil, fmt.Errorf("two types are named %s (%s and %s); TypeScript needs one name per shape",
