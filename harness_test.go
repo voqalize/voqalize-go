@@ -67,6 +67,9 @@ type voq struct {
 	heardOnCancel func(*unit) string
 	changed       chan struct{}
 	turnSeq       uint64
+	// answer is how it answers a configure request: nil (the default) accepts
+	// every one; an answer of nil withholds it (driver.withhold).
+	answer func(*wire.ConfigureFrame) *wire.ResponseFrame
 }
 
 func newVoq(t *testing.T) *voq {
@@ -131,6 +134,14 @@ func (v *voq) route(f wire.Frame) {
 	case *wire.SpeechCancelFrame:
 		if slices.Contains(v.caps, wire.CapabilitySpeechCancel) {
 			v.cut(f.SpeechID)
+		}
+	case *wire.ConfigureFrame:
+		resp := &wire.ResponseFrame{RequestID: f.RequestID, Accepted: true}
+		if v.answer != nil {
+			resp = v.answer(f)
+		}
+		if resp != nil {
+			v.in <- resp
 		}
 	}
 }

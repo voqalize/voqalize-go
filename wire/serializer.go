@@ -669,8 +669,8 @@ func decConfig(m *framespb.Config) (Config, error) {
 		if err := checkNamed("stt.model", stt.Model); err != nil {
 			return c, err
 		}
-		if stt.Patience != nil && (*stt.Patience < patienceMin || *stt.Patience > patienceMax) {
-			return c, malformed("stt.patience is %d, outside the range %d to %d", *stt.Patience, patienceMin, patienceMax)
+		if stt.Patience != nil && (*stt.Patience < PatienceMin || *stt.Patience > PatienceMax) {
+			return c, malformed("stt.patience is %d, outside the range %d to %d", *stt.Patience, PatienceMin, PatienceMax)
 		}
 		c.STT = stt
 	}
@@ -698,12 +698,6 @@ func decConfig(m *framespb.Config) (Config, error) {
 	}
 	return c, nil
 }
-
-// The bounds of STTConfig.Patience, as Python's PATIENCE_MIN/PATIENCE_MAX.
-const (
-	patienceMin = 0
-	patienceMax = 10
-)
 
 func decLanguage(tag *string, num *framespb.Language, leg string) (*string, error) {
 	if tag != nil {
