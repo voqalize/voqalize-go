@@ -76,6 +76,56 @@ func TestServeStartsQueuedOnDeadConnectionAreTornDown(t *testing.T) {
 	eventually(t, "no sessions", func() bool { return run.sessionCount() == 0 })
 }
 
+// The race behind the test above, forced: session B's runner goroutine is
+// held back until B's ctx is cancelled (as when the scheduler runs the
+// reconnect's dial and onReconnect before it). Python's feeder task always
+// gets its first step before on_reconnect (the connect suspends first), so
+// B's SessionStart reaches the adapter and B is then torn down. Go used to
+// cancel B with its SessionStart still queued: B was closed, never opened.
+//
+// The hold is released by B's cancellation, which the reconnect delivers
+// unconditionally when it does not wait for B's consumer, so that outcome
+// does not depend on scheduling; when it does wait, nothing cancels B and the
+// hold ends after a real-time bound instead, which only delays the (passing)
+// outcome. The bound matters only to catch a regression: it must outlast a
+// localhost reconnect.
+func TestServeReconnectWaitsForQueuedStartToReachAdapter(t *testing.T) {
+	b := newBoard(t)
+	fc := newFakeCortex(t, b)
+	held := make(chan struct{})
+	run := startAgentWith(t, fc, recSessions(b, nil), 0, func(a *cortexAgent) {
+		a.beforeRun = func(sid [16]byte, sctx context.Context) {
+			if sid != sidOf("B") {
+				return
+			}
+			close(held)
+			select {
+			case <-sctx.Done():
+			case <-time.After(250 * time.Millisecond):
+			}
+		}
+	})
+	fc.leg(1)
+	fc.send(sidOf("A"), startOf("A"))
+	b.until("A started", func() bool { return countNotes(b, "#1:start:A") == 1 })
+	fc.send(sidOf("B"), startOf("B"))
+	<-held
+	fc.kill(websocket.StatusGoingAway)
+	fc.leg(2)
+	b.until("A and B torn down", func() bool { return b.has("#1:closed") && b.has("#2:closed") })
+	b.mu.Lock()
+	notes := strings.Join(b.notes, " ")
+	started := countNotes(b, "#2:start:B") == 1
+	b.mu.Unlock()
+	if !started {
+		t.Fatalf("B was torn down before its SessionStart reached the adapter; notes: %s", notes)
+	}
+	if i, j := strings.Index(notes, "#2:start:B"), strings.Index(notes, "#2:closed"); i > j {
+		t.Fatalf("B's SessionStart reached the adapter after its teardown; notes: %s", notes)
+	}
+	eventually(t, "no sessions", func() bool { return run.sessionCount() == 0 })
+}
+
 // As above with the writer hitting the drop while the reader is still in the
 // slow factory: the writer waits (the agent's Conn is RecvDriven) instead of
 // reconnecting and tearing down before the queued SessionStart opened.

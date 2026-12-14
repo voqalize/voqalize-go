@@ -583,6 +583,45 @@ func TestRunAfterContextCancelReturnsItsError(t *testing.T) {
 	}
 }
 
+// Started closes when the consumer hands its first frame to the adapter
+// (while HandleFrame is still running), and stays open until then.
+func TestStartedClosesWhenTheFirstFrameIsDispatched(t *testing.T) {
+	entered, release := make(chan struct{}), make(chan struct{})
+	r, _ := build(Options{}, func(wire.Frame, *recorder) {
+		close(entered)
+		<-release
+	})
+	select {
+	case <-r.Started():
+		t.Fatal("Started closed before Run")
+	default:
+	}
+	r.Enqueue(&wire.SessionStartFrame{TurnID: 1, SessionID: "s"})
+	stop := start(t, r)
+	<-entered
+	select {
+	case <-r.Started():
+	default:
+		t.Fatal("Started still open while HandleFrame runs")
+	}
+	close(release)
+	_ = stop()
+}
+
+// A runner that ends without dispatching a frame closes Started too, so a
+// caller waiting on it is never stuck.
+func TestStartedClosesWhenTheRunnerEndsWithoutAFrame(t *testing.T) {
+	r, rec := build(Options{}, nil)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	r.Enqueue(&wire.SessionStartFrame{TurnID: 1, SessionID: "s"})
+	_ = r.Run(ctx)
+	<-r.Started()
+	if len(rec.frames()) != 0 {
+		t.Fatalf("a cancelled runner dispatched %v", typeNames(rec.frames()))
+	}
+}
+
 func TestDefaultMaxsizesPositive(t *testing.T) {
 	if DefaultBulkMax <= 0 || DefaultPriorityMax <= 0 {
 		t.Fatal("defaults must be positive")

@@ -109,6 +109,9 @@ type cortexAgent struct {
 	// newSession builds the adapter factory of a new session (the brain,
 	// when Serve calls it); an error stops the agent.
 	newSession func(ctx context.Context) (runner.Factory, error)
+	// beforeRun, when set (tests only), runs on a session's goroutine before
+	// its runner's Run, with the session's ctx.
+	beforeRun func(sid [16]byte, sctx context.Context)
 
 	conn *transport.Conn
 	ser  wire.WireSerializer
@@ -280,6 +283,9 @@ func (a *cortexAgent) open(ctx context.Context, sid [16]byte) (*cortexSession, e
 	a.wg.Add(2)
 	go func() {
 		defer a.wg.Done()
+		if a.beforeRun != nil {
+			a.beforeRun(sid, sctx)
+		}
 		_ = s.r.Run(sctx)
 		cancel()
 		a.mu.Lock()
@@ -390,13 +396,22 @@ func teardown(ss []*cortexSession) {
 
 func (a *cortexAgent) teardownAll() { teardown(a.detachAll()) }
 
-// onReconnect tears down every session the lost connection carried.
+// onReconnect tears down every session the lost connection carried, each
+// once its consumer has dispatched the SessionStart it was opened with. In
+// Python the reader creates the session's feeder task and the reconnect's
+// connect suspends before on_reconnect, so every feeder has had its first
+// step (the SessionStart reaches the adapter) by then; a Go runner goroutine
+// may not have been scheduled yet, and cancelling it first would close the
+// session with its SessionStart still queued.
 func (a *cortexAgent) onReconnect(context.Context) error {
 	ss := a.detachAll()
 	if len(ss) == 0 {
 		return nil
 	}
 	slog.Info(fmt.Sprintf("cortex: reconnected, tearing down %d sessions", len(ss)))
+	for _, s := range ss {
+		<-s.r.Started()
+	}
 	teardown(ss)
 	return nil
 }

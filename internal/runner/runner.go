@@ -170,9 +170,11 @@ type Runner struct {
 	outReady chan struct{} // cap 1: the outbound lanes went empty → non-empty
 	errReady chan struct{} // cap 1: a congestion message is waiting
 	failed   chan struct{} // closed on failure
+	started  chan struct{} // closed once the consumer dispatched a frame, or ended
 	done     chan struct{} // closed once torn down
 
-	runOnce sync.Once
+	runOnce     sync.Once
+	startedOnce sync.Once
 }
 
 // New builds a runner and its adapter (via f, with the runner as Emitter).
@@ -199,6 +201,7 @@ func New(f Factory, opts Options) *Runner {
 		outReady:     make(chan struct{}, 1),
 		errReady:     make(chan struct{}, 1),
 		failed:       make(chan struct{}),
+		started:      make(chan struct{}),
 		done:         make(chan struct{}),
 	}
 	// Built last: it captures r as its Emitter.
@@ -347,6 +350,7 @@ consume:
 		if sctx.Err() != nil {
 			break consume
 		}
+		r.markStarted()
 		r.handle(sctx, f)
 		r.mu.Lock()
 		if r.inCongested && r.in.depth() <= r.lowWatermark {
@@ -367,6 +371,7 @@ consume:
 	}
 
 	// Teardown: stop the pump, close the adapter, wait for the pump.
+	r.markStarted()
 	cancel()
 	r.closeAdapter(context.WithoutCancel(ctx))
 	<-pumpDone
@@ -425,6 +430,19 @@ func (r *Runner) closeAdapter(ctx context.Context) {
 		}
 	}()
 	r.adapter.Close(ctx)
+}
+
+func (r *Runner) markStarted() { r.startedOnce.Do(func() { close(r.started) }) }
+
+// Started is closed once the consumer has handed its first frame to
+// Adapter.HandleFrame (before the call returns), or the runner ended without
+// one. A caller that tears sessions down waits on it first, as Python's
+// feeder task gets its first step before a reconnect's connect completes:
+// a session opened on a connection then has the SessionStart it was opened
+// with dispatched before the teardown cancels it, instead of being closed
+// with that frame still queued.
+func (r *Runner) Started() <-chan struct{} {
+	return r.started
 }
 
 // Done is closed once the session has ended and the adapter is closed.

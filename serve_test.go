@@ -223,12 +223,21 @@ type agentRun struct {
 // startAgent runs a cortexAgent against fc with newSession, on a fake clock.
 func startAgent(t *testing.T, fc *fakeCortex, newSession func(context.Context) (runner.Factory, error), bulkMax int) *agentRun {
 	t.Helper()
+	return startAgentWith(t, fc, newSession, bulkMax, nil)
+}
+
+// startAgentWith is startAgent with setup applied to the agent before it runs.
+func startAgentWith(t *testing.T, fc *fakeCortex, newSession func(context.Context) (runner.Factory, error), bulkMax int, setup func(*cortexAgent)) *agentRun {
+	t.Helper()
 	a := &cortexAgent{
 		opts:       ServeOptions{APIKey: "sk_test", Version: "1.0.0", CortexURL: fc.url},
 		clock:      clock.NewFake(time.Unix(0, 0)),
 		rand:       func() float64 { return 0.5 },
 		bulkMax:    bulkMax,
 		newSession: newSession,
+	}
+	if setup != nil {
+		setup(a)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	run := &agentRun{a: a, cancel: cancel, done: make(chan error, 1)}
