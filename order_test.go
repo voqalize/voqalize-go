@@ -130,3 +130,48 @@ func TestCutGreetingDoesNotHoldLaterTurns(t *testing.T) {
 		t.Fatalf("the greeting spoke after turn 2: %s", speech(fs))
 	}
 }
+
+// An app message queued behind a held OnSessionStart waits for the greeting
+// too: its OnRTVI frame lands after the greeting's whole unit, never before
+// or inside it (Python's greeting runs whole before any task queued behind
+// it).
+func TestGreetingFinishesBeforeQueuedAppMessage(t *testing.T) {
+	v := newVoq(t)
+	b := echo("Vanakkam")
+	sent := make(chan struct{})
+	b.onRTVI = func(_ context.Context, s *Session, _ RTVIMessage) error {
+		defer close(sent)
+		return s.SendRTVI(wire.RTVITypeServerMessage, map[string]any{"tapped": true}, nil)
+	}
+	brain, release := heldStart(b)
+	v.open(brain)
+	v.send(&wire.RTVIFrame{Type: wire.RTVITypeClientMessage, Data: wire.JSON(`{"t": "tap"}`)})
+	release()
+	<-sent
+	v.endedUnits(1)
+	v.until("app frame sent", func() bool { // runs with v.mu held
+		for _, f := range v.log {
+			if r, ok := f.(*wire.RTVIFrame); ok && r.Type == wire.RTVITypeServerMessage {
+				return true
+			}
+		}
+		return false
+	})
+
+	endAt, rtviAt := -1, -1
+	for i, f := range v.frames() {
+		switch f := f.(type) {
+		case *wire.SpeechEndFrame:
+			if f.SpeechID == 1 && endAt < 0 {
+				endAt = i
+			}
+		case *wire.RTVIFrame:
+			if f.Type == wire.RTVITypeServerMessage && rtviAt < 0 {
+				rtviAt = i
+			}
+		}
+	}
+	if endAt < 0 || rtviAt < endAt {
+		t.Fatalf("app frame at %d, greeting ended at %d: %s", rtviAt, endAt, speech(v.frames()))
+	}
+}

@@ -522,8 +522,24 @@ func (a *brainAdapter) drainRTVI() {
 		a.ambientID++
 		id := a.ambientID
 		a.ambient[id] = cancel
+		greeted := a.greeted
 		a.mu.Unlock()
 
+		// Like a turn, an app message waits for the greeting to be over:
+		// Python's greeting runs whole before any task queued behind it.
+		if greeted != nil {
+			select {
+			case <-greeted:
+			case <-actx.Done():
+			}
+		}
+		if actx.Err() != nil {
+			a.mu.Lock()
+			delete(a.ambient, id)
+			a.mu.Unlock()
+			cancel()
+			continue
+		}
 		if err := call(actx, func() error { return rc.fn(actx) }); err != nil && actx.Err() == nil {
 			slog.ErrorContext(actx, "voqalize: OnRTVI failed", append(rc.attrs, "err", err)...)
 		}
