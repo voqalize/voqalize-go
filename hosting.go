@@ -5,6 +5,8 @@ import (
 	"net/http"
 )
 
+// The rest of hosting (the host seam, the WebSocket Channel) is in host.go.
+
 // Channel is a connected bidirectional binary message channel: one wire
 // Envelope per message. Any WebSocket connection fits behind a few lines.
 // Recv returns an error when the socket closes; the session treats that as
@@ -49,7 +51,7 @@ type RunOptions struct {
 // session is not run) and runs the brain until End, Cancel, the socket closing
 // or ctx ending. A session that ended normally returns nil.
 func RunSession(ctx context.Context, ch Channel, newBrain BrainFactory, opts RunOptions) error {
-	panic("voqalize: not implemented")
+	return defaultHost.run(ctx, ch, newBrain, opts)
 }
 
 // HandlerOptions configures Handler; the fields mean what they mean on
@@ -67,5 +69,5 @@ type HandlerOptions struct {
 // session per connection. A request without session_id is closed with 1008, a
 // rejected token with 4000; a session that ends is closed with 1000.
 func Handler(newBrain BrainFactory, opts HandlerOptions) http.Handler {
-	panic("voqalize: not implemented")
+	return &wsHandler{h: defaultHost, newBrain: newBrain, opts: opts}
 }

@@ -13,8 +13,10 @@ import "context"
 //
 // Hooks run on several goroutines: a speaking hook (OnUserMessage, OnUserIdle)
 // runs on its turn's goroutine; OnRTVI on a goroutine of its own; OnFinalize
-// and OnError in line with incoming frames, on the session's consumer.
-// Guard state they share.
+// and OnError in line with incoming frames, on the session's consumer (except
+// the SDK's own congestion report, which OnError gets from a goroutine of its
+// own so it reaches a brain whose consumer is stalled). A panic in a hook is
+// recovered and treated as the hook's error. Guard state they share.
 type Brain interface {
 	// OnUserMessage is called when the human finished speaking, so the floor
 	// is the brain's. Speak through out; return when done:

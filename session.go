@@ -23,12 +23,16 @@ const RequestTimeout = 10 * time.Second
 // the turn runs, so it cannot jump ahead of speech already spoken, and it is
 // annotated with that turn for traces.
 type Session struct {
-	_ struct{}
+	c *sessionCore
+	// turn is the turn a speaking hook was handed this Session for (Python's
+	// _current_turn context variable): what SendRTVI annotates its frame with.
+	// Nil outside a turn.
+	turn *uint64
 }
 
 // ID returns the session id Voqalize assigned.
 func (s *Session) ID() string {
-	panic("voqalize: not implemented")
+	return s.c.id
 }
 
 // AgentID returns the agent this session was signed for, from the
@@ -37,53 +41,56 @@ func (s *Session) ID() string {
 // when one brain serves several agents; to refuse every other agent, set
 // ExpectAgent.
 func (s *Session) AgentID() string {
-	panic("voqalize: not implemented")
+	return s.c.agentID
 }
 
 // Init returns the opaque init data Voqalize was handed at connect, as JSON
 // text ({} when there was none). Read your own keys out of it with
 // Init().Decode(&v); the SDK never interprets it.
 func (s *Session) Init() wire.JSON {
-	panic("voqalize: not implemented")
+	if s.c.init == nil {
+		return wire.JSON("{}")
+	}
+	return append(wire.JSON(nil), s.c.init...)
 }
 
 // Capabilities returns what this Voqalize honours beyond the wire version's
 // baseline, as it said when the session opened, sorted by value. Read the
 // Can* methods rather than this set.
 func (s *Session) Capabilities() []wire.Capability {
-	panic("voqalize: not implemented")
+	return append([]wire.Capability(nil), s.c.caps...)
 }
 
 // CanCancelSpeech reports whether this Voqalize honours CancelSpeech. Fixed for
 // the session's life.
 func (s *Session) CanCancelSpeech() bool {
-	panic("voqalize: not implemented")
+	return s.c.has(wire.CapabilitySpeechCancel)
 }
 
 // CanConfigureStrings reports whether this Voqalize reads a voice or language
 // given as a string ("aurivox-1/ananya", "en-IN") in a configure request.
 // Fixed for the session's life.
 func (s *Session) CanConfigureStrings() bool {
-	panic("voqalize: not implemented")
+	return s.c.has(wire.CapabilityStringConfig)
 }
 
 // CanLate reports whether this Voqalize honours wire.LateConfig. Fixed for the
 // session's life.
 func (s *Session) CanLate() bool {
-	panic("voqalize: not implemented")
+	return s.c.has(wire.CapabilityLate)
 }
 
 // CanRedial reports whether this Voqalize honours wire.RedialConfig with
 // Enabled: when the brain's socket drops without a hang-up, it dials the brain
 // again for the same session. Fixed for the session's life.
 func (s *Session) CanRedial() bool {
-	panic("voqalize: not implemented")
+	return s.c.has(wire.CapabilityRedial)
 }
 
 // CanReportSteps reports whether this Voqalize records turn steps. Fixed for
 // the session's life.
 func (s *Session) CanReportSteps() bool {
-	panic("voqalize: not implemented")
+	return s.c.has(wire.CapabilityTurnSteps)
 }
 
 // SendRTVI sends one RTVI message to the app. It never blocks.
@@ -95,7 +102,7 @@ func (s *Session) CanReportSteps() bool {
 // UIJobGroup) may be sent; any other type is a *WireError, and data NewJSON
 // cannot encode is its error. Nothing is sent when it returns an error.
 func (s *Session) SendRTVI(typ wire.RTVIType, data any, id *string) error {
-	panic("voqalize: not implemented")
+	return s.sendRTVI(typ, data, id)
 }
 
 // Dispatch sends an action to the app. It never blocks, and nothing comes
@@ -104,7 +111,7 @@ func (s *Session) SendRTVI(typ wire.RTVIType, data any, id *string) error {
 // pipecat client reads with useUICommandHandler. An answer is an ordinary
 // client-message arriving at OnRTVI. It returns ActionPayload's error.
 func (s *Session) Dispatch(a Action) error {
-	panic("voqalize: not implemented")
+	return s.dispatch(a)
 }
 
 // End hangs up. Callable from anywhere; idempotent; never blocks.
@@ -115,7 +122,7 @@ func (s *Session) Dispatch(a Action) error {
 // reason is logged locally ("agent_ended" when empty) and does not cross the
 // wire.
 func (s *Session) End(reason string) {
-	panic("voqalize: not implemented")
+	s.c.end(reason)
 }
 
 // CancelSpeech stops one speech unit now, and returns what the user heard of
@@ -134,14 +141,18 @@ func (s *Session) End(reason string) {
 //     anything.
 //   - An id this session never opened, or one finalized too long ago (more
 //     than 64 units back), is an error.
-//   - If the Finalize has not arrived within RequestTimeout (or ctx ends
-//     first) it returns an error wrapping context.DeadlineExceeded (or ctx's
-//     error); the unit then counts as still open, so close it with End as
-//     usual.
+//   - If the Finalize has not arrived within RequestTimeout it returns an
+//     error wrapping context.DeadlineExceeded; the unit then counts as still
+//     open, so close it with End as usual (an End the hook already made for
+//     it is sent now).
+//   - If ctx ends first (a barge-in cutting the turn, or the caller's own
+//     deadline) it returns ctx's error and the cancel stays in force, as a
+//     cancelled Python task leaves it; the unit's Finalize still reaches
+//     OnFinalize. If the session ends first, it returns an error.
 //
 // Safe from a turn, from OnRTVI or a goroutine of your own; not from
 // OnFinalize or OnError for a different unit (they run in line with incoming
 // frames, so the Finalize this waits for would queue behind them).
 func (s *Session) CancelSpeech(ctx context.Context, speechID int64) (Finalize, error) {
-	panic("voqalize: not implemented")
+	return s.c.cancelSpeech(ctx, speechID)
 }

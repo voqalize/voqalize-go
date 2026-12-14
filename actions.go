@@ -1,6 +1,13 @@
 package voqalize
 
-import "github.com/voqalize/voqalize-go/wire"
+import (
+	"fmt"
+	"reflect"
+	"regexp"
+	"strings"
+
+	"github.com/voqalize/voqalize-go/wire"
+)
 
 // Action is a typed UI command: a command to the app, declared as a shape. It
 // renders; it never speaks. Send one with Session.Dispatch, from anywhere.
@@ -31,5 +38,50 @@ type Action any
 // it. It fails when a is not a struct or a pointer to one, or does not
 // marshal.
 func ActionPayload(a Action) (wire.JSON, error) {
-	panic("voqalize: not implemented")
+	v := reflect.ValueOf(a)
+	if v.Kind() == reflect.Pointer && v.Type().Elem().Kind() == reflect.Struct {
+		if v.IsNil() {
+			return nil, fmt.Errorf("voqalize: an action is a struct or a pointer to one; got a nil %s", v.Type())
+		}
+	} else if v.Kind() != reflect.Struct {
+		return nil, fmt.Errorf("voqalize: an action is a struct or a pointer to one; got %T", a)
+	}
+	return wire.NewJSON(a)
+}
+
+// actionNamer is an action that pins its wire name.
+type actionNamer interface{ ActionName() string }
+
+// The two regexes Python's _snake_case applies, in order.
+var (
+	camelBoundary = regexp.MustCompile(`(.)([A-Z][a-z]+)`)
+	lowerUpper    = regexp.MustCompile(`([a-z0-9])([A-Z])`)
+)
+
+// snakeCase is Python's actions._snake_case: OpenItinerary → open_itinerary,
+// OpenURL → open_url.
+func snakeCase(name string) string {
+	name = camelBoundary.ReplaceAllString(name, "${1}_${2}")
+	return strings.ToLower(lowerUpper.ReplaceAllString(name, "${1}_${2}"))
+}
+
+// actionName is an action's wire name: its ActionName method (on the value or
+// on a pointer to it) when it has one, else its struct type name in
+// snake_case.
+func actionName(a Action) string {
+	if n, ok := a.(actionNamer); ok {
+		return n.ActionName()
+	}
+	v := reflect.ValueOf(a)
+	t := v.Type()
+	if t.Kind() != reflect.Pointer {
+		p := reflect.New(t)
+		p.Elem().Set(v)
+		if n, ok := p.Interface().(actionNamer); ok {
+			return n.ActionName()
+		}
+	} else {
+		t = t.Elem()
+	}
+	return snakeCase(t.Name())
 }
