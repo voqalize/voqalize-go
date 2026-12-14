@@ -151,6 +151,11 @@ func (a *cortexAgent) transportConfig() transport.Config {
 		Headers:           headers,
 		HeadersProvider:   provider,
 		OnReconnect:       a.onReconnect,
+		// The reader always keeps a Recv going, so a drop is acted on only
+		// once every message the old connection delivered has been read:
+		// a SessionStart it carried opens before onReconnect tears it down,
+		// never after (the writer hitting the drop just waits).
+		RecvDriven: true,
 		Errors: transport.Errors{
 			Permanent: func(code int, reason string) error { return &wire.PermanentClose{Code: code, Reason: reason} },
 			Auth:      func(status int) error { return &wire.AuthRejected{Code: status, Status: status} },

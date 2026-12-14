@@ -971,14 +971,14 @@ items:
   voqalize.sdk.wire.Wire.send: {status: same, go: voqalize/wire.Wire.Send}
   voqalize.sdk.wire.Wire.start: {status: same, go: voqalize/wire.Wire.Start}
   voqalize.sdk.wire.WireClosed: {status: differs, go: voqalize/wire.ErrWireClosed, reason: "sentinel matched with errors.Is (Go naming for a sentinel error)"}
-  voqalize.sdk.wire.WireConfig: {status: differs, go: voqalize/wire.WireConfig, reason: "zero values mean Python's defaults (BackoffJitter < 0 means none); durations are time.Duration"}
-  voqalize.sdk.wire.WireConfig.backoff_jitter: {status: differs, go: voqalize/wire.WireConfig.BackoffJitter, reason: "0 means the default 0.1; a negative value turns jitter off (Python passes 0)"}
+  voqalize.sdk.wire.WireConfig: {status: differs, go: voqalize/wire.WireConfig, reason: "zero values mean Python's defaults; a negative InitialBackoff, MaxBackoff or BackoffJitter means zero (Python's literal 0.0); durations are time.Duration"}
+  voqalize.sdk.wire.WireConfig.backoff_jitter: {status: differs, go: voqalize/wire.WireConfig.BackoffJitter, reason: "0 means the default 0.1; a negative value means zero, no jitter (Python's backoff_jitter=0.0)"}
   voqalize.sdk.wire.WireConfig.backoff_multiplier: {status: same, go: voqalize/wire.WireConfig.BackoffMultiplier, reason: "0 means the default 2.0"}
   voqalize.sdk.wire.WireConfig.connect_timeout: {status: differs, go: voqalize/wire.WireConfig.ConnectTimeout, reason: "time.Duration instead of float seconds; 0 means 10 s"}
   voqalize.sdk.wire.WireConfig.headers: {status: same, go: voqalize/wire.WireConfig.Headers}
   voqalize.sdk.wire.WireConfig.headers_provider: {status: same, go: voqalize/wire.WireConfig.HeadersProvider}
-  voqalize.sdk.wire.WireConfig.initial_backoff_seconds: {status: differs, go: voqalize/wire.WireConfig.InitialBackoff, reason: "time.Duration, unit suffix dropped (owner 2026-12-14); 0 means 100 ms"}
-  voqalize.sdk.wire.WireConfig.max_backoff_seconds: {status: differs, go: voqalize/wire.WireConfig.MaxBackoff, reason: "time.Duration, unit suffix dropped (owner 2026-12-14); 0 means 60 s"}
+  voqalize.sdk.wire.WireConfig.initial_backoff_seconds: {status: differs, go: voqalize/wire.WireConfig.InitialBackoff, reason: "time.Duration, unit suffix dropped (owner 2026-12-14); 0 means the default 100 ms, a negative value means zero, no wait (Python's initial_backoff_seconds=0.0)"}
+  voqalize.sdk.wire.WireConfig.max_backoff_seconds: {status: differs, go: voqalize/wire.WireConfig.MaxBackoff, reason: "time.Duration, unit suffix dropped (owner 2026-12-14); 0 means the default 60 s, a negative value means zero, no wait (Python's max_backoff_seconds=0.0)"}
   voqalize.sdk.wire.WireConfig.url: {status: same, go: voqalize/wire.WireConfig.URL}
   voqalize.sdk.wire.WireSerializer: {status: same, go: voqalize/wire.WireSerializer}
   voqalize.sdk.wire.WireSerializer.deserialize: {status: same, go: voqalize/wire.WireSerializer.Deserialize}

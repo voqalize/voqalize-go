@@ -184,10 +184,28 @@ func ctxT(t *testing.T) context.Context {
 	return ctx
 }
 
+// awaitDrop waits until the live socket's reader has seen it end (the drop
+// not yet acted on), so a Send cannot race the far side's close.
+func awaitDrop(t *testing.T, c *Conn) {
+	t.Helper()
+	c.mu.Lock()
+	s := c.cur
+	c.mu.Unlock()
+	if s == nil {
+		t.Fatal("no live socket")
+	}
+	select {
+	case <-s.dead:
+	case <-time.After(failsafe):
+		t.Fatal("the socket did not end")
+	}
+}
+
 // test_reconnect_on_transient_close_and_fires_callback: the first connection
-// sends a payload and closes 4001; Recv still returns the payload, the Conn
-// reconnects, OnReconnect runs once, and Send goes out on the new socket.
-// (Send during the reconnect waits for it: TestSendWaitsThroughReconnect.)
+// sends a payload and closes 4001; Recv still returns the payload, the next
+// Send acts on the drop (no Recv is in progress, as in Python's writer),
+// reconnects, OnReconnect runs once, and the message goes out on the new
+// socket, after OnReconnect returned.
 func TestReconnectOnTransientCloseFiresCallback(t *testing.T) {
 	got := make(chan []byte, 1)
 	srv := newServer(t, func(n int, w http.ResponseWriter, r *http.Request) {
@@ -216,16 +234,17 @@ func TestReconnectOnTransientCloseFiresCallback(t *testing.T) {
 	if err != nil || string(msg) != "first-payload" {
 		t.Fatalf("Recv = %q, %v", msg, err)
 	}
-	// The drop is noticed by the socket's reader, at once (Python notices
-	// it on the next send): wait for the reconnect, since a message written
-	// while the far side is closing is lost on any transport.
-	select {
-	case <-reconnected:
-	case <-ctx.Done():
-		t.Fatal("OnReconnect did not run")
+	awaitDrop(t, c)
+	if n := srv.count(); n != 1 {
+		t.Fatalf("reconnected before anything acted on the drop: connections = %d", n)
 	}
 	if err := c.Send(ctx, []byte("second")); err != nil {
 		t.Fatal(err)
+	}
+	select {
+	case <-reconnected:
+	default:
+		t.Fatal("Send returned before OnReconnect ran")
 	}
 	select {
 	case data := <-got:
@@ -243,7 +262,8 @@ func TestReconnectOnTransientCloseFiresCallback(t *testing.T) {
 	}
 }
 
-// A Send while disconnected waits for the new socket and goes out on it.
+// A Send on a dropped socket reconnects (no Recv is in progress), waits
+// through the failed attempts, and goes out on the new socket.
 func TestSendWaitsThroughReconnect(t *testing.T) {
 	got := make(chan []byte, 1)
 	release := make(chan struct{})
@@ -272,9 +292,10 @@ func TestSendWaitsThroughReconnect(t *testing.T) {
 		t.Fatal(err)
 	}
 	close(release)
-	clk.await(t, DefaultInitialBackoff, 1) // attempt 2 failed: disconnected, waiting
+	awaitDrop(t, c)
 	sent := make(chan error, 1)
 	go func() { sent <- c.Send(ctx, []byte("queued")) }()
+	clk.await(t, DefaultInitialBackoff, 1) // attempt 2 failed: disconnected, waiting
 	clk.Advance(DefaultInitialBackoff)
 	if err := <-sent; err != nil {
 		t.Fatal(err)
@@ -291,7 +312,7 @@ func TestPermanentCloseOn4000(t *testing.T) {
 		ws := accept(t, w, r)
 		_ = ws.Close(CloseNoAgent, "no_agent")
 	})
-	clk := clock.NewFake(time.Unix(0, 0))
+	clk := newRecClock()
 	c := New(config(srv.url, clk))
 	defer c.Close()
 	ctx := ctxT(t)
@@ -306,7 +327,10 @@ func TestPermanentCloseOn4000(t *testing.T) {
 	if err := c.Send(ctx, []byte("x")); !errors.As(err, &pe) {
 		t.Fatalf("Send err = %v, want permanent", err)
 	}
-	if clk.Pending() != 0 {
+	clk.mu.Lock()
+	waits := clk.made[DefaultInitialBackoff]
+	clk.mu.Unlock()
+	if waits != 0 {
 		t.Fatal("a reconnect wait was started")
 	}
 	if n := srv.count(); n != 1 {
@@ -621,4 +645,313 @@ func TestPyStrRepr(t *testing.T) {
 			t.Errorf("PyStrRepr(%q) = %s, want %s", in, got, want)
 		}
 	}
+}
+
+// Python's reader sees every message the dead socket delivered, then the
+// drop, and only then reconnects and runs on_reconnect. Nothing reconnects
+// while Recv has not drained the old socket, and OnReconnect runs between
+// the old connection's messages and the new one's.
+func TestRecvDrainsBeforeReconnect(t *testing.T) {
+	srv := newServer(t, func(n int, w http.ResponseWriter, r *http.Request) {
+		ws := accept(t, w, r)
+		if n == 1 {
+			_ = ws.Write(context.Background(), websocket.MessageBinary, []byte("a"))
+			_ = ws.Write(context.Background(), websocket.MessageBinary, []byte("b"))
+			_ = ws.Close(CloseAgentGone, "")
+			return
+		}
+		_ = ws.Write(context.Background(), websocket.MessageBinary, []byte("c"))
+		_, _, _ = ws.Read(context.Background())
+	})
+	var mu sync.Mutex
+	var seen []string
+	cfg := config(srv.url, clock.NewFake(time.Unix(0, 0)))
+	cfg.OnReconnect = func(context.Context) error {
+		mu.Lock()
+		seen = append(seen, "reconnect")
+		mu.Unlock()
+		return nil
+	}
+	c := New(cfg)
+	defer c.Close()
+	ctx := ctxT(t)
+	if err := c.Start(ctx); err != nil {
+		t.Fatal(err)
+	}
+	awaitDrop(t, c)
+	// The old code reconnected here, in the background; give it the chance.
+	time.Sleep(100 * time.Millisecond)
+	if n := srv.count(); n != 1 {
+		t.Fatalf("reconnected before Recv drained the dead socket: connections = %d", n)
+	}
+	for range 3 {
+		m, err := c.Recv(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		mu.Lock()
+		seen = append(seen, string(m))
+		mu.Unlock()
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if got := strings.Join(seen, " "); got != "a b reconnect c" {
+		t.Fatalf("order = %q, want %q", got, "a b reconnect c")
+	}
+}
+
+// The new socket reaches neither Recv nor Send until OnReconnect returned:
+// what the new connection carries is never seen before the teardown.
+func TestNewSocketHeldUntilOnReconnectReturns(t *testing.T) {
+	got := make(chan []byte, 1)
+	srv := newServer(t, func(n int, w http.ResponseWriter, r *http.Request) {
+		ws := accept(t, w, r)
+		if n == 1 {
+			_ = ws.Close(CloseAgentGone, "")
+			return
+		}
+		_ = ws.Write(context.Background(), websocket.MessageBinary, []byte("new"))
+		_, data, err := ws.Read(context.Background())
+		if err == nil {
+			got <- data
+		}
+		_, _, _ = ws.Read(context.Background())
+	})
+	entered, release := make(chan struct{}), make(chan struct{})
+	cfg := config(srv.url, clock.NewFake(time.Unix(0, 0)))
+	cfg.OnReconnect = func(context.Context) error {
+		close(entered)
+		<-release
+		return nil
+	}
+	c := New(cfg)
+	defer c.Close()
+	ctx := ctxT(t)
+	if err := c.Start(ctx); err != nil {
+		t.Fatal(err)
+	}
+	type result struct {
+		m   []byte
+		err error
+	}
+	recvd := make(chan result, 1)
+	go func() {
+		m, err := c.Recv(ctx)
+		recvd <- result{m, err}
+	}()
+	select {
+	case <-entered:
+	case <-ctx.Done():
+		t.Fatal("OnReconnect did not run")
+	}
+	// The new connection's message has reached its socket's queue.
+	deadline := time.Now().Add(failsafe)
+	for {
+		c.mu.Lock()
+		p := c.pending
+		c.mu.Unlock()
+		if p == nil {
+			t.Fatal("the new socket is live while OnReconnect runs")
+		}
+		p.mu.Lock()
+		n := len(p.queue)
+		p.mu.Unlock()
+		if n == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the new connection's message did not arrive")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	select {
+	case r := <-recvd:
+		t.Fatalf("Recv returned %q, %v while OnReconnect runs", r.m, r.err)
+	default:
+	}
+	sctx, cancel := context.WithTimeout(ctx, 20*time.Millisecond)
+	err := c.Send(sctx, []byte("early"))
+	cancel()
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("Send while OnReconnect runs = %v, want it to wait", err)
+	}
+	close(release)
+	if r := <-recvd; r.err != nil || string(r.m) != "new" {
+		t.Fatalf("Recv = %q, %v; want \"new\"", r.m, r.err)
+	}
+	if err := c.Send(ctx, []byte("after")); err != nil {
+		t.Fatal(err)
+	}
+	if data := <-got; string(data) != "after" {
+		t.Fatalf("server got %q, want \"after\"", data)
+	}
+}
+
+// A Send that acts on the drop (no Recv in progress) drops what the dead
+// socket delivered and no Recv took, as Python's next recv reads the new
+// socket.
+func TestSendActingOnDropDiscardsUnread(t *testing.T) {
+	srv := newServer(t, func(n int, w http.ResponseWriter, r *http.Request) {
+		ws := accept(t, w, r)
+		if n == 1 {
+			_ = ws.Write(context.Background(), websocket.MessageBinary, []byte("stale"))
+			_ = ws.Close(CloseAgentGone, "")
+			return
+		}
+		_, _, _ = ws.Read(context.Background())
+		_ = ws.Write(context.Background(), websocket.MessageBinary, []byte("fresh"))
+		_, _, _ = ws.Read(context.Background())
+	})
+	c := New(config(srv.url, clock.NewFake(time.Unix(0, 0))))
+	defer c.Close()
+	ctx := ctxT(t)
+	if err := c.Start(ctx); err != nil {
+		t.Fatal(err)
+	}
+	awaitDrop(t, c)
+	if err := c.Send(ctx, []byte("x")); err != nil {
+		t.Fatal(err)
+	}
+	if m, err := c.Recv(ctx); err != nil || string(m) != "fresh" {
+		t.Fatalf("Recv = %q, %v; want \"fresh\"", m, err)
+	}
+}
+
+// With RecvDriven a Send that hits the drop waits, and only Recv (once it
+// drained the dead socket) reconnects.
+func TestRecvDrivenSendWaitsForRecv(t *testing.T) {
+	got := make(chan []byte, 1)
+	srv := newServer(t, func(n int, w http.ResponseWriter, r *http.Request) {
+		ws := accept(t, w, r)
+		if n == 1 {
+			_ = ws.Write(context.Background(), websocket.MessageBinary, []byte("old"))
+			_ = ws.Close(CloseAgentGone, "")
+			return
+		}
+		_, data, err := ws.Read(context.Background())
+		if err == nil {
+			got <- data
+		}
+		_, _, _ = ws.Read(context.Background())
+	})
+	cfg := config(srv.url, clock.NewFake(time.Unix(0, 0)))
+	cfg.RecvDriven = true
+	c := New(cfg)
+	defer c.Close()
+	ctx := ctxT(t)
+	if err := c.Start(ctx); err != nil {
+		t.Fatal(err)
+	}
+	awaitDrop(t, c)
+	sent := make(chan error, 1)
+	go func() { sent <- c.Send(ctx, []byte("out")) }()
+	time.Sleep(100 * time.Millisecond)
+	select {
+	case err := <-sent:
+		t.Fatalf("Send returned %v before Recv acted on the drop", err)
+	default:
+	}
+	if n := srv.count(); n != 1 {
+		t.Fatalf("Send reconnected a RecvDriven Conn: connections = %d", n)
+	}
+	if m, err := c.Recv(ctx); err != nil || string(m) != "old" {
+		t.Fatalf("Recv = %q, %v; want \"old\"", m, err)
+	}
+	rctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	go func() { _, _ = c.Recv(rctx) }() // drains the end: reconnects
+	if err := <-sent; err != nil {
+		t.Fatal(err)
+	}
+	if data := <-got; string(data) != "out" {
+		t.Fatalf("server got %q", data)
+	}
+}
+
+// websockets' keepalive (ping_interval=20, ping_timeout=20): a ping 20 s
+// after connecting, and a link whose pong has not come 20 s later is dropped
+// and reconnected; an answered ping keeps it.
+func TestKeepalive(t *testing.T) {
+	t.Run("silent link reconnects", func(t *testing.T) {
+		hold := make(chan struct{})
+		t.Cleanup(func() { close(hold) })
+		srv := newServer(t, func(n int, w http.ResponseWriter, r *http.Request) {
+			ws := accept(t, w, r)
+			if n == 1 {
+				<-hold // never reads: pings go unanswered
+				_ = ws.CloseNow()
+				return
+			}
+			_, _, _ = ws.Read(context.Background())
+		})
+		clk := newRecClock()
+		reconnected := make(chan struct{}, 1)
+		cfg := config(srv.url, clk)
+		cfg.OnReconnect = func(context.Context) error { reconnected <- struct{}{}; return nil }
+		c := New(cfg)
+		defer c.Close()
+		ctx := ctxT(t)
+		if err := c.Start(ctx); err != nil {
+			t.Fatal(err)
+		}
+		c.mu.Lock()
+		s := c.cur
+		c.mu.Unlock()
+		rctx, cancel := context.WithCancel(ctx)
+		defer cancel()
+		go func() { _, _ = c.Recv(rctx) }()
+
+		clk.await(t, PingInterval, 1)
+		clk.Advance(PingInterval) // 20 s: the ping goes out
+		clk.await(t, PingTimeout, 2)
+		clk.Advance(PingTimeout - time.Millisecond)
+		select {
+		case <-s.dead:
+			t.Fatal("dropped before the pong timeout")
+		case <-time.After(20 * time.Millisecond):
+		}
+		clk.Advance(time.Millisecond) // 40 s: no pong
+		select {
+		case <-s.dead:
+		case <-ctx.Done():
+			t.Fatal("a silent link was not dropped at the pong timeout")
+		}
+		select {
+		case <-reconnected:
+		case <-ctx.Done():
+			t.Fatal("did not reconnect after the pong timeout")
+		}
+		if n := srv.count(); n != 2 {
+			t.Fatalf("connections = %d, want 2", n)
+		}
+	})
+	t.Run("answered ping keeps the link", func(t *testing.T) {
+		srv := newServer(t, func(n int, w http.ResponseWriter, r *http.Request) {
+			ws := accept(t, w, r)
+			_, _, _ = ws.Read(context.Background()) // reading answers pings
+		})
+		clk := newRecClock()
+		c := New(config(srv.url, clk))
+		defer c.Close()
+		ctx := ctxT(t)
+		if err := c.Start(ctx); err != nil {
+			t.Fatal(err)
+		}
+		c.mu.Lock()
+		s := c.cur
+		c.mu.Unlock()
+		clk.await(t, PingInterval, 1)
+		clk.Advance(PingInterval)
+		clk.await(t, PingInterval, 3) // the pong came: the next ping is scheduled
+		clk.Advance(PingTimeout)      // past the first ping's pong deadline: the second ping
+		clk.await(t, PingInterval, 5) // answered too: the third is scheduled
+		select {
+		case <-s.dead:
+			t.Fatal("an answered link was dropped")
+		case <-time.After(20 * time.Millisecond):
+		}
+		if n := srv.count(); n != 1 {
+			t.Fatalf("connections = %d, want 1", n)
+		}
+	})
 }
