@@ -1,6 +1,17 @@
 package stage
 
-import "iter"
+import (
+	"fmt"
+	"iter"
+	"regexp"
+	"slices"
+	"sort"
+	"strings"
+
+	"github.com/voqalize/voqalize-go/internal/callguard"
+	"github.com/voqalize/voqalize-go/internal/pystr"
+	"github.com/voqalize/voqalize-go/internal/transport"
+)
 
 // The moves a brain knows, checked once when they are declared (Python's
 // stage.moves).
@@ -62,7 +73,61 @@ type Move struct {
 // for a cue a verb of 2 to 12 lowercase letters that names no function call,
 // on a class that may be cued.
 func (m Move) Validate() error {
-	panic("voqalize: not implemented")
+	return m.validate(m.Verb != "")
+}
+
+// verbPattern is Python's _VERB, matched whole.
+var verbPattern = regexp.MustCompile(`^[a-z]{2,12}$`)
+
+// moveTokens is Tokens; the tests of this file stand in an ASCII splitter
+// while Tokens is not built (doc/phase3-seams.md, section 1).
+var moveTokens = Tokens
+
+// repr is Python's repr of a str, for the messages Python formats with !r.
+func repr(s string) string { return transport.PyStrRepr(s) }
+
+// validate is Move.__post_init__. hasVerb is Python's verb is not None: a
+// spec's "verb": "" is a verb (and refused), where Move's "" is None.
+func (m Move) validate(hasVerb bool) error {
+	if strings.TrimFunc(m.ID, pystr.IsSpace) == "" {
+		return fmt.Errorf("a move needs an id")
+	}
+	for _, obj := range m.Objects {
+		if len(moveTokens(obj)) == 0 {
+			return fmt.Errorf("move %s: object %s needs a word", repr(m.ID), repr(obj))
+		}
+	}
+	for _, claim := range m.Claims {
+		for _, part := range strings.Split(claim, "*") {
+			if len(moveTokens(part)) == 0 {
+				return fmt.Errorf("move %s: claim %s needs words, with a '*' only between two of them", repr(m.ID), repr(claim))
+			}
+		}
+	}
+	most := MaxToolArgs
+	if hasVerb {
+		most = MaxArgs
+	}
+	if len(m.Args) > most {
+		tail := ""
+		if hasVerb {
+			tail = ", since a cue carries them"
+		}
+		return fmt.Errorf("move %s takes %d arguments; at most %d%s", repr(m.ID), len(m.Args), most, tail)
+	}
+	if !hasVerb {
+		return nil
+	}
+	if !verbPattern.MatchString(m.Verb) {
+		return fmt.Errorf("move %s: verb %s must be one lowercase word of 2 to 12 letters, with no digit, underscore or dot", repr(m.ID), repr(m.Verb))
+	}
+	if callguard.CallKeys[m.Verb] {
+		return fmt.Errorf("move %s: %s names a function call, and a reply that writes it is held back as one; choose another verb", repr(m.ID), repr(m.Verb))
+	}
+	if !Cueable(m.Class) {
+		return fmt.Errorf("move %s is %s, which is only ever made by a tool; give it no verb", repr(m.ID), string(m.Class))
+	}
+	return nil
 }
 
 // MoveSet is the brain's moves, by id and by verb. It refuses two moves with
@@ -80,7 +145,13 @@ type MoveSet struct {
 // It fails on the first move that breaks a rule ([Move.Validate]) or repeats
 // an id or a verb.
 func NewMoveSet(moves ...Move) (*MoveSet, error) {
-	panic("voqalize: not implemented")
+	s := &MoveSet{}
+	for _, m := range moves {
+		if err := s.Add(m); err != nil {
+			return nil, err
+		}
+	}
+	return s, nil
 }
 
 // Add registers one more move. It fails when the move breaks a rule
@@ -88,36 +159,79 @@ func NewMoveSet(moves ...Move) (*MoveSet, error) {
 // moves have the id 'x'", "moves 'a' and 'b' share the verb 'v'"), and then
 // adds nothing.
 func (s *MoveSet) Add(m Move) error {
-	panic("voqalize: not implemented")
+	if err := m.Validate(); err != nil {
+		return err
+	}
+	return s.add(m)
+}
+
+// add is Python's MoveSet.add: the id and verb checks, on a move already
+// validated.
+func (s *MoveSet) add(m Move) error {
+	if _, ok := s.byID[m.ID]; ok {
+		return fmt.Errorf("two moves have the id %s", repr(m.ID))
+	}
+	if m.Verb != "" {
+		if other, ok := s.byVerb[m.Verb]; ok {
+			return fmt.Errorf("moves %s and %s share the verb %s", repr(other.ID), repr(m.ID), repr(m.Verb))
+		}
+	}
+	if s.byID == nil {
+		s.byID = map[string]Move{}
+		s.byVerb = map[string]Move{}
+	}
+	m.Args = slices.Clone(m.Args)
+	m.Claims = slices.Clone(m.Claims)
+	m.Objects = slices.Clone(m.Objects)
+	s.byID[m.ID] = m
+	if m.Verb != "" {
+		s.byVerb[m.Verb] = m
+	}
+	s.order = append(s.order, m.ID)
+	return nil
 }
 
 // Get returns the move with this id, if there is one.
 func (s *MoveSet) Get(id string) (Move, bool) {
-	panic("voqalize: not implemented")
+	m, ok := s.byID[id]
+	return m, ok
 }
 
 // ByVerb returns the move a reply names with verb, if there is one.
 func (s *MoveSet) ByVerb(verb string) (Move, bool) {
-	panic("voqalize: not implemented")
+	m, ok := s.byVerb[verb]
+	return m, ok
 }
 
 // Verbs returns every verb a reply may use, sorted (Python's frozenset has
 // no order).
 func (s *MoveSet) Verbs() []string {
-	panic("voqalize: not implemented")
+	verbs := make([]string, 0, len(s.byVerb))
+	for v := range s.byVerb {
+		verbs = append(verbs, v)
+	}
+	sort.Strings(verbs)
+	return verbs
 }
 
 // Has reports whether a move has this id (Python's move_id in moves).
 func (s *MoveSet) Has(id string) bool {
-	panic("voqalize: not implemented")
+	_, ok := s.byID[id]
+	return ok
 }
 
 // All yields the moves in the order they were added (Python's iter(moves)).
 func (s *MoveSet) All() iter.Seq[Move] {
-	panic("voqalize: not implemented")
+	return func(yield func(Move) bool) {
+		for _, id := range s.order {
+			if !yield(s.byID[id]) {
+				return
+			}
+		}
+	}
 }
 
 // Len returns how many moves the set holds.
 func (s *MoveSet) Len() int {
-	panic("voqalize: not implemented")
+	return len(s.order)
 }
