@@ -124,7 +124,10 @@ type wsHandler struct {
 }
 
 func (wh *wsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	conn, err := websocket.Accept(w, r, nil)
+	// Any Origin is accepted, as Python's websockets server does: the caller
+	// is Voqalize's server, not a browser, and what authenticates it is the
+	// token checked below, not where it says it came from.
+	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true})
 	if err != nil {
 		return // Accept has answered the request
 	}

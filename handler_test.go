@@ -97,12 +97,17 @@ type wsClient struct {
 
 func (s *wsServer) dial(query, authorization string) *wsClient {
 	s.t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), failsafe)
-	defer cancel()
 	hdr := http.Header{}
 	if authorization != "" {
 		hdr.Set("Authorization", authorization)
 	}
+	return s.dialHeader(query, hdr)
+}
+
+func (s *wsServer) dialHeader(query string, hdr http.Header) *wsClient {
+	s.t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), failsafe)
+	defer cancel()
 	conn, _, err := websocket.Dial(ctx, s.url+query, &websocket.DialOptions{HTTPHeader: hdr})
 	if err != nil {
 		s.t.Fatal(err)
@@ -193,6 +198,16 @@ func TestHandlerRoundTripGreetingAndEcho(t *testing.T) {
 	if code := closeCode(err); code != websocket.StatusNormalClosure {
 		t.Fatalf("closed with %v (%v), want 1000", code, err)
 	}
+}
+
+// Python's websockets server checks no Origin; the token is the auth. A
+// caller dialling with any Origin (a browser-based test client, a proxy that
+// sets one) is accepted like one that sends none.
+func TestHandlerAcceptsAnyOrigin(t *testing.T) {
+	s := newWSServer(t, echoFactory, HandlerOptions{AllowUnverified: true}, false)
+	c := s.dialHeader("?session_id=s1", http.Header{"Origin": {"https://elsewhere.example"}})
+	c.send(&wire.SessionStartFrame{SessionID: "s1", TurnID: 1, WireVersion: wire.WireVersion})
+	c.collect(saidText("hi there"))
 }
 
 func TestHandlerClosesWithoutASessionID(t *testing.T) {
