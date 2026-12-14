@@ -8,8 +8,8 @@ import (
 )
 
 // RequestTimeout is how long a request to Voqalize waits for its answer:
-// Session.CancelSpeech waits this long for its unit's Finalize (and, in phase
-// 2, Session.Configure for its Response). Python: REQUEST_TIMEOUT_S = 10.0.
+// Session.Configure waits this long for its Response, and Session.CancelSpeech
+// for its unit's Finalize. Python: REQUEST_TIMEOUT_S = 10.0.
 const RequestTimeout = 10 * time.Second
 
 // Session is the capability handle passed to every hook: it emits to the wire
@@ -169,4 +169,81 @@ func (s *Session) End(reason string) {
 // frames, so the Finalize this waits for would queue behind them).
 func (s *Session) CancelSpeech(ctx context.Context, speechID int64) (Finalize, error) {
 	return s.c.cancelSpeech(ctx, speechID)
+}
+
+// Configure overrides the session's configuration. Brain → Voqalize.
+//
+// The session opened on the configuration supplied to sessions.connect,
+// resolved over Voqalize's defaults. The brain may change it from
+// OnSessionStart or later: the user switched language, the line got noisy,
+// this one needs longer to think. A request made in OnSessionStart reaches the
+// wire before the first word of the greeting.
+//
+//	err := s.Configure(ctx, wire.Config{
+//		STT: &wire.STTConfig{Languages: []string{"ta"}},
+//		TTS: &wire.TTSConfig{Language: new("ta"), Voice: new("aurivox-1/meera")},
+//	})
+//
+// Both language legs, always: cfg.Validate refuses one without the other,
+// because half a language change is silent. They may differ.
+//
+// Where each change lands: tts at the next speech unit; stt languages and
+// model once the open turn commits; stt patience at once, including the pause
+// already running; idle immediately; redial immediately and for the rest of
+// the call; late from the next turn.
+//
+// It returns nil when Voqalize took the change whole, which is not the same as
+// it being audible yet. Otherwise, before anything is sent:
+//
+//   - cfg.Validate's *wire.ConfigError when the configuration is one the
+//     runtime would refuse;
+//   - an *UnsupportedError when it names a voice or a language and this
+//     Voqalize does not read strings (CanConfigureStrings), turns redial on
+//     without CanRedial, or sets Late at all without CanLate;
+//
+// and after sending:
+//
+//   - a *RequestRejected when Voqalize refused it: nothing in the request
+//     applied, and the call is still wholly in the state it was in;
+//   - an error wrapping context.DeadlineExceeded when no answer came within
+//     RequestTimeout, so whether it applied is unknown;
+//   - ctx's error when ctx ended first (a barge-in cutting the turn), or an
+//     error when the session ended first.
+//
+// The answer bypasses the frame lanes, so Configure is safe from any hook,
+// including a speaking hook fed by the socket the answer arrives on.
+func (s *Session) Configure(ctx context.Context, cfg wire.Config) error {
+	return s.c.configure(ctx, cfg)
+}
+
+// ReportStep tells Voqalize about one piece of work the brain did for a turn:
+// a model request, a tool, a database query, an API or MCP call. It never
+// blocks, and nothing comes back.
+//
+// Voqalize keeps it in the call record beside the turn, so where a slow or
+// expensive turn spent its time and tokens can be read from the call without
+// the brain's logs. Report it when the work ends:
+//
+//	started := time.Now()
+//	rows, err := db.Query(ctx, q)
+//	s.ReportStep(voqalize.TurnStep{
+//		Kind: "database", Name: "orders",
+//		Duration: time.Since(started),
+//		Counts:   map[string]uint64{"rows": uint64(len(rows))},
+//	}, nil)
+//
+// Facts about the work only: no prompt, no arguments, no result, no prices.
+//
+// turnID names the turn the step belongs to; nil means the turn whose speaking
+// hook was handed this Session (see [Session]), which is right inside
+// OnUserMessage or OnUserIdle, deferred calls included. A step whose Start is
+// nil began Duration before now.
+//
+//   - Without CanReportSteps it returns an *UnsupportedError before sending
+//     anything.
+//   - It is an error to call it on a Session no turn was handed with a nil
+//     turnID, and for a step with no Start on a turn this session no longer
+//     remembers the start of (it remembers the newest 32).
+func (s *Session) ReportStep(step TurnStep, turnID *uint64) error {
+	return s.reportStep(step, turnID)
 }
