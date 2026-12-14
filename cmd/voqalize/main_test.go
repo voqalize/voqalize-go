@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -50,6 +52,17 @@ func TestUsageErrors(t *testing.T) {
 		{[]string{"--brain-url", "--no-auth"}, "argument --brain-url: expected one argument"},
 		{[]string{"--no-auth=yes"}, "argument --no-auth: ignored explicit argument 'yes'"},
 		{[]string{"-brain-url", "x"}, "unrecognized arguments: -brain-url x"},
+		// argparse keeps "--" among the unrecognized arguments.
+		{[]string{"--brain-url", "x", "--no-auth", "--", "--x"}, "unrecognized arguments: -- --x"},
+		{[]string{"a", "--", "b"}, "unrecognized arguments: a -- b"},
+		{[]string{"--brain-url", "x", "--"}, "unrecognized arguments: --"},
+		{[]string{"--only", "--"}, "argument --only: expected one argument"},
+		// -h takes no value.
+		{[]string{"-h=x"}, "argument -h/--help: ignored explicit argument 'x'"},
+		{[]string{"-h="}, "argument -h/--help: ignored explicit argument ''"},
+		{[]string{"-hh=x"}, "argument -h/--help: ignored explicit argument 'x'"},
+		{[]string{"-h-x"}, "argument -h/--help: ignored explicit argument '-x'"},
+		{[]string{"-hh-"}, "argument -h/--help: ignored explicit argument '-'"},
 	}
 	for _, c := range cases {
 		code, out, errOut := runCLI(append([]string{"conformance"}, c.args...)...)
@@ -67,6 +80,72 @@ func TestHelp(t *testing.T) {
 			t.Errorf("%s: exit %d", arg, code)
 		}
 	}
+	// A single-dash cluster starting with -h: argparse runs -h as soon as it
+	// reads the cluster, whatever follows, and whatever came before.
+	for _, args := range [][]string{{"-hx"}, {"-hh"}, {"-hxyz"}, {"-hx=1"}, {"--bogus", "-hx"}, {"extra", "-h"}, {"-hx", "--bogus"}} {
+		code, out, errOut := runCLI(append([]string{"conformance"}, args...)...)
+		if code != 0 || out != help || errOut != "" {
+			t.Errorf("%v: exit %d stderr %q", args, code, errOut)
+		}
+	}
+}
+
+// --timeout past the largest Duration (1e10 s, inf) is that Duration, not an
+// overflow: Python waits unbounded.
+func TestTimeoutClamp(t *testing.T) {
+	cases := map[float64]time.Duration{
+		1e10:         math.MaxInt64,
+		math.Inf(1):  math.MaxInt64,
+		1e300:        math.MaxInt64,
+		9.2e9:        9.2e18,
+		2.5:          2500 * time.Millisecond,
+		1e-12:        time.Nanosecond,
+		0:            time.Nanosecond,
+		-1:           time.Nanosecond,
+		math.Inf(-1): time.Nanosecond,
+		math.NaN():   time.Nanosecond,
+	}
+	for in, want := range cases {
+		if got := secondsToDuration(in); got != want {
+			t.Errorf("secondsToDuration(%v) = %v, want %v", in, got, want)
+		}
+	}
+	report := &conformance.Report{}
+	for _, arg := range []string{"1e10", "inf", "infinity"} {
+		_, opts := fakeSuite(t, report)
+		if code, _, _ := runCLI("conformance", "--brain-url", "ws://b", "--no-auth", "--timeout", arg); code != 0 ||
+			opts.DefaultTimeout != math.MaxInt64 {
+			t.Errorf("--timeout %s: exit %d timeout %v", arg, code, opts.DefaultTimeout)
+		}
+	}
+}
+
+// aborted plays the panic conformance.RunSuite raises when a run stops.
+type aborted struct{ error }
+
+func (aborted) RunAborted() {}
+
+// A run that stops (a driver's reader died): Python's run_suite raises, so
+// no report and exit 1; we print one error line instead of a traceback.
+func TestRunAborted(t *testing.T) {
+	old := suite
+	t.Cleanup(func() { suite = old })
+	suite = func(context.Context, string, conformance.SuiteOptions) *conformance.Report {
+		panic(aborted{errors.New("conformance run stopped: the driver's reader stopped: boom")})
+	}
+	code, out, errOut := runCLI("conformance", "--brain-url", "ws://b", "--no-auth")
+	if code != 1 || out != "" || errOut != "voqalize conformance: error: conformance run stopped: the driver's reader stopped: boom\n" {
+		t.Fatalf("exit %d stdout %q stderr %q", code, out, errOut)
+	}
+	// Any other panic is a bug, and stays a panic.
+	suite = func(context.Context, string, conformance.SuiteOptions) *conformance.Report { panic("bug") }
+	defer func() {
+		if p := recover(); p != "bug" {
+			t.Fatalf("recovered %v", p)
+		}
+	}()
+	runCLI("conformance", "--brain-url", "ws://b", "--no-auth")
+	t.Fatal("no panic")
 }
 
 func TestFlagsReachTheSuite(t *testing.T) {
@@ -116,8 +195,10 @@ func TestExitCodes(t *testing.T) {
 	if code, _, _ := runCLI("conformance", "--brain-url", "ws://b", "--no-auth"); code != 0 {
 		t.Fatalf("skips failed the run: exit %d", code)
 	}
-	// An unreadable key file: Python dies with a traceback, exit 1.
-	if code, _, errOut := runCLI("conformance", "--brain-url", "ws://b", "--private-key", "/nonexistent/key.pem"); code != 1 || errOut == "" {
+	// An unreadable key file: Python dies with a FileNotFoundError traceback,
+	// exit 1; we print one line.
+	if code, out, errOut := runCLI("conformance", "--brain-url", "ws://b", "--private-key", "/nonexistent/key.pem"); code != 1 || out != "" ||
+		errOut != "voqalize conformance: error: open /nonexistent/key.pem: no such file or directory\n" {
 		t.Fatalf("exit %d stderr %q", code, errOut)
 	}
 	if code, _, _ := runCLI(); code != 2 {
@@ -142,6 +223,8 @@ func TestUsageErrorsMatchPython(t *testing.T) {
 	for _, args := range [][]string{
 		{}, {"--brain-url", "x"}, {"--no", "x"}, {"--timeout", "abc"}, {"--brain", "x", "--no-a", "extra"},
 		{"--frob"}, {"--brain-url"}, {"--no-auth=yes"}, {"--help"},
+		{"-hx"}, {"-hh"}, {"--bogus", "-hx"}, {"-h=x"}, {"-h="}, {"-hh=x"}, {"-h-x"}, {"-hx=1"},
+		{"--brain-url", "x", "--no-auth", "--", "--x"}, {"a", "--", "b"}, {"--brain-url", "x", "--"},
 	} {
 		cmd := exec.Command(py, append([]string{"-I", "-m", "voqalize.conformance"}, args...)...)
 		var pyOut, pyErr bytes.Buffer

@@ -3,7 +3,6 @@ package conformance
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"slices"
 	"sync"
 	"time"
@@ -106,6 +105,9 @@ type VoqalizeDriver struct {
 	closed    bool
 	closing   bool
 	closeCode int
+	// readerErr is what stopped the reader when it died rather than saw
+	// the socket close: Close reports it.
+	readerErr error
 
 	readerDone chan struct{}
 	stopReader context.CancelFunc
@@ -246,6 +248,11 @@ func (d *VoqalizeDriver) Open(ctx context.Context) error {
 }
 
 // Close stops the reader and closes the socket.
+//
+// If the reader died before Close (a brain frame it could not decode, or a
+// failed send while answering one), Close returns that error: Python's aclose
+// re-raises it, and the suite stops the run on it. The socket is closed
+// either way.
 func (d *VoqalizeDriver) Close() error {
 	d.mu.Lock()
 	d.closing = true
@@ -256,7 +263,35 @@ func (d *VoqalizeDriver) Close() error {
 		stop()
 		<-done
 	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.readerErr != nil {
+		return &readerError{Err: d.readerErr}
+	}
 	return err
+}
+
+// readerError is the error that stopped a driver's reader: a brain frame it
+// could not decode, or a send that failed while it answered one. The driver
+// records nothing after it (waits run to their timeouts, as in Python, where
+// the reader task dies), and Close returns it.
+type readerError struct {
+	Err error
+}
+
+func (e *readerError) Error() string {
+	return "the driver's reader stopped: " + errorText(e.Err)
+}
+
+func (e *readerError) Unwrap() error { return e.Err }
+
+// readerDied records why the reader stopped, unless Close is under way.
+func (d *VoqalizeDriver) readerDied(err error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if !d.closing && d.readerErr == nil {
+		d.readerErr = err
+	}
 }
 
 // ─── reader ──────────────────────────────────────────────────────────────────
@@ -281,8 +316,9 @@ func (d *VoqalizeDriver) readLoop(ctx context.Context, done chan struct{}) {
 		frame, err := d.codec.decode(payload)
 		if err != nil {
 			// Python's reader task dies on a payload it cannot decode: the
-			// driver stops recording (it does not count as closed).
-			slog.Warn("conformance: driver could not decode a brain frame; reader stopped", "error", err)
+			// driver stops recording (it does not count as closed), and
+			// Close reports the error.
+			d.readerDied(err)
 			return
 		}
 		d.mu.Lock()
@@ -290,8 +326,15 @@ func (d *VoqalizeDriver) readLoop(ctx context.Context, done chan struct{}) {
 		if frame != nil {
 			out = d.routeLocked(frame, d.clk.Now())
 		}
+		// Python sends the answers inside _route, before it wakes the
+		// waiters; a send that fails there kills the reader task.
+		if err := d.sendLocked(ctx, out); err != nil {
+			d.readerDied(err)
+			return
+		}
+		d.mu.Lock()
 		d.wakeLocked()
-		d.sendLocked(ctx, out)
+		d.mu.Unlock()
 	}
 }
 
@@ -425,8 +468,7 @@ func (d *VoqalizeDriver) cutLocked(speechID uint64, t time.Time) []wire.Frame {
 // ─── sending ─────────────────────────────────────────────────────────────────
 
 // sendLocked is called with mu held and releases it: it takes sendMu before
-// letting go of mu, so frames go out in the order they were decided. The
-// reader ignores a failed send (the next receive reports the close).
+// letting go of mu, so frames go out in the order they were decided.
 func (d *VoqalizeDriver) sendLocked(ctx context.Context, frames []wire.Frame) error {
 	d.sendMu.Lock()
 	d.mu.Unlock()
@@ -638,7 +680,7 @@ func (d *VoqalizeDriver) StartSession(ctx context.Context, opts StartOptions) (*
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	return &Turn{TurnID: GreetingTurn, Units: io.unitsCopy(), Completed: io.completed()}, nil
+	return d.turnLocked(io, &Turn{TurnID: GreetingTurn, Completed: io.completed()}), nil
 }
 
 // TurnOptions configures UserSays; zero values are the defaults.
@@ -689,7 +731,17 @@ func (d *VoqalizeDriver) playOut(ctx context.Context, turnID uint64, timeout tim
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	return &Turn{TurnID: turnID, Units: io.unitsCopy(), Completed: io.completed()}, nil
+	return d.turnLocked(io, &Turn{TurnID: turnID, Completed: io.completed()}), nil
+}
+
+// turnLocked fills t's units from io: Units is a snapshot, and t keeps the
+// live units (the same membership, Python's list(io.units)) for the
+// scenarios that read a unit after a later wait, as Python's do.
+func (d *VoqalizeDriver) turnLocked(io *turnState, t *Turn) *Turn {
+	t.Units = io.unitsCopy()
+	t.live = slices.Clone(io.units)
+	t.mu = &d.mu
+	return t
 }
 
 // setdefaultLocked is Python's turns.setdefault(turn_id, TurnObs(turn_id)):
@@ -861,7 +913,7 @@ func (d *VoqalizeDriver) BargeIn(ctx context.Context, text string, opts BargeInO
 		d.mu.Lock()
 	}
 	defer d.mu.Unlock()
-	return &Turn{TurnID: turnID, Units: io.unitsCopy(), Completed: io.completed(), Interrupted: true, Heard: heard}, nil
+	return d.turnLocked(io, &Turn{TurnID: turnID, Completed: io.completed(), Interrupted: true, Heard: heard}), nil
 }
 
 // cutUnitLocked is the unit in flight when the barge-in lands: the last one

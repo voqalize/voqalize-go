@@ -177,10 +177,33 @@ type SuiteOptions struct {
 // RunSuite runs the catalog against the brain at brainURL and returns the
 // report. Each scenario runs against its own ScenarioContext. A scenario that
 // cannot apply is skipped with its reason; a failing scenario never stops the
-// run. Only ctx ending stops it early (the remaining scenarios then fail).
+// run, and ctx ending makes the remaining scenarios fail.
+//
+// One thing does stop the run: a driver whose reader died, on a brain frame
+// it could not decode or a send that failed while it answered one. Python's
+// run_suite raises then (the driver's aclose re-raises the reader's error)
+// and prints no report; RunSuite panics with an error naming the cause, after
+// closing that scenario's sessions. The voqalize command reports it in one
+// line and exits 1; Run fails the test with it.
 func RunSuite(ctx context.Context, brainURL string, opts SuiteOptions) *Report {
-	return runSuite(ctx, brainURL, opts, suiteHooks{}, nil)
+	report, err := runSuite(ctx, brainURL, opts, suiteHooks{}, nil)
+	if err != nil {
+		panic(err)
+	}
+	return report
 }
+
+// runAborted is the error a run stopped on (RunSuite panics with it). Its
+// RunAborted method lets the voqalize command recognize it.
+type runAborted struct {
+	err error
+}
+
+func (e *runAborted) Error() string { return "conformance run stopped: " + e.err.Error() }
+func (e *runAborted) Unwrap() error { return e.err }
+
+// RunAborted marks the panic RunSuite raises when a run stops.
+func (e *runAborted) RunAborted() {}
 
 // suiteHooks are RunSuite's test seams.
 type suiteHooks struct {
@@ -189,7 +212,9 @@ type suiteHooks struct {
 	probe      func(*ScenarioContext) bool // nil: speaksReferenceGrammar
 }
 
-func runSuite(ctx context.Context, brainURL string, opts SuiteOptions, hooks suiteHooks, each func(Scenario, func() ScenarioResult) ScenarioResult) *Report {
+// runSuite is RunSuite returning the error the run stopped on, as a
+// *runAborted.
+func runSuite(ctx context.Context, brainURL string, opts SuiteOptions, hooks suiteHooks, each func(Scenario, func() (ScenarioResult, error)) (ScenarioResult, error)) (*Report, error) {
 	timeout := opts.DefaultTimeout
 	if timeout == 0 {
 		timeout = defaultTimeout
@@ -216,7 +241,7 @@ func runSuite(ctx context.Context, brainURL string, opts SuiteOptions, hooks sui
 		probe = func(sc *ScenarioContext) bool { return speaksReferenceGrammar(ctx, sc, timeout) }
 	}
 	if each == nil {
-		each = func(_ Scenario, run func() ScenarioResult) ScenarioResult { return run() }
+		each = func(_ Scenario, run func() (ScenarioResult, error)) (ScenarioResult, error) { return run() }
 	}
 
 	var selected []Scenario
@@ -232,7 +257,9 @@ func runSuite(ctx context.Context, brainURL string, opts SuiteOptions, hooks sui
 	} else if slices.ContainsFunc(selected, func(s Scenario) bool { return s.RequiresReference }) {
 		sc := newCtx()
 		includeReference = probe(sc)
-		_ = sc.Close()
+		if err := sc.Close(); err != nil {
+			return nil, &runAborted{err}
+		}
 		if !includeReference {
 			referenceReason = noGrammarReason
 		}
@@ -241,17 +268,21 @@ func runSuite(ctx context.Context, brainURL string, opts SuiteOptions, hooks sui
 	report := &Report{}
 	for _, s := range selected {
 		var res ScenarioResult
+		var err error
 		switch {
 		case s.RequiresReference && !includeReference:
-			res = each(s, func() ScenarioResult { return skipped(s, referenceReason) })
+			res, err = each(s, func() (ScenarioResult, error) { return skipped(s, referenceReason), nil })
 		case slices.Contains(s.Tags, "auth") && opts.NoAuth:
-			res = each(s, func() ScenarioResult { return skipped(s, authOffReason) })
+			res, err = each(s, func() (ScenarioResult, error) { return skipped(s, authOffReason), nil })
 		default:
-			res = each(s, func() ScenarioResult { return runScenario(ctx, s, newCtx()) })
+			res, err = each(s, func() (ScenarioResult, error) { return runScenario(ctx, s, newCtx()) })
+		}
+		if err != nil {
+			return nil, &runAborted{err}
 		}
 		report.Results = append(report.Results, res)
 	}
-	return report
+	return report, nil
 }
 
 func skipped(s Scenario, reason string) ScenarioResult {
@@ -260,7 +291,9 @@ func skipped(s Scenario, reason string) ScenarioResult {
 
 // runScenario runs one scenario against its own context. As in Python, a
 // failure's duration is taken before the context is closed, a pass's after.
-func runScenario(ctx context.Context, s Scenario, sc *ScenarioContext) ScenarioResult {
+// An error closing the context (a driver's reader died) replaces the result,
+// as Python's aclose raising in run_scenario's finally does: it stops the run.
+func runScenario(ctx context.Context, s Scenario, sc *ScenarioContext) (ScenarioResult, error) {
 	start := time.Now()
 	err, stack := callScenario(ctx, s, sc)
 	if err != nil {
@@ -271,11 +304,15 @@ func runScenario(ctx context.Context, s Scenario, sc *ScenarioContext) ScenarioR
 			Error:       errorText(err),
 			Traceback:   traceback(err, stack),
 		}
-		_ = sc.Close()
-		return res
+		if cerr := sc.Close(); cerr != nil {
+			return ScenarioResult{}, cerr
+		}
+		return res, nil
 	}
-	_ = sc.Close()
-	return ScenarioResult{Name: s.Name, Description: s.Description, Passed: true, Duration: time.Since(start)}
+	if cerr := sc.Close(); cerr != nil {
+		return ScenarioResult{}, cerr
+	}
+	return ScenarioResult{Name: s.Name, Description: s.Description, Passed: true, Duration: time.Since(start)}, nil
 }
 
 // callScenario runs s.Run, turning a panic into an error (Python's runner
@@ -382,26 +419,35 @@ func speaksReferenceGrammar(ctx context.Context, sc *ScenarioContext, timeout ti
 //		defer srv.Close()
 //		conformance.Run(t, srv.URL(), conformance.SuiteOptions{PrivateKeyPEM: ...})
 //	}
+//
+// A run that stops (see RunSuite) fails the scenario it stopped in and then
+// the test, with t.Fatal.
 func Run(t *testing.T, brainURL string, opts SuiteOptions) *Report {
 	t.Helper()
-	report := runSuite(t.Context(), brainURL, opts, suiteHooks{}, subtests(t))
+	report, err := runSuite(t.Context(), brainURL, opts, suiteHooks{}, subtests(t))
+	if err != nil {
+		t.Fatal(err)
+	}
 	t.Log("\n" + report.Summary())
 	return report
 }
 
 // subtests runs each scenario in its own t.Run.
-func subtests(t *testing.T) func(Scenario, func() ScenarioResult) ScenarioResult {
-	return func(s Scenario, run func() ScenarioResult) ScenarioResult {
+func subtests(t *testing.T) func(Scenario, func() (ScenarioResult, error)) (ScenarioResult, error) {
+	return func(s Scenario, run func() (ScenarioResult, error)) (ScenarioResult, error) {
 		var res ScenarioResult
+		var err error
 		t.Run(s.Name, func(t *testing.T) {
-			res = run()
+			res, err = run()
 			switch {
+			case err != nil:
+				t.Error(err)
 			case res.Skipped:
 				t.Skip(res.SkipReason)
 			case !res.Passed:
 				t.Error(res.Error)
 			}
 		})
-		return res
+		return res, err
 	}
 }
