@@ -46,8 +46,11 @@ bases are not). Properties and `self.x` attributes are kind `attribute`;
 dataclass and pydantic fields are kind `field`. Beyond `__all__`, the surface
 lists documented names (`DOCUMENTED`), every SDK class or alias reachable from
 a listed signature, field, base or constant (printed as "listed by
-reachability"), container/operator dunders, and `VoiceCore`'s provider-layer
-hooks. A class's `value` holds its Action/AppEvent wire name and pydantic
+reachability", with the functions a reached module's `__all__` exports),
+container/operator dunders, `__str__`/`__repr__` written in SDK source,
+`VoiceCore`'s provider-layer hooks, and the `voice` helpers provider layers
+use (`VoiceCore._invoke_tool`, `voice._RETRY_TEXT`, ...). Class signatures name
+generic bases with their arguments (`class(Brain, Generic[M, R])`). A class's `value` holds its Action/AppEvent wire name and pydantic
 `model_config`; field constraints follow the type in brackets. The contract's
 "What Python counts as public" has the full rules. CLI ids are the command line
 as typed: `cli:voqalize stage gen --py`, `cli:python -m voqalize.conformance
@@ -61,6 +64,12 @@ enum member: they encode differently (`tts.language` vs `tts.language_tag`).
 `init` and RTVI `data` keep the key order written in the file, because the SDK
 writes them with `json.dumps` defaults (insertion order, `", "`/`": "`
 separators, `\uXXXX` escapes for non-ASCII) and that text is in the bytes.
+
+Every round-trip case also has `decoded`: what the SDK's strict `deserialize`
+returns for `hex`, every frame field, enums (`Voice`/`Language` too) as their
+plain value. The script fails unless `decoded` re-encodes to `hex` (a
+`Language` member on `tts`, which decodes to its plain tag, is put back as the
+member for that check).
 
 Cases named `decode_*` are decode-only (`"decode_only": true`): bytes built by
 hand with the pb2 module for what a newer Voqalize may send. Their `expect` /

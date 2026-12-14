@@ -249,7 +249,7 @@
       "kind": "constant",
       "parent": "voqalize.conformance",
       "signature": "list",
-      "value": "[{\"name\": \"greeting\", \"tags\": []}, {\"name\": \"single_turn\", \"tags\": []}, {\"name\": \"multi_turn\", \"tags\": []}, {\"name\": \"two_units_one_turn\", \"tags\": []}, {\"name\": \"barge_in\", \"tags\": []}, {\"name\": \"brain_error_isolated\", \"tags\": [\"fault\"]}, {\"name\": \"brain_error_after_speech_keeps_heard\", \"tags\": [\"fault\"]}, {\"name\": \"reject_bad_token\", \"tags\": [\"auth\"]}, {\"name\": \"heard_truth_conversation\", \"tags\": []}, {\"name\": \"heard_truth_barge_in\", \"tags\": []}, {\"name\": \"heard_truth_multi_interruption\", \"tags\": [\"interruption\"]}, {\"name\": \"heard_truth_barge_in_before_audio\", \"tags\": [\"interruption\"]}, {\"name\": \"speech_cancel\", \"tags\": [\"interruption\"]}, {\"name\": \"action_dispatch\", \"tags\": []}, {\"name\": \"app_message_delivery\", \"tags\": []}, {\"name\": \"user_idle\", \"tags\": [\"initiation\"]}, {\"name\": \"app_message_never_speaks\", \"tags\": [\"initiation\"]}]",
+      "value": "[{\"name\": \"greeting\", \"requires_reference\": false, \"tags\": []}, {\"name\": \"single_turn\", \"requires_reference\": false, \"tags\": []}, {\"name\": \"multi_turn\", \"requires_reference\": false, \"tags\": []}, {\"name\": \"two_units_one_turn\", \"requires_reference\": true, \"tags\": []}, {\"name\": \"barge_in\", \"requires_reference\": true, \"tags\": []}, {\"name\": \"brain_error_isolated\", \"requires_reference\": true, \"tags\": [\"fault\"]}, {\"name\": \"brain_error_after_speech_keeps_heard\", \"requires_reference\": true, \"tags\": [\"fault\"]}, {\"name\": \"reject_bad_token\", \"requires_reference\": false, \"tags\": [\"auth\"]}, {\"name\": \"heard_truth_conversation\", \"requires_reference\": true, \"tags\": []}, {\"name\": \"heard_truth_barge_in\", \"requires_reference\": true, \"tags\": []}, {\"name\": \"heard_truth_multi_interruption\", \"requires_reference\": true, \"tags\": [\"interruption\"]}, {\"name\": \"heard_truth_barge_in_before_audio\", \"requires_reference\": true, \"tags\": [\"interruption\"]}, {\"name\": \"speech_cancel\", \"requires_reference\": true, \"tags\": [\"interruption\"]}, {\"name\": \"action_dispatch\", \"requires_reference\": true, \"tags\": []}, {\"name\": \"app_message_delivery\", \"requires_reference\": true, \"tags\": []}, {\"name\": \"user_idle\", \"requires_reference\": true, \"tags\": [\"initiation\"]}, {\"name\": \"app_message_never_speaks\", \"requires_reference\": true, \"tags\": [\"initiation\"]}]",
       "aliases": [
         "voqalize.conformance.scenarios.CATALOG"
       ]
@@ -1527,7 +1527,7 @@
       "id": "voqalize.sdk.AppEvents",
       "kind": "class",
       "parent": "voqalize.sdk",
-      "signature": "class(Generic) (*events: type[E])",
+      "signature": "class(Generic[E]) (*events: type[E])",
       "aliases": [
         "voqalize.sdk.app_events.AppEvents"
       ]
@@ -2210,7 +2210,7 @@
       "id": "voqalize.sdk._portable.PortableBrain",
       "kind": "class",
       "parent": "voqalize.sdk._portable",
-      "signature": "class(VoiceCore) (*, model: str, system_instruction: str, max_tool_hops: int = 6, report_steps: bool = True)"
+      "signature": "class(VoiceCore[Turn, Request]) (*, model: str, system_instruction: str, max_tool_hops: int = 6, report_steps: bool = True)"
     },
     {
       "id": "voqalize.sdk._portable.PortableBrain._answer_now_request",
@@ -2484,6 +2484,12 @@
       "signature": "property -> str"
     },
     {
+      "id": "voqalize.sdk._portable.declare",
+      "kind": "function",
+      "parent": "voqalize.sdk._portable",
+      "signature": "(fn: Callable[..., Any]) -> Tool"
+    },
+    {
       "id": "voqalize.sdk.actions",
       "kind": "module",
       "parent": null,
@@ -2713,7 +2719,7 @@
       "id": "voqalize.sdk.gemini.GeminiBrain",
       "kind": "class",
       "parent": "voqalize.sdk.gemini",
-      "signature": "class(VoiceCore) (*, client: Client, system_instruction: str, model: str = 'gemini-3.5-flash', thinking: ThinkingConfig = ThinkingConfig(thinking_level=ThinkingLevel.MINIMAL), max_tool_hops: int = 6, report_steps: bool = True)"
+      "signature": "class(VoiceCore[Content, GenerateContentConfig]) (*, client: Client, system_instruction: str, model: str = 'gemini-3.5-flash', thinking: ThinkingConfig = ThinkingConfig(thinking_level=ThinkingLevel.MINIMAL), max_tool_hops: int = 6, report_steps: bool = True)"
     },
     {
       "id": "voqalize.sdk.gemini.GeminiBrain._answer_now_request",
@@ -3944,7 +3950,7 @@
       "kind": "constant",
       "parent": "voqalize.sdk.stage",
       "signature": "Path",
-      "value": "{\"commerce\": \"1.2.0\", \"watch\": \"1.0.0\"}",
+      "value": "{\"commerce\": {\"sha256\": \"7310a7a1cd890b899a16f2c77af5a065965e3afe045e197755882ab2864375e9\", \"version\": \"1.2.0\"}, \"watch\": {\"sha256\": \"0a8bdf5cee1d822006177af9bab6dc6d55de8f8e5c28e1bfe098db4a69d73a3e\", \"version\": \"1.0.0\"}}",
       "aliases": [
         "voqalize.sdk.stage.spec.KITS_DIR"
       ]
@@ -5086,7 +5092,7 @@
       "kind": "attribute",
       "parent": "voqalize.sdk.stage",
       "signature": "AppEvents",
-      "value": "{\"stage_hello\": \"StageHello\", \"stage_result\": \"StageResult\"}",
+      "value": "{\"stage_result\": \"StageResult\", \"stage_hello\": \"StageHello\"}",
       "aliases": [
         "voqalize.sdk.stage.wire.StageEvents"
       ]
@@ -5170,7 +5176,7 @@
       "kind": "attribute",
       "parent": "voqalize.sdk.stage",
       "signature": "AppEvents",
-      "value": "{\"stage_event\": \"StageEvent\", \"stage_hello\": \"StageHello\", \"stage_progress\": \"StageProgress\", \"stage_result\": \"StageResult\"}",
+      "value": "{\"stage_result\": \"StageResult\", \"stage_hello\": \"StageHello\", \"stage_progress\": \"StageProgress\", \"stage_event\": \"StageEvent\"}",
       "aliases": [
         "voqalize.sdk.stage.wire.StagePageEvents"
       ]
@@ -5467,6 +5473,12 @@
       "kind": "class",
       "parent": "voqalize.sdk.stage.check",
       "signature": "dataclass(frozen=True) (level: Literal['error', 'warning'], where: str, message: str)"
+    },
+    {
+      "id": "voqalize.sdk.stage.check.Finding.__str__",
+      "kind": "method",
+      "parent": "voqalize.sdk.stage.check.Finding",
+      "signature": "(self) -> str"
     },
     {
       "id": "voqalize.sdk.stage.check.Finding.level",
@@ -5940,7 +5952,7 @@
       "id": "voqalize.sdk.voice.VoiceCore",
       "kind": "class",
       "parent": "voqalize.sdk.voice",
-      "signature": "class(Brain, Generic) (*, model: str, max_tool_hops: int = 6, report_steps: bool = True)"
+      "signature": "class(Brain, Generic[M, R]) (*, model: str, max_tool_hops: int = 6, report_steps: bool = True)"
     },
     {
       "id": "voqalize.sdk.voice.VoiceCore._answer_now_request",
@@ -5953,6 +5965,12 @@
       "kind": "method",
       "parent": "voqalize.sdk.voice.VoiceCore",
       "signature": "(self, call: Any) -> str"
+    },
+    {
+      "id": "voqalize.sdk.voice.VoiceCore._invoke_tool",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice.VoiceCore",
+      "signature": "async (self, tool: Callable[..., Any] | None, name: str, run: Callable[[], Awaitable[Any]]) -> dict[str, Any]"
     },
     {
       "id": "voqalize.sdk.voice.VoiceCore._model_stream",
@@ -6140,6 +6158,116 @@
       "kind": "attribute",
       "parent": "voqalize.sdk.voice.VoiceCore",
       "signature": "property -> list[Callable[..., Any]]"
+    },
+    {
+      "id": "voqalize.sdk.voice._RETRY_TEXT",
+      "kind": "constant",
+      "parent": "voqalize.sdk.voice",
+      "signature": "str",
+      "value": "\"Your last reply tried to call a function but wrote the call as text, or wrote it malformed. No function ran, and the user heard none of that text: only the words before it, if there were any, which are above as your own. Make the call through function calling now, or answer in speech, and do not say again what was already said. Do not mention this note.\""
+    },
+    {
+      "id": "voqalize.sdk.voice._SPOKEN_CALL_HEADS",
+      "kind": "constant",
+      "parent": "voqalize.sdk.voice",
+      "signature": "tuple",
+      "value": "[\"```\", \"<tool_call\", \"<tool_code\", \"<function_call\", \"certain_tool_call\", \"default_api:\", \"default_api.\"]"
+    },
+    {
+      "id": "voqalize.sdk.voice._Unit",
+      "kind": "class",
+      "parent": "voqalize.sdk.voice",
+      "signature": "dataclass (content: Any, held: list[str] = <factory>, leaked: bool | None = None, malformed: bool = False, called: bool = False, responses: Any = None, speaking: bool = False, tail: str = '', said: list[str] = <factory>)"
+    },
+    {
+      "id": "voqalize.sdk.voice._Unit.called",
+      "kind": "field",
+      "parent": "voqalize.sdk.voice._Unit",
+      "signature": "bool = False"
+    },
+    {
+      "id": "voqalize.sdk.voice._Unit.content",
+      "kind": "field",
+      "parent": "voqalize.sdk.voice._Unit",
+      "signature": "Any"
+    },
+    {
+      "id": "voqalize.sdk.voice._Unit.failed_call",
+      "kind": "attribute",
+      "parent": "voqalize.sdk.voice._Unit",
+      "signature": "property -> bool"
+    },
+    {
+      "id": "voqalize.sdk.voice._Unit.held",
+      "kind": "field",
+      "parent": "voqalize.sdk.voice._Unit",
+      "signature": "list[str] = [] (factory)"
+    },
+    {
+      "id": "voqalize.sdk.voice._Unit.leaked",
+      "kind": "field",
+      "parent": "voqalize.sdk.voice._Unit",
+      "signature": "bool | None = None"
+    },
+    {
+      "id": "voqalize.sdk.voice._Unit.malformed",
+      "kind": "field",
+      "parent": "voqalize.sdk.voice._Unit",
+      "signature": "bool = False"
+    },
+    {
+      "id": "voqalize.sdk.voice._Unit.release",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice._Unit",
+      "signature": "(self, text: str) -> list[str]"
+    },
+    {
+      "id": "voqalize.sdk.voice._Unit.responses",
+      "kind": "field",
+      "parent": "voqalize.sdk.voice._Unit",
+      "signature": "Any = None"
+    },
+    {
+      "id": "voqalize.sdk.voice._Unit.said",
+      "kind": "field",
+      "parent": "voqalize.sdk.voice._Unit",
+      "signature": "list[str] = [] (factory)"
+    },
+    {
+      "id": "voqalize.sdk.voice._Unit.settle",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice._Unit",
+      "signature": "(self, *, malformed: bool) -> list[str]"
+    },
+    {
+      "id": "voqalize.sdk.voice._Unit.speaking",
+      "kind": "field",
+      "parent": "voqalize.sdk.voice._Unit",
+      "signature": "bool = False"
+    },
+    {
+      "id": "voqalize.sdk.voice._Unit.tail",
+      "kind": "field",
+      "parent": "voqalize.sdk.voice._Unit",
+      "signature": "str = ''"
+    },
+    {
+      "id": "voqalize.sdk.voice._looks_like_call",
+      "kind": "function",
+      "parent": "voqalize.sdk.voice",
+      "signature": "(text: str) -> bool | None"
+    },
+    {
+      "id": "voqalize.sdk.voice._needs_result_now",
+      "kind": "function",
+      "parent": "voqalize.sdk.voice",
+      "signature": "(fn: Callable[..., Any]) -> bool"
+    },
+    {
+      "id": "voqalize.sdk.voice._require_async",
+      "kind": "function",
+      "parent": "voqalize.sdk.voice",
+      "signature": "(fn: Callable[..., Any]) -> None"
     },
     {
       "id": "voqalize.sdk.voice.needs_result_now",

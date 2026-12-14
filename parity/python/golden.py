@@ -4,7 +4,9 @@ Each case names a frame class of ``voqalize.sdk.wire``, the constructor
 arguments as JSON (``fields``), and the hex of what ``WireSerializer.serialize``
 writes for it. Every case is also read back with the SDK's own deserializer and
 must come back equal and re-encode to the same bytes; a case that does not is a
-hard failure, not a skipped one.
+hard failure, not a skipped one. What strict ``deserialize`` returns is written
+as ``decoded`` (every field, enums as plain values), and ``decoded`` must
+itself re-encode to ``hex``.
 
     parity/.venv/bin/python parity/python/golden.py            # writes the file
     parity/.venv/bin/python parity/python/golden.py --check    # exit 1 if stale
@@ -17,7 +19,8 @@ every ``RTVIType``, every ``ErrorCode``, every ``Capability``, every
 together, and edge values (empty, None, unicode, integer limits, JSON the two
 languages' encoders write differently). Then decode-only cases (``decode_*``):
 hand-built bytes a newer Voqalize may send, with what the SDK's strict and
-lenient deserializers return (parity/CONTRACT.md, "Decode-only cases").
+lenient deserializers return (parity/CONTRACT.md, "Decode-only cases"),
+including the Requests an older brain may send (``from_brain``).
 
 How ``fields`` reads (README.md has the same):
 - Keys are constructor keyword arguments; a key left out takes the default.
@@ -394,16 +397,19 @@ def body_number(name: str) -> int:
 UNKNOWN = 999  # a field or enum number no release has used
 
 
-def decode_only_specs() -> list[tuple[str, str, pb.Envelope | None, bytes]]:
-    """(name, frame, envelope as built or None, bytes). `frame` names the frame
-    class the bytes are about; "Envelope" when they carry no known body."""
-    out: list[tuple[str, str, pb.Envelope | None, bytes]] = []
+def decode_only_specs() -> list[tuple[str, str, str, pb.Envelope | None, bytes]]:
+    """(name, direction, frame, envelope as built or None, bytes). `frame` names
+    the frame class the bytes are about; "Envelope" when they carry no known
+    body. `direction` is the way such a frame travels: a Request (Configure) is
+    what a brain sends, read by whatever decodes it (an older SDK's spelling)."""
+    out: list[tuple[str, str, str, pb.Envelope | None, bytes]] = []
 
-    def add(name: str, frame: str, env: pb.Envelope | None, extra: bytes = b"", data: bytes | None = None) -> None:
+    def add(name: str, frame: str, env: pb.Envelope | None, extra: bytes = b"", data: bytes | None = None,
+            direction: str = TO) -> None:
         if data is None:
             assert env is not None
             data = env.SerializeToString(deterministic=True) + extra
-        out.append((f"decode_{name}", frame, env, data))
+        out.append((f"decode_{name}", direction, frame, env, data))
 
     # Bodies and fields this build does not know.
     add("empty_envelope", "Envelope", pb.Envelope(), data=b"")
@@ -462,16 +468,49 @@ def decode_only_specs() -> list[tuple[str, str, pb.Envelope | None, bytes]]:
     # RTVI with an id and no turn_id.
     add("rtvi_id_without_turn", "RTVIFrame",
         envelope(rtvi={"type": pb.RTVI_TYPE_CLIENT_MESSAGE, "data": '{"t": "ping"}', "id": "req-1"}))
+
+    # Requests (what a brain sends): no op, and the deprecated catalog spellings
+    # an older SDK writes, including numbers this build does not know.
+    def request(request_id: int, **config: dict[str, Any]) -> pb.Envelope:
+        env = pb.Envelope()
+        env.request.request_id = request_id
+        env.request.configure.SetInParent()
+        for section, fields in config.items():
+            sub = getattr(env.request.configure, section)
+            sub.SetInParent()
+            for k, v in fields.items():
+                if isinstance(v, list):
+                    getattr(sub, k).extend(v)
+                else:
+                    setattr(sub, k, v)
+        return env
+
+    no_op = pb.Envelope()
+    no_op.request.request_id = 7
+    add("request_no_op", "Envelope", no_op, direction=FROM)
+    add("configure_tts_voice_deprecated_enum", "ConfigureFrame",
+        request(400, tts={"voice": pb.VOICE_OMNIVOICE_GAURI}), direction=FROM)
+    add("configure_tts_voice_unknown_number", "ConfigureFrame",
+        request(401, tts={"voice": UNKNOWN}), direction=FROM)
+    add("configure_tts_language_unknown_number", "ConfigureFrame",
+        request(402, tts={"language": UNKNOWN}), direction=FROM)
+    add("configure_stt_language_unknown_number", "ConfigureFrame",
+        request(403, stt={"language": UNKNOWN}), direction=FROM)
+    add("configure_stt_language_tag_deprecated", "ConfigureFrame",
+        request(404, stt={"language_tag": "ta"}), direction=FROM)
+    add("configure_stt_language_tag_deprecated_with_tts", "ConfigureFrame",
+        request(405, tts={"language_tag": "ta"}, stt={"language_tag": "ta"}), direction=FROM)
+    add("configure_stt_language_deprecated_enum_with_tts", "ConfigureFrame",
+        request(406, tts={"language": pb.LANGUAGE_HI}, stt={"language": pb.LANGUAGE_HI}), direction=FROM)
     return out
 
 
 def jsonable(value: Any) -> Any:
-    """A decoded frame's value in the `fields` convention: enum members as their
-    value (a Voice/Language member in a config section as its enum tag), sets
-    sorted, tuples as lists. A non-finite float, which JSON cannot hold, is
+    """A decoded frame's value in the `expect`/`decoded` convention: every enum
+    member as its plain value (a Voice/Language member too: `"hi"`, never an
+    enum tag), sets sorted, tuples as lists, dataclasses as objects of every
+    field. A non-finite float, which JSON cannot hold, is
     `{"nonfinite": "NaN" | "Infinity" | "-Infinity"}`."""
-    if isinstance(value, Voice | Language):
-        return enum(type(value).__name__, value.value)
     if isinstance(value, _enum.Enum):
         return value.value
     if isinstance(value, float) and not math.isfinite(value):
@@ -487,6 +526,16 @@ def jsonable(value: Any) -> Any:
     return value
 
 
+def render_frame(frame: Any) -> dict[str, Any]:
+    """A decoded frame as `expect`/`decoded` hold it: `jsonable`, plus
+    `TurnStepFrame.counts` (a protobuf map, whose order Python does not fix)
+    with its keys sorted by code point."""
+    out = jsonable(frame)
+    if type(frame).__name__ == "TurnStepFrame":
+        out["counts"] = dict(sorted(out["counts"].items()))
+    return out
+
+
 async def decode_outcome(read: Any, data: bytes) -> tuple[str, Any]:
     """("expect", fields or None) or ("expect_error", exception class name)."""
     try:
@@ -495,12 +544,12 @@ async def decode_outcome(read: Any, data: bytes) -> tuple[str, Any]:
         return "error", type(exc).__name__
     if frame is None:
         return "frame", None
-    return "frame", {"frame": type(frame).__name__, "fields": jsonable(frame)}
+    return "frame", {"frame": type(frame).__name__, "fields": render_frame(frame)}
 
 
 async def decode_only_cases(ser: WireSerializer) -> list[dict[str, Any]]:
     cases = []
-    for name, frame, env, data in decode_only_specs():
+    for name, direction, frame, env, data in decode_only_specs():
         strict = await decode_outcome(ser.deserialize, data)
         lenient = await decode_outcome(ser.deserialize_message, data)
         if await decode_outcome(ser.deserialize, data) != strict:
@@ -517,7 +566,7 @@ async def decode_only_cases(ser: WireSerializer) -> list[dict[str, Any]]:
             except Exception:  # noqa: BLE001
                 env = pb.Envelope()
         built = json_format.MessageToDict(env, preserving_proto_field_name=True)
-        out: dict[str, Any] = {"name": name, "direction": TO, "frame": frame, "fields": built,
+        out: dict[str, Any] = {"name": name, "direction": direction, "frame": frame, "fields": built,
                                "hex": data.hex(), "decode_only": True}
         kind, got = strict
         if kind == "error":
@@ -614,6 +663,34 @@ def check_coverage(specs: list[dict[str, Any]], frames: list[Any]) -> None:
         raise SystemExit("golden.py: coverage:\n  " + "\n  ".join(problems))
 
 
+def tts_language_enum(fields: dict[str, Any]) -> bool:
+    """Whether a case's constructor fields put a `Language` member on tts."""
+    tts = (fields.get("config") or {}).get("tts") or {}
+    return isinstance(tts.get("language"), dict)
+
+
+async def verify_decoded(ser: WireSerializer, spec: dict[str, Any], decoded: dict[str, Any], data: bytes) -> None:
+    """`decoded`, built back into a frame, must re-encode to the case's bytes.
+
+    The one place the SDK does not allow it: `decoded` renders a `Language`
+    member on tts as its plain tag, and a plain tag encodes to
+    `tts.language_tag`, not the enum field. Such a case must re-encode to the
+    same bytes once that one value is made the member again."""
+    rebuilt = build({"frame": spec["frame"], "fields": decoded})
+    again = await ser.serialize(rebuilt)
+    if again == data:
+        return
+    if tts_language_enum(spec["fields"]):
+        fields = json.loads(json.dumps(decoded))
+        fields["config"]["tts"]["language"] = enum("Language", fields["config"]["tts"]["language"])
+        if await ser.serialize(build({"frame": spec["frame"], "fields": fields})) == data:
+            return
+    raise SystemExit(
+        f"golden.py: case {spec['name']!r}: `decoded` re-encodes differently:\n"
+        f"  hex:     {data.hex()}\n  decoded: {again.hex()}"
+    )
+
+
 async def encode_and_verify(ser: WireSerializer, name: str, frame: Any) -> bytes:
     data = await ser.serialize(frame)
     for read in (ser.deserialize, ser.deserialize_message):
@@ -643,7 +720,10 @@ async def generate() -> dict[str, Any]:
     cases = []
     for spec, frame in zip(specs, frames, strict=True):
         data = await encode_and_verify(ser, spec["name"], frame)
-        cases.append({**spec, "hex": data.hex()})
+        # What strict deserialize returns, in the decode-only `expect` convention.
+        decoded = render_frame(await ser.deserialize(data))
+        await verify_decoded(ser, spec, decoded, data)
+        cases.append({**spec, "hex": data.hex(), "decoded": decoded})
     cases += await decode_only_cases(ser)
     names = [c["name"] for c in cases]
     if dupes := sorted({n for n in names if names.count(n) > 1}):
