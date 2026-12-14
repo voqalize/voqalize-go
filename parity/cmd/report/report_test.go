@@ -486,6 +486,8 @@ func TestDecodeOnlySchema(t *testing.T) {
 		{"decode_only both", GoldenCase{DecodeOnly: true, Expect: obj, ExpectError: name}, []string{"exactly one of expect and expect_error"}},
 		{"decode_only both lenient", GoldenCase{DecodeOnly: true, Expect: obj, ExpectLenient: obj, ExpectLenientError: name}, []string{"at most one of expect_lenient"}},
 		{"expect not object", GoldenCase{DecodeOnly: true, Expect: json.RawMessage(`null`)}, []string{"expect must be a JSON object"}},
+		{"expect_lenient null means skipped", GoldenCase{DecodeOnly: true, ExpectError: name, ExpectLenient: json.RawMessage(`null`)}, nil},
+		{"expect_lenient not object", GoldenCase{DecodeOnly: true, ExpectError: name, ExpectLenient: json.RawMessage(`[1]`)}, []string{"expect_lenient must be a JSON object or null"}},
 		{"expect_error blank", GoldenCase{DecodeOnly: true, ExpectError: ptr(" ")}, []string{"expect_error must name an error"}},
 		{"round trip with expect", GoldenCase{Expect: obj}, []string{"expect is only allowed on a decode_only case"}},
 		{"round trip with all four", GoldenCase{Expect: obj, ExpectError: name, ExpectLenient: obj, ExpectLenientError: name}, []string{

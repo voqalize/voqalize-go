@@ -12,9 +12,12 @@ hard failure, not a skipped one.
 The case list starts from gato's
 ``gato/internal/brain/wire/testdata/sdk_agreement.py`` (every name there is
 kept, built the 0.18 way) and adds: every frame type the serializer encodes,
-every ``RTVIType``, every ``ErrorCode``, every ``Capability``, each ``Config``
-section alone and all of them together, and edge values (empty, None, unicode,
-integer limits, JSON the two languages' encoders write differently).
+every ``RTVIType``, every ``ErrorCode``, every ``Capability``, every
+``Language`` on ``tts``, each ``Config`` section alone and all of them
+together, and edge values (empty, None, unicode, integer limits, JSON the two
+languages' encoders write differently). Then decode-only cases (``decode_*``):
+hand-built bytes a newer Voqalize may send, with what the SDK's strict and
+lenient deserializers return (parity/CONTRACT.md, "Decode-only cases").
 
 How ``fields`` reads (README.md has the same):
 - Keys are constructor keyword arguments; a key left out takes the default.
@@ -32,15 +35,28 @@ How ``fields`` reads (README.md has the same):
 
 from __future__ import annotations
 
-import argparse
-import asyncio
-import importlib.metadata
-import json
-import sys
-from pathlib import Path
-from typing import Any
+import os
 
-from voqalize.sdk.wire import (
+# Hermetic: clear VOQAL_*/VOQALIZE_* before the SDK is imported (it reads some
+# at import time), so the output is the release's own behaviour on any machine.
+for _var in [v for v in os.environ if v.startswith("VOQAL")]:
+    del os.environ[_var]
+
+import argparse  # noqa: E402
+import asyncio  # noqa: E402
+import dataclasses  # noqa: E402
+import enum as _enum  # noqa: E402
+import importlib.metadata  # noqa: E402
+import json  # noqa: E402
+import math  # noqa: E402
+import sys  # noqa: E402
+from pathlib import Path  # noqa: E402
+from typing import Any  # noqa: E402
+
+from google.protobuf import json_format  # noqa: E402
+from loguru import logger  # noqa: E402
+
+from voqalize.sdk.wire import (  # noqa: E402
     AckConfig,
     Capability,
     Config,
@@ -55,8 +71,12 @@ from voqalize.sdk.wire import (
     Voice,
     WireSerializer,
 )
-from voqalize.sdk.wire import frames as wire_frames
-from voqalize.sdk.wire.frames import RTVI_TO_APP, WIRE_FRAME_CLASSES
+from voqalize.sdk.wire import _frames_pb2 as pb  # noqa: E402
+from voqalize.sdk.wire import frames as wire_frames  # noqa: E402
+from voqalize.sdk.wire.frames import RTVI_TO_APP, WIRE_FRAME_CLASSES  # noqa: E402
+
+# The lenient decoder logs each body it skips; the cases record that it skips.
+logger.disable("voqalize")
 
 HERE = Path(__file__).resolve().parent
 PARITY = HERE.parent
@@ -268,6 +288,11 @@ def extra_cases() -> list[dict[str, Any]]:
                                              "model": "audira-multi"}))
     add(configure("configure_language_unicode_tag", 215,
                   tts={"language": "x-नया"}, stt={"languages": ["x-नया"]}))
+    # Every Language member on tts, so every tts.language number is on the wire.
+    for lang in Language:
+        member = enum("Language", lang.value)
+        add(configure(f"configure_tts_language_{lang.name.lower()}", 216,
+                      tts={"language": member}, stt={"languages": [member]}))
     add(configure("configure_max_request_id", U64_MAX, idle={"timeout_ms": U32_MAX}))
     for voice in Voice:
         add(configure(f"configure_voice_{voice.name.lower()}", 300, tts={"voice": enum("Voice", voice.value)}))
@@ -321,6 +346,192 @@ def extra_cases() -> list[dict[str, Any]]:
              message="on_user_message failed: boom", fatal=True))
     add(case("error_unicode_message", TO, "ErrorFrame", code="rejected", message="नहीं 😀", fatal=False))
     return out
+
+
+# ─── Decode-only cases: what a newer Voqalize may send ───────────────────────
+#
+# Bytes built by hand with the pb2 module (plus raw unknown fields), never by
+# the SDK's encoder: there is no frame that encodes to them. Each records what
+# strict `deserialize` and lenient `deserialize_message` return (or raise), as
+# the SDK computes it; nothing in `expect*` is written by hand.
+
+
+def varint(n: int) -> bytes:
+    out = bytearray()
+    while True:
+        b = n & 0x7F
+        n >>= 7
+        out.append(b | (0x80 if n else 0))
+        if not n:
+            return bytes(out)
+
+
+def raw_field(number: int, payload: bytes | int) -> bytes:
+    """One protobuf field: length-delimited for bytes, varint for an int."""
+    if isinstance(payload, int):
+        return varint(number << 3 | 0) + varint(payload)
+    return varint(number << 3 | 2) + varint(len(payload)) + payload
+
+
+def envelope(**body: Any) -> pb.Envelope:
+    """`envelope(rtvi={"type": 1, "data": "{}"})` -> an Envelope with that body set."""
+    env = pb.Envelope()
+    for name, fields in body.items():
+        sub = getattr(env, name)
+        sub.SetInParent()
+        for k, v in fields.items():
+            if isinstance(v, list):
+                getattr(sub, k).extend(v)
+            else:
+                setattr(sub, k, v)
+    return env
+
+
+def body_number(name: str) -> int:
+    return pb.Envelope.DESCRIPTOR.fields_by_name[name].number
+
+
+UNKNOWN = 999  # a field or enum number no release has used
+
+
+def decode_only_specs() -> list[tuple[str, str, pb.Envelope | None, bytes]]:
+    """(name, frame, envelope as built or None, bytes). `frame` names the frame
+    class the bytes are about; "Envelope" when they carry no known body."""
+    out: list[tuple[str, str, pb.Envelope | None, bytes]] = []
+
+    def add(name: str, frame: str, env: pb.Envelope | None, extra: bytes = b"", data: bytes | None = None) -> None:
+        if data is None:
+            assert env is not None
+            data = env.SerializeToString(deterministic=True) + extra
+        out.append((f"decode_{name}", frame, env, data))
+
+    # Bodies and fields this build does not know.
+    add("empty_envelope", "Envelope", pb.Envelope(), data=b"")
+    add("unknown_body", "Envelope", None, data=raw_field(UNKNOWN, b"\x08\x01"))
+    add("unknown_body_varint", "Envelope", None, data=raw_field(UNKNOWN, 7))
+    user = pb.UserMessage(turn_id=2, text="hi").SerializeToString(deterministic=True)
+    add("unknown_field_in_body", "UserMessageFrame", None,
+        data=raw_field(body_number("user_message"), user + raw_field(UNKNOWN, b"new") + raw_field(UNKNOWN + 1, 5)))
+    add("unknown_field_beside_body", "UserMessageFrame", envelope(user_message={"turn_id": 2, "text": "hi"}),
+        extra=raw_field(UNKNOWN, b"x"))
+    add("invalid_utf8_text", "UserMessageFrame", None,
+        data=raw_field(body_number("user_message"), raw_field(2, b"\xff\xfe")))
+    add("truncated", "Envelope", None, data=raw_field(body_number("user_message"), user)[:-1])
+
+    # Enum numbers this build does not know, and the zero values.
+    add("capability_unspecified", "SessionStartFrame",
+        envelope(session_start={"session_id": "s", "turn_id": 1, "capabilities": [pb.CAPABILITY_UNSPECIFIED]}))
+    add("capability_unknown", "SessionStartFrame",
+        envelope(session_start={"session_id": "s", "turn_id": 1,
+                                "capabilities": [UNKNOWN, pb.CAPABILITY_SPEECH_CANCEL]}))
+    add("error_code_unknown_number", "ErrorFrame",
+        envelope(error={"code": UNKNOWN, "message": "new kind", "fatal": True}))
+    add("error_code_unspecified", "ErrorFrame",
+        envelope(error={"code": pb.ERROR_CODE_UNSPECIFIED, "message": "no kind"}))
+    add("response_code_unknown_number", "ResponseFrame",
+        envelope(response={"request_id": 3, "status": pb.STATUS_REJECTED, "detail": "no", "code": UNKNOWN}))
+    add("response_status_unspecified", "ResponseFrame",
+        envelope(response={"request_id": 4, "status": pb.STATUS_UNSPECIFIED}))
+    add("response_status_unknown", "ResponseFrame",
+        envelope(response={"request_id": 5, "status": UNKNOWN}))
+    add("rtvi_type_unspecified", "RTVIFrame",
+        envelope(rtvi={"type": pb.RTVI_TYPE_UNSPECIFIED, "data": "{}"}))
+    add("rtvi_type_unknown", "RTVIFrame", envelope(rtvi={"type": UNKNOWN, "data": "{}"}))
+
+    # JSON text the SDK reads with json.loads.
+    add("session_start_init_empty_string", "SessionStartFrame",
+        envelope(session_start={"session_id": "s", "turn_id": 1, "init": ""}))
+    add("rtvi_data_empty_string", "RTVIFrame",
+        envelope(rtvi={"type": pb.RTVI_TYPE_CLIENT_MESSAGE, "data": ""}))
+    add("session_start_init_nonfinite", "SessionStartFrame",
+        envelope(session_start={"session_id": "s", "turn_id": 1,
+                                "init": '{"nan": NaN, "inf": Infinity, "ninf": -Infinity}'}))
+    add("rtvi_data_nonfinite", "RTVIFrame",
+        envelope(rtvi={"type": pb.RTVI_TYPE_CLIENT_MESSAGE, "data": '{"x": NaN, "y": [Infinity, -Infinity]}'}))
+    add("rtvi_data_bare_nan", "RTVIFrame", envelope(rtvi={"type": pb.RTVI_TYPE_CLIENT_MESSAGE, "data": "NaN"}))
+    add("session_start_init_combining_key", "SessionStartFrame",
+        envelope(session_start={"session_id": "s", "turn_id": 1,
+                                "init": '{"e\u0301": "decomposed", "\u00e9": "precomposed"}'}))
+    add("session_start_init_duplicate_key", "SessionStartFrame",
+        envelope(session_start={"session_id": "s", "turn_id": 1, "init": '{"a": 1, "a": 2}'}))
+    add("session_start_init_not_object", "SessionStartFrame",
+        envelope(session_start={"session_id": "s", "turn_id": 1, "init": "[1, 2]"}))
+    add("session_start_init_invalid_json", "SessionStartFrame",
+        envelope(session_start={"session_id": "s", "turn_id": 1, "init": '{"a": '}))
+
+    # RTVI with an id and no turn_id.
+    add("rtvi_id_without_turn", "RTVIFrame",
+        envelope(rtvi={"type": pb.RTVI_TYPE_CLIENT_MESSAGE, "data": '{"t": "ping"}', "id": "req-1"}))
+    return out
+
+
+def jsonable(value: Any) -> Any:
+    """A decoded frame's value in the `fields` convention: enum members as their
+    value (a Voice/Language member in a config section as its enum tag), sets
+    sorted, tuples as lists. A non-finite float, which JSON cannot hold, is
+    `{"nonfinite": "NaN" | "Infinity" | "-Infinity"}`."""
+    if isinstance(value, Voice | Language):
+        return enum(type(value).__name__, value.value)
+    if isinstance(value, _enum.Enum):
+        return value.value
+    if isinstance(value, float) and not math.isfinite(value):
+        return {"nonfinite": "NaN" if math.isnan(value) else ("Infinity" if value > 0 else "-Infinity")}
+    if isinstance(value, frozenset | set):
+        return sorted(jsonable(v) for v in value)
+    if isinstance(value, list | tuple):
+        return [jsonable(v) for v in value]
+    if isinstance(value, dict):
+        return {k: jsonable(v) for k, v in value.items()}
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return {f.name: jsonable(getattr(value, f.name)) for f in dataclasses.fields(value)}
+    return value
+
+
+async def decode_outcome(read: Any, data: bytes) -> tuple[str, Any]:
+    """("expect", fields or None) or ("expect_error", exception class name)."""
+    try:
+        frame = await read(data)
+    except Exception as exc:  # noqa: BLE001 -- the class name is the result
+        return "error", type(exc).__name__
+    if frame is None:
+        return "frame", None
+    return "frame", {"frame": type(frame).__name__, "fields": jsonable(frame)}
+
+
+async def decode_only_cases(ser: WireSerializer) -> list[dict[str, Any]]:
+    cases = []
+    for name, frame, env, data in decode_only_specs():
+        strict = await decode_outcome(ser.deserialize, data)
+        lenient = await decode_outcome(ser.deserialize_message, data)
+        if await decode_outcome(ser.deserialize, data) != strict:
+            raise SystemExit(f"golden.py: decode-only case {name!r} decodes differently twice")
+        for kind, got in (strict, lenient):
+            if kind == "frame" and got is not None and got["frame"] != frame:
+                raise SystemExit(f"golden.py: decode-only case {name!r} decodes to {got['frame']}, not {frame}")
+        if env is None:
+            # Raw bytes: show what protobuf itself reads from them (unknown
+            # fields are not shown); {} when protobuf cannot parse them.
+            env = pb.Envelope()
+            try:
+                env.ParseFromString(data)
+            except Exception:  # noqa: BLE001
+                env = pb.Envelope()
+        built = json_format.MessageToDict(env, preserving_proto_field_name=True)
+        out: dict[str, Any] = {"name": name, "direction": TO, "frame": frame, "fields": built,
+                               "hex": data.hex(), "decode_only": True}
+        kind, got = strict
+        if kind == "error":
+            out["expect_error"] = got
+        else:
+            out["expect"] = None if got is None else got["fields"]
+        if lenient != strict:
+            kind, got = lenient
+            if kind == "error":
+                out["expect_lenient_error"] = got
+            else:
+                out["expect_lenient"] = None if got is None else got["fields"]
+        cases.append(out)
+    return cases
 
 
 # ─── Building frames from fields ──────────────────────────────────────────────
@@ -391,6 +602,9 @@ def check_coverage(specs: list[dict[str, Any]], frames: list[Any]) -> None:
         problems.append("no case with every Config section")
     if frozenset() not in present:
         problems.append("no case with an empty Config")
+    tts_langs = {c.tts.language for c in configs if c.tts is not None}
+    if missing_langs := [lang.name for lang in Language if lang not in tts_langs]:
+        problems.append(f"Languages with no tts case: {missing_langs}")
     voices = {c.tts.voice for c in configs if c.tts is not None}
     if missing_voices := [v.name for v in Voice if v not in voices]:
         problems.append(f"Voices with no case: {missing_voices}")
@@ -427,9 +641,14 @@ async def generate() -> dict[str, Any]:
     check_coverage(specs, frames)
     ser = WireSerializer()
     cases = []
-    for spec, frame in sorted(zip(specs, frames, strict=True), key=lambda p: p[0]["name"]):
+    for spec, frame in zip(specs, frames, strict=True):
         data = await encode_and_verify(ser, spec["name"], frame)
         cases.append({**spec, "hex": data.hex()})
+    cases += await decode_only_cases(ser)
+    names = [c["name"] for c in cases]
+    if dupes := sorted({n for n in names if names.count(n) > 1}):
+        raise SystemExit(f"golden.py: duplicate case names {dupes}")
+    cases.sort(key=lambda c: c["name"])
     return {"source": f"{DIST} {installed}", "cases": cases}
 
 

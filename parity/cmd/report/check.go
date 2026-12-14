@@ -538,13 +538,12 @@ func validateDecodeOnly(c GoldenCase) []string {
 	if has["expect_lenient"] && has["expect_lenient_error"] {
 		msgs = append(msgs, "a decode_only case may have at most one of expect_lenient and expect_lenient_error")
 	}
-	for _, f := range []struct {
-		key string
-		v   []byte
-	}{{"expect", c.Expect}, {"expect_lenient", c.ExpectLenient}} {
-		if f.v != nil && (len(f.v) == 0 || f.v[0] != '{') {
-			msgs = append(msgs, fmt.Sprintf("%s must be a JSON object", f.key))
-		}
+	if c.Expect != nil && (len(c.Expect) == 0 || c.Expect[0] != '{') {
+		msgs = append(msgs, "expect must be a JSON object")
+	}
+	// expect_lenient null means the lenient decode skipped the envelope.
+	if l := c.ExpectLenient; l != nil && string(l) != "null" && (len(l) == 0 || l[0] != '{') {
+		msgs = append(msgs, "expect_lenient must be a JSON object or null")
 	}
 	for _, f := range []struct {
 		key string

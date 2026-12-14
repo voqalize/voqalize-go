@@ -642,6 +642,581 @@
       "hex": "52080867120412021007"
     },
     {
+      "name": "configure_tts_language_as",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "as"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "as"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "520f08d801120a0a021002120432026173"
+    },
+    {
+      "name": "configure_tts_language_bn",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "bn"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "bn"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "520f08d801120a0a02100312043202626e"
+    },
+    {
+      "name": "configure_tts_language_brx",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "brx"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "brx"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "521008d801120b0a02100412053203627278"
+    },
+    {
+      "name": "configure_tts_language_doi",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "doi"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "doi"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "521008d801120b0a02100512053203646f69"
+    },
+    {
+      "name": "configure_tts_language_en",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "en"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "en"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "520f08d801120a0a02100112043202656e"
+    },
+    {
+      "name": "configure_tts_language_gu",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "gu"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "gu"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "520f08d801120a0a021006120432026775"
+    },
+    {
+      "name": "configure_tts_language_hi",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "hi"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "hi"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "520f08d801120a0a021007120432026869"
+    },
+    {
+      "name": "configure_tts_language_kn",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "kn"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "kn"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "520f08d801120a0a021008120432026b6e"
+    },
+    {
+      "name": "configure_tts_language_kok",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "kok"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "kok"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "521008d801120b0a021009120532036b6f6b"
+    },
+    {
+      "name": "configure_tts_language_ks",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "ks"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "ks"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "520f08d801120a0a02100a120432026b73"
+    },
+    {
+      "name": "configure_tts_language_mai",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "mai"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "mai"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "521008d801120b0a02100b120532036d6169"
+    },
+    {
+      "name": "configure_tts_language_ml",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "ml"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "ml"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "520f08d801120a0a02100c120432026d6c"
+    },
+    {
+      "name": "configure_tts_language_mni",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "mni"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "mni"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "521008d801120b0a02100d120532036d6e69"
+    },
+    {
+      "name": "configure_tts_language_mr",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "mr"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "mr"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "520f08d801120a0a02100e120432026d72"
+    },
+    {
+      "name": "configure_tts_language_ne",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "ne"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "ne"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "520f08d801120a0a02100f120432026e65"
+    },
+    {
+      "name": "configure_tts_language_or",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "or"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "or"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "520f08d801120a0a021010120432026f72"
+    },
+    {
+      "name": "configure_tts_language_pa",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "pa"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "pa"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "520f08d801120a0a021011120432027061"
+    },
+    {
+      "name": "configure_tts_language_sa",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "sa"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "sa"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "520f08d801120a0a021012120432027361"
+    },
+    {
+      "name": "configure_tts_language_sat",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "sat"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "sat"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "521008d801120b0a02101312053203736174"
+    },
+    {
+      "name": "configure_tts_language_sd",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "sd"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "sd"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "520f08d801120a0a021014120432027364"
+    },
+    {
+      "name": "configure_tts_language_ta",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "ta"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "ta"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "520f08d801120a0a021015120432027461"
+    },
+    {
+      "name": "configure_tts_language_te",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "te"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "te"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "520f08d801120a0a021016120432027465"
+    },
+    {
+      "name": "configure_tts_language_ur",
+      "direction": "from_brain",
+      "frame": "ConfigureFrame",
+      "fields": {
+        "request_id": 216,
+        "config": {
+          "tts": {
+            "language": {
+              "enum": "Language",
+              "value": "ur"
+            }
+          },
+          "stt": {
+            "languages": [
+              {
+                "enum": "Language",
+                "value": "ur"
+              }
+            ]
+          }
+        }
+      },
+      "hex": "520f08d801120a0a021017120432027572"
+    },
+    {
       "name": "configure_tts_only_empty",
       "direction": "from_brain",
       "frame": "ConfigureFrame",
@@ -1261,6 +1836,489 @@
         }
       },
       "hex": "521808ac0212130a111a0f61757269766f782d312f74796c6572"
+    },
+    {
+      "name": "decode_capability_unknown",
+      "direction": "to_brain",
+      "frame": "SessionStartFrame",
+      "fields": {
+        "session_start": {
+          "session_id": "s",
+          "turn_id": "1",
+          "capabilities": [
+            999,
+            "CAPABILITY_SPEECH_CANCEL"
+          ]
+        }
+      },
+      "hex": "0a0a0a017310012a03e70701",
+      "decode_only": true,
+      "expect": {
+        "session_id": "s",
+        "turn_id": 1,
+        "init": {},
+        "wire_version": 0,
+        "capabilities": [
+          "speech_cancel"
+        ]
+      }
+    },
+    {
+      "name": "decode_capability_unspecified",
+      "direction": "to_brain",
+      "frame": "SessionStartFrame",
+      "fields": {
+        "session_start": {
+          "session_id": "s",
+          "turn_id": "1",
+          "capabilities": [
+            "CAPABILITY_UNSPECIFIED"
+          ]
+        }
+      },
+      "hex": "0a080a017310012a0100",
+      "decode_only": true,
+      "expect": {
+        "session_id": "s",
+        "turn_id": 1,
+        "init": {},
+        "wire_version": 0,
+        "capabilities": []
+      }
+    },
+    {
+      "name": "decode_empty_envelope",
+      "direction": "to_brain",
+      "frame": "Envelope",
+      "fields": {},
+      "hex": "",
+      "decode_only": true,
+      "expect_error": "MalformedFrameError",
+      "expect_lenient": null
+    },
+    {
+      "name": "decode_error_code_unknown_number",
+      "direction": "to_brain",
+      "frame": "ErrorFrame",
+      "fields": {
+        "error": {
+          "code": 999,
+          "message": "new kind",
+          "fatal": true
+        }
+      },
+      "hex": "720f08e70712086e6577206b696e641801",
+      "decode_only": true,
+      "expect": {
+        "code": "unknown",
+        "message": "new kind",
+        "fatal": true
+      }
+    },
+    {
+      "name": "decode_error_code_unspecified",
+      "direction": "to_brain",
+      "frame": "ErrorFrame",
+      "fields": {
+        "error": {
+          "message": "no kind"
+        }
+      },
+      "hex": "720912076e6f206b696e64",
+      "decode_only": true,
+      "expect": {
+        "code": "unknown",
+        "message": "no kind",
+        "fatal": false
+      }
+    },
+    {
+      "name": "decode_invalid_utf8_text",
+      "direction": "to_brain",
+      "frame": "UserMessageFrame",
+      "fields": {},
+      "hex": "12041202fffe",
+      "decode_only": true,
+      "expect_error": "MalformedFrameError"
+    },
+    {
+      "name": "decode_response_code_unknown_number",
+      "direction": "to_brain",
+      "frame": "ResponseFrame",
+      "fields": {
+        "response": {
+          "request_id": "3",
+          "status": "STATUS_REJECTED",
+          "detail": "no",
+          "code": 999
+        }
+      },
+      "hex": "320b080310021a026e6f20e707",
+      "decode_only": true,
+      "expect": {
+        "request_id": 3,
+        "accepted": false,
+        "detail": "no",
+        "code": "unknown"
+      }
+    },
+    {
+      "name": "decode_response_status_unknown",
+      "direction": "to_brain",
+      "frame": "ResponseFrame",
+      "fields": {
+        "response": {
+          "request_id": "5",
+          "status": 999
+        }
+      },
+      "hex": "3205080510e707",
+      "decode_only": true,
+      "expect": {
+        "request_id": 5,
+        "accepted": false,
+        "detail": "",
+        "code": null
+      }
+    },
+    {
+      "name": "decode_response_status_unspecified",
+      "direction": "to_brain",
+      "frame": "ResponseFrame",
+      "fields": {
+        "response": {
+          "request_id": "4"
+        }
+      },
+      "hex": "32020804",
+      "decode_only": true,
+      "expect": {
+        "request_id": 4,
+        "accepted": false,
+        "detail": "",
+        "code": null
+      }
+    },
+    {
+      "name": "decode_rtvi_data_bare_nan",
+      "direction": "to_brain",
+      "frame": "RTVIFrame",
+      "fields": {
+        "rtvi": {
+          "type": "RTVI_TYPE_CLIENT_MESSAGE",
+          "data": "NaN"
+        }
+      },
+      "hex": "5a07080612034e614e",
+      "decode_only": true,
+      "expect": {
+        "type": "client-message",
+        "data": {
+          "nonfinite": "NaN"
+        },
+        "id": null,
+        "turn_id": null
+      }
+    },
+    {
+      "name": "decode_rtvi_data_empty_string",
+      "direction": "to_brain",
+      "frame": "RTVIFrame",
+      "fields": {
+        "rtvi": {
+          "type": "RTVI_TYPE_CLIENT_MESSAGE"
+        }
+      },
+      "hex": "5a020806",
+      "decode_only": true,
+      "expect": {
+        "type": "client-message",
+        "data": null,
+        "id": null,
+        "turn_id": null
+      }
+    },
+    {
+      "name": "decode_rtvi_data_nonfinite",
+      "direction": "to_brain",
+      "frame": "RTVIFrame",
+      "fields": {
+        "rtvi": {
+          "type": "RTVI_TYPE_CLIENT_MESSAGE",
+          "data": "{\"x\": NaN, \"y\": [Infinity, -Infinity]}"
+        }
+      },
+      "hex": "5a2a080612267b2278223a204e614e2c202279223a205b496e66696e6974792c202d496e66696e6974795d7d",
+      "decode_only": true,
+      "expect": {
+        "type": "client-message",
+        "data": {
+          "x": {
+            "nonfinite": "NaN"
+          },
+          "y": [
+            {
+              "nonfinite": "Infinity"
+            },
+            {
+              "nonfinite": "-Infinity"
+            }
+          ]
+        },
+        "id": null,
+        "turn_id": null
+      }
+    },
+    {
+      "name": "decode_rtvi_id_without_turn",
+      "direction": "to_brain",
+      "frame": "RTVIFrame",
+      "fields": {
+        "rtvi": {
+          "type": "RTVI_TYPE_CLIENT_MESSAGE",
+          "data": "{\"t\": \"ping\"}",
+          "id": "req-1"
+        }
+      },
+      "hex": "5a180806120d7b2274223a202270696e67227d1a057265712d31",
+      "decode_only": true,
+      "expect": {
+        "type": "client-message",
+        "data": {
+          "t": "ping"
+        },
+        "id": "req-1",
+        "turn_id": null
+      }
+    },
+    {
+      "name": "decode_rtvi_type_unknown",
+      "direction": "to_brain",
+      "frame": "RTVIFrame",
+      "fields": {
+        "rtvi": {
+          "type": 999,
+          "data": "{}"
+        }
+      },
+      "hex": "5a0708e70712027b7d",
+      "decode_only": true,
+      "expect_error": "MalformedFrameError"
+    },
+    {
+      "name": "decode_rtvi_type_unspecified",
+      "direction": "to_brain",
+      "frame": "RTVIFrame",
+      "fields": {
+        "rtvi": {
+          "data": "{}"
+        }
+      },
+      "hex": "5a0412027b7d",
+      "decode_only": true,
+      "expect_error": "MalformedFrameError"
+    },
+    {
+      "name": "decode_session_start_init_combining_key",
+      "direction": "to_brain",
+      "frame": "SessionStartFrame",
+      "fields": {
+        "session_start": {
+          "session_id": "s",
+          "turn_id": "1",
+          "init": "{\"é\": \"decomposed\", \"é\": \"precomposed\"}"
+        }
+      },
+      "hex": "0a310a017310011a2a7b2265cc81223a20226465636f6d706f736564222c2022c3a9223a2022707265636f6d706f736564227d",
+      "decode_only": true,
+      "expect": {
+        "session_id": "s",
+        "turn_id": 1,
+        "init": {
+          "é": "decomposed",
+          "é": "precomposed"
+        },
+        "wire_version": 0,
+        "capabilities": []
+      }
+    },
+    {
+      "name": "decode_session_start_init_duplicate_key",
+      "direction": "to_brain",
+      "frame": "SessionStartFrame",
+      "fields": {
+        "session_start": {
+          "session_id": "s",
+          "turn_id": "1",
+          "init": "{\"a\": 1, \"a\": 2}"
+        }
+      },
+      "hex": "0a170a017310011a107b2261223a20312c202261223a20327d",
+      "decode_only": true,
+      "expect": {
+        "session_id": "s",
+        "turn_id": 1,
+        "init": {
+          "a": 2
+        },
+        "wire_version": 0,
+        "capabilities": []
+      }
+    },
+    {
+      "name": "decode_session_start_init_empty_string",
+      "direction": "to_brain",
+      "frame": "SessionStartFrame",
+      "fields": {
+        "session_start": {
+          "session_id": "s",
+          "turn_id": "1"
+        }
+      },
+      "hex": "0a050a01731001",
+      "decode_only": true,
+      "expect": {
+        "session_id": "s",
+        "turn_id": 1,
+        "init": {},
+        "wire_version": 0,
+        "capabilities": []
+      }
+    },
+    {
+      "name": "decode_session_start_init_invalid_json",
+      "direction": "to_brain",
+      "frame": "SessionStartFrame",
+      "fields": {
+        "session_start": {
+          "session_id": "s",
+          "turn_id": "1",
+          "init": "{\"a\": "
+        }
+      },
+      "hex": "0a0d0a017310011a067b2261223a20",
+      "decode_only": true,
+      "expect_error": "MalformedFrameError"
+    },
+    {
+      "name": "decode_session_start_init_nonfinite",
+      "direction": "to_brain",
+      "frame": "SessionStartFrame",
+      "fields": {
+        "session_start": {
+          "session_id": "s",
+          "turn_id": "1",
+          "init": "{\"nan\": NaN, \"inf\": Infinity, \"ninf\": -Infinity}"
+        }
+      },
+      "hex": "0a370a017310011a307b226e616e223a204e614e2c2022696e66223a20496e66696e6974792c20226e696e66223a202d496e66696e6974797d",
+      "decode_only": true,
+      "expect": {
+        "session_id": "s",
+        "turn_id": 1,
+        "init": {
+          "nan": {
+            "nonfinite": "NaN"
+          },
+          "inf": {
+            "nonfinite": "Infinity"
+          },
+          "ninf": {
+            "nonfinite": "-Infinity"
+          }
+        },
+        "wire_version": 0,
+        "capabilities": []
+      }
+    },
+    {
+      "name": "decode_session_start_init_not_object",
+      "direction": "to_brain",
+      "frame": "SessionStartFrame",
+      "fields": {
+        "session_start": {
+          "session_id": "s",
+          "turn_id": "1",
+          "init": "[1, 2]"
+        }
+      },
+      "hex": "0a0d0a017310011a065b312c20325d",
+      "decode_only": true,
+      "expect": {
+        "session_id": "s",
+        "turn_id": 1,
+        "init": [
+          1,
+          2
+        ],
+        "wire_version": 0,
+        "capabilities": []
+      }
+    },
+    {
+      "name": "decode_truncated",
+      "direction": "to_brain",
+      "frame": "Envelope",
+      "fields": {},
+      "hex": "12060802120268",
+      "decode_only": true,
+      "expect_error": "MalformedFrameError"
+    },
+    {
+      "name": "decode_unknown_body",
+      "direction": "to_brain",
+      "frame": "Envelope",
+      "fields": {},
+      "hex": "ba3e020801",
+      "decode_only": true,
+      "expect_error": "MalformedFrameError",
+      "expect_lenient": null
+    },
+    {
+      "name": "decode_unknown_body_varint",
+      "direction": "to_brain",
+      "frame": "Envelope",
+      "fields": {},
+      "hex": "b83e07",
+      "decode_only": true,
+      "expect_error": "MalformedFrameError",
+      "expect_lenient": null
+    },
+    {
+      "name": "decode_unknown_field_beside_body",
+      "direction": "to_brain",
+      "frame": "UserMessageFrame",
+      "fields": {
+        "user_message": {
+          "turn_id": "2",
+          "text": "hi"
+        }
+      },
+      "hex": "1206080212026869ba3e0178",
+      "decode_only": true,
+      "expect": {
+        "turn_id": 2,
+        "text": "hi",
+        "language": ""
+      }
+    },
+    {
+      "name": "decode_unknown_field_in_body",
+      "direction": "to_brain",
+      "frame": "UserMessageFrame",
+      "fields": {
+        "user_message": {
+          "turn_id": "2",
+          "text": "hi"
+        }
+      },
+      "hex": "120f080212026869ba3e036e6577c03e05",
+      "decode_only": true,
+      "expect": {
+        "turn_id": 2,
+        "text": "hi",
+        "language": ""
+      }
     },
     {
       "name": "end",
