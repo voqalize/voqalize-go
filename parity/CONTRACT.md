@@ -176,10 +176,29 @@ walked is listed as kind `module`).
   a receiver that is not such a FlagSet variable, two FlagSets for one
   command, a flag declared twice.
 
+  `flag` has no positional arguments, so **a positional argument is
+  declared with a directive** in the comment directly above the line of
+  its command's `flag.NewFlagSet` call (the command parses it by hand):
+  `//parity:positional <name> <nargs> <help>`, name lower-case letters,
+  digits, `-` and `_`, nargs `1` (exactly one: argparse's default), `?`,
+  `*`, `+` or an integer N ≥ 2. It is a `cli_flag` listed as
+  `cli:<command> <name>` (angle brackets, as surface.py lists an argparse
+  positional's dest), signature `""` for `1` and `nargs=<nargs>` otherwise
+  (surface.py's rendering), value the first sentence of help. `gosurface`
+  fails on a malformed directive, one not directly above a NewFlagSet
+  call (a blank line between counts), or a positional declared twice.
+  `cmd/voqalize`'s tests check each directive against the command's
+  `--help`.
+
   Report rule (**cli flag differs**, layer 1): a `same` entry whose Python
   and Go items are both `cli_flag` must have equal names (dashes stripped,
   as a set) and equal type and default after normalisation; a signature
-  that does not normalise is the same error. `differs` is not checked.
+  that does not normalise is the same error. `differs` is not checked. A
+  positional (a signature with no `names=`) normalises to `positional
+  nargs=<nargs>` (`1` when absent): Python's may carry only `nargs`,
+  `metavar` (ignored), `type=str` and `default=None` besides, and its
+  nargs must be one a directive can say; a positional and a flag never
+  match.
   Normalised form `<type>[ = <default>]`, default omitted when it is the
   zero/unset value of a `str` or `bool`:
 

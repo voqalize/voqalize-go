@@ -105,3 +105,24 @@ func TestTypesHelp(t *testing.T) {
 		t.Fatalf("exit %d, stdout %q", code, stdout)
 	}
 }
+
+// The //parity:positional directive the bench reads declares the positional
+// --help prints: same name, same help text.
+func TestTypesPositionalDirectiveMatchesHelp(t *testing.T) {
+	src, err := os.ReadFile("types.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, line, ok := strings.Cut(string(src), "\t//parity:positional ")
+	if !ok {
+		t.Fatal("types.go has no //parity:positional directive")
+	}
+	line, _, _ = strings.Cut(line, "\n")
+	fields := strings.Fields(line)
+	name, help := fields[0], strings.Join(fields[2:], " ")
+	_, section, _ := strings.Cut(typesHelp, "positional arguments:\n")
+	section, _, _ = strings.Cut(section, "\n\n")
+	if got := strings.Join(strings.Fields(section), " "); got != name+" "+help {
+		t.Errorf("--help positional section %q, directive %q", got, name+" "+help)
+	}
+}

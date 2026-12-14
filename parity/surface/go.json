@@ -100,6 +100,13 @@
       "value": "name of the action union"
     },
     {
+      "id": "cli:voqalize types <package>",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize types",
+      "signature": "nargs=?",
+      "value": "the Go package declaring your actions and events, as `go list` names it (./brain, example.com/app/brain)"
+    },
+    {
       "id": "voqalize",
       "kind": "module",
       "parent": null,

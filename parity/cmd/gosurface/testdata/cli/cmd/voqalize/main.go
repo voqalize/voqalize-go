@@ -17,6 +17,9 @@ func main() { _ = os.Args; _ = time.Second }
 func check(args []string) {
 	var budget int
 	var out string
+	// Positionals are parsed by hand.
+	//parity:positional spec + path to a Stage Spec (JSON). More text.
+	//parity:positional extra 2 two more
 	fs := fl.NewFlagSet("voqalize stage check", fl.ContinueOnError)
 	fs.IntVar(&budget, "budget", 800, "tokens the cue lines may take (default 800)")
 	fs.BoolVar(new(bool), "strict", true, "fail on a warning too")
@@ -32,6 +35,7 @@ func check(args []string) {
 }
 
 func types(args []string) {
+	//parity:positional module 1 the module
 	fs := fl.NewFlagSet("voqalize types", fl.ContinueOnError)
 	fs.String("union-name", "UiAction", "name of the action union")
 	_ = fs.Parse(args)

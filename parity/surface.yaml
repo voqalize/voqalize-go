@@ -1037,7 +1037,7 @@ items:
   "cli:voqalize types --out": {status: same, go: "cli:voqalize types --out"}
   "cli:voqalize types --scene": {status: pending, phase: 3, go: "cli:voqalize types --scene", reason: "writes the Stage Spec's moves as Go (the same as stage gen --go); needs the phase-3 Stage spec"}
   "cli:voqalize types --union-name": {status: same, go: "cli:voqalize types --union-name"}
-  "cli:voqalize types <module>": {status: pending, phase: 2, go: "cli:voqalize types <package>", reason: "Go reads a Go package's Action/AppEvent structs instead of a Python module"}
+  "cli:voqalize types <module>": {status: differs, go: "cli:voqalize types <package>", reason: "Go reads a Go package's Action/AppEvent structs instead of a Python module (same nargs=?)"}
 # go_only: exported Go names with no Python item. Members of a listed type inherit it.
 # Open: voqalize/voice.Provider (the interface type) has no Python item to map, and cannot be
 #   go_only once VoiceCore._* map to its methods as same/differs. Decide in phase 4 (map one hook

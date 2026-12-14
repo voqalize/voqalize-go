@@ -52,6 +52,9 @@ options:
 // the options, one positional, argparse's error messages.
 func parseTypes(args []string) (*typesFlags, error) {
 	var f typesFlags
+	// The positional is parsed by hand below; the directive declares it to
+	// the parity bench (parity/CONTRACT.md, "CLI"), help as in typesHelp.
+	//parity:positional package ? the Go package declaring your actions and events, as `go list` names it (./brain, example.com/app/brain)
 	fs := flag.NewFlagSet("voqalize types", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	fs.StringVar(&f.out, "o", "", "file to write; stdout when omitted")
