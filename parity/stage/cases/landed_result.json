@@ -1,0 +1,275 @@
+{
+  "name": "landed_result",
+  "about": "An applied result is a landing when no event came first; failed and partial are not; a result with no line from the brain is only answered; an event just behind its applied result is still its landing; an old line is let go.",
+  "topics": [
+    "landing"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "page",
+      "class": "navigate",
+      "args": [
+        "path"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product"
+      ]
+    }
+  ],
+  "options": {
+    "on_landed": {
+      "shop.filter": "Here are the King beds.",
+      "core.show": "There they are.",
+      "cart.add": null
+    }
+  },
+  "steps": [
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "Rooms"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.show\", \"args\": {\"target\": \"Rooms\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.show {'target': 'Rooms'} (now)"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.show",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "on_landed {\"move\": \"core.show\", \"call_ref\": \"c1\", \"elapsed_ms\": 0, \"result\": {\"call_ref\": \"c1\", \"move\": \"core.show\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}, \"event\": null, \"args\": {\"target\": \"Rooms\"}, \"cue_args\": []} -> \"There they are.\"",
+          "return {\"result\": {\"call_ref\": \"c1\", \"move\": \"core.show\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}"
+        ],
+        "log": [
+          "INFO stage: c1 core.show -> applied [0 ms acting; sent to answered 0 ms]",
+          "INFO stage: c1 core.show landing line 'There they are.'"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "Spa"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c2\", \"move\": \"core.show\", \"args\": {\"target\": \"Spa\"}, \"when\": \"now\"}",
+          "return \"c2\""
+        ],
+        "log": [
+          "INFO stage: c2 move core.show {'target': 'Spa'} (now)"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c2",
+          "move": "core.show",
+          "outcome": "partial"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return {\"result\": {\"call_ref\": \"c2\", \"move\": \"core.show\", \"outcome\": \"partial\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}"
+        ],
+        "log": [
+          "INFO stage: c2 core.show -> partial [0 ms acting; sent to answered 0 ms]"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "cart.add",
+        "args": {
+          "product": "p"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c3\", \"move\": \"cart.add\", \"args\": {\"product\": \"p\"}, \"when\": \"now\"}",
+          "return \"c3\""
+        ],
+        "log": [
+          "INFO stage: c3 move cart.add {'product': 'p'} (now)"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c3",
+          "move": "cart.add",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "on_landed {\"move\": \"cart.add\", \"call_ref\": \"c3\", \"elapsed_ms\": 0, \"result\": {\"call_ref\": \"c3\", \"move\": \"cart.add\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}, \"event\": null, \"args\": {\"product\": \"p\"}, \"cue_args\": []} -> null",
+          "return {\"result\": {\"call_ref\": \"c3\", \"move\": \"cart.add\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}"
+        ],
+        "log": [
+          "INFO stage: c3 cart.add -> applied [0 ms acting; sent to answered 0 ms]"
+        ]
+      }
+    },
+    {
+      "advance_ms": 2000,
+      "expect": {}
+    },
+    {
+      "landed": {
+        "moves": [
+          "cart.add"
+        ]
+      },
+      "expect": {
+        "events": [
+          "on_landed {\"move\": \"cart.add\", \"call_ref\": \"c3\", \"elapsed_ms\": 2000, \"result\": null, \"event\": null, \"args\": {\"product\": \"p\"}, \"cue_args\": []} -> null",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: c3 cart.add shown on the page at 2000 ms (NoneType)"
+        ]
+      }
+    },
+    {
+      "shown": "c3",
+      "expect": {
+        "events": [
+          "return true"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "shop.filter",
+        "args": {
+          "facet": "x",
+          "value": "y"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c4\", \"move\": \"shop.filter\", \"args\": {\"facet\": \"x\", \"value\": \"y\"}, \"when\": \"now\"}",
+          "return \"c4\""
+        ],
+        "log": [
+          "INFO stage: c4 move shop.filter {'facet': 'x', 'value': 'y'} (now)"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c4",
+          "move": "shop.filter",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "on_landed {\"move\": \"shop.filter\", \"call_ref\": \"c4\", \"elapsed_ms\": 0, \"result\": {\"call_ref\": \"c4\", \"move\": \"shop.filter\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}, \"event\": null, \"args\": {\"facet\": \"x\", \"value\": \"y\"}, \"cue_args\": []} -> \"Here are the King beds.\"",
+          "return {\"result\": {\"call_ref\": \"c4\", \"move\": \"shop.filter\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}"
+        ],
+        "log": [
+          "INFO stage: c4 shop.filter -> applied [0 ms acting; sent to answered 0 ms]",
+          "INFO stage: c4 shop.filter landing line 'Here are the King beds.'"
+        ]
+      }
+    },
+    {
+      "advance_ms": 3125,
+      "expect": {}
+    },
+    {
+      "landed": {
+        "moves": [
+          "shop.filter"
+        ]
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": true, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "advance_ms": 8000,
+      "expect": {}
+    },
+    {
+      "take_lines": true,
+      "expect": {
+        "events": [
+          "return []"
+        ],
+        "log": [
+          "INFO stage: 2 landing line(s) too old to say"
+        ]
+      }
+    },
+    {
+      "landed_ask": "Here are the King beds.",
+      "expect": {
+        "events": [
+          "return \"You have just said: \\\"Here are the King beds.\\\". Never say that again. Add at most one short sentence about what is now on their screen, in the language you speak, or say nothing.\""
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "later",
+  "about": "Needs a body Go lacks.",
+  "topics": [
+    "mirror"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "running": true,
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    }
+  ]
+}

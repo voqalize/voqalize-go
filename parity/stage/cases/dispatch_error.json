@@ -1,0 +1,102 @@
+{
+  "name": "dispatch_error",
+  "about": "A dispatch that fails: the cue's turn stops with the error before its text is passed on, and the move is in flight all the same; a tool move's send returns it.",
+  "topics": [
+    "dispatch_error",
+    "cue_streaming"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "page",
+      "class": "navigate",
+      "args": [
+        "path"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product"
+      ]
+    }
+  ],
+  "options": {
+    "dispatch_fails": [
+      1,
+      2
+    ]
+  },
+  "steps": [
+    {
+      "turn": [
+        [
+          "Look {show: Rooms} at all these rooms now please."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"Look {show: Rooms} at all these rooms now please.\"",
+          "dispatch stage_cue {\"call_ref\": \"c1\", \"move\": \"core.show\", \"verb\": \"show\", \"args\": [\"Rooms\"], \"at\": \"at all these rooms now\", \"before\": 5, \"unit\": 0}",
+          "error \"dispatch failed\""
+        ],
+        "log": [
+          "INFO stage: c1 cue {show: Rooms} as core.show ['Rooms'] at 'at all these rooms now' before 5 in 'Look at all these rooms now please.'"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.page",
+        "args": {
+          "path": "/a"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c2\", \"move\": \"core.page\", \"args\": {\"path\": \"/a\"}, \"when\": \"now\"}",
+          "return {\"error\": \"error\", \"message\": \"dispatch failed\"}"
+        ],
+        "log": [
+          "INFO stage: c2 move core.page {'path': '/a'} (now)"
+        ]
+      }
+    },
+    {
+      "running": true,
+      "expect": {
+        "events": [
+          "return [{\"move\": \"core.show\", \"call_ref\": \"c1\", \"phase\": null, \"elapsed_ms\": 0, \"shown\": false}, {\"move\": \"core.page\", \"call_ref\": \"c2\", \"phase\": null, \"elapsed_ms\": 0, \"shown\": false}]"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": \"core.page\", \"queued\": null, \"next_deadline_ms\": 25000, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    }
+  ]
+}

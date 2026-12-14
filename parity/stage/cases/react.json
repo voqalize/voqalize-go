@@ -1,0 +1,325 @@
+{
+  "name": "react",
+  "about": "The visitor's act may be spoken about once, then not again within the gap; the agent's own act and the visitor's words are never; a silent event is kept and never said.",
+  "topics": [
+    "react",
+    "mirror",
+    "notes"
+  ],
+  "spec": {
+    "stage": 1,
+    "id": "shop",
+    "moves": [
+      {
+        "id": "core.show",
+        "verb": "show",
+        "class": "look",
+        "args": [
+          {
+            "name": "target"
+          }
+        ]
+      }
+    ],
+    "slices": [
+      {
+        "id": "cart",
+        "window": 2,
+        "fields": [
+          {
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "name": "total",
+            "type": "number"
+          },
+          {
+            "name": "open",
+            "type": "boolean"
+          },
+          {
+            "name": "email",
+            "private": true
+          },
+          {
+            "name": "note",
+            "optional": true
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "fields": [
+              {
+                "name": "name"
+              },
+              {
+                "name": "qty",
+                "type": "integer"
+              }
+            ]
+          },
+          {
+            "name": "tags",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ship",
+            "type": "object",
+            "fields": [
+              {
+                "name": "city"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "form",
+        "fields": [
+          {
+            "name": "filled",
+            "type": "array"
+          },
+          {
+            "name": "missing",
+            "type": "integer"
+          }
+        ]
+      },
+      {
+        "id": "view",
+        "fields": [
+          {
+            "name": "label"
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "cart.changed",
+        "slice": "cart",
+        "op": "merge",
+        "note": "{by} changed the cart: {count} items, {total} in all ({open}; {note})"
+      },
+      {
+        "id": "cart.set",
+        "slice": "cart",
+        "op": "set",
+        "note": "{by} replaced the cart"
+      },
+      {
+        "id": "cart.cleared",
+        "slice": "cart",
+        "op": "clear",
+        "note": "{by} emptied the cart"
+      },
+      {
+        "id": "form.changed",
+        "slice": "form",
+        "op": "set",
+        "note": "{by} filled part of the form; {missing} fields left",
+        "react": "speak",
+        "ask": "If they stopped with {missing} fields left, offer to help with them."
+      },
+      {
+        "id": "view.changed",
+        "slice": "view",
+        "op": "set",
+        "note": "{by} is reading {label}",
+        "react": "silent"
+      }
+    ]
+  },
+  "mirror": true,
+  "steps": [
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "view.changed",
+          "data": {
+            "label": "Our rooms"
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"view\", \"version\": 1, \"note\": null, \"changed\": true, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: view.changed by visitor -> view v1"
+        ]
+      }
+    },
+    {
+      "reaction": true,
+      "expect": {
+        "events": [
+          "return null"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.changed",
+          "data": {
+            "filled": [
+              "name"
+            ],
+            "missing": 3
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": \"[The visitor filled part of the form; 3 fields left]\", \"changed\": true, \"ask\": \"If they stopped with 3 fields left, offer to help with them.\"}}"
+        ],
+        "log": [
+          "INFO stage: form.changed by visitor -> form v1",
+          "INFO stage: form.changed by the visitor; the agent may speak: 'If they stopped with 3 fields left, offer to help with them.'"
+        ]
+      }
+    },
+    {
+      "take_reaction": true,
+      "expect": {
+        "events": [
+          "return \"If they stopped with 3 fields left, offer to help with them.\""
+        ]
+      }
+    },
+    {
+      "reaction": true,
+      "expect": {
+        "events": [
+          "return null"
+        ]
+      }
+    },
+    {
+      "advance_ms": 5000,
+      "expect": {}
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.changed",
+          "data": {
+            "filled": [
+              "name"
+            ],
+            "missing": 2
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 2, \"note\": \"[The visitor filled part of the form; 2 fields left]\", \"changed\": true, \"ask\": \"If they stopped with 2 fields left, offer to help with them.\"}}"
+        ],
+        "log": [
+          "INFO stage: form.changed by visitor -> form v2",
+          "INFO stage: form.changed by the visitor; the agent may speak: 'If they stopped with 2 fields left, offer to help with them.'"
+        ]
+      }
+    },
+    {
+      "reaction": true,
+      "expect": {
+        "events": [
+          "return null"
+        ]
+      }
+    },
+    {
+      "advance_ms": 30000,
+      "expect": {}
+    },
+    {
+      "take_reaction": true,
+      "expect": {
+        "events": [
+          "return \"If they stopped with 2 fields left, offer to help with them.\""
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.changed",
+          "by": "agent",
+          "data": {
+            "filled": [],
+            "missing": 9
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 3, \"note\": \"[You filled part of the form; 9 fields left]\", \"changed\": true, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: form.changed by agent -> form v3"
+        ]
+      }
+    },
+    {
+      "advance_ms": 30000,
+      "expect": {}
+    },
+    {
+      "reaction": true,
+      "expect": {
+        "events": [
+          "return null"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.changed",
+          "data": {
+            "filled": [],
+            "missing": 1
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 4, \"note\": \"[The visitor filled part of the form; 1 fields left]\", \"changed\": true, \"ask\": \"If they stopped with 1 fields left, offer to help with them.\"}}"
+        ],
+        "log": [
+          "INFO stage: form.changed by visitor -> form v4",
+          "INFO stage: form.changed by the visitor; the agent may speak: 'If they stopped with 1 fields left, offer to help with them.'"
+        ]
+      }
+    },
+    {
+      "visitor_spoke": true,
+      "expect": {}
+    },
+    {
+      "reaction": true,
+      "expect": {
+        "events": [
+          "return null"
+        ]
+      }
+    }
+  ]
+}

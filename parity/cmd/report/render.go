@@ -138,6 +138,9 @@ func buildSections(r *Result) []section {
 	// Layer 3.
 	secs = append(secs, casesSection(r))
 
+	// Layer 3s.
+	secs = append(secs, stageSection(r))
+
 	// Layer 4.
 	secs = append(secs, callsSection(r))
 
