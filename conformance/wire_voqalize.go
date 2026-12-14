@@ -97,7 +97,21 @@ type DirectConnection struct {
 	// the close returns (worded as Python websockets' ConnectionClosed).
 	rcvd, sent         *websocket.CloseError
 	rcvdThenSent, done bool
+	// readErr is the error that ended the pump when it was no close.
+	readErr error
+
+	// The pump reads the socket in the background, as Python websockets
+	// does, into msgs (closed when the socket is done). So a close frame is
+	// seen as soon as it arrives, even while earlier messages wait to be
+	// received: from then on a send fails, as in Python, and RecvPayload
+	// still returns the messages that came before it.
+	msgs chan []byte
+	stop chan struct{}
 }
+
+// recvQueue is how many received messages wait before the pump stops
+// reading: Python websockets' default max_queue.
+const recvQueue = 16
 
 // NewDirectConnection prepares (does not dial) a connection to brainURL for
 // sessionID. token "" sends no Authorization header.
@@ -122,10 +136,55 @@ func (c *DirectConnection) Connect(ctx context.Context) error {
 		return dialError(c.url, resp, err)
 	}
 	ws.SetReadLimit(maxMessage)
+	msgs, stop := make(chan []byte, recvQueue), make(chan struct{})
 	c.mu.Lock()
-	c.ws = ws
+	c.ws, c.msgs, c.stop = ws, msgs, stop
 	c.mu.Unlock()
+	go c.pump(ws, msgs, stop)
 	return nil
+}
+
+// pump reads every message into msgs until the socket is done, then records
+// how it ended and closes msgs.
+func (c *DirectConnection) pump(ws *websocket.Conn, msgs chan<- []byte, stop <-chan struct{}) {
+	defer close(msgs)
+	for {
+		typ, data, err := ws.Read(context.Background())
+		if err != nil {
+			c.readEnded(err)
+			return
+		}
+		if typ == websocket.MessageText {
+			data = []byte{}
+		}
+		select {
+		case msgs <- data:
+		case <-stop:
+			return
+		}
+	}
+}
+
+// readEnded records the end of the read side: the close frame received, and
+// the one the client echoes.
+func (c *DirectConnection) readEnded(err error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.done {
+		return
+	}
+	c.done = true
+	var ce websocket.CloseError
+	if errors.As(err, &ce) {
+		c.rcvd = &ce
+		if c.sent == nil {
+			// The client echoes the peer's close frame.
+			c.sent = &ce
+			c.rcvdThenSent = true
+		}
+		return
+	}
+	c.readErr = err
 }
 
 // dialError words a failed dial the way Python's websockets client reports
@@ -162,11 +221,17 @@ func (c *DirectConnection) conn() *websocket.Conn {
 	return c.ws
 }
 
-// SendPayload sends one binary message.
+// SendPayload sends one binary message. Once the brain's close frame has
+// arrived (or the socket is otherwise done) it fails with Python websockets'
+// ConnectionClosed wording, even if messages sent before the close are still
+// waiting to be received.
 func (c *DirectConnection) SendPayload(ctx context.Context, payload []byte) error {
 	ws := c.conn()
 	if ws == nil {
 		return errors.New("conformance: connect() first")
+	}
+	if closed := c.closedError(); closed != nil {
+		return closed
 	}
 	if err := ws.Write(ctx, websocket.MessageBinary, payload); err != nil {
 		if closed := c.closedError(); closed != nil {
@@ -177,51 +242,50 @@ func (c *DirectConnection) SendPayload(ctx context.Context, payload []byte) erro
 	return nil
 }
 
-// RecvPayload receives one message's bytes; a text message reads as empty. It
-// returns an error once the socket is closed; CloseCode then says how (for
-// example 4000 for an auth rejection).
+// RecvPayload receives one message's bytes; a text message reads as empty.
+// Messages that arrived before the close are returned first; then it returns
+// an error, and CloseCode says how the socket closed (for example 4000 for an
+// auth rejection).
 func (c *DirectConnection) RecvPayload(ctx context.Context) ([]byte, error) {
-	ws := c.conn()
-	if ws == nil {
+	c.mu.Lock()
+	msgs := c.msgs
+	c.mu.Unlock()
+	if msgs == nil {
 		return nil, errors.New("conformance: connect() first")
 	}
-	typ, data, err := ws.Read(ctx)
-	if err != nil {
-		c.mu.Lock()
-		if !c.done {
-			c.done = true
-			var ce websocket.CloseError
-			if errors.As(err, &ce) {
-				c.rcvd = &ce
-				if c.sent == nil {
-					// The client echoes the peer's close frame.
-					c.sent = &ce
-					c.rcvdThenSent = true
-				}
-			}
+	select {
+	case data, ok := <-msgs:
+		if ok {
+			return data, nil
 		}
-		c.mu.Unlock()
-		if closed := c.closedError(); closed != nil {
-			return nil, closed
-		}
-		return nil, err
+	case <-ctx.Done():
+		return nil, ctx.Err()
 	}
-	if typ == websocket.MessageText {
-		return []byte{}, nil
+	if closed := c.closedError(); closed != nil {
+		return nil, closed
 	}
-	return data, nil
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.readErr != nil {
+		return nil, c.readErr
+	}
+	return nil, errors.New("conformance: connection closed")
 }
 
 // Close closes the socket (normal closure).
 func (c *DirectConnection) Close() error {
 	c.mu.Lock()
-	ws := c.ws
+	ws, stop := c.ws, c.stop
 	if ws != nil && c.sent == nil && c.rcvd == nil {
 		c.sent = &websocket.CloseError{Code: websocket.StatusNormalClosure}
 	}
+	c.stop = nil
 	c.mu.Unlock()
 	if ws == nil {
 		return nil
+	}
+	if stop != nil {
+		close(stop)
 	}
 	// Closing an already-closed socket is not an error, as in Python.
 	_ = ws.Close(websocket.StatusNormalClosure, "")

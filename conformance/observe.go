@@ -2,6 +2,7 @@ package conformance
 
 import (
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/voqalize/voqalize-go/wire"
@@ -89,6 +90,34 @@ type Turn struct {
 	// the cut unit with: "" means the barge landed before any audio played;
 	// nil means the turn was not a barge-in (or no unit was open to cut).
 	Heard *string
+
+	// Units is a snapshot taken when the driver call returned. Python's
+	// Turn.units holds the live unit objects, so a scenario that reads a
+	// unit after a later wait sees chunks that arrived since; live and mu
+	// (the driver's lock) give the scenarios that view (currentUnits).
+	live []*SpeechObs
+	mu   *sync.Mutex
+}
+
+// currentUnits returns the turn's units as they are now: the units the call
+// returned, with everything the driver has recorded for them since. A Turn
+// not made by a driver returns Units.
+func (t *Turn) currentUnits() []SpeechObs {
+	if t.mu == nil {
+		return t.Units
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	out := make([]SpeechObs, len(t.live))
+	for i, u := range t.live {
+		out[i] = u.clone()
+	}
+	return out
+}
+
+// currentText is Text over currentUnits.
+func (t *Turn) currentText() string {
+	return Turn{Units: t.currentUnits()}.Text()
 }
 
 // Text returns the text of the units that spoke, joined with spaces.

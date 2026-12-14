@@ -128,11 +128,16 @@ func (c *ScenarioContext) Connect(ctx context.Context, opts ConnectOptions) (*Vo
 	return d, nil
 }
 
-// Close closes every driver Connect opened.
+// Close closes every driver Connect opened. It returns the first driver's
+// error: a driver whose reader died reports why (Python's aclose re-raises
+// it, which ends the run). Every driver is closed either way.
 func (c *ScenarioContext) Close() error {
+	var first error
 	for _, d := range c.drivers {
-		_ = d.Close()
+		if err := d.Close(); err != nil && first == nil {
+			first = err
+		}
 	}
 	c.drivers = nil
-	return nil
+	return first
 }

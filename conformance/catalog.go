@@ -305,12 +305,29 @@ func scnRejectBadToken(ctx context.Context, sc *ScenarioContext) error {
 		return err
 	}
 	code := driver.WaitClosed(ctx, 3*time.Second)
-	codeRepr := "None"
-	if code != 0 {
-		codeRepr = fmt.Sprint(code)
-	}
 	return require(code == 4000, fmt.Sprintf("brain accepted a wrong-key token (close code %s, expected 4000) — "+
-		"auth MUST reject a token it can't verify", codeRepr))
+		"auth MUST reject a token it can't verify", closeCodeRepr(code)))
+}
+
+// closeCodeNames are Python websockets' CloseCode members, by value.
+var closeCodeNames = map[int]string{
+	1000: "NORMAL_CLOSURE", 1001: "GOING_AWAY", 1002: "PROTOCOL_ERROR", 1003: "UNSUPPORTED_DATA",
+	1005: "NO_STATUS_RCVD", 1006: "ABNORMAL_CLOSURE", 1007: "INVALID_DATA", 1008: "POLICY_VIOLATION",
+	1009: "MESSAGE_TOO_BIG", 1010: "MANDATORY_EXTENSION", 1011: "INTERNAL_ERROR", 1012: "SERVICE_RESTART",
+	1013: "TRY_AGAIN_LATER", 1014: "BAD_GATEWAY", 1015: "TLS_HANDSHAKE",
+}
+
+// closeCodeRepr is Python's repr of a received close code: None for none
+// (0), the CloseCode member for a code websockets names
+// ("<CloseCode.NO_STATUS_RCVD: 1005>"), else the plain number.
+func closeCodeRepr(code int) string {
+	if code == 0 {
+		return "None"
+	}
+	if name, ok := closeCodeNames[code]; ok {
+		return fmt.Sprintf("<CloseCode.%s: %d>", name, code)
+	}
+	return fmt.Sprint(code)
 }
 
 // ─── deep-semantics scenarios (need a cooperating reference brain) ───────────
@@ -389,9 +406,10 @@ func scnHeardTruthBargeIn(ctx context.Context, sc *ScenarioContext) error {
 		return err
 	}
 	// And the heard prefix the driver finalized is what got recorded.
+	// Read now, after the dump, as Python reads its live units.
 	heard := ""
-	if len(turn.Units) > 0 {
-		heard = turn.Units[len(turn.Units)-1].Text()
+	if units := turn.currentUnits(); len(units) > 0 {
+		heard = units[len(units)-1].Text()
 	}
 	last := assistant[len(assistant)-1]
 	contentOrEmpty, err := pyGet(last, "content", "")
@@ -462,7 +480,8 @@ func scnHeardTruthMultiInterruption(ctx context.Context, sc *ScenarioContext) er
 		msg("user", GrammarStoryPrefix+"jack and jill"),
 		msg("assistant", optString(b.Heard)),
 		msg("user", GrammarStoryPrefix+"giant killer"),
-		msg("assistant", c.Text()),
+		// c's text as it is now, after the dump (Python's live units).
+		msg("assistant", c.currentText()),
 	})
 }
 

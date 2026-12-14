@@ -14,6 +14,14 @@
 //
 // The exit code is 0 unless a scenario fails (skips do not fail), 1 when one
 // does, and 2 for a usage error.
+//
+// Where the Python kit dies with a traceback (exit 1), this command prints one
+// line instead, "voqalize conformance: error: <cause>", on stderr and exits
+// 1, with no report on stdout, as Python prints none:
+//   - the run stopped because a driver's reader died (a brain frame the
+//     driver could not decode, or a send that failed while it answered one;
+//     see conformance.RunSuite);
+//   - the --private-key file cannot be read.
 package main
 
 import (
@@ -21,6 +29,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"strconv"
 	"strings"
@@ -129,10 +138,15 @@ func parseConformance(args []string) (*conformanceFlags, error) {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		if arg == "--" {
-			unrecognized = append(unrecognized, args[i+1:]...)
+			// argparse keeps "--" itself among the unrecognized arguments
+			// when there are no positionals.
+			unrecognized = append(unrecognized, args[i:]...)
 			break
 		}
-		if arg == "-h" {
+		if strings.HasPrefix(arg, "-h") {
+			if err := helpCluster(arg); err != nil {
+				return nil, err
+			}
 			return nil, errHelp
 		}
 		if !strings.HasPrefix(arg, "--") {
@@ -185,6 +199,34 @@ func parseConformance(args []string) (*conformanceFlags, error) {
 	return &f, nil
 }
 
+// helpCluster is how argparse reads a single-dash argument starting with
+// "-h": "-h" takes no value, so the rest is more single-dash flags ("-hx" is
+// -h then -x). -h runs as soon as the cluster is read, printing the help, so
+// anything after it that is not an option is ignored ("-hx", "-hh"). A value
+// given to -h with "=", or a "-" where the next flag would be, is an error.
+func helpCluster(arg string) error {
+	rest := arg[2:]
+	sep := false
+	if strings.HasPrefix(rest, "=") {
+		rest, sep = rest[1:], true
+	}
+	for {
+		switch {
+		case rest == "" && !sep:
+			return nil
+		case sep || rest == "" || rest[0] == '-':
+			return &usageError{"argument -h/--help: ignored explicit argument " + pyRepr(rest)}
+		case rest[0] != 'h':
+			// -<c> is no option: argparse sets it aside, and -h runs.
+			return nil
+		}
+		rest = rest[1:]
+		if strings.HasPrefix(rest, "=") {
+			rest, sep = rest[1:], true
+		}
+	}
+}
+
 // resolve maps an option (or an unambiguous prefix of one) to its full name;
 // "" when it matches none.
 func resolve(options []string, name string) (string, error) {
@@ -230,7 +272,7 @@ func pyRepr(s string) string {
 var suite = conformance.RunSuite
 
 // runConformance runs the suite and prints conformance.Report.Summary.
-func runConformance(args []string, stdout, stderr io.Writer) int {
+func runConformance(args []string, stdout, stderr io.Writer) (code int) {
 	f, err := parseConformance(args)
 	if err == errHelp {
 		fmt.Fprint(stdout, help)
@@ -241,6 +283,18 @@ func runConformance(args []string, stdout, stderr io.Writer) int {
 	}
 	timeout := secondsToDuration(f.timeout)
 	ctx := context.Background()
+	defer func() {
+		// The run stopped: Python's run_suite raises, so it prints no
+		// report and exits 1 with the traceback.
+		if p := recover(); p != nil {
+			e, ok := p.(runAborted)
+			if !ok {
+				panic(p)
+			}
+			fmt.Fprintf(stderr, "%s: error: %v\n", prog, e)
+			code = 1
+		}
+	}()
 
 	var report *conformance.Report
 	if f.selfTest {
@@ -258,8 +312,9 @@ func runConformance(args []string, stdout, stderr io.Writer) int {
 		}
 		var key []byte
 		if f.privateKey != "" {
+			// Python dies here with a FileNotFoundError traceback (exit 1).
 			if key, err = os.ReadFile(f.privateKey); err != nil {
-				fmt.Fprintf(stderr, "%s: %v\n", prog, err)
+				fmt.Fprintf(stderr, "%s: error: %v\n", prog, err)
 				return 1
 			}
 		}
@@ -312,15 +367,28 @@ func selfTest(ctx context.Context, timeout time.Duration) (*conformance.Report, 
 	}), nil
 }
 
+// runAborted is the panic conformance.RunSuite raises when the run stops.
+type runAborted interface {
+	error
+	RunAborted()
+}
+
 // secondsToDuration converts --timeout. Go's zero Duration means "the
 // default", so a timeout of 0 or less (Python: every wait returns at once)
-// becomes the smallest positive one.
+// becomes the smallest positive one. A timeout past the largest Duration
+// (about 292 years; 1e10, inf) is that largest one: in Python it waits
+// unbounded too.
 func secondsToDuration(s float64) time.Duration {
-	d := time.Duration(s * float64(time.Second))
-	if d <= 0 || s != s {
+	switch {
+	case s != s || s <= 0:
 		return time.Nanosecond
+	case s >= float64(math.MaxInt64)/float64(time.Second):
+		return time.Duration(math.MaxInt64)
 	}
-	return d
+	if d := time.Duration(s * float64(time.Second)); d > 0 {
+		return d
+	}
+	return time.Nanosecond
 }
 
 func usageFail(stderr io.Writer, msg string) int {

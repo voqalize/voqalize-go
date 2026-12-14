@@ -2,6 +2,7 @@ package conformance
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -455,5 +456,82 @@ func TestWithSessionID(t *testing.T) {
 		if got := NewDirectConnection(in, "conf-1", "").URL(); got != want {
 			t.Errorf("%s → %s, want %s", in, got, want)
 		}
+	}
+}
+
+// The reader dies on a frame it cannot decode (Python's reader task raises):
+// the close that follows it is never seen (a wait runs out), and Close
+// returns the error. (The fake world needs an empty inbox to move its clock,
+// so nothing else follows.)
+func TestDriverReaderDiesOnUndecodableFrame(t *testing.T) {
+	w := newWorld(t)
+	d, c := w.newTestDriver(nil)
+	c.pushRaw([]byte("garbage!")) // eight bytes, under no key
+	c.closeWith(1000)             // unseen: the reader is gone
+	var code int
+	start := w.clk.Now()
+	w.run(func() { code = d.WaitClosed(bg, time.Second) })
+	if code != 0 || w.clk.Now().Sub(start) < time.Second || len(d.Log()) != 0 {
+		t.Fatalf("code %d after %v, log %d", code, w.clk.Now().Sub(start), len(d.Log()))
+	}
+	err := d.Close()
+	var re *readerError
+	if !errors.As(err, &re) || err.Error() != "the driver's reader stopped: errorString: unknown payload" {
+		t.Fatalf("Close = %v", err)
+	}
+}
+
+// The reader dies when an answer it sends fails (Python's _route send is not
+// caught): here the brain asked for a configure and closed at once.
+func TestDriverReaderDiesOnFailedSend(t *testing.T) {
+	w := newWorld(t)
+	d, c := w.newTestDriver(nil)
+	c.pushThenClose(4000, &wire.ConfigureFrame{RequestID: 1})
+	var code int
+	w.run(func() { code = d.WaitClosed(bg, time.Second) })
+	if code != 0 || len(d.Requests()) != 1 || len(d.Log()) != 1 {
+		t.Fatalf("code %d, requests %d, log %d", code, len(d.Requests()), len(d.Log()))
+	}
+	if err := d.Close(); err == nil || err.Error() != "the driver's reader stopped: ConnectionClosedError: closed" {
+		t.Fatalf("Close = %v", err)
+	}
+}
+
+// A clean session closes with no error, and so does its context.
+func TestDriverCloseClean(t *testing.T) {
+	w := newWorld(t)
+	d, _ := w.newTestDriver(greeter())
+	w.run(func() { _, _ = d.StartSession(bg, StartOptions{}) })
+	if err := d.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A Turn's Units are a snapshot; the scenarios read the live units where
+// Python reads Turn.units after a later wait.
+func TestTurnLiveUnits(t *testing.T) {
+	w := newWorld(t)
+	d, c := w.newTestDriver(greeter())
+	var turn *Turn
+	w.run(func() {
+		_, _ = d.StartSession(bg, StartOptions{})
+		turn, _ = d.UserSays(bg, "hi", TurnOptions{})
+		n := len(d.Log())
+		c.push(&wire.SpeechChunkFrame{SpeechID: 2, Text: " (late)"})
+		_, _ = d.waitFor(bg, func() bool { return len(d.log) > n }, time.Second)
+	})
+	if turn.Text() != "you said hi" || len(turn.Units) != 1 {
+		t.Fatalf("snapshot %q", turn.Text())
+	}
+	if got := turn.currentText(); got != "you said hi (late)" {
+		t.Fatalf("live %q", got)
+	}
+	if u := turn.currentUnits(); len(u) != 1 || u[0].Texts[1] != " (late)" {
+		t.Fatalf("live units %+v", u)
+	}
+	// A Turn not made by a driver reads its Units.
+	plain := Turn{Units: []SpeechObs{{Texts: []string{"x"}}}}
+	if plain.currentText() != "x" {
+		t.Fatal(plain.currentText())
 	}
 }

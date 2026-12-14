@@ -258,6 +258,32 @@ func (c *fakeConn) push(frames ...wire.Frame) {
 	}
 }
 
+// pushRaw delivers payloads as they are, undecodable ones included.
+func (c *fakeConn) pushRaw(payloads ...[]byte) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.closed {
+		c.inbox = append(c.inbox, payloads...)
+	}
+	c.cond.Broadcast()
+}
+
+// pushThenClose delivers frames and closes the socket with code in one step:
+// the close is seen before the driver reads the frames (a send fails), and
+// the frames are still received, as Python websockets' read-ahead does.
+func (c *fakeConn) pushThenClose(code int, frames ...wire.Frame) {
+	var payloads [][]byte
+	for _, f := range frames {
+		b, _ := c.w.encode(f)
+		payloads = append(payloads, b)
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.inbox = append(c.inbox, payloads...)
+	c.closed, c.code = true, code
+	c.cond.Broadcast()
+}
+
 // closeWith closes the socket from the brain's side with code.
 func (c *fakeConn) closeWith(code int) {
 	c.mu.Lock()

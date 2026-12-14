@@ -29,8 +29,8 @@ func TestCatalogAgainstFakeReferenceBrain(t *testing.T) {
 	b := newFakeBrain(w)
 	var report *Report
 	w.run(func() {
-		report = runSuite(context.Background(), "ws://fake", SuiteOptions{NoAuth: true},
-			suiteHooks{newContext: fakeContexts(w, b)}, nil)
+		report = mustRunSuite(t, context.Background(), "ws://fake", SuiteOptions{NoAuth: true},
+			suiteHooks{newContext: fakeContexts(w, b)})
 	})
 	if len(report.Results) != len(Catalog) {
 		t.Fatalf("%d results", len(report.Results))
@@ -81,7 +81,7 @@ func TestCatalogAgainstPlainBrain(t *testing.T) {
 	}
 	var report *Report
 	w.run(func() {
-		report = runSuite(context.Background(), "ws://fake", SuiteOptions{NoAuth: true}, suiteHooks{newContext: newCtx}, nil)
+		report = mustRunSuite(t, context.Background(), "ws://fake", SuiteOptions{NoAuth: true}, suiteHooks{newContext: newCtx})
 	})
 	want := "  [PASS] greeting                     (N ms)\n" +
 		"  [PASS] single_turn                  (N ms)\n" +
@@ -147,7 +147,7 @@ func TestRunSuiteSelection(t *testing.T) {
 	}
 	yes, no := true, false
 
-	report := runSuite(bg, "ws://x", SuiteOptions{}, hooks(false), nil)
+	report := mustRunSuite(t, bg, "ws://x", SuiteOptions{}, hooks(false))
 	if probes != 1 || strings.Join(ran, ",") != "wire,auth,broken" {
 		t.Fatalf("probes %d ran %v", probes, ran)
 	}
@@ -163,7 +163,7 @@ func TestRunSuiteSelection(t *testing.T) {
 	}
 
 	ran, probes = nil, 0
-	report = runSuite(bg, "ws://x", SuiteOptions{IncludeReference: &no, NoAuth: true, Only: []string{"deep", "auth", "wire"}}, hooks(true), nil)
+	report = mustRunSuite(t, bg, "ws://x", SuiteOptions{IncludeReference: &no, NoAuth: true, Only: []string{"deep", "auth", "wire"}}, hooks(true))
 	if probes != 0 || strings.Join(ran, ",") != "wire" || len(report.Results) != 3 {
 		t.Fatalf("probes %d ran %v results %d", probes, ran, len(report.Results))
 	}
@@ -172,19 +172,19 @@ func TestRunSuiteSelection(t *testing.T) {
 	}
 
 	ran, probes = nil, 0
-	runSuite(bg, "ws://x", SuiteOptions{IncludeReference: &yes, Only: []string{"deep"}}, hooks(false), nil)
+	mustRunSuite(t, bg, "ws://x", SuiteOptions{IncludeReference: &yes, Only: []string{"deep"}}, hooks(false))
 	if probes != 0 || strings.Join(ran, ",") != "deep" {
 		t.Fatalf("probes %d ran %v", probes, ran)
 	}
 
 	// Nothing selected needs the grammar: no probe.
 	ran, probes = nil, 0
-	runSuite(bg, "ws://x", SuiteOptions{Only: []string{"wire"}}, hooks(false), nil)
+	mustRunSuite(t, bg, "ws://x", SuiteOptions{Only: []string{"wire"}}, hooks(false))
 	if probes != 0 {
 		t.Fatalf("probed for %v", ran)
 	}
 	// An empty Only selects nothing (Python's only=[]).
-	if r := runSuite(bg, "ws://x", SuiteOptions{Only: []string{}}, hooks(false), nil); len(r.Results) != 0 {
+	if r := mustRunSuite(t, bg, "ws://x", SuiteOptions{Only: []string{}}, hooks(false)); len(r.Results) != 0 {
 		t.Fatalf("results %d", len(r.Results))
 	}
 }
@@ -235,4 +235,15 @@ func TestScenarioContextConnectAuth(t *testing.T) {
 	if err := sc.Close(); err != nil || len(sc.drivers) != 0 {
 		t.Fatal(err)
 	}
+}
+
+// mustRunSuite is runSuite for a run that must not stop.
+func mustRunSuite(t *testing.T, ctx context.Context, brainURL string, opts SuiteOptions, hooks suiteHooks) *Report {
+	t.Helper()
+	report, err := runSuite(ctx, brainURL, opts, hooks, nil)
+	if err != nil {
+		t.Errorf("the run stopped: %v", err)
+		return &Report{}
+	}
+	return report
 }
