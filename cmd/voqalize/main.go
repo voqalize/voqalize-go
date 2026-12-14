@@ -272,7 +272,7 @@ func pyRepr(s string) string {
 var suite = conformance.RunSuite
 
 // runConformance runs the suite and prints conformance.Report.Summary.
-func runConformance(args []string, stdout, stderr io.Writer) (code int) {
+func runConformance(args []string, stdout, stderr io.Writer) int {
 	f, err := parseConformance(args)
 	if err == errHelp {
 		fmt.Fprint(stdout, help)
@@ -283,24 +283,14 @@ func runConformance(args []string, stdout, stderr io.Writer) (code int) {
 	}
 	timeout := secondsToDuration(f.timeout)
 	ctx := context.Background()
-	defer func() {
-		// The run stopped: Python's run_suite raises, so it prints no
-		// report and exits 1 with the traceback.
-		if p := recover(); p != nil {
-			e, ok := p.(runAborted)
-			if !ok {
-				panic(p)
-			}
-			fmt.Fprintf(stderr, "%s: error: %v\n", prog, e)
-			code = 1
-		}
-	}()
 
 	var report *conformance.Report
+	var runErr error
 	if f.selfTest {
-		report, err = selfTest(ctx, timeout)
-		if err != nil {
-			fmt.Fprintf(stderr, "%s: %v\n", prog, err)
+		var setupErr error
+		report, runErr, setupErr = selfTest(ctx, timeout)
+		if setupErr != nil {
+			fmt.Fprintf(stderr, "%s: %v\n", prog, setupErr)
 			return 1
 		}
 	} else {
@@ -331,7 +321,7 @@ func runConformance(args []string, stdout, stderr io.Writer) (code int) {
 		case f.noReference:
 			includeReference = ptr(false)
 		}
-		report = suite(ctx, f.brainURL, conformance.SuiteOptions{
+		report, runErr = suite(ctx, f.brainURL, conformance.SuiteOptions{
 			PrivateKeyPEM:    key,
 			IncludeReference: includeReference,
 			// An unverified brain cannot reject a bad token: skip auth scenarios.
@@ -339,6 +329,12 @@ func runConformance(args []string, stdout, stderr io.Writer) (code int) {
 			Only:           only,
 			DefaultTimeout: timeout,
 		})
+	}
+	if runErr != nil {
+		// The run stopped: Python's run_suite raises, so it prints no
+		// report and exits 1 with the traceback.
+		fmt.Fprintf(stderr, "%s: error: %v\n", prog, runErr)
+		return 1
 	}
 	fmt.Fprintln(stdout, report.Summary())
 	if report.OK() {
@@ -349,28 +345,24 @@ func runConformance(args []string, stdout, stderr io.Writer) (code int) {
 
 // selfTest hosts the bundled reference brain on an ephemeral port and runs
 // the full catalog against it: proof the driver and checks are consistent.
-func selfTest(ctx context.Context, timeout time.Duration) (*conformance.Report, error) {
+// runErr is the suite's (the run stopped); setupErr is hosting the brain's.
+func selfTest(ctx context.Context, timeout time.Duration) (report *conformance.Report, runErr, setupErr error) {
 	kp, err := conformance.GenerateKeypair()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	srv, err := conformance.StartBrainServer(ctx, conformance.NewConformanceBrain,
 		conformance.BrainServerOptions{PublicKeys: []string{kp.PublicPEM}})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer srv.Close()
-	return suite(ctx, srv.URL(), conformance.SuiteOptions{
+	report, runErr = suite(ctx, srv.URL(), conformance.SuiteOptions{
 		PrivateKeyPEM:    kp.PrivatePEM,
 		IncludeReference: ptr(true),
 		DefaultTimeout:   timeout,
-	}), nil
-}
-
-// runAborted is the panic conformance.RunSuite raises when the run stops.
-type runAborted interface {
-	error
-	RunAborted()
+	})
+	return report, runErr, nil
 }
 
 // secondsToDuration converts --timeout. Go's zero Duration means "the

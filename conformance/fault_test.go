@@ -198,39 +198,35 @@ func isUICommand(f wire.Frame, command string) bool {
 	return pyEqual(name, command)
 }
 
-// runAbortedBy runs the suite and returns the error RunSuite panicked with,
-// or nil and the report.
-func runAbortedBy(ctx context.Context, url string, opts SuiteOptions) (report *Report, aborted error) {
-	defer func() {
-		if p := recover(); p != nil {
-			err, ok := p.(interface {
-				error
-				RunAborted()
-			})
-			if !ok {
-				panic(p)
-			}
-			aborted = err
-		}
-	}()
-	return RunSuite(ctx, url, opts), nil
+// suiteReport is RunSuite for a run that must not stop.
+func suiteReport(t *testing.T, url string, opts SuiteOptions) *Report {
+	t.Helper()
+	report, err := RunSuite(t.Context(), url, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return report
 }
 
 // TestFaultReaderDeathStopsRun: the driver's reader dies on a frame it cannot
 // decode. Python's aclose re-raises the reader's error and the run dies with
-// no report; RunSuite panics with it (after the scenario that hit it), and
+// no report; RunSuite returns it (after the scenario that hit it), and
 // Run fails the test.
 func TestFaultReaderDeathStopsRun(t *testing.T) {
 	kp := keypair(t)
 	brain := startFaultBrain(t, kp, faultBadFrameAfterAction)
-	report, err := runAbortedBy(t.Context(), brain, SuiteOptions{
+	report, err := RunSuite(t.Context(), brain, SuiteOptions{
 		PrivateKeyPEM: kp.PrivatePEM, IncludeReference: ptrBool(true), Only: []string{"action_dispatch", "user_idle"},
 	})
 	if err == nil {
 		t.Fatalf("the run did not stop:\n%s", report.Summary())
 	}
+	if report != nil {
+		t.Fatalf("a stopped run returned a report:\n%s", report.Summary())
+	}
 	var re *readerError
-	if !errors.As(err, &re) || !strings.Contains(err.Error(), "MalformedFrameError: wire: decoder for 'rtvi' failed") {
+	if !errors.As(err, &re) || !strings.HasPrefix(err.Error(), "conformance run stopped: ") ||
+		!strings.Contains(err.Error(), "MalformedFrameError: wire: decoder for 'rtvi' failed") {
 		t.Fatalf("stopped on %T %v", err, err)
 	}
 	// The scenario still ran to its end before the run stopped: the reader
@@ -249,7 +245,7 @@ func TestFaultReaderDeathStopsRun(t *testing.T) {
 func TestFaultLateChunk(t *testing.T) {
 	kp := keypair(t)
 	brain := startFaultBrain(t, kp, faultChunkOnDump)
-	report := RunSuite(t.Context(), brain, SuiteOptions{
+	report := suiteReport(t, brain, SuiteOptions{
 		PrivateKeyPEM: kp.PrivatePEM, IncludeReference: ptrBool(true),
 		Only: []string{"heard_truth_barge_in", "heard_truth_multi_interruption", "speech_cancel"},
 	})
@@ -284,7 +280,7 @@ func TestFaultLateChunk(t *testing.T) {
 func TestFaultCloseNoStatus(t *testing.T) {
 	kp := keypair(t)
 	brain := startFaultBrain(t, kp, faultCloseNoStatus)
-	report := RunSuite(t.Context(), brain, SuiteOptions{PrivateKeyPEM: kp.PrivatePEM, Only: []string{"reject_bad_token"}})
+	report := suiteReport(t, brain, SuiteOptions{PrivateKeyPEM: kp.PrivatePEM, Only: []string{"reject_bad_token"}})
 	want := "ConformanceError: brain accepted a wrong-key token (close code <CloseCode.NO_STATUS_RCVD: 1005>, expected 4000) — " +
 		"auth MUST reject a token it can't verify"
 	if len(report.Results) != 1 || report.Results[0].Error != want {
@@ -351,7 +347,7 @@ func TestFaultBrainParityPython(t *testing.T) {
 			pyCode := cmd.ProcessState.ExitCode()
 
 			goOut, goCode := "", 1
-			report, aborted := runAbortedBy(t.Context(), brainURL, SuiteOptions{PrivateKeyPEM: kp.PrivatePEM, Only: strings.Split(c.only, ",")})
+			report, aborted := RunSuite(t.Context(), brainURL, SuiteOptions{PrivateKeyPEM: kp.PrivatePEM, Only: strings.Split(c.only, ",")})
 			if aborted == nil {
 				goOut = report.Summary() + "\n"
 				if report.OK() {

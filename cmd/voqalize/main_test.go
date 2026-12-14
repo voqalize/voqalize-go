@@ -21,9 +21,9 @@ func fakeSuite(t *testing.T, report *conformance.Report) (*string, *conformance.
 	var url string
 	var opts conformance.SuiteOptions
 	old := suite
-	suite = func(ctx context.Context, u string, o conformance.SuiteOptions) *conformance.Report {
+	suite = func(ctx context.Context, u string, o conformance.SuiteOptions) (*conformance.Report, error) {
 		url, opts = u, o
-		return report
+		return report, nil
 	}
 	t.Cleanup(func() { suite = old })
 	return &url, &opts
@@ -120,32 +120,23 @@ func TestTimeoutClamp(t *testing.T) {
 	}
 }
 
-// aborted plays the panic conformance.RunSuite raises when a run stops.
-type aborted struct{ error }
-
-func (aborted) RunAborted() {}
-
 // A run that stops (a driver's reader died): Python's run_suite raises, so
 // no report and exit 1; we print one error line instead of a traceback.
-func TestRunAborted(t *testing.T) {
+func TestRunStopped(t *testing.T) {
 	old := suite
 	t.Cleanup(func() { suite = old })
-	suite = func(context.Context, string, conformance.SuiteOptions) *conformance.Report {
-		panic(aborted{errors.New("conformance run stopped: the driver's reader stopped: boom")})
+	suite = func(context.Context, string, conformance.SuiteOptions) (*conformance.Report, error) {
+		return nil, errors.New("conformance run stopped: the driver's reader stopped: boom")
 	}
-	code, out, errOut := runCLI("conformance", "--brain-url", "ws://b", "--no-auth")
-	if code != 1 || out != "" || errOut != "voqalize conformance: error: conformance run stopped: the driver's reader stopped: boom\n" {
-		t.Fatalf("exit %d stdout %q stderr %q", code, out, errOut)
-	}
-	// Any other panic is a bug, and stays a panic.
-	suite = func(context.Context, string, conformance.SuiteOptions) *conformance.Report { panic("bug") }
-	defer func() {
-		if p := recover(); p != "bug" {
-			t.Fatalf("recovered %v", p)
+	for _, args := range [][]string{
+		{"conformance", "--brain-url", "ws://b", "--no-auth"},
+		{"conformance", "--self-test"},
+	} {
+		code, out, errOut := runCLI(args...)
+		if code != 1 || out != "" || errOut != "voqalize conformance: error: conformance run stopped: the driver's reader stopped: boom\n" {
+			t.Fatalf("%v: exit %d stdout %q stderr %q", args, code, out, errOut)
 		}
-	}()
-	runCLI("conformance", "--brain-url", "ws://b", "--no-auth")
-	t.Fatal("no panic")
+	}
 }
 
 func TestFlagsReachTheSuite(t *testing.T) {

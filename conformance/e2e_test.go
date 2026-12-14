@@ -113,7 +113,7 @@ func TestEndToEndProbe(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer srv.Close()
-	report := RunSuite(t.Context(), srv.URL(), SuiteOptions{PrivateKeyPEM: kp.PrivatePEM, Only: []string{"greeting", "two_units_one_turn"}})
+	report := suiteReport(t, srv.URL(), SuiteOptions{PrivateKeyPEM: kp.PrivatePEM, Only: []string{"greeting", "two_units_one_turn"}})
 	if report.Passed() != 2 {
 		t.Fatalf("\n%s", report.Summary())
 	}
@@ -141,7 +141,7 @@ func TestEndToEndPlainBrain(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer srv.Close()
-	report := RunSuite(t.Context(), srv.URL(), SuiteOptions{PrivateKeyPEM: kp.PrivatePEM})
+	report := suiteReport(t, srv.URL(), SuiteOptions{PrivateKeyPEM: kp.PrivatePEM})
 	if report.Passed() != 4 || report.Skipped() != 13 || !report.OK() {
 		t.Fatalf("\n%s", report.Summary())
 	}
@@ -222,7 +222,7 @@ func TestEndToEndPythonKitAgainstGoBrain(t *testing.T) {
 	if err != nil && cmd.ProcessState.ExitCode() != 1 {
 		t.Fatalf("python kit: %v\n%s", err, out)
 	}
-	goReport := RunSuite(t.Context(), srv.URL(), SuiteOptions{PrivateKeyPEM: kp.PrivatePEM})
+	goReport := suiteReport(t, srv.URL(), SuiteOptions{PrivateKeyPEM: kp.PrivatePEM})
 	pyText := msRE.ReplaceAllString(string(out), "(N ms)")
 	goText := msRE.ReplaceAllString(goReport.Summary()+"\n", "(N ms)")
 	if pyText != goText {

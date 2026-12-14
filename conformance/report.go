@@ -182,28 +182,16 @@ type SuiteOptions struct {
 // One thing does stop the run: a driver whose reader died, on a brain frame
 // it could not decode or a send that failed while it answered one. Python's
 // run_suite raises then (the driver's aclose re-raises the reader's error)
-// and prints no report; RunSuite panics with an error naming the cause, after
-// closing that scenario's sessions. The voqalize command reports it in one
-// line and exits 1; Run fails the test with it.
-func RunSuite(ctx context.Context, brainURL string, opts SuiteOptions) *Report {
-	report, err := runSuite(ctx, brainURL, opts, suiteHooks{}, nil)
-	if err != nil {
-		panic(err)
-	}
-	return report
+// and prints no report; RunSuite returns a nil report and an error, after
+// closing that scenario's sessions. The error reads "conformance run stopped:
+// <cause>" and wraps the cause (errors.Is/As reach it). The voqalize command
+// reports it in one line and exits 1; Run fails the test with it.
+func RunSuite(ctx context.Context, brainURL string, opts SuiteOptions) (*Report, error) {
+	return runSuite(ctx, brainURL, opts, suiteHooks{}, nil)
 }
 
-// runAborted is the error a run stopped on (RunSuite panics with it). Its
-// RunAborted method lets the voqalize command recognize it.
-type runAborted struct {
-	err error
-}
-
-func (e *runAborted) Error() string { return "conformance run stopped: " + e.err.Error() }
-func (e *runAborted) Unwrap() error { return e.err }
-
-// RunAborted marks the panic RunSuite raises when a run stops.
-func (e *runAborted) RunAborted() {}
+// runStopped wraps the error a run stopped on.
+func runStopped(err error) error { return fmt.Errorf("conformance run stopped: %w", err) }
 
 // suiteHooks are RunSuite's test seams.
 type suiteHooks struct {
@@ -212,8 +200,8 @@ type suiteHooks struct {
 	probe      func(*ScenarioContext) bool // nil: speaksReferenceGrammar
 }
 
-// runSuite is RunSuite returning the error the run stopped on, as a
-// *runAborted.
+// runSuite is RunSuite with test seams and a per-scenario wrapper (Run's
+// subtests).
 func runSuite(ctx context.Context, brainURL string, opts SuiteOptions, hooks suiteHooks, each func(Scenario, func() (ScenarioResult, error)) (ScenarioResult, error)) (*Report, error) {
 	timeout := opts.DefaultTimeout
 	if timeout == 0 {
@@ -258,7 +246,7 @@ func runSuite(ctx context.Context, brainURL string, opts SuiteOptions, hooks sui
 		sc := newCtx()
 		includeReference = probe(sc)
 		if err := sc.Close(); err != nil {
-			return nil, &runAborted{err}
+			return nil, runStopped(err)
 		}
 		if !includeReference {
 			referenceReason = noGrammarReason
@@ -278,7 +266,7 @@ func runSuite(ctx context.Context, brainURL string, opts SuiteOptions, hooks sui
 			res, err = each(s, func() (ScenarioResult, error) { return runScenario(ctx, s, newCtx()) })
 		}
 		if err != nil {
-			return nil, &runAborted{err}
+			return nil, runStopped(err)
 		}
 		report.Results = append(report.Results, res)
 	}

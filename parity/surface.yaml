@@ -144,7 +144,7 @@ items:
   voqalize.conformance.conformance_state: {status: differs, go: voqalize/conformance.ConformanceBrain.State, reason: "a method on the brain whose state it reads (Python: a function taking the brain)"}
   voqalize.conformance.generate_keypair: {status: same, go: voqalize/conformance.GenerateKeypair}
   voqalize.conformance.mint_voqalize_token: {status: differs, go: voqalize/conformance.MintVoqalizeToken, reason: "ttl is a time.Duration (0 = 60 s) instead of ttl_seconds"}
-  voqalize.conformance.run_suite: {status: differs, go: voqalize/conformance.RunSuite, reason: "keyword arguments become SuiteOptions (include_auth=False is NoAuth; include_reference None/True/False is a *bool); returns *Report"}
+  voqalize.conformance.run_suite: {status: differs, go: voqalize/conformance.RunSuite, reason: "keyword arguments become SuiteOptions (include_auth=False is NoAuth; include_reference None/True/False is a *bool); returns (*Report, error): Python raises when the run stops, Go returns the error"}
 
   # --- voqalize.conformance.checks (not in Go) ---
   voqalize.conformance.checks: {status: not_in_go, reason: "implementation module, not public API; undocumented, no __all__. The scenarios' assertions; ported as internal code of voqalize/conformance"}
