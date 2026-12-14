@@ -1143,6 +1143,7 @@ go_only:
   voqalize/stage.ToolArg: {reason: "one name/value pair of ToolArgs (Python's dict item)"}
   voqalize/stage.ToolArgs: {reason: "a tool move's arguments as ordered pairs, since a Go map has no order and Python's dict keeps the tool's: Send takes it, StageMove and Landing carry it; Get, and MarshalJSON/UnmarshalJSON keeping the order"}
   voqalize/stage.WatchOptions: {reason: "options struct for Stage.Watch (poll_s, sleep): Go takes an options struct where Python takes keyword arguments"}
+  "cli:voqalize conformance --fail-on-skip": {reason: "any-brain conformance feature; Python follow-up pending (owner 2026-12-14)"}
   "cli:voqalize stage gen --go-package": {reason: "the generated Go file's package (default: the spec's id); Python's generated module needs none"}
   voqalize/wire.AuthRejected.Error: {reason: "Go's error method; Python's exception message has no item of its own"}
   voqalize/wire.AuthRejected.Unwrap: {reason: "returns the *PermanentClose an AuthRejected is (Python: AuthRejected subclasses PermanentClose)"}

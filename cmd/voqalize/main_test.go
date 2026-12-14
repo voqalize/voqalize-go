@@ -313,3 +313,52 @@ func TestRootAndTypesUsageMatchPython(t *testing.T) {
 		}
 	}
 }
+
+// --fail-on-skip (Go only): a skipped scenario fails the run, with one line
+// on stderr naming the skipped scenarios after the report.
+func TestFailOnSkip(t *testing.T) {
+	skipped := &conformance.Report{Results: []conformance.ScenarioResult{
+		{Name: "greeting", Passed: true},
+		{Name: "barge_in", Skipped: true, SkipReason: "r"},
+		{Name: "reject_bad_token", Skipped: true, SkipReason: "a"},
+	}}
+	_, opts := fakeSuite(t, skipped)
+	code, out, errOut := runCLI("conformance", "--brain-url", "ws://b", "--no-auth", "--fail-on-skip")
+	if code != 1 || out != skipped.Summary()+"\n" || !opts.FailOnSkip ||
+		errOut != "voqalize conformance: --fail-on-skip: 2 scenario(s) skipped: barge_in, reject_bad_token\n" {
+		t.Fatalf("exit %d stdout %q stderr %q opts %+v", code, out, errOut, *opts)
+	}
+	// Without the flag the same report passes; a prefix works.
+	_, opts = fakeSuite(t, skipped)
+	if code, _, errOut := runCLI("conformance", "--brain-url", "ws://b", "--no-auth"); code != 0 || errOut != "" || opts.FailOnSkip {
+		t.Fatalf("without the flag: exit %d stderr %q", code, errOut)
+	}
+	passed := &conformance.Report{Results: []conformance.ScenarioResult{{Name: "greeting", Passed: true}}}
+	_, opts = fakeSuite(t, passed)
+	if code, _, errOut := runCLI("conformance", "--brain-url", "ws://b", "--no-auth", "--fail"); code != 0 || errOut != "" || !opts.FailOnSkip {
+		t.Fatalf("nothing skipped: exit %d stderr %q", code, errOut)
+	}
+	// A failure is a failure first: no extra line.
+	failed := &conformance.Report{Results: []conformance.ScenarioResult{
+		{Name: "greeting", Error: "ConformanceError: x"}, {Name: "barge_in", Skipped: true, SkipReason: "r"},
+	}}
+	fakeSuite(t, failed)
+	if code, _, errOut := runCLI("conformance", "--brain-url", "ws://b", "--no-auth", "--fail-on-skip"); code != 1 || errOut != "" {
+		t.Fatalf("failed run: exit %d stderr %q", code, errOut)
+	}
+	// It reaches the self-test's suite too.
+	_, opts = fakeSuite(t, passed)
+	if code, _, _ := runCLI("conformance", "--self-test", "--fail-on-skip"); code != 0 || !opts.FailOnSkip {
+		t.Fatalf("self-test: exit %d opts %+v", code, *opts)
+	}
+	// A bool flag takes no value, as argparse's store_true.
+	if code, _, errOut := runCLI("conformance", "--fail-on-skip=yes"); code != 2 ||
+		!strings.Contains(errOut, "argument --fail-on-skip: ignored explicit argument 'yes'") {
+		t.Fatalf("explicit value: exit %d stderr %q", code, errOut)
+	}
+	if code, out, _ := runCLI("conformance", "-h"); code != 0 ||
+		!strings.Contains(out, "[--self-test] [--fail-on-skip]\n") ||
+		!strings.Contains(out, "  --fail-on-skip        exit 1 when a scenario is skipped\n") {
+		t.Fatalf("help: %q", out)
+	}
+}

@@ -1,0 +1,86 @@
+{
+  "name": "send_look_never_blocks",
+  "about": "A look move is sent at once, every time, and never blocks; payloads carry when.",
+  "topics": [
+    "move_classes"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "page",
+      "class": "navigate",
+      "args": [
+        "path"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "Rooms"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.show\", \"args\": {\"target\": \"Rooms\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.show {'target': 'Rooms'} (now)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "Rooms"
+        },
+        "when": "quiet"
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c2\", \"move\": \"core.show\", \"args\": {\"target\": \"Rooms\"}, \"when\": \"quiet\"}",
+          "return \"c2\""
+        ],
+        "log": [
+          "INFO stage: c2 move core.show {'target': 'Rooms'} (quiet)"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": 10000, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    }
+  ]
+}

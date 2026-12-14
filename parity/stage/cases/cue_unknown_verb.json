@@ -1,0 +1,70 @@
+{
+  "name": "cue_unknown_verb",
+  "about": "A well-formed cue whose verb is no move is dropped as unknown_verb (with where it stood); anything else in braces is not spoken; a cue with too many arguments is dropped as too_many_args.",
+  "topics": [
+    "unknown_verb",
+    "drops"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "page",
+      "class": "navigate",
+      "args": [
+        "path"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "turn": [
+        [
+          "Look {dance: tango} here {not a cue!} and {show: a | b} there, then {show} it is done."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"Look {dance: tango} here {not a cue!} and {show: a | b} there, then {show} it is done.\"",
+          "on_drop {\"cue\": {\"verb\": \"dance\", \"args\": [\"tango\"], \"at\": \"\", \"before\": 5, \"unit\": 0, \"auto\": false, \"resolved\": null, \"sentence\": \"\"}, \"why\": \"unknown_verb\"}",
+          "on_drop {\"cue\": {\"verb\": \"show\", \"args\": [\"a\", \"b\"], \"at\": \"there, then it is\", \"before\": 14, \"unit\": 0, \"auto\": false, \"resolved\": null, \"sentence\": \"Look here and there, then it is done.\"}, \"why\": \"too_many_args\"}",
+          "speak chunk \"Look here and there, then it is done.\"",
+          "in end",
+          "dispatch stage_cue {\"call_ref\": \"c1\", \"move\": \"core.show\", \"verb\": \"show\", \"args\": [], \"at\": \"it is done.\", \"before\": 26, \"unit\": 0}",
+          "speak end"
+        ],
+        "log": [
+          "INFO stage: '{dance: tango}' is not a move of this brain; dropped",
+          "INFO stage: dropped {dance: tango} (unknown_verb) in ''",
+          "INFO stage: dropped {show: a | b} (too_many_args) in 'Look here and there, then it is done.'",
+          "INFO stage: c1 cue {show} as core.show [] at 'it is done.' before 26 in 'Look here and there, then it is done.'"
+        ]
+      }
+    }
+  ]
+}

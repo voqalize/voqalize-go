@@ -1,0 +1,63 @@
+{
+  "name": "no_mirror",
+  "about": "A StageEvent with no mirror to fold it into is nothing (and a warning).",
+  "topics": [
+    "mirror"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "page",
+      "class": "navigate",
+      "args": [
+        "path"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "cart.changed",
+          "data": {
+            "count": 1
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return null"
+        ],
+        "log": [
+          "WARNING stage: cart.changed came with no mirror to fold it into"
+        ]
+      }
+    }
+  ]
+}

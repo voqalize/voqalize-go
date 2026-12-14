@@ -18,15 +18,20 @@ release the bench compares against is pinned in `parity/PIN`
 | `parity/cases/go_differs/*.json` | Go test `TestCaseResults` with `PARITY_PIN_GO=1` (`make parity-cases-pin`), run deliberately | yes |
 | `parity/cases/results/python.json` | `parity/python/cases_runner.py --write` (`make parity-cases`) | no (CI artifact) |
 | `parity/cases/results/go.json` | Go test `TestCaseResults` (`make parity-cases`) | no (CI artifact) |
+| `parity/stage/cases/*.json` | people (`stage_runner.py --record` fills `expect`) | yes |
+| `parity/stage/cases/go_differs/*.json` | Go test `TestStageResults` with `PARITY_PIN_GO=1` (`make parity-stage-pin`), run deliberately | yes |
+| `parity/stage/results/python.json` | `parity/python/stage_runner.py --write` (`make parity-stage`) | no (CI artifact) |
+| `parity/stage/results/go.json` | Go test `TestStageResults` in `parity/internal/stagecases` (`make parity-stage`) | no (CI artifact) |
 | `parity/calls/results.json`, `parity/calls/traces/` | `parity/cmd/calls` (`make parity-calls`) | no (CI artifact) |
 | `parity/report.md` | `parity/cmd/report` (`make parity`) | no (CI artifact + job summary) |
 
 `make check` regenerates the generated files (`go-results.json` too, once the
 Go test exists), fails if they differ from the committed ones, runs the
-layer 3 cases (`make parity-cases`) and the layer 4 calls (`make
+layer 3 cases (`make parity-cases`), the layer 3s Stage cases (`make
+parity-stage`) and the layer 4 calls (`make
 parity-calls`) when `parity/.venv` exists (it always does in CI, where `make
 parity-python` creates it; without it the old results are removed and
-layers 3 and 4 read "not run"), then runs the report. `make parity` regenerates `go.json` before reporting, so a local run
+layers 3, 3s and 4 read "not run"), then runs the report. `make parity` regenerates `go.json` before reporting, so a local run
 cannot pass on a stale `go.json`. CI (`.github/workflows/parity.yml`) runs
 `make check` on every pull request and on pushes to `main`.
 
@@ -515,12 +520,14 @@ go run ./cmd/report [-root DIR] [-python parity/surface/python.json] [-go parity
   [-surface parity/surface.yaml] [-golden parity/golden/frames.json]
   [-go-results parity/golden/go-results.json] [-cases parity/cases]
   [-cases-python parity/cases/results/python.json] [-cases-go parity/cases/results/go.json]
+  [-stage parity/stage/cases] [-stage-python parity/stage/results/python.json]
+  [-stage-go parity/stage/results/go.json]
   [-calls parity/calls/results.json] [-out parity/report.md]
 ```
 
 Paths are relative to `-root` (default: the nearest directory at or above the
 working directory that contains `parity/go.mod`). `-out ""` writes no file;
-`-cases ""` reads no layer 3.
+`-cases ""` reads no layer 3; `-stage ""` reads no layer 3s.
 
 Errors (each fails the run):
 
@@ -593,6 +600,16 @@ Errors (each fails the run):
     names.
   - A case file breaking the schema, or a results file that does not decode
     (unknown key, wrong type), is unreadable input (exit 1, no report).
+- Layer 3s (see "Layer 3s: Stage cases"; printed as `[layer 3s]`)
+  - **stage case python fails**, **stage case differs**, **stage go_differs
+    but same**, **stage case differs from its pin**, **stage go_differs
+    without pin**, **stale stage pin**, **missing stage case result** (for
+    Go: neither a result nor a `pending` entry), **stale stage case result**
+    (a result or a pending entry naming no case), **stage case source**: as
+    layer 3's classes of the same name.
+  - **stage topic without case**: a topic of the fixed list no case covers.
+  - A case file breaking the schema, or a results file that does not decode,
+    is unreadable input (exit 1, no report).
 - Layer 4 (only when `parity/calls/results.json` exists; see "Layer 4")
   - **call differs**: one per `differs` cell, named `<group>/<scenario>`,
     its message the aspect and the detail.
@@ -624,6 +641,9 @@ Output:
   cannot run it yet, `not run`: no Go results) a count; one row per case
   (case, invariant, phase, Python `pass`/`FAIL`/`not run`, Go result); then
   each `exempt` case with its reason and the differences.
+- Layer 3s: how many Stage cases Python matches; how many Go cases are
+  pending; per Go result a count; one row per case (case, topics, Python,
+  Go); then each `exempt` case with its reason and the differences.
 - Layer 4: "not run" when `results.json` is absent; else how many cells
   differ, the kit runs (passed / failed / skipped / exit), one table per
   brain group (scenario × aspect: `same`, `differs`, `n/a`), and the relay's
@@ -1011,3 +1031,148 @@ are equal and in order, while the order *between* streams is not compared
 behavior); `returned` is equal; and `ended` is equal. Frame order across
 hooks running at once is compared, so a case keeps one hook speaking per step
 (the steps, gates and settling make it so).
+
+## Layer 3s: Stage cases (`make parity-stage`)
+
+Layer 3s drives the Stage director (`voqalize.sdk.stage.Stage`, Go
+`stage.NewStage`) of both SDKs with the same model text stream, the same page
+answers and the same clock, and checks that everything observable comes out
+the same: the speech passed on through the Cued speaker, every action
+dispatched (payload bytes), every callback the director makes, what each
+call returns (landing lines, drops, refusals, unkept promises, folds, notes,
+timers and deadlines) and every log line of the stage package. Python is the
+reference: every case must pass on Python, and a Go result that differs is a
+finding (reported, or accepted by `go_differs` and pinned), never a reason to
+edit the case. The director is synchronous, so unlike layer 3 there is no
+settling and no scheduling: both orders (events and log) are compared.
+
+### The pieces
+
+- `parity/stage/cases/<name>.json`: one case per file (below).
+- Python runner `parity/python/stage_runner.py` (`--write`, `--record`,
+  `--case NAME`, `--show`): one `Stage(dispatch=…, moves=…, clock=…, …)` per
+  case on a fake clock (a callable returning `1000.0 + ms / 1000`), its
+  `cued` generator fed one event at a time, `watch` with a fake `sleep`.
+- Go runner: the test `TestStageResults` in `parity/internal/stagecases`, one
+  `stage.NewStage(dispatch, moves, StageOptions{Clock: fake.Now, Logger: …})`
+  per case on an `internal/clock.Fake`, `Cued` over a recording Speaker,
+  `Watch` with a fake `WatchOptions.Sleep`. A case that reaches a Stage body
+  still panicking `voqalize: not implemented` is not a result: go.json lists
+  it under `pending` with where it stopped, and the report shows it
+  `pending`, so the layer lights up as the bodies land. Any other panic is
+  recorded as the step's last event (`panic "<message>"`) and ends the case.
+- `parity/internal/stagecases` holds the schema, the comparison rule and the
+  pins; the report applies them.
+
+### Case files
+
+```json
+{
+  "name": "serial_queue",
+  "about": "Serial moves go one at a time ...",
+  "topics": ["move_classes", "policy"],
+  "go_differs": "Open finding: ... (optional, at least 8 characters)",
+  "moves": [{"id": "core.page", "verb": "page", "class": "navigate", "args": ["path"],
+             "say": "", "claims": [], "objects": []},
+            {"id": "cart.add", "class": "confirmed", "args": ["product"]}],
+  "options": {"result_timeouts_ms": {"look": 1500}},
+  "steps": [{"send": {"move": "core.page", "args": {"path": "/rooms"}},
+             "expect": {"events": ["dispatch stage_move {...}", "return \"c1\""],
+                        "log": ["INFO stage: c1 move core.page {'path': '/rooms'} (now)"]}}]
+}
+```
+
+- Required: `name` (the file name), `about`, `topics` (non-empty, each one
+  of `cue_streaming`, `unknown_verb`, `drops`, `resolve`, `backstop`,
+  `move_classes`, `policy`, `refusals`, `result_timeouts`, `late`,
+  `progress`, `abandon`, `holding`, `watch`, `landing`, `unkept`, `labels`,
+  `mirror`, `notes`, `react`, `hello`, `dispatch_error`; every topic must be
+  covered by some case), `steps`, and exactly one of `moves` (a move without
+  `verb` is tool-only) and `spec` (a Stage Spec document, loaded with
+  `load_spec(text)` / `stage.LoadSpec`; its moves; with `"mirror": true` the
+  Stage gets `Mirror(spec)` / `NewMirror(spec)`). No other keys.
+- `options` (all optional): `result_timeout_ms` (Python's one number, Go
+  `ResultTimeout`) or `result_timeouts_ms` (by class; Python's mapping, Go
+  `ResultTimeouts`), not both; `resolve` (`{"rules": [{"move"?, "args"?,
+  "to"}]}`: the first rule whose move id and exact arguments match decides;
+  `to` is a list of arguments, `null` to drop the cue, or `"upper"`; none
+  keeps them); `backstop` (rules `{"index"?, "contains"?, "placed"?:
+  "none"|"some", "add": [[verb, [args]] or [verb, [args], offset]]}`: the
+  first rule matching the sentence's index, text and whether the model
+  placed cues in it returns its cues; none returns none); `on_landed` (move
+  id → line or `null`: present means the Stage has an `on_landed`);
+  `dispatch_fails` (1-based dispatch counts whose dispatch raises / returns
+  the error `dispatch failed`). `on_drop`, `on_progress` and `on_unkept` are
+  always set (they only record).
+- **Time**: every `advance_ms`, timeout and `after_ms` is a multiple of 125
+  ms, so every reading of Python's float clock is exact (multiples of 1/8 s)
+  and a deadline that falls exactly on a step compares the same in both.
+
+Steps (exactly one action key, an optional `note`, and `expect`):
+
+| Step | Value | What the runner does | Returns |
+|---|---|---|---|
+| `turn` | units: `[chunks]` (Start, the chunks, End) or `{"chunks": [...], "end": false}` (never ended) | one `cued` / `Cued` over a recording speaker for the whole turn; stops at an error | — |
+| `page` | the RTVI `ui-event` data (`{"event": ..., "payload": ...}`) | `StagePageEvents.parse` / `Parse` (its own logs are not recorded), then `handle` / `Handle` | what handle returned |
+| `advance_ms` | ms | moves the clock | — |
+| `send` | `{"move", "args"?, "when"?, "queue"?}` (an integer arg is an int / int64, a float a float / float64) | `send` / `Send` | the call_ref, `null` when queued, or an error object |
+| `cue` | a RawCue's fields (`resolved` absent = None / nil) | `cue` / `Cue` | the call_ref or `null` |
+| `landed` | `{"moves", "event"?, "call_ref"?, "fits"?: [call_refs]}` | `landed` / `Landed`, `fits` answering true for those call_refs | the line or `null` |
+| `expire` | `true` | `expire` / `Expire` | the results |
+| `abandon` | `{"call_ref", "detail"?}` | `abandon` / `Abandon` | the result or `null` |
+| `holding` | `{"after_ms"?}` (absent: the default) | `holding` / `Holding(HoldingLine)` | the moves |
+| `running` | `true` | `running` / `Running` | the moves |
+| `take_lines` | `true` | `take_lines` / `TakeLines` | the lines |
+| `reaction`, `take_reaction` | `true` | as named | the ask or `null` |
+| `visitor_spoke`, `begin_turn` | `true` | as named | — |
+| `end_turn` | `true` | `end_turn` / `EndTurn` | the unkept promises |
+| `state` | `true` | reads `busy`, `queued`, `next_deadline` (ms after the clock's start), `lines_waiting`, `hello`, `timeout` of each class | an object |
+| `move_of`, `shown` | a call_ref | as named | the move id or `null`; a bool |
+| `mirror` | a slice id | reads the mirror: `slices`, `version` (only for a declared slice), `value` (its json.dumps text) and `read` | an object |
+| `watch` | `{"sleeps": n, "poll_ms"?}` | `watch` / `Watch` with a fake sleep that records each wait, moves the clock by it, and ends the watch on call n+1 | — |
+| `landed_ask` | a line | `landed_ask` / `LandedAsk` | the text |
+
+What a step records, in order, in `events` (each JSON value written as
+Python's default `json.dumps` writes it: `pyjson.Dump` in Go):
+
+- `in start`, `in chunk <text>`, `in end`: the turn's input, as it is fed;
+  `speak start`, `speak chunk <text>`, `speak end`: what the director passed
+  on; `error <message>`: the error that stopped a turn.
+- `dispatch <action name> <payload>`: the action's payload bytes
+  (`json.dumps(action.to_payload())` / `ActionPayload`).
+- `resolve {"move", "args"} -> <args or null>`; `backstop {"sentence",
+  "index", "placed"} -> [[verb, args, offset]]`; `on_drop {"cue", "why"}`;
+  `on_progress <progress>`; `on_unkept {"move", "phrase", "sentence"}`;
+  `on_landed <landing> -> <line or null>`; `fits <landing> -> <bool>`;
+  `sleep <ms>`; `expired <result>`; `parsed <event name or none>`.
+- `return <value>` last, for a step that returns something.
+
+Rendered values: a StageResult as `{call_ref, move, outcome, detail,
+refused: [{arg, why, options}], moved, ms, fired, received_ms, queued_ms,
+fired_ms, ringed_ms, lag_ms, late}` (every field, None/nil as `null`,
+durations as whole ms); a StageProgress `{call_ref, move, phase, ms}`; a
+Folded `{slice, version, note, changed, ask}` ("" as `null`); a RawCue
+`{verb, args, at, before, unit, auto, resolved, sentence}`; a Running
+`{move, call_ref, phase, elapsed_ms, shown}`; a Landing `{move, call_ref,
+elapsed_ms, result, event, args (keys sorted), cue_args}`; what `handle`
+returned as `{"result": …}`, `{"progress": …}`, `{"folded": …}` or `null`;
+an error from `send` as `{"error": "refused", move, call_ref, why,
+message}`, `{"error": "unknown_move"}` or `{"error": "error", message}`.
+
+`log`: every line the stage package logged during the step, `<LEVEL>
+<message>` with loguru's level names (Go: slog Debug/Info/Warn/Error as
+DEBUG/INFO/WARNING/ERROR), from the Stage's logger, its parsers and the
+Mirror (Go: `StageOptions.Logger` and `slog.Default()`).
+
+`expect` is recorded from Python (`stage_runner.py --record`) and reviewed by
+a person against what the case claims; never written to make Go pass.
+
+### Results, pins, comparison
+
+`parity/stage/results/{python,go}.json`: `{"source", "cases": [{"name",
+"steps": [{"events", "log"}]}], "pending": [{"name", "why"}]}` (`pending`
+only from Go), sorted by name; not committed. A result matches a case when,
+step by step, `events` and `log` are equal and in order. A `go_differs`
+case's Go result is pinned in `parity/stage/cases/go_differs/<name>.json`
+(`make parity-stage-pin`, run deliberately after reading the difference) and
+held to the pin by the same rule, as in layer 3.

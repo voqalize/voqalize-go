@@ -14,6 +14,7 @@ import (
 
 	"github.com/voqalize/voqalize-go/parity/internal/calltrace"
 	"github.com/voqalize/voqalize-go/parity/internal/cases"
+	"github.com/voqalize/voqalize-go/parity/internal/stagecases"
 )
 
 // Surface is python.json or go.json (see parity/CONTRACT.md, "Surface JSON").
@@ -210,6 +211,12 @@ type Inputs struct {
 	// CasesPins are the pinned Go results of go_differs cases
 	// (parity/cases/go_differs/<name>.json), by case name.
 	CasesPins map[string]cases.Result
+	// Stage are parity/stage/cases/*.json (layer 3s); nil when not read.
+	Stage []stagecases.Case
+	// StagePython and StageGo are the runners' results; nil when absent.
+	StagePython, StageGo *stagecases.Results
+	// StagePins are the pinned Go results of go_differs Stage cases.
+	StagePins map[string]stagecases.Result
 	// Calls is parity/calls/results.json (layer 4); nil when absent.
 	Calls *calltrace.Results
 }
@@ -220,6 +227,9 @@ type Paths struct {
 	// Layer 3: the case directory ("" = do not read layer 3) and the two
 	// results files (absent = that runner did not run).
 	Cases, CasesPython, CasesGo string
+	// Layer 3s: the Stage case directory ("" = do not read layer 3s) and the
+	// two results files.
+	Stage, StagePython, StageGo string
 }
 
 func loadInputs(p Paths) (*Inputs, error) {
@@ -251,6 +261,20 @@ func loadInputs(p Paths) (*Inputs, error) {
 			return nil, err
 		}
 		if in.CasesPins, err = cases.LoadPins(filepath.Join(p.Cases, cases.PinDir)); err != nil {
+			return nil, err
+		}
+	}
+	if p.Stage != "" {
+		if in.Stage, err = stagecases.Load(p.Stage); err != nil {
+			return nil, err
+		}
+		if in.StagePython, err = stagecases.LoadResults(p.StagePython); err != nil {
+			return nil, err
+		}
+		if in.StageGo, err = stagecases.LoadResults(p.StageGo); err != nil {
+			return nil, err
+		}
+		if in.StagePins, err = stagecases.LoadPins(filepath.Join(p.Stage, stagecases.PinDir)); err != nil {
 			return nil, err
 		}
 	}

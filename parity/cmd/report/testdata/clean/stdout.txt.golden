@@ -78,6 +78,26 @@ Python (the reference): 11 of 11 cases match their expect.
 Accepted by the case's go_differs (1):
   - `overlap`: Go runs the hook one call at a time (a fixture reason). step 1 (send): frames: item 1 of 0/1: want (nothing), got {"end":{}}; step 2 (close): session returned: want true, got false
 
+Layer 3s: Stage cases
+---------------------
+Python (the reference): 3 of 3 Stage cases match their expect.
+Go: 1 case(s) pending: a Stage body they reach still panics "voqalize: not implemented".
+
+  Go result  Cases
+  same       1
+  differs    0
+  exempt     1
+  pending    1
+  total      3
+
+  Case        Topics                                                                                                                                                                                                                 Python  Go
+  all_topics  cue_streaming, unknown_verb, drops, resolve, backstop, move_classes, policy, refusals, result_timeouts, late, progress, abandon, holding, watch, landing, unkept, labels, mirror, notes, react, hello, dispatch_error  pass    same
+  key_order   move_classes                                                                                                                                                                                                           pass    exempt
+  later       mirror                                                                                                                                                                                                                 pass    pending
+
+Accepted by the case's go_differs (1):
+  - `key_order`: Go writes the args sorted. step 1 (state): events: item 1 of 1/1: want return {"b": 1, "a": 2}, got return {"a": 2, "b": 1}
+
 Layer 4: full calls (conformance)
 ---------------------------------
 0 of 10 cells differ; matrix run 1 time.

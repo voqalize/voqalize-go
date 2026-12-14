@@ -1,0 +1,28 @@
+{
+  "name": "key_order",
+  "about": "Go sorts keys.",
+  "topics": [
+    "move_classes"
+  ],
+  "go_differs": "Go writes the args sorted",
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"b\": 1, \"a\": 2}"
+        ]
+      }
+    }
+  ]
+}

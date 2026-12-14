@@ -1,0 +1,34 @@
+{
+  "source": "github.com/voqalize/voqalize-go@dev",
+  "cases": [
+    {
+      "name": "all_topics",
+      "steps": [
+        {
+          "events": [
+            "return \"c1\""
+          ],
+          "log": [
+            "INFO stage: c1"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "key_order",
+      "steps": [
+        {
+          "events": [
+            "return {\"a\": 2, \"b\": 1}"
+          ]
+        }
+      ]
+    }
+  ],
+  "pending": [
+    {
+      "name": "later",
+      "why": "step 1 (running): voqalize: not implemented"
+    }
+  ]
+}

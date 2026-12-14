@@ -3,6 +3,7 @@ package stage
 import (
 	"embed"
 	"errors"
+	"fmt"
 	"io/fs"
 )
 
@@ -29,5 +30,9 @@ var ErrNoKit = errors.New("stage: no such kit")
 // LoadKit returns a kit this SDK ships, read strictly from [Kits]; an error
 // wrapping [ErrNoKit] when there is none by that id.
 func LoadKit(id string) (*KitSpec, error) {
-	panic("voqalize: not implemented")
+	data, err := fs.ReadFile(Kits, id+".json")
+	if err != nil {
+		return nil, fmt.Errorf("%w: %s", ErrNoKit, repr(id))
+	}
+	return loadKit(data)
 }

@@ -1,0 +1,106 @@
+{
+  "name": "landed_cue",
+  "about": "A cue lands too: its landing carries the resolved cue arguments and no tool args.",
+  "topics": [
+    "landing",
+    "resolve"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "page",
+      "class": "navigate",
+      "args": [
+        "path"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product"
+      ]
+    }
+  ],
+  "options": {
+    "on_landed": {
+      "shop.filter": "Here are the King beds.",
+      "core.show": "There they are.",
+      "cart.add": null
+    },
+    "resolve": {
+      "rules": [
+        {
+          "to": "upper"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "turn": [
+        [
+          "{show: rooms} Here are all the rooms we have."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"{show: rooms} Here are all the rooms we have.\"",
+          "resolve {\"move\": \"core.show\", \"args\": [\"rooms\"]} -> [\"ROOMS\"]",
+          "dispatch stage_cue {\"call_ref\": \"c1\", \"move\": \"core.show\", \"verb\": \"show\", \"args\": [\"ROOMS\"], \"at\": \"Here are all the rooms we\", \"before\": 0, \"unit\": 0}",
+          "speak chunk \" Here are all the rooms we have.\"",
+          "in end",
+          "speak end"
+        ],
+        "log": [
+          "INFO stage: c1 cue {show: rooms} as core.show ['ROOMS'] at 'Here are all the rooms we' before 0 in 'Here are all the rooms we have.'"
+        ]
+      }
+    },
+    {
+      "landed": {
+        "moves": [
+          "core.show"
+        ],
+        "event": "listing"
+      },
+      "expect": {
+        "events": [
+          "on_landed {\"move\": \"core.show\", \"call_ref\": \"c1\", \"elapsed_ms\": 0, \"result\": null, \"event\": \"listing\", \"args\": null, \"cue_args\": [\"ROOMS\"]} -> \"There they are.\"",
+          "return \"There they are.\""
+        ],
+        "log": [
+          "INFO stage: c1 core.show shown on the page at 0 ms (str)",
+          "INFO stage: c1 core.show landing line 'There they are.'"
+        ]
+      }
+    },
+    {
+      "take_lines": true,
+      "expect": {
+        "events": [
+          "return [\"There they are.\"]"
+        ]
+      }
+    }
+  ]
+}

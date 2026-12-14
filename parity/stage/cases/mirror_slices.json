@@ -1,0 +1,348 @@
+{
+  "name": "mirror_slices",
+  "about": "Named acts fold into versioned slices: only declared public fields of the declared types are kept, merge/set/clear, the same state again changes nothing, notes format the values, read renders the window.",
+  "topics": [
+    "mirror",
+    "notes"
+  ],
+  "spec": {
+    "stage": 1,
+    "id": "shop",
+    "moves": [
+      {
+        "id": "core.show",
+        "verb": "show",
+        "class": "look",
+        "args": [
+          {
+            "name": "target"
+          }
+        ]
+      }
+    ],
+    "slices": [
+      {
+        "id": "cart",
+        "window": 2,
+        "fields": [
+          {
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "name": "total",
+            "type": "number"
+          },
+          {
+            "name": "open",
+            "type": "boolean"
+          },
+          {
+            "name": "email",
+            "private": true
+          },
+          {
+            "name": "note",
+            "optional": true
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "fields": [
+              {
+                "name": "name"
+              },
+              {
+                "name": "qty",
+                "type": "integer"
+              }
+            ]
+          },
+          {
+            "name": "tags",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ship",
+            "type": "object",
+            "fields": [
+              {
+                "name": "city"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "form",
+        "fields": [
+          {
+            "name": "filled",
+            "type": "array"
+          },
+          {
+            "name": "missing",
+            "type": "integer"
+          }
+        ]
+      },
+      {
+        "id": "view",
+        "fields": [
+          {
+            "name": "label"
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "cart.changed",
+        "slice": "cart",
+        "op": "merge",
+        "note": "{by} changed the cart: {count} items, {total} in all ({open}; {note})"
+      },
+      {
+        "id": "cart.set",
+        "slice": "cart",
+        "op": "set",
+        "note": "{by} replaced the cart"
+      },
+      {
+        "id": "cart.cleared",
+        "slice": "cart",
+        "op": "clear",
+        "note": "{by} emptied the cart"
+      },
+      {
+        "id": "form.changed",
+        "slice": "form",
+        "op": "set",
+        "note": "{by} filled part of the form; {missing} fields left",
+        "react": "speak",
+        "ask": "If they stopped with {missing} fields left, offer to help with them."
+      },
+      {
+        "id": "view.changed",
+        "slice": "view",
+        "op": "set",
+        "note": "{by} is reading {label}",
+        "react": "silent"
+      }
+    ]
+  },
+  "mirror": true,
+  "steps": [
+    {
+      "mirror": "cart",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"cart\", \"form\", \"view\"], \"version\": 0, \"value\": null, \"read\": \"Nothing is known yet about the cart: the page has not reported it.\"}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "cart.changed",
+          "data": {
+            "count": 2,
+            "total": 19.5,
+            "open": true,
+            "email": "a@b.c",
+            "junk": 1,
+            "note": null,
+            "items": [
+              {
+                "name": "Tee",
+                "qty": 1,
+                "x": 2
+              },
+              {
+                "name": "Cap",
+                "qty": 1.5
+              },
+              "bad",
+              {
+                "name": "Bag",
+                "qty": 3
+              }
+            ],
+            "tags": [
+              "a",
+              1,
+              "b",
+              true
+            ],
+            "ship": {
+              "city": "Pune",
+              "zip": "411001"
+            }
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"cart\", \"version\": 1, \"note\": \"[The visitor changed the cart: 2 items, 19.5 in all (yes; none)]\", \"changed\": true, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: cart.changed by visitor -> cart v1"
+        ]
+      }
+    },
+    {
+      "mirror": "cart",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"cart\", \"form\", \"view\"], \"version\": 1, \"value\": \"{\\\"count\\\": 2, \\\"total\\\": 19.5, \\\"open\\\": true, \\\"note\\\": null, \\\"items\\\": [{\\\"name\\\": \\\"Tee\\\", \\\"qty\\\": 1}, {\\\"name\\\": \\\"Cap\\\"}, {\\\"name\\\": \\\"Bag\\\", \\\"qty\\\": 3}], \\\"tags\\\": [\\\"a\\\", \\\"b\\\"], \\\"ship\\\": {\\\"city\\\": \\\"Pune\\\"}}\", \"read\": \"The cart, as the page last reported it (version 1):\\ncount: 2\\ntotal: 19.5\\nopen: yes\\nnote: none\\nitems (3):\\n  - name: Tee; qty: 1\\n  - name: Cap\\n  \\u2026 and 1 more\\ntags (2):\\n  - a\\n  - b\\nship:\\n  city: Pune\"}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "cart.changed",
+          "data": {
+            "count": 2
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"cart\", \"version\": 1, \"note\": null, \"changed\": false, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: cart.changed by visitor -> cart unchanged"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "cart.changed",
+          "by": "agent",
+          "data": {
+            "count": true,
+            "total": 3,
+            "open": "yes"
+          },
+          "call_ref": "c1"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"cart\", \"version\": 2, \"note\": \"[You changed the cart: 2 items, 3 in all (yes; none)]\", \"changed\": true, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: cart.changed by agent -> cart v2"
+        ]
+      }
+    },
+    {
+      "mirror": "cart",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"cart\", \"form\", \"view\"], \"version\": 2, \"value\": \"{\\\"count\\\": 2, \\\"total\\\": 3, \\\"open\\\": true, \\\"note\\\": null, \\\"items\\\": [{\\\"name\\\": \\\"Tee\\\", \\\"qty\\\": 1}, {\\\"name\\\": \\\"Cap\\\"}, {\\\"name\\\": \\\"Bag\\\", \\\"qty\\\": 3}], \\\"tags\\\": [\\\"a\\\", \\\"b\\\"], \\\"ship\\\": {\\\"city\\\": \\\"Pune\\\"}}\", \"read\": \"The cart, as the page last reported it (version 2):\\ncount: 2\\ntotal: 3\\nopen: yes\\nnote: none\\nitems (3):\\n  - name: Tee; qty: 1\\n  - name: Cap\\n  \\u2026 and 1 more\\ntags (2):\\n  - a\\n  - b\\nship:\\n  city: Pune\"}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "cart.set",
+          "data": {
+            "total": 2.0
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"cart\", \"version\": 3, \"note\": \"[The visitor replaced the cart]\", \"changed\": true, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: cart.set by visitor -> cart v3"
+        ]
+      }
+    },
+    {
+      "mirror": "cart",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"cart\", \"form\", \"view\"], \"version\": 3, \"value\": \"{\\\"total\\\": 2.0}\", \"read\": \"The cart, as the page last reported it (version 3):\\ntotal: 2.0\"}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "cart.cleared"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"cart\", \"version\": 4, \"note\": \"[The visitor emptied the cart]\", \"changed\": true, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: cart.cleared by visitor -> cart v4"
+        ]
+      }
+    },
+    {
+      "mirror": "cart",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"cart\", \"form\", \"view\"], \"version\": 4, \"value\": \"{}\", \"read\": \"The cart is empty.\"}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "nope.changed",
+          "data": {
+            "a": 1
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return null"
+        ],
+        "log": [
+          "WARNING stage: no event 'nope.changed' in the spec; ignored"
+        ]
+      }
+    },
+    {
+      "mirror": "view",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"cart\", \"form\", \"view\"], \"version\": 0, \"value\": null, \"read\": \"Nothing is known yet about the view: the page has not reported it.\"}"
+        ]
+      }
+    },
+    {
+      "mirror": "nothing",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"cart\", \"form\", \"view\"], \"version\": null, \"value\": null, \"read\": \"There is no 'nothing' to read; there are: cart, form, view.\"}"
+        ]
+      }
+    }
+  ]
+}

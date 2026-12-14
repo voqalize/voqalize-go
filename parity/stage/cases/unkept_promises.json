@@ -1,0 +1,199 @@
+{
+  "name": "unkept_promises",
+  "about": "A claim the turn did not keep is reported once per move, in order said; a question is an offer; a move sent, running or answered this turn keeps it; end_turn starts the next turn.",
+  "topics": [
+    "unkept",
+    "labels"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you",
+        "here are"
+      ]
+    },
+    {
+      "id": "cal.open",
+      "class": "look",
+      "claims": [
+        "opening the * calendar",
+        "abro el calendario"
+      ],
+      "objects": [
+        "calendar"
+      ]
+    },
+    {
+      "id": "room.pick",
+      "class": "reversible",
+      "args": [
+        "room"
+      ],
+      "objects": [
+        "room",
+        "nights"
+      ]
+    },
+    {
+      "id": "rate.pick",
+      "class": "reversible",
+      "args": [
+        "rate"
+      ],
+      "objects": [
+        "room"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "turn": [
+        [
+          "I'm opening the Atacama calendar now. Shall I show you the rooms? I'm selecting three nights for you. I'm opening the Atacama calendar again."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"I'm opening the Atacama calendar now. Shall I show you the rooms? I'm selecting three nights for you. I'm opening the Atacama calendar again.\"",
+          "speak chunk \"I'm opening the Atacama calendar now. Shall I show you the rooms? I'm selecting three nights for you. I'm opening the Atacama calendar again.\"",
+          "in end",
+          "speak end"
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "on_unkept {\"move\": \"cal.open\", \"phrase\": \"opening the * calendar\", \"sentence\": \"I'm opening the Atacama calendar now.\"}",
+          "on_unkept {\"move\": \"room.pick\", \"phrase\": \"selecting three nights\", \"sentence\": \"I'm selecting three nights for you.\"}",
+          "return [{\"move\": \"cal.open\", \"phrase\": \"opening the * calendar\", \"sentence\": \"I'm opening the Atacama calendar now.\"}, {\"move\": \"room.pick\", \"phrase\": \"selecting three nights\", \"sentence\": \"I'm selecting three nights for you.\"}]"
+        ],
+        "log": [
+          "INFO stage: unkept cal.open: the turn said 'opening the * calendar' and never sent it, in \"I'm opening the Atacama calendar now.\"",
+          "INFO stage: unkept room.pick: the turn said 'selecting three nights' and never sent it, in \"I'm selecting three nights for you.\""
+        ]
+      }
+    },
+    {
+      "turn": [
+        [
+          "Here are the rooms. I'm selecting the room."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"Here are the rooms. I'm selecting the room.\"",
+          "speak chunk \"Here are the rooms. I'm selecting the room.\"",
+          "in end",
+          "speak end"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "x"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.show\", \"args\": {\"target\": \"x\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.show {'target': 'x'} (now)"
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "on_unkept {\"move\": \"room.pick\", \"phrase\": \"selecting the room\", \"sentence\": \"I'm selecting the room.\"}",
+          "return [{\"move\": \"room.pick\", \"phrase\": \"selecting the room\", \"sentence\": \"I'm selecting the room.\"}]"
+        ],
+        "log": [
+          "INFO stage: unkept room.pick: the turn said 'selecting the room' and never sent it, in \"I'm selecting the room.\""
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    },
+    {
+      "turn": [
+        [
+          "Te abro el calendario ahora."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"Te abro el calendario ahora.\"",
+          "speak chunk \"Te abro el calendario ahora.\"",
+          "in end",
+          "speak end"
+        ]
+      }
+    },
+    {
+      "begin_turn": true,
+      "expect": {}
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    },
+    {
+      "turn": [
+        [
+          "ABRO EL CALENDÁRIO, ya."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"ABRO EL CALEND\\u00c1RIO, ya.\"",
+          "speak chunk \"ABRO EL CALEND\\u00c1RIO, ya.\"",
+          "in end",
+          "speak end"
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "on_unkept {\"move\": \"cal.open\", \"phrase\": \"abro el calendario\", \"sentence\": \"ABRO EL CALEND\\u00c1RIO, ya.\"}",
+          "return [{\"move\": \"cal.open\", \"phrase\": \"abro el calendario\", \"sentence\": \"ABRO EL CALEND\\u00c1RIO, ya.\"}]"
+        ],
+        "log": [
+          "INFO stage: unkept cal.open: the turn said 'abro el calendario' and never sent it, in 'ABRO EL CALENDÁRIO, ya.'"
+        ]
+      }
+    }
+  ]
+}

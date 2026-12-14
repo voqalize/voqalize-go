@@ -1,5 +1,7 @@
 package stage
 
+import "slices"
+
 // What a move's class decides, written down once (Python's stage.policy).
 //
 // Every move an agent can make on a screen has a class, and the class — not
@@ -72,5 +74,6 @@ var Policies = map[MoveClass]Policy{
 // Cueable reports whether a move of class cls may be written inside a reply
 // (its policy delivers it as a cue). An unknown class is not.
 func Cueable(cls MoveClass) bool {
-	panic("voqalize: not implemented")
+	p, ok := Policies[cls]
+	return ok && slices.Contains(p.Deliveries, DeliveryCue)
 }
