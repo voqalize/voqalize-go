@@ -17,7 +17,6 @@ var goldenOrder = []string{GoldenSame, GoldenDiffers, GoldenExempt, GoldenPendin
 
 var laterLayers = [][2]string{
 	{"3", "Frame behavior"},
-	{"4", "Full calls (conformance)"},
 	{"5", "Adapters (contract clauses)"},
 }
 
@@ -58,8 +57,17 @@ type section struct {
 	title  string
 	lines  []string // prose lines before the tables
 	tables []*table
-	notes  []string // "Exempt" bullet list after the tables (not errors)
-	list   []string // error bullet list after the tables
+	notes  []string // bullet list after the tables (not errors), titled notesTitle
+	// notesTitle heads notes; "" is layer 2's "Exempt by surface.yaml golden:".
+	notesTitle string
+	list       []string // error bullet list after the tables
+}
+
+func (s section) notesHead() string {
+	if s.notesTitle == "" {
+		return "Exempt by surface.yaml golden:"
+	}
+	return s.notesTitle
 }
 
 func buildSections(r *Result) []section {
@@ -128,12 +136,15 @@ func buildSections(r *Result) []section {
 		list:   problemLines(r, 2),
 	})
 
-	// Layers 3-5.
+	// Layer 4.
+	secs = append(secs, callsSection(r))
+
+	// Layers 3 and 5.
 	lt := &table{head: []string{"Layer", "Status"}}
 	for _, l := range laterLayers {
 		lt.add(l[0]+" "+l[1], "not started")
 	}
-	secs = append(secs, section{title: "Layers 3-5", tables: []*table{lt}})
+	secs = append(secs, section{title: "Layers 3 and 5", tables: []*table{lt}})
 	return secs
 }
 
@@ -189,7 +200,7 @@ func writeMarkdown(w io.Writer, r *Result) {
 			t.markdown(w)
 		}
 		if len(s.notes) > 0 {
-			fmt.Fprintf(w, "Exempt by surface.yaml golden: (%d):\n\n", len(s.notes))
+			fmt.Fprintf(w, "%s (%d):\n\n", s.notesHead(), len(s.notes))
 			for _, l := range s.notes {
 				fmt.Fprintf(w, "- %s\n", l)
 			}
@@ -225,7 +236,7 @@ func writeText(w io.Writer, r *Result) {
 			t.text(w)
 		}
 		if len(s.notes) > 0 {
-			fmt.Fprintf(w, "Exempt by surface.yaml golden: (%d):\n", len(s.notes))
+			fmt.Fprintf(w, "%s (%d):\n", s.notesHead(), len(s.notes))
 			for _, l := range s.notes {
 				fmt.Fprintf(w, "  - %s\n", l)
 			}

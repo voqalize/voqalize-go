@@ -22,6 +22,7 @@ func cleanPaths(dir string) Paths {
 		Surface:   filepath.Join(dir, "surface.yaml"),
 		Golden:    filepath.Join(dir, "frames.json"),
 		GoResults: filepath.Join(dir, "go-results.json"),
+		Calls:     filepath.Join(dir, "calls.json"),
 	}
 }
 
@@ -540,7 +541,7 @@ func TestRunClean(t *testing.T) {
 		return append([]string{
 			"-root", root,
 			"-python", p.Python, "-go", p.Go, "-surface", p.Surface,
-			"-golden", p.Golden, "-go-results", p.GoResults, "-out", "report.md",
+			"-golden", p.Golden, "-go-results", p.GoResults, "-calls", p.Calls, "-out", "report.md",
 		}, extra...)
 	}
 	var stdout, stderr bytes.Buffer
@@ -577,7 +578,7 @@ func TestRunErrorsExit1AndStillWritesReport(t *testing.T) {
 	p := cleanPaths(dir)
 	var stdout, stderr bytes.Buffer
 	code := run([]string{"-python", p.Python, "-go", p.Go, "-surface", p.Surface,
-		"-golden", p.Golden, "-go-results", p.GoResults, "-out", filepath.Join(dir, "report.md")}, &stdout, &stderr)
+		"-golden", p.Golden, "-go-results", p.GoResults, "-calls", p.Calls, "-out", filepath.Join(dir, "report.md")}, &stdout, &stderr)
 	if code != 1 {
 		t.Fatalf("exit %d, want 1", code)
 	}
@@ -592,6 +593,44 @@ func TestRunErrorsExit1AndStillWritesReport(t *testing.T) {
 	}
 	if !strings.Contains(stdout.String(), "unlisted: voqalize.sdk.Brain:") {
 		t.Errorf("stdout lacks plain error line:\n%s", stdout.String())
+	}
+}
+
+// An unknown key in go-results.json is a golden schema error: the run fails
+// but still writes the report, naming the key.
+func TestRunUnknownGoResultKeyStillWritesReport(t *testing.T) {
+	dir := t.TempDir()
+	for _, f := range []string{"python.json", "go.json", "frames.json", "surface.yaml"} {
+		b, err := os.ReadFile(filepath.Join(cleanDir, f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		os.WriteFile(filepath.Join(dir, f), b, 0o644)
+	}
+	b, err := os.ReadFile(filepath.Join(cleanDir, "go-results.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	withKey := strings.Replace(string(b), `"name": "error_internal",`, `"name": "error_internal", "encode": "same",`, 1)
+	if withKey == string(b) {
+		t.Fatal("fixture has no error_internal result to add a key to")
+	}
+	os.WriteFile(filepath.Join(dir, "go-results.json"), []byte(withKey), 0o644)
+	p := cleanPaths(dir)
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"-python", p.Python, "-go", p.Go, "-surface", p.Surface,
+		"-golden", p.Golden, "-go-results", p.GoResults, "-calls", p.Calls, "-out", filepath.Join(dir, "report.md")}, &stdout, &stderr)
+	if code != 1 {
+		t.Fatalf("exit %d, want 1; stderr: %s", code, stderr.String())
+	}
+	md, err := os.ReadFile(filepath.Join(dir, "report.md"))
+	if err != nil {
+		t.Fatalf("report not written: %v", err)
+	}
+	for _, want := range []string{"Result: FAIL (1 error)", `go-results.json: unknown key "encode"`} {
+		if !strings.Contains(string(md), want) {
+			t.Errorf("report.md lacks %q:\n%s", want, md)
+		}
 	}
 }
 
@@ -618,7 +657,7 @@ func TestRunMissingInputs(t *testing.T) {
 	}{{notRequired, 0}, {p.Surface, 1}} {
 		stdout.Reset()
 		code := run([]string{"-python", p.Python, "-go", p.Go, "-surface", tc.surface,
-			"-golden", p.Golden, "-go-results", filepath.Join(dir, "nope.json"), "-out", ""}, &stdout, &stderr)
+			"-golden", p.Golden, "-go-results", filepath.Join(dir, "nope.json"), "-calls", filepath.Join(dir, "nope.json"), "-out", ""}, &stdout, &stderr)
 		if code != tc.code {
 			t.Fatalf("%s: exit %d with absent go-results, want %d:\n%s", tc.surface, code, tc.code, stdout.String())
 		}

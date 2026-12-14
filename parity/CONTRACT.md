@@ -14,10 +14,14 @@ release the bench compares against is pinned in `parity/PIN`
 | `parity/surface/go.json` | `parity/cmd/gosurface` (`make parity-go`) | yes |
 | `parity/surface.yaml` | people (and the bump PR) | yes |
 | `parity/golden/go-results.json` | Go test `TestGoldenResults` (`make parity-go-golden`, from phase 1) | yes, once it exists |
+| `parity/calls/results.json`, `parity/calls/traces/` | `parity/cmd/calls` (`make parity-calls`) | no (CI artifact) |
 | `parity/report.md` | `parity/cmd/report` (`make parity`) | no (CI artifact + job summary) |
 
 `make check` regenerates the generated files (`go-results.json` too, once the
-Go test exists), fails if they differ from the committed ones, then runs the
+Go test exists), fails if they differ from the committed ones, runs the
+layer 4 calls (`make parity-calls`) when `parity/.venv` exists (it always
+does in CI, where `make parity-python` creates it; without it the old
+`results.json` is removed and layer 4 reads "not run"), then runs the
 report. `make parity` regenerates `go.json` before reporting, so a local run
 cannot pass on a stale `go.json`. CI (`.github/workflows/parity.yml`) runs
 `make check` on every pull request and on pushes to `main`.
@@ -143,6 +147,56 @@ walked is listed as kind `module`).
   metavar/type/default, value = first sentence of the help text), found by
   walking the argparse parsers.
 
+  Go's side: `gosurface` reads `cmd/voqalize` statically (`go/ast`, every
+  non-test `.go` file, build constraints ignored; no such directory, no
+  CLI items). The root command is `cli:voqalize` (value: first sentence of
+  the package doc). Each `flag.NewFlagSet("voqalize <sub> ...", ...)`, name
+  a string literal, is a command `cli:voqalize <sub> ...` whose parent is
+  the name without its last word (intermediate commands with no FlagSet of
+  their own are listed too) and whose value is the first sentence of the
+  doc comment of the function creating it. **A CLI flag must be declared
+  as `fs.<Type>Var(&v, "name", <default>, "usage")` or `fs.<Type>("name",
+  <default>, "usage")` with literal args in `cmd/voqalize`**, where `fs`
+  is a variable assigned `flag.NewFlagSet(...)` in the same function (or
+  at package level), `<Type>` is `Bool String Int Int64 Uint Uint64
+  Float64 Duration`, name and usage are string literals (or `+` of them)
+  and the default is a literal (string, number, `true`/`false`, optionally
+  negated). It is listed as `cli:<command> --<longest name>`, signature
+  `names=<-x,--name> type=<Go type> default=<literal>` (strings re-quoted,
+  a float always with a decimal: `names=--timeout type=float64
+  default=5.0`), value the first sentence of the usage as `flag` prints it
+  (first pair of backquotes removed). Flags of one FlagSet sharing a `&v`
+  are one flag with several names (they must agree on type and default).
+  `gosurface` fails, naming file and line, on any flag it cannot read that
+  way: `Var`/`Func`/`BoolFunc`/`TextVar`, a non-literal argument, a flag on
+  `flag.CommandLine` (package-level `flag.<Type>`), a flag-defining call on
+  a receiver that is not such a FlagSet variable, two FlagSets for one
+  command, a flag declared twice.
+
+  Report rule (**cli flag differs**, layer 1): a `same` entry whose Python
+  and Go items are both `cli_flag` must have equal names (dashes stripped,
+  as a set) and equal type and default after normalisation; a signature
+  that does not normalise is the same error. `differs` is not checked.
+  Normalised form `<type>[ = <default>]`, default omitted when it is the
+  zero/unset value of a `str` or `bool`:
+
+  | Python (`surface.py`) | Go (`gosurface`) | normalised |
+  |---|---|---|
+  | `names=--x` (store, no type), `default=None`/`''`/absent | `type=string default=""` | `str` |
+  | `default='AppEvent'` | `type=string default="AppEvent"` | `str = "AppEvent"` |
+  | `action=storetrue nargs=0` (default `False`) | `type=bool default=false` | `bool` |
+  | `action=storetrue nargs=0 default=True`, `action=storefalse nargs=0` | `type=bool default=true` | `bool = true` |
+  | `type=int default=800` | `type=int`/`int64 default=800` | `int = 800` |
+  | `type=int` with no default (`None`) | (none: Go has no unset int) | `int = None` |
+  | — | `type=uint`/`uint64` | `uint = <n>` |
+  | `type=float default=5.0` (or `5`) | `type=float64 default=5.0` | `float = 5.0` |
+  | — | `type=time.Duration default=<n>` | `duration = <n>` |
+
+  `metavar` is ignored (help display only). A Python `nargs` (other than
+  `store_true`'s 0), `choices`, `required`, any other action (`count`,
+  `append`, ...), another type, or no names (a positional) does not
+  normalise: such a flag can only be `differs`.
+
 How Python items read:
 
 - Hermetic: `surface.py` and `golden.py` delete every `VOQAL*` environment
@@ -246,7 +300,7 @@ language. Names start `decode_`; `direction` is the way such a frame travels
 - Report rules: a decode-only case has exactly one of `expect`/`expect_error`
   and at most one of `expect_lenient`/`expect_lenient_error`, and no
   `decoded`; a case without `decode_only` has none of the four and has
-  `decoded` (a JSON object). `expect` is a JSON object; `expect_lenient`
+  `decoded` (a JSON object). `hex` is lowercase. `expect` is a JSON object; `expect_lenient`
   is a JSON object or `null`; error names are non-blank. Breaking these rules
   is a **golden schema** error. These keys, and no others, are added; the
   report decodes strictly.
@@ -282,10 +336,12 @@ decide same or differs: the report compares. The file is optional unless
   `frames.json` entry has `expect_lenient` or `expect_lenient_error`, and
   there exactly one is present: `decoded_lenient` is Go's lenient decode
   (`null` = skipped the envelope), `error_lenient` its error text.
-- No other keys (strict decoding; the old `encode`/`decode`/`detail`
-  verdict keys are unknown keys). Error texts are non-blank. JSON objects
-  may not repeat a key. Breaking any of these is a **golden schema** error,
-  and the case is then not compared (nor reported missing).
+- No other keys (the old `encode`/`decode`/`detail` verdict keys are
+  unknown keys). Error texts are non-blank. JSON objects may not repeat a
+  key. Breaking any of these is a **golden schema** error, and the case is
+  then not compared (nor reported missing). An unknown or repeated key is
+  reported, not a load failure, so the report is still written; a value of
+  the wrong type still makes the file unreadable.
 - Sorted by `name` (unsorted is an error), deterministic, 2-space indent,
   trailing newline.
 
@@ -424,12 +480,18 @@ golden:
   | `cli_command` | `cli_command` |
   | `cli_flag` | `cli_flag` |
 
+  A Go item "whose type is a func" has a func type literal, or a named
+  func type of this module (`type Fn func()`, generic or not) or an alias
+  of one (`type A = Fn`), resolved through `go.json`; a pointer to a func,
+  or another module's func type, is not.
+
 ## Report (`make parity`, `parity/cmd/report`)
 
 ```
 go run ./cmd/report [-root DIR] [-python parity/surface/python.json] [-go parity/surface/go.json]
   [-surface parity/surface.yaml] [-golden parity/golden/frames.json]
-  [-go-results parity/golden/go-results.json] [-out parity/report.md]
+  [-go-results parity/golden/go-results.json] [-calls parity/calls/results.json]
+  [-out parity/report.md]
 ```
 
 Paths are relative to `-root` (default: the nearest directory at or above the
@@ -477,13 +539,20 @@ Errors (each fails the run):
     `frames.json`.
   - **golden schema**: in `frames.json`, empty/missing `cases`,
     duplicate/empty names, bad `direction`, empty `frame` (round-trip cases),
-    unsorted cases, `hex` that is not hex, a round-trip case without
+    unsorted cases, `hex` that is not lowercase hex, a round-trip case without
     `decoded` (a JSON object) or a decode-only case with it, decode-only keys
     breaking their rules, or a JSON object with a repeated key; in
     `go-results.json`, any break of the rules in "Go golden results";
     in `surface.yaml` `golden:`, a bad `part`/`status`/`reason`, or `part:
     encode|both` on a decode-only case.
   - **golden source**: `frames.json` `source` differs from `python.json`'s.
+- Layer 4 (only when `parity/calls/results.json` exists; see "Layer 4")
+  - **call differs**: one per `differs` cell, named `<group>/<scenario>`,
+    its message the aspect and the detail.
+  - **calls bench**: one per entry of `results.json` `errors`.
+  - An unreadable `results.json` (bad JSON, an unknown key, a cell whose
+    aspect is not in `aspects` or whose status is not `same`, `differs` or
+    `n/a`) fails the run (exit 1, no report), like the other inputs.
 
 Output:
 
@@ -503,7 +572,11 @@ Output:
   table for decode-only cases (frame `(none)` when empty); then the list of
   exempted parts with their reasons (and, for an exempt `differs` part that
   differs, the detail).
-- Layers 3-5: "not started".
+- Layer 4: "not run" when `results.json` is absent; else how many cells
+  differ, the kit runs (passed / failed / skipped / exit), one table per
+  brain group (scenario × aspect: `same`, `differs`, `n/a`), and the relay's
+  notes.
+- Layers 3 and 5: "not started".
 - Each layer lists its errors.
 - Exit 1 on any error (or unreadable input), else 0. `parity/report.md` is
   written even when there are errors, so CI can show it.
@@ -514,3 +587,168 @@ pending (no `go-results.json`) or, when all its parts are exempt as
 `surface.yaml` entry mapped to it is `same` and any other Python module
 mapped to it is `differs` (a pending entry on an existing Go item is an
 error); everything else is pending.
+
+## Layer 4: full calls (`make parity-calls`)
+
+Layer 4 runs the conformance suite with both kits against both SDKs' brains,
+every call through a recording relay, and checks that the four runs agree:
+on the verdict of each scenario, and on what crossed the wire.
+
+### The pieces
+
+- `parity/cmd/relay` (`parity/internal/relay`): a WebSocket relay between a
+  conformance driver and a brain. Per accepted connection it dials the
+  brain first, with the same path, query and `Authorization` header (the
+  only header either kit sends), so a refused upgrade reaches the driver
+  as the same HTTP status; then it forwards every message both ways byte
+  for byte, keeping its type (binary or text), and forwards the first
+  close frame with its code and reason. Codes a close frame cannot carry
+  (1005, 1006, 1015) go on as 1000, with a note in the trace; a connection
+  that ends without a close frame ends the other side the same way. Each
+  message is recorded after it is forwarded (one JSON object per line,
+  `parity/internal/calltrace.Event`): the connection number (accept order,
+  from 1), a per-connection sequence number, milliseconds since the
+  connection opened, the kind (`open`, `rejected`, `frame`, `text`,
+  `close`, `drop`), the direction (`d2b` driver to brain, `b2d` brain to
+  driver), and for a frame its type and fields as decoded by the SDK's wire
+  codec (`wire.WireSerializer.DeserializeMessage`, forward-compatible as the
+  read loops are: `(unknown)` for a body this build does not know,
+  `(undecodable)` with the codec's error for bytes that do not parse, both
+  with the bytes in hex). Field names are those of `frames.proto`,
+  durations in milliseconds, JSON values (`init`, RTVI `data`) as their
+  exact text. `open` records the path, the query and the bearer token's
+  JOSE header and claims (decoded, not verified; never the signature).
+  Only the first side to close is recorded; the other side's close is its
+  echo.
+- `parity/brains/python/brain.py` and `parity/brains/go` (`go run
+  ./brains/go`): `{reference|plain} <public-key.pem>` serves one brain on
+  an ephemeral localhost port, verifying tokens against the key, prints
+  the URL as one line and runs until stdin closes. `reference` is the
+  kit's reference brain (`ConformanceBrain`,
+  `conformance.NewConformanceBrain`); `plain` implements only
+  `on_user_message` / `OnUserMessage`, answering every turn with one unit,
+  "Happy to help with that." (no greeting, no other hook).
+- `parity/cmd/calls`: builds the Go kit (`cmd/voqalize`) and the Go brain,
+  mints one keypair, and runs 8 kit runs: {Python kit `python -I -m
+  voqalize.conformance`, Go kit `voqalize conformance`} × {Python brain, Go
+  brain} × {reference, plain}, each with `--brain-url <relay>
+  --private-key <key>` and no other flag (so both kits probe for the
+  grammar, and the auth scenario runs), each against a fresh brain process
+  and a fresh relay. `-repeat N` runs the whole matrix N times. Writes
+  `parity/calls/traces/<repeat>-<group>-<kit>-kit-<brain>-brain.jsonl`
+  (raw trace) and `.txt` (the kit's output), then `results.json`. It
+  exits 1 only when the bench cannot run (a build, a brain or a kit does
+  not start, a kit exits 2 or prints no scenario lines); everything else
+  is a result.
+
+### One connection per scenario
+
+Each scenario opens exactly one connection, after the previous one closed,
+and the grammar probe opens one before them (both kits: `run_suite` /
+`RunSuite` probe when no `--reference`/`--no-reference` is given;
+`ScenarioContext.connect` / `Connect` is called once per scenario,
+`reject_bad_token` included, whose connection the brain closes with 4000; a
+skipped scenario opens none). So connection 1 is the probe and connection
+k+1 is the k-th scenario that ran, in catalog order. The runner checks this
+on every run: the number of connections must be 1 + the scenarios that ran,
+and connection 1 must carry the probe's `UserMessage` `say
+conformance-probe`; otherwise it is a bench error.
+
+### Normalization
+
+Each connection's events are normalized before comparing. Rules, each with
+the reason the dropped value may vary between runs:
+
+1. **Timing dropped**: `t_ms` and `seq` go. Each direction keeps its own
+   order; the interleaving of the two directions goes (it depends on
+   scheduling: whether a brain frame is read before or after the driver's
+   next frame is timing, not behavior).
+2. **Session id** (random per connection, `conf-` + 12 hex): the
+   `session_id` query parameter, `SessionStart.session_id` and the token's
+   `sub` become `<session>` when they equal the connection's query
+   `session_id`; a value that does not equal it stays, so a kit that sent
+   mismatched ids would show.
+3. **Token times** (wall clock): `iat` and `exp` become one claim
+   `exp-iat` (the TTL, 60 in both kits). Every other claim and header field
+   stays (`iss`, `aud`, `kind`, `agent_id`, `organization_id`, `alg`,
+   `typ`).
+4. **Key id** (the keypair is minted per run; `reject_bad_token` mints a
+   second, random key): `kid` becomes `<key N>`, N numbering the distinct
+   kids of one kit run in order of first appearance, so the bench key and
+   the wrong key stay apart.
+5. **Speech ids relative to the session**: every `speech_id`
+   (`SpeechStart`, `SpeechChunk`, `SpeechEnd`, `SpeechCancel`, `Finalize`)
+   becomes `id - first + 1`, `first` being the id of the connection's first
+   brain `SpeechStart`. An offset, not a renumbering, so gaps and reuse stay
+   visible. (Both SDKs number units per session from 1 today, so this rule
+   changes nothing in the current traces; it keeps a process-wide counter
+   from reading as a difference.)
+6. **TurnStep timings** (measured): `start_ms` and `duration_ms` go;
+   `first_output_ms` becomes `<present>` when present. The reference
+   brains send no TurnStep today.
+7. **Codec error wording**: in an `(undecodable)` event's error,
+   `proto:` followed by U+00A0 becomes `proto: `. protobuf-go picks one of
+   the two per binary on purpose (its `internal/detrand`), so the same bytes
+   decoded by two builds of the relay word the error differently.
+8. **Relay details**: a `drop` keeps only its kind (the error text is the
+   OS's); notes go (they are listed in `results.json` `notes` instead).
+
+Kept as they are: frame types, frame order per direction, turn ids, texts
+(speech, heard, user), languages, capabilities and wire version, error
+codes, messages and the fatal flag, RTVI types, ids and payload text (key
+order and spacing included), request ids, close codes and reasons, refused
+upgrade statuses, the path and every other query parameter.
+
+A normalized event is one line, the kind or frame type then its fields as
+JSON with sorted keys, e.g. `SpeechChunk {"speech_id":1,"text":"hello"}`.
+
+### Comparison (`results.json`)
+
+Groups: `reference` (the reference brains) and `plain` (the plain brains),
+each with four runs: Python kit + Python brain (PP), Python kit + Go brain
+(PG), Go kit + Python brain (GP), Go kit + Go brain (GG). Rows: `(probe)`,
+then every catalog scenario in order. Aspects (cells):
+
+| Aspect | Compares | Why this pair |
+|---|---|---|
+| `verdict` | the mark (PASS / FAIL / SKIP) and failure message of PP, PG, GP, GG | all four must agree |
+| `brain frames, Python kit` | brain → driver events, PP vs PG | same driver, so the brains must answer alike |
+| `brain frames, Go kit` | brain → driver events, GP vs GG | same |
+| `driver frames, Python brain` | driver → brain events, PP vs GP | same brain, so the kits must drive alike |
+| `driver frames, Go brain` | driver → brain events, PG vs GG | same |
+| `same across repeats` (only with `-repeat` > 1) | each run's verdict and both directions, repeat 1 vs every later repeat | a value that varies run to run without being timing is a finding |
+
+A cell is `same`, `differs` (with the first differing event of each side,
+or the differing verdicts), or `n/a` (no call in either run: a skipped
+scenario; the probe has no verdict). Together the four trace cells make the
+four runs' normalized traces of a scenario equal.
+
+`results.json`:
+
+```json
+{
+  "repeats": 1,
+  "aspects": ["verdict", "brain frames, Python kit", "..."],
+  "runs": [{"group": "reference", "kit": "python", "brain": "go", "exit": 0,
+            "passed": 17, "failed": 0, "skipped": 0}],
+  "groups": [{"name": "reference", "scenarios": [
+    {"name": "greeting", "cells": {"verdict": {"status": "same"},
+      "brain frames, Python kit": {"status": "differs", "detail": "event 3 of 5/5 differs: ..."}}}]}],
+  "notes": [],
+  "errors": []
+}
+```
+
+`runs` are the first repeat's. Bench `errors`:
+
+- a connection count or probe that breaks "One connection per scenario";
+- a reference run in which any scenario did not pass (the reference brains
+  are conformant by definition);
+- a plain run that did not run 4 scenarios (greeting, single_turn,
+  multi_turn, reject_bad_token) and skip 13;
+- the two kits' printed reports for the same brain differing (durations
+  masked as `(N ms)`), first differing line.
+
+Expected today: 0 differences, 0 bench errors; reference runs 17 passed;
+plain runs 3 passed, 1 failed (`greeting`: the plain brain does not greet,
+which both kits fail the same way), 13 skipped.

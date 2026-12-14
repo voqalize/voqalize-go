@@ -80,6 +80,8 @@ func (s *Surface) JSON() ([]byte, error) {
 //     constraints and checks the directory layout (see scan.go), so API in a
 //     file no listed platform compiles, in an ignored directory or in a
 //     nested module cannot hide either.
+//   - The command line, cmd/voqalize, is read statically by listCLI (see
+//     cli.go): its commands (kind cli_command) and flags (cli_flag).
 func List(dir, rootName, version string) (*Surface, error) {
 	if err := scanTree(dir); err != nil {
 		return nil, err
@@ -98,6 +100,12 @@ func List(dir, rootName, version string) (*Surface, error) {
 			return nil, fmt.Errorf("exported API differs between %s and %s (build constraints?):\n%s", Platforms[0], p, d)
 		}
 	}
+	cli, err := listCLI(dir)
+	if err != nil {
+		return nil, err
+	}
+	first.Items = append(first.Items, cli...)
+	slices.SortFunc(first.Items, func(a, b Item) int { return strings.Compare(a.ID, b.ID) })
 	return first, nil
 }
 

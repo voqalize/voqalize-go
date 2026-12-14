@@ -10,6 +10,8 @@ import (
 	"os"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/voqalize/voqalize-go/parity/internal/calltrace"
 )
 
 // Surface is python.json or go.json (see parity/CONTRACT.md, "Surface JSON").
@@ -89,6 +91,11 @@ type GoldenCase struct {
 // GoResults is parity/golden/go-results.json, written by a Go test.
 type GoResults struct {
 	Cases []GoResult `json:"cases"`
+
+	// Schema lists what is wrong with the file's top-level object (a key
+	// other than "cases", a repeated key). It is a golden schema error, not a
+	// load failure, so the report is still written.
+	Schema []string `json:"-"`
 }
 
 // GoResult is what the Go codec did with one golden case. It holds no
@@ -101,6 +108,89 @@ type GoResult struct {
 	Error          *string         `json:"error"`           // Go's strict decode error
 	DecodedLenient json.RawMessage `json:"decoded_lenient"` // null = skipped
 	ErrorLenient   *string         `json:"error_lenient"`
+
+	// Schema lists unknown and repeated keys of this case's object: golden
+	// schema errors (the case is then not compared), not load failures.
+	Schema []string `json:"-"`
+}
+
+// goResultKeys are the keys a go-results.json case may have.
+var goResultKeys = map[string]bool{
+	"name": true, "hex": true, "decoded": true, "error": true, "decoded_lenient": true, "error_lenient": true,
+}
+
+// UnmarshalJSON decodes the file's object, recording unknown and repeated
+// keys in Schema instead of failing.
+func (r *GoResults) UnmarshalJSON(b []byte) error {
+	type fields GoResults
+	var f fields
+	if err := json.Unmarshal(b, &f); err != nil {
+		return err
+	}
+	keys, err := objectKeys(b)
+	if err != nil {
+		return err
+	}
+	f.Schema = keyProblems(keys, map[string]bool{"cases": true})
+	*r = GoResults(f)
+	return nil
+}
+
+// UnmarshalJSON decodes one case, recording unknown and repeated keys in
+// Schema instead of failing.
+func (g *GoResult) UnmarshalJSON(b []byte) error {
+	type fields GoResult
+	var f fields
+	if err := json.Unmarshal(b, &f); err != nil {
+		return err
+	}
+	keys, err := objectKeys(b)
+	if err != nil {
+		return err
+	}
+	f.Schema = keyProblems(keys, goResultKeys)
+	*g = GoResult(f)
+	return nil
+}
+
+// objectKeys returns the keys of the JSON object b, in order, repeats
+// included.
+func objectKeys(b []byte) ([]string, error) {
+	dec := json.NewDecoder(bytes.NewReader(b))
+	if tok, err := dec.Token(); err != nil {
+		return nil, err
+	} else if tok != json.Delim('{') {
+		return nil, fmt.Errorf("want a JSON object, got %v", tok)
+	}
+	var keys []string
+	for dec.More() {
+		tok, err := dec.Token()
+		if err != nil {
+			return nil, err
+		}
+		keys = append(keys, tok.(string))
+		var skip json.RawMessage
+		if err := dec.Decode(&skip); err != nil {
+			return nil, err
+		}
+	}
+	return keys, nil
+}
+
+// keyProblems describes the keys not in allowed, and the repeated ones.
+func keyProblems(keys []string, allowed map[string]bool) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, k := range keys {
+		switch {
+		case seen[k]:
+			out = append(out, fmt.Sprintf("repeated key %q", k))
+		case !allowed[k]:
+			out = append(out, fmt.Sprintf("unknown key %q", k))
+		}
+		seen[k] = true
+	}
+	return out
 }
 
 // Inputs are all files the report reads. GoResults is nil when the file
@@ -111,11 +201,13 @@ type Inputs struct {
 	Map       *SurfaceMap
 	Golden    *Golden
 	GoResults *GoResults
+	// Calls is parity/calls/results.json (layer 4); nil when absent.
+	Calls *calltrace.Results
 }
 
 // Paths names the input files.
 type Paths struct {
-	Python, Go, Surface, Golden, GoResults string
+	Python, Go, Surface, Golden, GoResults, Calls string
 }
 
 func loadInputs(p Paths) (*Inputs, error) {
@@ -135,6 +227,15 @@ func loadInputs(p Paths) (*Inputs, error) {
 	}
 	if in.GoResults, err = loadGoResults(p.GoResults); err != nil {
 		return nil, err
+	}
+	if p.Calls != "" {
+		in.Calls, err = calltrace.LoadResults(p.Calls)
+		if errors.Is(err, fs.ErrNotExist) {
+			in.Calls, err = nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
 	}
 	return &in, nil
 }
