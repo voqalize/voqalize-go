@@ -95,21 +95,32 @@ func buildSections(r *Result) []section {
 	if !r.GoResultsFound {
 		l2lines = append(l2lines, "No Go results yet (parity/golden/go-results.json is absent): every case is pending.")
 	}
-	gs := &table{head: []string{"Golden result", "Cases"}}
+	gs := &table{head: []string{"Golden result", GoldenRoundTrip, GoldenDecodeOnly, "total"}}
+	sum := func(c map[string]int) int { return c[GoldenSame] + c[GoldenDiffers] + c[GoldenPending] }
 	for _, s := range goldenOrder {
-		gs.add(s, fmt.Sprint(r.GoldenCounts[s]))
+		gs.add(s, fmt.Sprint(r.GoldenKindCounts[GoldenRoundTrip][s]),
+			fmt.Sprint(r.GoldenKindCounts[GoldenDecodeOnly][s]), fmt.Sprint(r.GoldenCounts[s]))
 	}
-	gs.add("total", fmt.Sprint(r.GoldenTotal))
-	gf := &table{head: []string{"Frame", "Cases", "same", "differs", "pending"}}
-	for _, f := range sortedKeys(r.GoldenByFrame) {
-		c := r.GoldenByFrame[f]
-		gf.add(f, fmt.Sprint(c[GoldenSame]+c[GoldenDiffers]+c[GoldenPending]),
-			fmt.Sprint(c[GoldenSame]), fmt.Sprint(c[GoldenDiffers]), fmt.Sprint(c[GoldenPending]))
+	gs.add("total", fmt.Sprint(sum(r.GoldenKindCounts[GoldenRoundTrip])),
+		fmt.Sprint(sum(r.GoldenKindCounts[GoldenDecodeOnly])), fmt.Sprint(r.GoldenTotal))
+	tables := []*table{gs}
+	for _, kind := range []string{GoldenRoundTrip, GoldenDecodeOnly} {
+		byFrame := r.GoldenByFrame[kind]
+		if len(byFrame) == 0 {
+			continue
+		}
+		gf := &table{head: []string{"Frame (" + kind + ")", "Cases", "same", "differs", "pending"}}
+		for _, f := range sortedKeys(byFrame) {
+			c := byFrame[f]
+			gf.add(f, fmt.Sprint(sum(c)),
+				fmt.Sprint(c[GoldenSame]), fmt.Sprint(c[GoldenDiffers]), fmt.Sprint(c[GoldenPending]))
+		}
+		tables = append(tables, gf)
 	}
 	secs = append(secs, section{
 		title:  "Layer 2: wire bytes",
 		lines:  l2lines,
-		tables: []*table{gs, gf},
+		tables: tables,
 		list:   problemLines(r, 2),
 	})
 

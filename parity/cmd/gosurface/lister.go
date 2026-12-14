@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"go/constant"
 	"go/types"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -68,10 +69,71 @@ func (s *Surface) JSON() ([]byte, error) {
 //     alias of such a type lists the members of its target.
 //   - Types in signatures are written as in Go source, with packages of this
 //     module named by their id and other packages by import path.
+//   - A listed item whose type refers to a type of this module that is not
+//     listed (unexported, or in an internal package) is an error: callers
+//     could not name that type and go.json would not describe it. Embedding
+//     such a type, or an exported alias of it, is fine (its members are
+//     listed where it is embedded or aliased).
+//   - The module is listed once per platform in Platforms; the lists must be
+//     identical, so API behind a build constraint cannot hide.
 func List(dir, rootName, version string) (*Surface, error) {
+	var first *Surface
+	for i, p := range Platforms {
+		s, err := listPlatform(dir, rootName, version, p)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", p, err)
+		}
+		if i == 0 {
+			first = s
+			continue
+		}
+		if d := diffItems(first.Items, s.Items); d != "" {
+			return nil, fmt.Errorf("exported API differs between %s and %s (build constraints?):\n%s", Platforms[0], p, d)
+		}
+	}
+	return first, nil
+}
+
+// Platforms are the GOOS/GOARCH pairs the module is listed for.
+var Platforms = []string{"linux/amd64", "darwin/arm64", "windows/amd64"}
+
+// diffItems describes how b differs from a, "" when equal.
+func diffItems(a, b []Item) string {
+	key := func(it Item) string {
+		parent := ""
+		if it.Parent != nil {
+			parent = *it.Parent
+		}
+		return fmt.Sprintf("%s kind=%s parent=%s signature=%q value=%q", it.ID, it.Kind, parent, it.Signature, it.Value)
+	}
+	inA := map[string]bool{}
+	for _, it := range a {
+		inA[key(it)] = true
+	}
+	inB := map[string]bool{}
+	for _, it := range b {
+		inB[key(it)] = true
+	}
+	var lines []string
+	for _, it := range a {
+		if k := key(it); !inB[k] {
+			lines = append(lines, "  only on the first: "+k)
+		}
+	}
+	for _, it := range b {
+		if k := key(it); !inA[k] {
+			lines = append(lines, "  only on the second: "+k)
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+func listPlatform(dir, rootName, version, platform string) (*Surface, error) {
+	goos, goarch, _ := strings.Cut(platform, "/")
 	cfg := &packages.Config{
 		Mode: packages.NeedName | packages.NeedTypes | packages.NeedModule,
 		Dir:  dir,
+		Env:  append(os.Environ(), "GOOS="+goos, "GOARCH="+goarch, "CGO_ENABLED=0"),
 	}
 	pkgs, err := packages.Load(cfg, "./...")
 	if err != nil {
@@ -110,6 +172,11 @@ func List(dir, rootName, version string) (*Surface, error) {
 	if l.err != nil {
 		return nil, l.err
 	}
+	if len(l.leaks) > 0 {
+		slices.Sort(l.leaks)
+		return nil, fmt.Errorf("exported API refers to types of this module that are not listed (unexported or internal); export them, or use an exported alias:\n  %s",
+			strings.Join(slices.Compact(l.leaks), "\n  "))
+	}
 	slices.SortFunc(l.items, func(a, b Item) int { return strings.Compare(a.ID, b.ID) })
 	if l.items == nil {
 		l.items = []Item{}
@@ -131,6 +198,7 @@ type lister struct {
 	ids      map[string]bool
 	cur      *types.Package
 	err      error
+	leaks    []string // "<item id>: <type>" for each unlisted type an item refers to
 }
 
 func (l *lister) add(id, kind, parent, sig, value string) {
@@ -198,14 +266,17 @@ func (l *lister) pkg(p *types.Package) {
 		switch o := obj.(type) {
 		case *types.Const:
 			l.add(id, "constant", pid, l.str(o.Type()), constValue(o.Val()))
+			l.check(id, o.Type())
 		case *types.Var:
 			kind := "attribute"
 			if types.Implements(o.Type(), errorIface) {
 				kind = "exception"
 			}
 			l.add(id, kind, pid, l.str(o.Type()), "")
+			l.check(id, o.Type())
 		case *types.Func:
 			l.add(id, "function", pid, l.str(o.Type()), "")
+			l.check(id, o.Type())
 		case *types.TypeName:
 			l.typeName(id, pid, o)
 		}
@@ -215,9 +286,15 @@ func (l *lister) pkg(p *types.Package) {
 func (l *lister) typeName(id, pid string, obj *types.TypeName) {
 	if alias, ok := obj.Type().(*types.Alias); ok {
 		l.add(id, "type", pid, tparams(alias.TypeParams(), l)+"= "+l.str(alias.Rhs()), "")
+		l.checkTParams(id, alias.TypeParams())
 		// An alias of a type that is listed nowhere else carries its members.
 		if n, ok := types.Unalias(alias).(*types.Named); ok && l.unlisted(n.Obj()) {
 			l.members(id, obj.Name(), n)
+			for i := range n.TypeArgs().Len() {
+				l.check(id, n.TypeArgs().At(i))
+			}
+		} else {
+			l.check(id, alias.Rhs())
 		}
 		return
 	}
@@ -243,6 +320,16 @@ func (l *lister) typeName(id, pid string, obj *types.TypeName) {
 		kind = "exception"
 	}
 	l.add(id, kind, pid, sig, "")
+	l.checkTParams(id, named.TypeParams())
+	switch u := named.Underlying().(type) {
+	case *types.Struct: // fields are checked one by one
+	case *types.Interface:
+		if !u.IsMethodSet() {
+			l.check(id, u) // a constraint's type set
+		} // methods are checked one by one
+	default:
+		l.check(id, u)
+	}
 	l.members(id, obj.Name(), named)
 }
 
@@ -273,11 +360,13 @@ func (l *lister) structFields(id string, outer *types.Named, s *types.Struct) {
 			}
 			if f.Exported() {
 				l.add(id+"."+f.Name(), "field", id, "embedded "+l.str(f.Type()), "")
+				l.check(id+"."+f.Name(), f.Type())
 			}
 			continue
 		}
 		if f.Exported() {
 			l.add(id+"."+f.Name(), "field", id, l.str(f.Type()), "")
+			l.check(id+"."+f.Name(), f.Type())
 		}
 	}
 }
@@ -307,6 +396,7 @@ func (l *lister) promotedFields(id string, outer *types.Named, s *types.Struct) 
 			sig = "embedded " + sig
 		}
 		l.add(id+"."+f.Name(), "field", id, sig, "")
+		l.check(id+"."+f.Name(), f.Type())
 	}
 }
 
@@ -328,6 +418,7 @@ func (l *lister) methods(id, recv string, named *types.Named) {
 			r = "(" + recv + ") "
 		}
 		l.add(id+"."+m.Name(), "method", id, r+l.str(m.Type()), "")
+		l.check(id+"."+m.Name(), m.Type())
 	}
 }
 
@@ -357,6 +448,7 @@ func (l *lister) ifaceMembers(id string, iface *types.Interface, seen map[string
 		if m.Exported() && !seen[m.Name()] {
 			seen[m.Name()] = true
 			l.add(id+"."+m.Name(), "method", id, l.str(m.Type()), "")
+			l.check(id+"."+m.Name(), m.Type())
 		}
 	}
 	for i := range iface.NumEmbeddeds() {
@@ -375,6 +467,94 @@ func (l *lister) ifaceMembers(id string, iface *types.Interface, seen map[string
 		if !seen["embedded:"+name] {
 			seen["embedded:"+name] = true
 			l.add(id+"."+name, "field", id, "embedded "+l.str(et), "")
+		}
+	}
+}
+
+// check records every type of this module that t refers to and that is not
+// listed, as a leak of item id. Embedded unlisted types are looked through.
+func (l *lister) check(id string, t types.Type) {
+	l.walk(id, t, map[types.Type]bool{})
+}
+
+func (l *lister) checkTParams(id string, list *types.TypeParamList) {
+	for i := range list.Len() {
+		l.check(id, list.At(i).Constraint())
+	}
+}
+
+func (l *lister) leak(id string, obj *types.TypeName) {
+	l.leaks = append(l.leaks, fmt.Sprintf("%s: refers to %s.%s", id, l.pkgID(obj.Pkg().Path()), obj.Name()))
+}
+
+func (l *lister) walk(id string, t types.Type, seen map[types.Type]bool) {
+	if t == nil || seen[t] {
+		return
+	}
+	seen[t] = true
+	switch t := t.(type) {
+	case *types.Basic, *types.TypeParam:
+	case *types.Alias:
+		if l.unlisted(t.Obj()) {
+			l.leak(id, t.Obj())
+		}
+		for i := range t.TypeArgs().Len() {
+			l.walk(id, t.TypeArgs().At(i), seen)
+		}
+	case *types.Named:
+		if l.unlisted(t.Obj()) {
+			l.leak(id, t.Obj())
+		}
+		for i := range t.TypeArgs().Len() {
+			l.walk(id, t.TypeArgs().At(i), seen)
+		}
+	case *types.Pointer:
+		l.walk(id, t.Elem(), seen)
+	case *types.Slice:
+		l.walk(id, t.Elem(), seen)
+	case *types.Array:
+		l.walk(id, t.Elem(), seen)
+	case *types.Chan:
+		l.walk(id, t.Elem(), seen)
+	case *types.Map:
+		l.walk(id, t.Key(), seen)
+		l.walk(id, t.Elem(), seen)
+	case *types.Tuple:
+		for v := range t.Variables() {
+			l.walk(id, v.Type(), seen)
+		}
+	case *types.Signature:
+		for i := range t.TypeParams().Len() {
+			l.walk(id, t.TypeParams().At(i).Constraint(), seen)
+		}
+		l.walk(id, t.Params(), seen)
+		l.walk(id, t.Results(), seen)
+	case *types.Struct: // a struct literal in a signature
+		for f := range t.Fields() {
+			if n := namedOf(f.Type()); f.Embedded() && n != nil && l.unlisted(n.Obj()) {
+				l.walk(id, n.Underlying(), seen)
+				continue
+			}
+			if f.Exported() {
+				l.walk(id, f.Type(), seen)
+			}
+		}
+	case *types.Interface:
+		for m := range t.ExplicitMethods() {
+			if m.Exported() {
+				l.walk(id, m.Type(), seen)
+			}
+		}
+		for et := range t.EmbeddedTypes() {
+			if n := namedOf(et); n != nil && l.unlisted(n.Obj()) {
+				l.walk(id, n.Underlying(), seen)
+				continue
+			}
+			l.walk(id, et, seen)
+		}
+	case *types.Union:
+		for i := range t.Len() {
+			l.walk(id, t.Term(i).Type(), seen)
 		}
 	}
 }

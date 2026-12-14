@@ -4,8 +4,10 @@ name: parity
 # Python SDK (parity/PIN), fails if they differ from the committed files, then
 # runs the parity report. See parity/CONTRACT.md.
 
+# A pull request runs it once (pull_request); main runs it after merge.
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:

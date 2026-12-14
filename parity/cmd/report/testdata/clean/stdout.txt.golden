@@ -32,16 +32,19 @@ Same: 33.3% (2 of 6 Python items not marked not_in_go)
 
 Layer 2: wire bytes
 -------------------
-  Golden result  Cases
-  same           2
-  differs        0
-  pending        1
-  total          3
+  Golden result  round trip  decode only  total
+  same           3           1            4
+  differs        0           0            0
+  pending        0           0            0
+  total          3           1            4
 
-  Frame              Cases  same  differs  pending
-  ErrorFrame         1      1     0        0
-  SessionStartFrame  1      1     0        0
-  SpeechChunkFrame   1      0     0        1
+  Frame (round trip)  Cases  same  differs  pending
+  ErrorFrame          1      1     0        0
+  SessionStartFrame   1      1     0        0
+  SpeechChunkFrame    1      1     0        0
+
+  Frame (decode only)  Cases  same  differs  pending
+  SessionStartFrame    1      1     0        0
 
 Layers 3-5
 ----------

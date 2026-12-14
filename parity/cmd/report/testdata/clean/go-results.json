@@ -1,6 +1,8 @@
 {
   "cases": [
     {"name": "error_internal", "encode": "same", "decode": "same"},
-    {"name": "session_start", "encode": "same", "decode": "same"}
+    {"name": "session_start", "encode": "same", "decode": "same"},
+    {"name": "speech_chunk_unicode", "encode": "same", "decode": "same"},
+    {"name": "truncated_session_start", "decode": "same"}
   ]
 }

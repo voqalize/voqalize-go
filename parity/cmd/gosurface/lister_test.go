@@ -5,6 +5,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -143,6 +144,57 @@ func TestRules(t *testing.T) {
 	} {
 		if _, ok := byID[id]; ok {
 			t.Errorf("listed %s, which must not be", id)
+		}
+	}
+}
+
+// Exported API that refers to an unlisted type (unexported, or from an
+// internal package) is an error naming every such item.
+func TestUnlistedTypeInExportedAPI(t *testing.T) {
+	_, err := List(filepath.Join("testdata", "leaky"), "leaky", "dev")
+	if err == nil {
+		t.Fatal("List succeeded on a module whose exported API refers to unexported types")
+	}
+	msg := err.Error()
+	for _, want := range []string{
+		"leaky.Box: refers to leaky.number",
+		"leaky.Fn: refers to leaky.hidden",
+		"leaky.Gen: refers to leaky.number",
+		"leaky.Iface.M: refers to leaky.hidden",
+		"leaky.Literal: refers to leaky.hidden",
+		"leaky.Make: refers to leaky.hidden",
+		"leaky.Outer.Field: refers to leaky.hidden",
+		"leaky.Outer.Method: refers to leaky.hidden",
+		"leaky.Outer.Promo: refers to leaky.hidden",
+		"leaky.Outer.Ptrs: refers to leaky.hidden",
+		"leaky.Outer.Thing: refers to leaky/internal/wire.Thing",
+		"leaky.SliceAlias: refers to leaky.hidden",
+		"leaky.Take: refers to leaky.hidden",
+		"leaky.V: refers to leaky.hidden",
+	} {
+		if !strings.Contains(msg, want+"\n") && !strings.HasSuffix(msg, want) {
+			t.Errorf("error lacks %q", want)
+		}
+	}
+	for _, not := range []string{"leaky.Fine", "leaky.Alias:", "secret", "quiet"} {
+		if strings.Contains(msg, not) {
+			t.Errorf("error names %q, which is fine:\n%s", not, msg)
+		}
+	}
+	if t.Failed() {
+		t.Logf("error:\n%s", msg)
+	}
+}
+
+// API behind a build constraint fails the listing instead of hiding.
+func TestPlatformsMustAgree(t *testing.T) {
+	_, err := List(filepath.Join("testdata", "platform"), "platform", "dev")
+	if err == nil {
+		t.Fatal("List succeeded on a module with windows-only API")
+	}
+	for _, want := range []string{"windows/amd64", "only on the second: platform.WindowsOnly"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error lacks %q:\n%s", want, err)
 		}
 	}
 }

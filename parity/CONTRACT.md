@@ -13,12 +13,14 @@ release the bench compares against is pinned in `parity/PIN`
 | `parity/golden/frames.json` | `parity/python/golden.py` (`make parity-python`) | yes |
 | `parity/surface/go.json` | `parity/cmd/gosurface` (`make parity-go`) | yes |
 | `parity/surface.yaml` | people (and the bump PR) | yes |
-| `parity/golden/go-results.json` | a Go test (from phase 1) | yes, once it exists |
+| `parity/golden/go-results.json` | Go test `TestGoldenResults` (`make parity-go-golden`, from phase 1) | yes, once it exists |
 | `parity/report.md` | `parity/cmd/report` (`make parity`) | no (CI artifact + job summary) |
 
-`make check` regenerates the three generated files, fails if they differ from
-the committed ones, then runs the report. CI (`.github/workflows/parity.yml`)
-runs `make check`.
+`make check` regenerates the generated files (`go-results.json` too, once the
+Go test exists), fails if they differ from the committed ones, then runs the
+report. `make parity` regenerates `go.json` before reporting, so a local run
+cannot pass on a stale `go.json`. CI (`.github/workflows/parity.yml`) runs
+`make check` on every pull request and on pushes to `main`.
 
 ## Surface JSON (`python.json` and `go.json`), identical schema
 
@@ -49,6 +51,7 @@ runs `make check`.
   - `value` (optional): enum/constant literal value as text; omitted otherwise.
   - `aliases` (optional, Python): other public import paths of the same name.
 - No other fields: the report decodes these files strictly.
+- `items` must be non-empty (empty or missing is an **input** error).
 - `items` sorted by `id`; output is deterministic (same input, byte-identical
   file), 2-space indent, trailing newline.
 - Python ids are the dotted import path where the name is publicly exported
@@ -57,6 +60,15 @@ runs `make check`.
   An alias is not an id: `surface.yaml` keys must be the canonical id.
 - Go ids: `<pkgpath-relative-to-module>.<Name>[.<Member>]`, root package
   written `voqalize`, e.g. `voqalize.Brain.OnUserMessage`, `voqalize/stage.Move`.
+- `parity/cmd/gosurface` fails (exit 1, no file written) when a listed Go
+  item's type refers to a type of the module that is not listed (unexported,
+  or in an `internal` package): an exported function taking or returning
+  it, an exported field, method, variable or constant of it, a type built
+  on it, or a type-parameter constraint. Embedding such a type, or an
+  exported alias of it, is fine: its members are listed where it is embedded
+  or aliased. It also lists the module for `linux/amd64`, `darwin/arm64` and
+  `windows/amd64` and fails, naming the differing items, unless the three
+  lists are identical, so API behind a build constraint cannot hide.
 
 ### What Python counts as public
 
@@ -95,17 +107,44 @@ walked is listed as kind `module`).
 - Cases cover at least every frame type the SDK's serializer handles, plus edge
   cases (empty/None fields, unicode, every Config section alone and together,
   every RTVIType, every ErrorCode, capabilities).
+- `cases` must be non-empty (empty or missing is a **golden schema** error).
 - Sorted by `name`, deterministic.
+
+### Decode-only cases
+
+Bytes Python only decodes (malformed input, unknown fields, legacy forms)
+are cases with `"decode_only": true`; Go is not expected to encode them.
+
+```json
+{"name": "session_start_truncated", "direction": "to_brain", "frame": "SessionStartFrame",
+ "decode_only": true, "hex": "0a05", "expect_error": "DecodeError", "expect_lenient": {"session_id": ""}}
+```
+
+These keys, and no others, are added; the report decodes strictly.
+
+- `decode_only`: `true` marks the case (omit it otherwise).
+- `expect`: JSON object, what Python's strict decode returns (the frame's
+  fields).
+- `expect_error`: the name of the error Python's strict decode raises.
+- `expect_lenient`: JSON object, what Python's lenient decode returns.
+- `expect_lenient_error`: the name of the error the lenient decode raises.
+- A decode-only case has exactly one of `expect` and `expect_error`, and at
+  most one of `expect_lenient` and `expect_lenient_error`. A case without
+  `decode_only` has none of the four. `frame` may be empty on a decode-only
+  case (bytes that decode to no frame); `fields` is not used by it.
+- Breaking these rules is a **golden schema** error.
 
 ## Go golden results (`parity/golden/go-results.json`)
 
-Written by a Go test that runs the Go codec over every case in `frames.json`.
-The file is optional: while it does not exist, every golden case is
-**pending**.
+Written by the Go test `TestGoldenResults`, which runs the Go codec over
+every case in `frames.json`. The file is optional: while it does not exist,
+every golden case is **pending**. Once it exists, every case must have a
+result.
 
 ```json
 {"cases": [
   {"name": "session_start", "encode": "same", "decode": "same"},
+  {"name": "session_start_truncated", "decode": "same"},
   {"name": "speech_chunk_unicode", "encode": "differs", "decode": "same",
    "detail": "byte 7: got 0x12, want 0x1a"}
 ]}
@@ -114,13 +153,39 @@ The file is optional: while it does not exist, every golden case is
 - `name`: a case name from `frames.json`, unique. A name not in `frames.json`
   is an error (stale result).
 - `encode`: `same` if Go encodes `fields` into exactly `hex`, else `differs`.
-- `decode`: `same` if Go decodes `hex` back into exactly `fields`, else
-  `differs`.
+  Required on a round-trip case; absent on a decode-only case.
+- `decode`: round trip: `same` if Go decodes `hex` back into exactly
+  `fields`. Decode only: `same` if Go's strict decode of `hex` gives exactly
+  `expect` (or fails with the error `expect_error` names) and, when the case
+  has `expect_lenient`/`expect_lenient_error`, Go's lenient decode matches it
+  too. Else `differs`.
 - `detail` (optional): free text explaining a `differs`.
-- A case is **same** when both are `same`, **differs** (an error) when either
-  is `differs`, and **pending** when it has no entry. Any other value is an
-  error.
-- Sorted by `name`, deterministic, 2-space indent, trailing newline.
+- A case is **same** when every verdict it carries is `same`, **differs**
+  (an error) when any is `differs`, and **pending** when the file does not
+  exist. A case with no entry in an existing file is an error (**missing go
+  result**). Any other value is an error.
+- Sorted by `name` (unsorted is an error), deterministic, 2-space indent,
+  trailing newline.
+
+### The test that writes it
+
+- One test, `func TestGoldenResults(t *testing.T)`, in a package under
+  `internal/` of the SDK module (`github.com/voqalize/voqalize-go`).
+- It reads `parity/golden/frames.json`, finding the repository root by
+  walking up from its package directory to the first directory that holds
+  `parity/go.mod`.
+- When the environment has `PARITY_WRITE_RESULTS=1` it writes
+  `parity/golden/go-results.json` with a result for every case; otherwise it
+  writes nothing (it may still check the cases).
+- It passes when cases differ: it records them and the report fails on them.
+  It fails only when it cannot do its job (unreadable `frames.json`, a write
+  error).
+- `make parity-go-golden` removes the old file, then runs, from the
+  repository root, `PARITY_WRITE_RESULTS=1 go test -count=1 -run
+  '^TestGoldenResults$' ./...`. Until the test exists this writes no file and
+  every case stays pending; once it exists, `make check` fails if the
+  regenerated file differs from the committed one, like the other generated
+  files.
 
 ## `parity/surface.yaml`
 
@@ -157,6 +222,15 @@ go_only:
 - A Go item counts as listed when it is the `go` of any entry (any status,
   including `pending`) or is, or is under, a `go_only` key. Members of a Go
   type that is a `go` target do not inherit: each needs its own entry.
+- A `go_only` key may not be a package (a `go.json` item of kind `module`):
+  list the package's items instead (**schema** error).
+- A `same`/`differs` entry's `go` may not be, or be under (by `parent`
+  chain in `go.json`), a `go_only` key (**conflict**).
+- At most one entry may be `same` for a given `go` target; other entries
+  mapping to the same Go item must be `differs`, with their reason
+  (**conflict**).
+- A `pending` entry whose `go` already exists in `go.json` is an error
+  (**pending but in Go**: mark it `same` or `differs`).
 
 ## Report (`make parity`, `parity/cmd/report`)
 
@@ -180,19 +254,30 @@ Errors (each fails the run):
   - **stale yaml key**: an `items` key not in `python.json`.
   - **stale go_only key**: a `go_only` key not in `go.json`.
   - **conflict**: a non-`not_in_go` entry under a `not_in_go` ancestor; a
-    `go_only` key that is also a `go` target.
+    `go_only` key that is also a `go` target; a `same`/`differs` `go` target
+    that is, or is under, a `go_only` key; a Go item that is the `go` of more
+    than one `same` entry.
+  - **pending but in Go**: a `pending` entry whose `go` exists in `go.json`.
   - **schema**: a `surface.yaml` entry breaking the table above, a `go_only`
-    without `reason`, or a missing `python` header. Unknown keys, duplicate
+    without `reason`, a `go_only` key that is a package, or a missing
+    `python` header. Unknown keys, duplicate
     keys or wrong types make the file unreadable (exit 1, no report).
   - **version mismatch**: `surface.yaml` `python` differs from `python.json`
     `source`.
   - **input**: a surface file with the wrong `language`, a duplicate or empty
-    id, an unknown `kind`, a `parent` that is not an item, or items not sorted.
+    id, an unknown `kind`, a `parent` that is not an item, items not sorted,
+    or empty/missing `items`.
 - Layer 2
   - **golden differs**: a case Go encodes or decodes differently.
   - **stale go result**: a `go-results.json` name not in `frames.json`.
-  - **golden schema**: duplicate/empty names, bad `direction`, empty `frame`,
-    unsorted cases, or an `encode`/`decode` value other than `same`/`differs`.
+  - **missing go result**: `go-results.json` exists but has no result for a
+    `frames.json` case.
+  - **golden schema**: in `frames.json`, empty/missing `cases`,
+    duplicate/empty names, bad `direction`, empty `frame` (round-trip cases),
+    unsorted cases, or decode-only keys breaking their rules; in
+    `go-results.json`, duplicate/empty names, unsorted cases, an `encode`
+    on a decode-only case, or an `encode`/`decode` value other than
+    `same`/`differs` (`encode` missing on a round-trip case counts).
   - **golden source**: `frames.json` `source` differs from `python.json`'s.
 
 Output:
@@ -207,10 +292,17 @@ Output:
   `go_only`, `go_only (inherited)`, unlisted), and
   **% same = same / Python items whose status is not `not_in_go` (listed or
   inherited)**, one decimal.
-- Layer 2: count of same / differs / pending cases, and a per-frame table.
+- Layer 2: count of same / differs / pending cases, one column each for
+  round-trip and decode-only cases plus the total; then a per-frame table for
+  round-trip cases and, when there are any, a separate per-frame table for
+  decode-only cases (frame `(none)` when empty).
 - Layers 3-5: "not started".
 - Each layer lists its errors.
 - Exit 1 on any error (or unreadable input), else 0. `parity/report.md` is
   written even when there are errors, so CI can show it.
 
-Phase 0 expected: 0.0% same, 0 errors, every golden case pending.
+Phase 0 expected: 0 errors, every golden case pending (no
+`go-results.json`). `go.json` holds only the root package `voqalize`, so the
+`surface.yaml` entry mapped to it is `same` and any other Python module
+mapped to it is `differs` (a pending entry on an existing Go item is an
+error); everything else is pending.

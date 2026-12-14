@@ -29,6 +29,12 @@ const (
 	GoldenPending = "pending"
 )
 
+// Golden case kinds: the report counts them separately.
+const (
+	GoldenRoundTrip  = "round trip"
+	GoldenDecodeOnly = "decode only"
+)
+
 // Error classes. Every Problem has one.
 const (
 	ClassInput           = "input"
@@ -41,6 +47,8 @@ const (
 	ClassConflict        = "conflict"
 	ClassGoldenDiffers   = "golden differs"
 	ClassGoldenStale     = "stale go result"
+	ClassGoldenMissing   = "missing go result"
+	ClassPendingExists   = "pending but in Go"
 	ClassGoldenSchema    = "golden schema"
 	ClassGoldenSource    = "golden source"
 	ClassVersionMismatch = "version mismatch"
@@ -88,11 +96,12 @@ type Result struct {
 	GoUnlisted    int
 
 	// Layer 2.
-	GoldenTotal    int
-	GoldenCounts   map[string]int            // same/differs/pending -> count
-	GoldenByFrame  map[string]map[string]int // frame -> result -> count
-	GoResultsFound bool
-	GoldenDiffers  []GoResult
+	GoldenTotal      int
+	GoldenCounts     map[string]int                       // same/differs/pending -> count
+	GoldenKindCounts map[string]map[string]int            // round trip/decode only -> result -> count
+	GoldenByFrame    map[string]map[string]map[string]int // kind -> frame -> result -> count
+	GoResultsFound   bool
+	GoldenDiffers    []GoResult
 
 	Problems []Problem
 }
@@ -110,14 +119,15 @@ func (r *Result) OK() bool { return len(r.Problems) == 0 }
 
 func analyze(in *Inputs) *Result {
 	r := &Result{
-		PythonSource:  in.Python.Source,
-		GoSource:      in.Go.Source,
-		MapPython:     in.Map.Python,
-		PythonStatus:  map[string]string{},
-		StatusCounts:  map[string]int{},
-		PhaseCounts:   map[int]int{},
-		GoldenCounts:  map[string]int{},
-		GoldenByFrame: map[string]map[string]int{},
+		PythonSource:     in.Python.Source,
+		GoSource:         in.Go.Source,
+		MapPython:        in.Map.Python,
+		PythonStatus:     map[string]string{},
+		StatusCounts:     map[string]int{},
+		PhaseCounts:      map[int]int{},
+		GoldenCounts:     map[string]int{},
+		GoldenKindCounts: map[string]map[string]int{GoldenRoundTrip: {}, GoldenDecodeOnly: {}},
+		GoldenByFrame:    map[string]map[string]map[string]int{GoldenRoundTrip: {}, GoldenDecodeOnly: {}},
 	}
 	add := func(layer int, class, id, format string, args ...any) {
 		r.Problems = append(r.Problems, Problem{layer, class, id, fmt.Sprintf(format, args...)})
@@ -195,23 +205,42 @@ func analyze(in *Inputs) *Result {
 
 	// Go targets.
 	targets := map[string][]string{} // go id -> python ids
+	sameOf := map[string][]string{}  // go id -> python ids marked same
 	for _, id := range sortedKeys(in.Map.Items) {
 		e := in.Map.Items[id]
 		if !valid[id] || e.Go == "" {
 			continue
 		}
 		targets[e.Go] = append(targets[e.Go], id)
-		if e.Status == StatusSame || e.Status == StatusDiffers {
-			if _, ok := goItems[e.Go]; !ok {
+		_, inGo := goItems[e.Go]
+		switch e.Status {
+		case StatusSame, StatusDiffers:
+			if !inGo {
 				add(1, ClassMissingInGo, id, "go target %s (status %s) is not in go.json", e.Go, e.Status)
+			} else if anc := goOnlyAncestor(e.Go, goItems, in.Map.GoOnly); anc != "" {
+				add(1, ClassConflict, id, "go target %s (status %s) is under go_only %s", e.Go, e.Status, anc)
 			}
+			if e.Status == StatusSame {
+				sameOf[e.Go] = append(sameOf[e.Go], id)
+			}
+		case StatusPending:
+			if inGo {
+				add(1, ClassPendingExists, id, "go target %s exists in Go: mark same or differs", e.Go)
+			}
+		}
+	}
+	for _, g := range sortedKeys(sameOf) {
+		if ids := sameOf[g]; len(ids) > 1 {
+			add(1, ClassConflict, g, "go target of several same entries (%s); at most one may be same, mark the others differs with a reason", strings.Join(ids, ", "))
 		}
 	}
 
 	// go_only keys.
 	for _, id := range sortedKeys(in.Map.GoOnly) {
-		if _, ok := goItems[id]; !ok {
+		if it, ok := goItems[id]; !ok {
 			add(1, ClassStaleGoOnly, id, "not in go.json")
+		} else if it.Kind == "module" {
+			add(1, ClassSchema, id, "go_only may not list a package (kind module); list its items instead")
 		}
 		if py := targets[id]; len(py) > 0 {
 			add(1, ClassConflict, id, "listed under go_only but is the go target of %s", strings.Join(py, ", "))
@@ -264,6 +293,9 @@ func indexSurface(s *Surface, lang string, layer int, add addFunc) map[string]Su
 	file := lang + ".json"
 	if s.Language != lang {
 		add(layer, ClassInput, "", "%s: language is %q, want %q", file, s.Language, lang)
+	}
+	if len(s.Items) == 0 {
+		add(layer, ClassInput, "", "%s: items is empty or missing", file)
 	}
 	idx := map[string]SurfaceItem{}
 	for i, it := range s.Items {
@@ -372,6 +404,9 @@ func analyzeGolden(in *Inputs, r *Result, add addFunc) {
 	if in.Golden.Source != in.Python.Source {
 		add(2, ClassGoldenSource, "", "frames.json source %q does not match python.json source %q", in.Golden.Source, in.Python.Source)
 	}
+	if len(in.Golden.Cases) == 0 {
+		add(2, ClassGoldenSchema, "", "frames.json: cases is empty or missing")
+	}
 	cases := map[string]GoldenCase{}
 	for i, c := range in.Golden.Cases {
 		if c.Name == "" {
@@ -385,8 +420,11 @@ func analyzeGolden(in *Inputs, r *Result, add addFunc) {
 		if c.Direction != "to_brain" && c.Direction != "from_brain" {
 			add(2, ClassGoldenSchema, c.Name, "frames.json: direction %q (want to_brain or from_brain)", c.Direction)
 		}
-		if c.Frame == "" {
+		if c.Frame == "" && !c.DecodeOnly {
 			add(2, ClassGoldenSchema, c.Name, "frames.json: empty frame")
+		}
+		for _, m := range validateDecodeOnly(c) {
+			add(2, ClassGoldenSchema, c.Name, "frames.json: %s", m)
 		}
 		if i > 0 && in.Golden.Cases[i-1].Name > c.Name {
 			add(2, ClassGoldenSchema, c.Name, "frames.json: cases not sorted by name (after %s)", in.Golden.Cases[i-1].Name)
@@ -395,6 +433,7 @@ func analyzeGolden(in *Inputs, r *Result, add addFunc) {
 	}
 
 	results := map[string]GoResult{}
+	invalid := map[string]bool{} // results with a schema error (already reported)
 	if in.GoResults != nil {
 		r.GoResultsFound = true
 		for i, gr := range in.GoResults.Cases {
@@ -402,22 +441,36 @@ func analyzeGolden(in *Inputs, r *Result, add addFunc) {
 				add(2, ClassGoldenSchema, "", "go-results.json: case %d has an empty name", i)
 				continue
 			}
-			if _, dup := results[gr.Name]; dup {
+			if _, dup := results[gr.Name]; dup || invalid[gr.Name] {
 				add(2, ClassGoldenSchema, gr.Name, "go-results.json: duplicate case name")
 				continue
 			}
+			if i > 0 && in.GoResults.Cases[i-1].Name > gr.Name {
+				add(2, ClassGoldenSchema, gr.Name, "go-results.json: cases not sorted by name (after %s)", in.GoResults.Cases[i-1].Name)
+			}
+			c, known := cases[gr.Name]
+			if !known {
+				add(2, ClassGoldenStale, gr.Name, "go-results.json case is not in frames.json")
+				continue
+			}
 			bad := false
-			for _, f := range [][2]string{{"encode", gr.Encode}, {"decode", gr.Decode}} {
+			checks := [][2]string{{"decode", gr.Decode}}
+			if c.DecodeOnly {
+				if gr.Encode != "" {
+					add(2, ClassGoldenSchema, gr.Name, "go-results.json: encode %q on a decode_only case (omit it)", gr.Encode)
+					bad = true
+				}
+			} else {
+				checks = append([][2]string{{"encode", gr.Encode}}, checks...)
+			}
+			for _, f := range checks {
 				if f[1] != GoldenSame && f[1] != GoldenDiffers {
 					add(2, ClassGoldenSchema, gr.Name, "go-results.json: %s is %q (want same or differs)", f[0], f[1])
 					bad = true
 				}
 			}
-			if _, ok := cases[gr.Name]; !ok {
-				add(2, ClassGoldenStale, gr.Name, "go-results.json case is not in frames.json")
-				continue
-			}
 			if bad {
+				invalid[gr.Name] = true
 				continue
 			}
 			results[gr.Name] = gr
@@ -428,21 +481,80 @@ func analyzeGolden(in *Inputs, r *Result, add addFunc) {
 		c := cases[name]
 		res := GoldenPending
 		if gr, ok := results[name]; ok {
-			if gr.Encode == GoldenSame && gr.Decode == GoldenSame {
+			switch {
+			case gr.Decode == GoldenSame && (c.DecodeOnly || gr.Encode == GoldenSame):
 				res = GoldenSame
-			} else {
+			default:
 				res = GoldenDiffers
 				r.GoldenDiffers = append(r.GoldenDiffers, gr)
-				add(2, ClassGoldenDiffers, name, "encode %s, decode %s%s", gr.Encode, gr.Decode, detailSuffix(gr.Detail))
+				if c.DecodeOnly {
+					add(2, ClassGoldenDiffers, name, "decode %s%s", gr.Decode, detailSuffix(gr.Detail))
+				} else {
+					add(2, ClassGoldenDiffers, name, "encode %s, decode %s%s", gr.Encode, gr.Decode, detailSuffix(gr.Detail))
+				}
 			}
+		} else if r.GoResultsFound && !invalid[name] {
+			add(2, ClassGoldenMissing, name, "go-results.json has no result for this case")
+		}
+		kind := GoldenRoundTrip
+		if c.DecodeOnly {
+			kind = GoldenDecodeOnly
+		}
+		frame := c.Frame
+		if frame == "" {
+			frame = "(none)"
 		}
 		r.GoldenTotal++
 		r.GoldenCounts[res]++
-		if r.GoldenByFrame[c.Frame] == nil {
-			r.GoldenByFrame[c.Frame] = map[string]int{}
+		r.GoldenKindCounts[kind][res]++
+		byFrame := r.GoldenByFrame[kind]
+		if byFrame[frame] == nil {
+			byFrame[frame] = map[string]int{}
 		}
-		r.GoldenByFrame[c.Frame][res]++
+		byFrame[frame][res]++
 	}
+}
+
+// validateDecodeOnly checks the decode-only keys of a golden case.
+func validateDecodeOnly(c GoldenCase) []string {
+	var msgs []string
+	has := map[string]bool{
+		"expect":               c.Expect != nil,
+		"expect_error":         c.ExpectError != nil,
+		"expect_lenient":       c.ExpectLenient != nil,
+		"expect_lenient_error": c.ExpectLenientError != nil,
+	}
+	if !c.DecodeOnly {
+		for _, k := range sortedKeys(has) {
+			if has[k] {
+				msgs = append(msgs, fmt.Sprintf("%s is only allowed on a decode_only case", k))
+			}
+		}
+		return msgs
+	}
+	if has["expect"] == has["expect_error"] {
+		msgs = append(msgs, "a decode_only case needs exactly one of expect and expect_error")
+	}
+	if has["expect_lenient"] && has["expect_lenient_error"] {
+		msgs = append(msgs, "a decode_only case may have at most one of expect_lenient and expect_lenient_error")
+	}
+	for _, f := range []struct {
+		key string
+		v   []byte
+	}{{"expect", c.Expect}, {"expect_lenient", c.ExpectLenient}} {
+		if f.v != nil && (len(f.v) == 0 || f.v[0] != '{') {
+			msgs = append(msgs, fmt.Sprintf("%s must be a JSON object", f.key))
+		}
+	}
+	for _, f := range []struct {
+		key string
+		v   *string
+	}{{"expect_error", c.ExpectError}, {"expect_lenient_error", c.ExpectLenientError}} {
+		if f.v != nil && strings.TrimSpace(*f.v) == "" {
+			msgs = append(msgs, fmt.Sprintf("%s must name an error", f.key))
+		}
+	}
+	return msgs
 }
 
 func detailSuffix(d string) string {

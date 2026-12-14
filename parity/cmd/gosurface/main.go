@@ -4,7 +4,10 @@
 // It lists every package of the root module except internal ones and
 // commands, and in each package the exported constants, variables,
 // functions and types, with the exported fields and methods of each type.
-// See lister.go for the exact rules.
+// It fails when exported API refers to a type of the module that is not
+// listed (unexported or internal), and when the API differs between
+// linux/amd64, darwin/arm64 and windows/amd64. See lister.go for the exact
+// rules.
 //
 // Run from the parity directory:
 //

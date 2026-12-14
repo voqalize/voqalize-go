@@ -55,13 +55,21 @@ type Golden struct {
 	Cases  []GoldenCase `json:"cases"`
 }
 
-// GoldenCase is one wire frame encoded by Python's WireSerializer.
+// GoldenCase is one wire frame encoded by Python's WireSerializer, or, when
+// DecodeOnly, bytes Python only decodes (with what it decodes them to).
 type GoldenCase struct {
 	Name      string          `json:"name"`
 	Direction string          `json:"direction"`
 	Frame     string          `json:"frame"`
 	Fields    json.RawMessage `json:"fields"`
 	Hex       string          `json:"hex"`
+
+	// Decode-only cases (see CONTRACT.md, "Golden frames").
+	DecodeOnly         bool            `json:"decode_only"`
+	Expect             json.RawMessage `json:"expect"`
+	ExpectError        *string         `json:"expect_error"`
+	ExpectLenient      json.RawMessage `json:"expect_lenient"`
+	ExpectLenientError *string         `json:"expect_lenient_error"`
 }
 
 // GoResults is parity/golden/go-results.json, written by a Go test.
@@ -72,7 +80,7 @@ type GoResults struct {
 // GoResult is the Go codec's verdict on one golden case.
 type GoResult struct {
 	Name   string `json:"name"`
-	Encode string `json:"encode"`
+	Encode string `json:"encode,omitempty"` // absent for decode-only cases
 	Decode string `json:"decode"`
 	Detail string `json:"detail,omitempty"`
 }
