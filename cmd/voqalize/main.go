@@ -143,6 +143,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runConformance(args[i+1:], unknown, stdout, stderr)
 	case "types":
 		return runTypes(args[i+1:], unknown, stdout, stderr)
+	case "stage":
+		return runStage(args[i+1:], unknown, stdout, stderr)
 	default:
 		return rootFail(stderr, fmt.Sprintf("argument command: invalid choice: %s (choose from 'types', 'conformance')", pyRepr(args[i])))
 	}

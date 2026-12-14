@@ -12,11 +12,13 @@ import (
 )
 
 // typesFlags are `voqalize types`' flags, named and documented as in
-// Python's `voqalize types` (all but --scene, which writes a Stage Spec's
-// moves and comes with the Stage tools).
+// Python's `voqalize types`. --scene writes a Stage Spec's moves as Go, as
+// `voqalize stage gen --go` does (declared in phase 3; GN wires it into the
+// parser below, its help text and runTypes: doc/phase3-seams.md).
 type typesFlags struct {
 	pkg            string
 	out            string
+	scene          string
 	unionName      string
 	eventUnionName string
 	// unrecognized are the arguments it does not take, in order; the
@@ -74,6 +76,7 @@ func parseTypes(args []string) (*typesFlags, error) {
 	fs.StringVar(&f.out, "out", "", "file to write; stdout when omitted")
 	fs.StringVar(&f.unionName, "union-name", "UiAction", "name of the action union")
 	fs.StringVar(&f.eventUnionName, "event-union-name", "AppEvent", "name of the app-event union")
+	fs.StringVar(&f.scene, "scene", "", "a Stage Spec (JSON): write its moves as Go instead (`voqalize stage gen --go`)")
 
 	options := []string{"--help", "--out", "--union-name", "--event-union-name"}
 	// rest holds the positionals and the unrecognized options in the order

@@ -72,6 +72,104 @@
       "value": "per-wait timeout (s)"
     },
     {
+      "id": "cli:voqalize stage",
+      "kind": "cli_command",
+      "parent": "cli:voqalize",
+      "signature": "",
+      "value": "parseStage reads the arguments of `voqalize stage`: Stage Spec tools: generate, check, schema."
+    },
+    {
+      "id": "cli:voqalize stage check",
+      "kind": "cli_command",
+      "parent": "cli:voqalize stage",
+      "signature": "",
+      "value": "parseStageCheck reads the arguments of `voqalize stage check`, which validates and lints one or more specs."
+    },
+    {
+      "id": "cli:voqalize stage check --budget",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize stage check",
+      "signature": "names=--budget type=int default=800",
+      "value": "tokens the cue lines may take (default 800)"
+    },
+    {
+      "id": "cli:voqalize stage check --strict",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize stage check",
+      "signature": "names=--strict type=bool default=false",
+      "value": "fail on a warning too"
+    },
+    {
+      "id": "cli:voqalize stage check <spec>",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize stage check",
+      "signature": "nargs=+",
+      "value": "path to a Stage Spec (JSON)"
+    },
+    {
+      "id": "cli:voqalize stage gen",
+      "kind": "cli_command",
+      "parent": "cli:voqalize stage",
+      "signature": "",
+      "value": "parseStageGen reads the arguments of `voqalize stage gen`, which writes a spec out as Go, TypeScript and prompt lines."
+    },
+    {
+      "id": "cli:voqalize stage gen --go",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize stage gen",
+      "signature": "names=--go type=string default=\"\"",
+      "value": "the brain's moves, as a Go file"
+    },
+    {
+      "id": "cli:voqalize stage gen --go-package",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize stage gen",
+      "signature": "names=--go-package type=string default=\"\"",
+      "value": "the Go file's package; the spec's id when omitted"
+    },
+    {
+      "id": "cli:voqalize stage gen --json",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize stage gen",
+      "signature": "names=--json type=string default=\"\"",
+      "value": "the page's spec, kits merged, for a page with no build step"
+    },
+    {
+      "id": "cli:voqalize stage gen --prompt",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize stage gen",
+      "signature": "names=--prompt type=string default=\"\"",
+      "value": "the line each cue is taught with"
+    },
+    {
+      "id": "cli:voqalize stage gen --ts",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize stage gen",
+      "signature": "names=--ts type=string default=\"\"",
+      "value": "the page's scene, as a TypeScript module"
+    },
+    {
+      "id": "cli:voqalize stage gen <spec>",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize stage gen",
+      "signature": "",
+      "value": "path to the Stage Spec (JSON)"
+    },
+    {
+      "id": "cli:voqalize stage schema",
+      "kind": "cli_command",
+      "parent": "cli:voqalize stage",
+      "signature": "",
+      "value": "parseStageSchema reads the arguments of `voqalize stage schema`, which prints stage.schema.json."
+    },
+    {
+      "id": "cli:voqalize stage schema --out",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize stage schema",
+      "signature": "names=-o,--out type=string default=\"\"",
+      "value": "file to write; stdout when omitted"
+    },
+    {
       "id": "cli:voqalize types",
       "kind": "cli_command",
       "parent": "cli:voqalize",
@@ -91,6 +189,13 @@
       "parent": "cli:voqalize types",
       "signature": "names=-o,--out type=string default=\"\"",
       "value": "file to write; stdout when omitted"
+    },
+    {
+      "id": "cli:voqalize types --scene",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize types",
+      "signature": "names=--scene type=string default=\"\"",
+      "value": "a Stage Spec (JSON): write its moves as Go instead (voqalize stage gen --go)"
     },
     {
       "id": "cli:voqalize types --union-name",
@@ -2078,6 +2183,2421 @@
       "kind": "field",
       "parent": "voqalize/conformance.VoqalizeDriver",
       "signature": "map[string]bool"
+    },
+    {
+      "id": "voqalize/stage",
+      "kind": "module",
+      "parent": null,
+      "signature": ""
+    },
+    {
+      "id": "voqalize/stage.ArgSpec",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.ArgSpec.Default",
+      "kind": "field",
+      "parent": "voqalize/stage.ArgSpec",
+      "signature": "Value"
+    },
+    {
+      "id": "voqalize/stage.ArgSpec.Doc",
+      "kind": "field",
+      "parent": "voqalize/stage.ArgSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.ArgSpec.Enum",
+      "kind": "field",
+      "parent": "voqalize/stage.ArgSpec",
+      "signature": "[]string"
+    },
+    {
+      "id": "voqalize/stage.ArgSpec.Items",
+      "kind": "field",
+      "parent": "voqalize/stage.ArgSpec",
+      "signature": "*ItemSpec"
+    },
+    {
+      "id": "voqalize/stage.ArgSpec.Name",
+      "kind": "field",
+      "parent": "voqalize/stage.ArgSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.ArgSpec.Optional",
+      "kind": "field",
+      "parent": "voqalize/stage.ArgSpec",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize/stage.ArgSpec.Required",
+      "kind": "method",
+      "parent": "voqalize/stage.ArgSpec",
+      "signature": "(ArgSpec) func() bool"
+    },
+    {
+      "id": "voqalize/stage.ArgSpec.Type",
+      "kind": "field",
+      "parent": "voqalize/stage.ArgSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.ArgValue",
+      "kind": "type",
+      "parent": "voqalize/stage",
+      "signature": "= any"
+    },
+    {
+      "id": "voqalize/stage.AtChars",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "untyped int",
+      "value": "48"
+    },
+    {
+      "id": "voqalize/stage.AutoCue",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.AutoCue.Args",
+      "kind": "field",
+      "parent": "voqalize/stage.AutoCue",
+      "signature": "[]string"
+    },
+    {
+      "id": "voqalize/stage.AutoCue.Offset",
+      "kind": "field",
+      "parent": "voqalize/stage.AutoCue",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize/stage.AutoCue.Verb",
+      "kind": "field",
+      "parent": "voqalize/stage.AutoCue",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.AutoCues",
+      "kind": "type",
+      "parent": "voqalize/stage",
+      "signature": "func(sentence string, index int, placed []PlacedCue) []AutoCue"
+    },
+    {
+      "id": "voqalize/stage.By",
+      "kind": "type",
+      "parent": "voqalize/stage",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.By.UnmarshalText",
+      "kind": "method",
+      "parent": "voqalize/stage.By",
+      "signature": "(*By) func(text []byte) error"
+    },
+    {
+      "id": "voqalize/stage.ByAgent",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "By",
+      "value": "\"agent\""
+    },
+    {
+      "id": "voqalize/stage.ByVisitor",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "By",
+      "value": "\"visitor\""
+    },
+    {
+      "id": "voqalize/stage.CheckCue",
+      "kind": "type",
+      "parent": "voqalize/stage",
+      "signature": "func(raw RawCue) (RawCue, bool)"
+    },
+    {
+      "id": "voqalize/stage.CheckSpec",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(spec *StageSpec, budgetTokens int) []Finding"
+    },
+    {
+      "id": "voqalize/stage.ClaimGap",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "untyped int",
+      "value": "3"
+    },
+    {
+      "id": "voqalize/stage.ClaimIn",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(claim string, sentence string) bool"
+    },
+    {
+      "id": "voqalize/stage.CueParser",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.CueParser.Feed",
+      "kind": "method",
+      "parent": "voqalize/stage.CueParser",
+      "signature": "(*CueParser) func(chunk string) (string, []RawCue)"
+    },
+    {
+      "id": "voqalize/stage.CueParser.Flush",
+      "kind": "method",
+      "parent": "voqalize/stage.CueParser",
+      "signature": "(*CueParser) func() (string, []RawCue)"
+    },
+    {
+      "id": "voqalize/stage.CueParserOptions",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.CueParserOptions.Auto",
+      "kind": "field",
+      "parent": "voqalize/stage.CueParserOptions",
+      "signature": "AutoCues"
+    },
+    {
+      "id": "voqalize/stage.CueParserOptions.Check",
+      "kind": "field",
+      "parent": "voqalize/stage.CueParserOptions",
+      "signature": "CheckCue"
+    },
+    {
+      "id": "voqalize/stage.CueParserOptions.Logger",
+      "kind": "field",
+      "parent": "voqalize/stage.CueParserOptions",
+      "signature": "*log/slog.Logger"
+    },
+    {
+      "id": "voqalize/stage.CueParserOptions.OnUnknown",
+      "kind": "field",
+      "parent": "voqalize/stage.CueParserOptions",
+      "signature": "func(RawCue)"
+    },
+    {
+      "id": "voqalize/stage.CueParserOptions.Unit",
+      "kind": "field",
+      "parent": "voqalize/stage.CueParserOptions",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize/stage.CueWait",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "time.Duration",
+      "value": "45000000000"
+    },
+    {
+      "id": "voqalize/stage.Cueable",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(cls MoveClass) bool"
+    },
+    {
+      "id": "voqalize/stage.Delivery",
+      "kind": "type",
+      "parent": "voqalize/stage",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.DeliveryCue",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Delivery",
+      "value": "\"cue\""
+    },
+    {
+      "id": "voqalize/stage.DeliveryTool",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Delivery",
+      "value": "\"tool\""
+    },
+    {
+      "id": "voqalize/stage.Dropped",
+      "kind": "type",
+      "parent": "voqalize/stage",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.DroppedTooManyArgs",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Dropped",
+      "value": "\"too_many_args\""
+    },
+    {
+      "id": "voqalize/stage.DroppedUnknownVerb",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Dropped",
+      "value": "\"unknown_verb\""
+    },
+    {
+      "id": "voqalize/stage.DroppedUnresolved",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Dropped",
+      "value": "\"unresolved\""
+    },
+    {
+      "id": "voqalize/stage.ErrNoKit",
+      "kind": "exception",
+      "parent": "voqalize/stage",
+      "signature": "error"
+    },
+    {
+      "id": "voqalize/stage.ErrUnknownMove",
+      "kind": "exception",
+      "parent": "voqalize/stage",
+      "signature": "error"
+    },
+    {
+      "id": "voqalize/stage.EventSpec",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.EventSpec.Ask",
+      "kind": "field",
+      "parent": "voqalize/stage.EventSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.EventSpec.Doc",
+      "kind": "field",
+      "parent": "voqalize/stage.EventSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.EventSpec.ID",
+      "kind": "field",
+      "parent": "voqalize/stage.EventSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.EventSpec.Note",
+      "kind": "field",
+      "parent": "voqalize/stage.EventSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.EventSpec.Op",
+      "kind": "field",
+      "parent": "voqalize/stage.EventSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.EventSpec.React",
+      "kind": "field",
+      "parent": "voqalize/stage.EventSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.EventSpec.Slice",
+      "kind": "field",
+      "parent": "voqalize/stage.EventSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.FieldSpec",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.FieldSpec.Doc",
+      "kind": "field",
+      "parent": "voqalize/stage.FieldSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.FieldSpec.Enum",
+      "kind": "field",
+      "parent": "voqalize/stage.FieldSpec",
+      "signature": "[]string"
+    },
+    {
+      "id": "voqalize/stage.FieldSpec.Fields",
+      "kind": "field",
+      "parent": "voqalize/stage.FieldSpec",
+      "signature": "[]FieldSpec"
+    },
+    {
+      "id": "voqalize/stage.FieldSpec.Items",
+      "kind": "field",
+      "parent": "voqalize/stage.FieldSpec",
+      "signature": "*ItemSpec"
+    },
+    {
+      "id": "voqalize/stage.FieldSpec.Name",
+      "kind": "field",
+      "parent": "voqalize/stage.FieldSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.FieldSpec.Optional",
+      "kind": "field",
+      "parent": "voqalize/stage.FieldSpec",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize/stage.FieldSpec.Private",
+      "kind": "field",
+      "parent": "voqalize/stage.FieldSpec",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize/stage.FieldSpec.Sayable",
+      "kind": "method",
+      "parent": "voqalize/stage.FieldSpec",
+      "signature": "(FieldSpec) func() bool"
+    },
+    {
+      "id": "voqalize/stage.FieldSpec.Type",
+      "kind": "field",
+      "parent": "voqalize/stage.FieldSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Finding",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.Finding.Level",
+      "kind": "field",
+      "parent": "voqalize/stage.Finding",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Finding.Message",
+      "kind": "field",
+      "parent": "voqalize/stage.Finding",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Finding.String",
+      "kind": "method",
+      "parent": "voqalize/stage.Finding",
+      "signature": "(Finding) func() string"
+    },
+    {
+      "id": "voqalize/stage.Finding.Where",
+      "kind": "field",
+      "parent": "voqalize/stage.Finding",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.FinishedKeep",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "time.Duration",
+      "value": "60000000000"
+    },
+    {
+      "id": "voqalize/stage.Fired",
+      "kind": "type",
+      "parent": "voqalize/stage",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Fired.UnmarshalText",
+      "kind": "method",
+      "parent": "voqalize/stage.Fired",
+      "signature": "(*Fired) func(text []byte) error"
+    },
+    {
+      "id": "voqalize/stage.FiredAnchor",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Fired",
+      "value": "\"anchor\""
+    },
+    {
+      "id": "voqalize/stage.FiredClock",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Fired",
+      "value": "\"clock\""
+    },
+    {
+      "id": "voqalize/stage.FiredEnd",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Fired",
+      "value": "\"end\""
+    },
+    {
+      "id": "voqalize/stage.FiredFuzzy",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Fired",
+      "value": "\"fuzzy\""
+    },
+    {
+      "id": "voqalize/stage.FiredNow",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Fired",
+      "value": "\"now\""
+    },
+    {
+      "id": "voqalize/stage.FiredQuiet",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Fired",
+      "value": "\"quiet\""
+    },
+    {
+      "id": "voqalize/stage.Fold",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(text string) string"
+    },
+    {
+      "id": "voqalize/stage.Folded",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.Folded.Ask",
+      "kind": "field",
+      "parent": "voqalize/stage.Folded",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Folded.Changed",
+      "kind": "field",
+      "parent": "voqalize/stage.Folded",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize/stage.Folded.Note",
+      "kind": "field",
+      "parent": "voqalize/stage.Folded",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Folded.Slice",
+      "kind": "field",
+      "parent": "voqalize/stage.Folded",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Folded.Version",
+      "kind": "field",
+      "parent": "voqalize/stage.Folded",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize/stage.HoldingLine",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "time.Duration",
+      "value": "6000000000"
+    },
+    {
+      "id": "voqalize/stage.ItemSpec",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.ItemSpec.Enum",
+      "kind": "field",
+      "parent": "voqalize/stage.ItemSpec",
+      "signature": "[]string"
+    },
+    {
+      "id": "voqalize/stage.ItemSpec.Type",
+      "kind": "field",
+      "parent": "voqalize/stage.ItemSpec",
+      "signature": "Scalar"
+    },
+    {
+      "id": "voqalize/stage.KitSpec",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.KitSpec.Doc",
+      "kind": "field",
+      "parent": "voqalize/stage.KitSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.KitSpec.Events",
+      "kind": "field",
+      "parent": "voqalize/stage.KitSpec",
+      "signature": "[]EventSpec"
+    },
+    {
+      "id": "voqalize/stage.KitSpec.ID",
+      "kind": "field",
+      "parent": "voqalize/stage.KitSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.KitSpec.Kit",
+      "kind": "field",
+      "parent": "voqalize/stage.KitSpec",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize/stage.KitSpec.Moves",
+      "kind": "field",
+      "parent": "voqalize/stage.KitSpec",
+      "signature": "[]MoveSpec"
+    },
+    {
+      "id": "voqalize/stage.KitSpec.Slices",
+      "kind": "field",
+      "parent": "voqalize/stage.KitSpec",
+      "signature": "[]SliceSpec"
+    },
+    {
+      "id": "voqalize/stage.KitSpec.Version",
+      "kind": "field",
+      "parent": "voqalize/stage.KitSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.KitUse",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.KitUse.Events",
+      "kind": "field",
+      "parent": "voqalize/stage.KitUse",
+      "signature": "map[string]Reaction"
+    },
+    {
+      "id": "voqalize/stage.KitUse.ID",
+      "kind": "field",
+      "parent": "voqalize/stage.KitUse",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.KitUse.Major",
+      "kind": "field",
+      "parent": "voqalize/stage.KitUse",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize/stage.KitUse.Moves",
+      "kind": "field",
+      "parent": "voqalize/stage.KitUse",
+      "signature": "[]string"
+    },
+    {
+      "id": "voqalize/stage.Kits",
+      "kind": "attribute",
+      "parent": "voqalize/stage",
+      "signature": "io/fs.FS"
+    },
+    {
+      "id": "voqalize/stage.LandedAfterResult",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "time.Duration",
+      "value": "3000000000"
+    },
+    {
+      "id": "voqalize/stage.LandedAsk",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(line string) string"
+    },
+    {
+      "id": "voqalize/stage.LandedOptions",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.LandedOptions.CallRef",
+      "kind": "field",
+      "parent": "voqalize/stage.LandedOptions",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.LandedOptions.Event",
+      "kind": "field",
+      "parent": "voqalize/stage.LandedOptions",
+      "signature": "any"
+    },
+    {
+      "id": "voqalize/stage.LandedOptions.Fits",
+      "kind": "field",
+      "parent": "voqalize/stage.LandedOptions",
+      "signature": "func(Landing) bool"
+    },
+    {
+      "id": "voqalize/stage.Landing",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.Landing.Args",
+      "kind": "field",
+      "parent": "voqalize/stage.Landing",
+      "signature": "map[string]ArgValue"
+    },
+    {
+      "id": "voqalize/stage.Landing.CallRef",
+      "kind": "field",
+      "parent": "voqalize/stage.Landing",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Landing.CueArgs",
+      "kind": "field",
+      "parent": "voqalize/stage.Landing",
+      "signature": "[]string"
+    },
+    {
+      "id": "voqalize/stage.Landing.Elapsed",
+      "kind": "field",
+      "parent": "voqalize/stage.Landing",
+      "signature": "time.Duration"
+    },
+    {
+      "id": "voqalize/stage.Landing.Event",
+      "kind": "field",
+      "parent": "voqalize/stage.Landing",
+      "signature": "any"
+    },
+    {
+      "id": "voqalize/stage.Landing.Move",
+      "kind": "field",
+      "parent": "voqalize/stage.Landing",
+      "signature": "Move"
+    },
+    {
+      "id": "voqalize/stage.Landing.Result",
+      "kind": "field",
+      "parent": "voqalize/stage.Landing",
+      "signature": "*StageResult"
+    },
+    {
+      "id": "voqalize/stage.LandingFloor",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "time.Duration",
+      "value": "300000000"
+    },
+    {
+      "id": "voqalize/stage.LandingLineKeep",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "time.Duration",
+      "value": "8000000000"
+    },
+    {
+      "id": "voqalize/stage.LoadKit",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(id string) (*KitSpec, error)"
+    },
+    {
+      "id": "voqalize/stage.LoadSpec",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(data []byte) (*StageSpec, error)"
+    },
+    {
+      "id": "voqalize/stage.LoadSpecFile",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(path string) (*StageSpec, error)"
+    },
+    {
+      "id": "voqalize/stage.MatchLabel",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(want string, options []string) (string, bool)"
+    },
+    {
+      "id": "voqalize/stage.MaxArg",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "untyped int",
+      "value": "80"
+    },
+    {
+      "id": "voqalize/stage.MaxArgs",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "untyped int",
+      "value": "4"
+    },
+    {
+      "id": "voqalize/stage.MaxCue",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "untyped int",
+      "value": "220"
+    },
+    {
+      "id": "voqalize/stage.MaxToolArgs",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "untyped int",
+      "value": "12"
+    },
+    {
+      "id": "voqalize/stage.Mirror",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.Mirror.Fold",
+      "kind": "method",
+      "parent": "voqalize/stage.Mirror",
+      "signature": "(*Mirror) func(ev StageEvent) (Folded, bool)"
+    },
+    {
+      "id": "voqalize/stage.Mirror.Read",
+      "kind": "method",
+      "parent": "voqalize/stage.Mirror",
+      "signature": "(*Mirror) func(sliceID string) string"
+    },
+    {
+      "id": "voqalize/stage.Mirror.Slices",
+      "kind": "method",
+      "parent": "voqalize/stage.Mirror",
+      "signature": "(*Mirror) func() []string"
+    },
+    {
+      "id": "voqalize/stage.Mirror.Value",
+      "kind": "method",
+      "parent": "voqalize/stage.Mirror",
+      "signature": "(*Mirror) func(sliceID string) (voqalize/wire.JSON, bool)"
+    },
+    {
+      "id": "voqalize/stage.Mirror.Version",
+      "kind": "method",
+      "parent": "voqalize/stage.Mirror",
+      "signature": "(*Mirror) func(sliceID string) int"
+    },
+    {
+      "id": "voqalize/stage.Move",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.Move.Args",
+      "kind": "field",
+      "parent": "voqalize/stage.Move",
+      "signature": "[]string"
+    },
+    {
+      "id": "voqalize/stage.Move.Claims",
+      "kind": "field",
+      "parent": "voqalize/stage.Move",
+      "signature": "[]string"
+    },
+    {
+      "id": "voqalize/stage.Move.Class",
+      "kind": "field",
+      "parent": "voqalize/stage.Move",
+      "signature": "MoveClass"
+    },
+    {
+      "id": "voqalize/stage.Move.ID",
+      "kind": "field",
+      "parent": "voqalize/stage.Move",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Move.Objects",
+      "kind": "field",
+      "parent": "voqalize/stage.Move",
+      "signature": "[]string"
+    },
+    {
+      "id": "voqalize/stage.Move.Say",
+      "kind": "field",
+      "parent": "voqalize/stage.Move",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Move.Validate",
+      "kind": "method",
+      "parent": "voqalize/stage.Move",
+      "signature": "(Move) func() error"
+    },
+    {
+      "id": "voqalize/stage.Move.Verb",
+      "kind": "field",
+      "parent": "voqalize/stage.Move",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.MoveClass",
+      "kind": "type",
+      "parent": "voqalize/stage",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.MoveClassConfirmed",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "MoveClass",
+      "value": "\"confirmed\""
+    },
+    {
+      "id": "voqalize/stage.MoveClassLook",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "MoveClass",
+      "value": "\"look\""
+    },
+    {
+      "id": "voqalize/stage.MoveClassNavigate",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "MoveClass",
+      "value": "\"navigate\""
+    },
+    {
+      "id": "voqalize/stage.MoveClassReversible",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "MoveClass",
+      "value": "\"reversible\""
+    },
+    {
+      "id": "voqalize/stage.MoveSet",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.MoveSet.Add",
+      "kind": "method",
+      "parent": "voqalize/stage.MoveSet",
+      "signature": "(*MoveSet) func(m Move) error"
+    },
+    {
+      "id": "voqalize/stage.MoveSet.All",
+      "kind": "method",
+      "parent": "voqalize/stage.MoveSet",
+      "signature": "(*MoveSet) func() iter.Seq[Move]"
+    },
+    {
+      "id": "voqalize/stage.MoveSet.ByVerb",
+      "kind": "method",
+      "parent": "voqalize/stage.MoveSet",
+      "signature": "(*MoveSet) func(verb string) (Move, bool)"
+    },
+    {
+      "id": "voqalize/stage.MoveSet.Get",
+      "kind": "method",
+      "parent": "voqalize/stage.MoveSet",
+      "signature": "(*MoveSet) func(id string) (Move, bool)"
+    },
+    {
+      "id": "voqalize/stage.MoveSet.Has",
+      "kind": "method",
+      "parent": "voqalize/stage.MoveSet",
+      "signature": "(*MoveSet) func(id string) bool"
+    },
+    {
+      "id": "voqalize/stage.MoveSet.Len",
+      "kind": "method",
+      "parent": "voqalize/stage.MoveSet",
+      "signature": "(*MoveSet) func() int"
+    },
+    {
+      "id": "voqalize/stage.MoveSet.Verbs",
+      "kind": "method",
+      "parent": "voqalize/stage.MoveSet",
+      "signature": "(*MoveSet) func() []string"
+    },
+    {
+      "id": "voqalize/stage.MoveSpec",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.MoveSpec.Args",
+      "kind": "field",
+      "parent": "voqalize/stage.MoveSpec",
+      "signature": "[]ArgSpec"
+    },
+    {
+      "id": "voqalize/stage.MoveSpec.Claims",
+      "kind": "field",
+      "parent": "voqalize/stage.MoveSpec",
+      "signature": "[]string"
+    },
+    {
+      "id": "voqalize/stage.MoveSpec.Class",
+      "kind": "field",
+      "parent": "voqalize/stage.MoveSpec",
+      "signature": "MoveClass"
+    },
+    {
+      "id": "voqalize/stage.MoveSpec.Doc",
+      "kind": "field",
+      "parent": "voqalize/stage.MoveSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.MoveSpec.ID",
+      "kind": "field",
+      "parent": "voqalize/stage.MoveSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.MoveSpec.Move",
+      "kind": "method",
+      "parent": "voqalize/stage.MoveSpec",
+      "signature": "(MoveSpec) func() Move"
+    },
+    {
+      "id": "voqalize/stage.MoveSpec.Notes",
+      "kind": "field",
+      "parent": "voqalize/stage.MoveSpec",
+      "signature": "[]string"
+    },
+    {
+      "id": "voqalize/stage.MoveSpec.Objects",
+      "kind": "field",
+      "parent": "voqalize/stage.MoveSpec",
+      "signature": "[]string"
+    },
+    {
+      "id": "voqalize/stage.MoveSpec.Say",
+      "kind": "field",
+      "parent": "voqalize/stage.MoveSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.MoveSpec.Verb",
+      "kind": "field",
+      "parent": "voqalize/stage.MoveSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.NewCueParser",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(verbs []string, opts CueParserOptions) *CueParser"
+    },
+    {
+      "id": "voqalize/stage.NewMirror",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(spec *StageSpec) *Mirror"
+    },
+    {
+      "id": "voqalize/stage.NewMoveSet",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(moves ...Move) (*MoveSet, error)"
+    },
+    {
+      "id": "voqalize/stage.NewStage",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(dispatch func(voqalize.Action) error, moves *MoveSet, opts StageOptions) *Stage"
+    },
+    {
+      "id": "voqalize/stage.OnDrop",
+      "kind": "type",
+      "parent": "voqalize/stage",
+      "signature": "func(raw RawCue, why Dropped)"
+    },
+    {
+      "id": "voqalize/stage.OnLanded",
+      "kind": "type",
+      "parent": "voqalize/stage",
+      "signature": "func(l Landing) string"
+    },
+    {
+      "id": "voqalize/stage.OnProgress",
+      "kind": "type",
+      "parent": "voqalize/stage",
+      "signature": "func(p StageProgress)"
+    },
+    {
+      "id": "voqalize/stage.OnUnkept",
+      "kind": "type",
+      "parent": "voqalize/stage",
+      "signature": "func(move Move, phrase string, sentence string)"
+    },
+    {
+      "id": "voqalize/stage.Outcome",
+      "kind": "type",
+      "parent": "voqalize/stage",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Outcome.UnmarshalText",
+      "kind": "method",
+      "parent": "voqalize/stage.Outcome",
+      "signature": "(*Outcome) func(text []byte) error"
+    },
+    {
+      "id": "voqalize/stage.OutcomeApplied",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Outcome",
+      "value": "\"applied\""
+    },
+    {
+      "id": "voqalize/stage.OutcomeFailed",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Outcome",
+      "value": "\"failed\""
+    },
+    {
+      "id": "voqalize/stage.OutcomePartial",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Outcome",
+      "value": "\"partial\""
+    },
+    {
+      "id": "voqalize/stage.OutcomeRefused",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Outcome",
+      "value": "\"refused\""
+    },
+    {
+      "id": "voqalize/stage.OutcomeUndone",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Outcome",
+      "value": "\"undone\""
+    },
+    {
+      "id": "voqalize/stage.OutcomeUnknown",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Outcome",
+      "value": "\"unknown\""
+    },
+    {
+      "id": "voqalize/stage.Overlap",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "untyped float",
+      "value": "0.6"
+    },
+    {
+      "id": "voqalize/stage.PageSpec",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(spec *StageSpec) voqalize/wire.JSON"
+    },
+    {
+      "id": "voqalize/stage.Phase",
+      "kind": "type",
+      "parent": "voqalize/stage",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Phase.UnmarshalText",
+      "kind": "method",
+      "parent": "voqalize/stage.Phase",
+      "signature": "(*Phase) func(text []byte) error"
+    },
+    {
+      "id": "voqalize/stage.PhaseActing",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Phase",
+      "value": "\"acting\""
+    },
+    {
+      "id": "voqalize/stage.PhaseConfirming",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Phase",
+      "value": "\"confirming\""
+    },
+    {
+      "id": "voqalize/stage.PhaseLoading",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Phase",
+      "value": "\"loading\""
+    },
+    {
+      "id": "voqalize/stage.PhaseQueued",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Phase",
+      "value": "\"queued\""
+    },
+    {
+      "id": "voqalize/stage.PhaseRinging",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Phase",
+      "value": "\"ringing\""
+    },
+    {
+      "id": "voqalize/stage.PhaseWaitingSite",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Phase",
+      "value": "\"waiting_site\""
+    },
+    {
+      "id": "voqalize/stage.PlacedCue",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.PlacedCue.Args",
+      "kind": "field",
+      "parent": "voqalize/stage.PlacedCue",
+      "signature": "[]string"
+    },
+    {
+      "id": "voqalize/stage.PlacedCue.Verb",
+      "kind": "field",
+      "parent": "voqalize/stage.PlacedCue",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.PluginClasses",
+      "kind": "attribute",
+      "parent": "voqalize/stage",
+      "signature": "map[PluginSide][]MoveClass"
+    },
+    {
+      "id": "voqalize/stage.PluginDeadlines",
+      "kind": "attribute",
+      "parent": "voqalize/stage",
+      "signature": "map[PluginSide]time.Duration"
+    },
+    {
+      "id": "voqalize/stage.PluginSide",
+      "kind": "type",
+      "parent": "voqalize/stage",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.PluginSideBrain",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "PluginSide",
+      "value": "\"brain\""
+    },
+    {
+      "id": "voqalize/stage.PluginSidePage",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "PluginSide",
+      "value": "\"page\""
+    },
+    {
+      "id": "voqalize/stage.PluginSpec",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.PluginSpec.Args",
+      "kind": "field",
+      "parent": "voqalize/stage.PluginSpec",
+      "signature": "[]ArgSpec"
+    },
+    {
+      "id": "voqalize/stage.PluginSpec.Class",
+      "kind": "field",
+      "parent": "voqalize/stage.PluginSpec",
+      "signature": "MoveClass"
+    },
+    {
+      "id": "voqalize/stage.PluginSpec.Deadline",
+      "kind": "field",
+      "parent": "voqalize/stage.PluginSpec",
+      "signature": "time.Duration"
+    },
+    {
+      "id": "voqalize/stage.PluginSpec.Doc",
+      "kind": "field",
+      "parent": "voqalize/stage.PluginSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.PluginSpec.Egress",
+      "kind": "field",
+      "parent": "voqalize/stage.PluginSpec",
+      "signature": "[]string"
+    },
+    {
+      "id": "voqalize/stage.PluginSpec.Major",
+      "kind": "field",
+      "parent": "voqalize/stage.PluginSpec",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize/stage.PluginSpec.Name",
+      "kind": "field",
+      "parent": "voqalize/stage.PluginSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.PluginSpec.Output",
+      "kind": "field",
+      "parent": "voqalize/stage.PluginSpec",
+      "signature": "[]FieldSpec"
+    },
+    {
+      "id": "voqalize/stage.PluginSpec.PII",
+      "kind": "field",
+      "parent": "voqalize/stage.PluginSpec",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize/stage.PluginSpec.Side",
+      "kind": "field",
+      "parent": "voqalize/stage.PluginSpec",
+      "signature": "PluginSide"
+    },
+    {
+      "id": "voqalize/stage.Policies",
+      "kind": "attribute",
+      "parent": "voqalize/stage",
+      "signature": "map[MoveClass]Policy"
+    },
+    {
+      "id": "voqalize/stage.Policy",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.Policy.Deliveries",
+      "kind": "field",
+      "parent": "voqalize/stage.Policy",
+      "signature": "[]Delivery"
+    },
+    {
+      "id": "voqalize/stage.Policy.NeedsEffect",
+      "kind": "field",
+      "parent": "voqalize/stage.Policy",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize/stage.Policy.NeedsUndo",
+      "kind": "field",
+      "parent": "voqalize/stage.Policy",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize/stage.Policy.Retries",
+      "kind": "field",
+      "parent": "voqalize/stage.Policy",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize/stage.Policy.Serial",
+      "kind": "field",
+      "parent": "voqalize/stage.Policy",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize/stage.Policy.TellsModel",
+      "kind": "field",
+      "parent": "voqalize/stage.Policy",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.PromiseIn",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(objects []string, sentence string) (string, bool)"
+    },
+    {
+      "id": "voqalize/stage.PromptBudgetTokens",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "untyped int",
+      "value": "800"
+    },
+    {
+      "id": "voqalize/stage.RawCue",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.RawCue.Args",
+      "kind": "field",
+      "parent": "voqalize/stage.RawCue",
+      "signature": "[]string"
+    },
+    {
+      "id": "voqalize/stage.RawCue.At",
+      "kind": "field",
+      "parent": "voqalize/stage.RawCue",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.RawCue.Auto",
+      "kind": "field",
+      "parent": "voqalize/stage.RawCue",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize/stage.RawCue.Before",
+      "kind": "field",
+      "parent": "voqalize/stage.RawCue",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize/stage.RawCue.Resolved",
+      "kind": "field",
+      "parent": "voqalize/stage.RawCue",
+      "signature": "[]string"
+    },
+    {
+      "id": "voqalize/stage.RawCue.Sentence",
+      "kind": "field",
+      "parent": "voqalize/stage.RawCue",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.RawCue.Unit",
+      "kind": "field",
+      "parent": "voqalize/stage.RawCue",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize/stage.RawCue.Verb",
+      "kind": "field",
+      "parent": "voqalize/stage.RawCue",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.ReactGap",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "time.Duration",
+      "value": "30000000000"
+    },
+    {
+      "id": "voqalize/stage.ReactQuiet",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "time.Duration",
+      "value": "1500000000"
+    },
+    {
+      "id": "voqalize/stage.Reaction",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.Reaction.Ask",
+      "kind": "field",
+      "parent": "voqalize/stage.Reaction",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Reaction.React",
+      "kind": "field",
+      "parent": "voqalize/stage.Reaction",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Refusal",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.Refusal.Arg",
+      "kind": "field",
+      "parent": "voqalize/stage.Refusal",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Refusal.Options",
+      "kind": "field",
+      "parent": "voqalize/stage.Refusal",
+      "signature": "[]string"
+    },
+    {
+      "id": "voqalize/stage.Refusal.UnmarshalJSON",
+      "kind": "method",
+      "parent": "voqalize/stage.Refusal",
+      "signature": "(*Refusal) func(data []byte) error"
+    },
+    {
+      "id": "voqalize/stage.Refusal.Why",
+      "kind": "field",
+      "parent": "voqalize/stage.Refusal",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Refused",
+      "kind": "exception",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.Refused.CallRef",
+      "kind": "field",
+      "parent": "voqalize/stage.Refused",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Refused.Error",
+      "kind": "method",
+      "parent": "voqalize/stage.Refused",
+      "signature": "(*Refused) func() string"
+    },
+    {
+      "id": "voqalize/stage.Refused.Move",
+      "kind": "field",
+      "parent": "voqalize/stage.Refused",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Refused.Why",
+      "kind": "field",
+      "parent": "voqalize/stage.Refused",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.ReleaseChars",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "untyped int",
+      "value": "12"
+    },
+    {
+      "id": "voqalize/stage.ReleaseTokens",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "untyped int",
+      "value": "3"
+    },
+    {
+      "id": "voqalize/stage.RenderGo",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(spec *StageSpec, pkg string, source string, command string) string"
+    },
+    {
+      "id": "voqalize/stage.RenderJSON",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(spec *StageSpec) string"
+    },
+    {
+      "id": "voqalize/stage.RenderPrompt",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(spec *StageSpec) string"
+    },
+    {
+      "id": "voqalize/stage.RenderTypeScript",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(spec *StageSpec, source string, command string) string"
+    },
+    {
+      "id": "voqalize/stage.Resolve",
+      "kind": "type",
+      "parent": "voqalize/stage",
+      "signature": "func(move Move, args []string) ([]string, bool)"
+    },
+    {
+      "id": "voqalize/stage.ResultTimeouts",
+      "kind": "attribute",
+      "parent": "voqalize/stage",
+      "signature": "map[MoveClass]time.Duration"
+    },
+    {
+      "id": "voqalize/stage.Running",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.Running.CallRef",
+      "kind": "field",
+      "parent": "voqalize/stage.Running",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Running.Elapsed",
+      "kind": "field",
+      "parent": "voqalize/stage.Running",
+      "signature": "time.Duration"
+    },
+    {
+      "id": "voqalize/stage.Running.Move",
+      "kind": "field",
+      "parent": "voqalize/stage.Running",
+      "signature": "Move"
+    },
+    {
+      "id": "voqalize/stage.Running.Phase",
+      "kind": "field",
+      "parent": "voqalize/stage.Running",
+      "signature": "Phase"
+    },
+    {
+      "id": "voqalize/stage.Running.Shown",
+      "kind": "field",
+      "parent": "voqalize/stage.Running",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize/stage.Scalar",
+      "kind": "type",
+      "parent": "voqalize/stage",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.ScalarBoolean",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Scalar",
+      "value": "\"boolean\""
+    },
+    {
+      "id": "voqalize/stage.ScalarInteger",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Scalar",
+      "value": "\"integer\""
+    },
+    {
+      "id": "voqalize/stage.ScalarNumber",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Scalar",
+      "value": "\"number\""
+    },
+    {
+      "id": "voqalize/stage.ScalarString",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "Scalar",
+      "value": "\"string\""
+    },
+    {
+      "id": "voqalize/stage.SendOptions",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.SendOptions.NoQueue",
+      "kind": "field",
+      "parent": "voqalize/stage.SendOptions",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize/stage.SendOptions.When",
+      "kind": "field",
+      "parent": "voqalize/stage.SendOptions",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Sentences",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(text string) []string"
+    },
+    {
+      "id": "voqalize/stage.SliceSpec",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.SliceSpec.Doc",
+      "kind": "field",
+      "parent": "voqalize/stage.SliceSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.SliceSpec.Fields",
+      "kind": "field",
+      "parent": "voqalize/stage.SliceSpec",
+      "signature": "[]FieldSpec"
+    },
+    {
+      "id": "voqalize/stage.SliceSpec.ID",
+      "kind": "field",
+      "parent": "voqalize/stage.SliceSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.SliceSpec.Window",
+      "kind": "field",
+      "parent": "voqalize/stage.SliceSpec",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize/stage.SpecSchema",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func() voqalize/wire.JSON"
+    },
+    {
+      "id": "voqalize/stage.SpecVersion",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "untyped int",
+      "value": "1"
+    },
+    {
+      "id": "voqalize/stage.Stage",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.Stage.Abandon",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func(callRef string, detail string) (StageResult, bool)"
+    },
+    {
+      "id": "voqalize/stage.Stage.BeginTurn",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func()"
+    },
+    {
+      "id": "voqalize/stage.Stage.Busy",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func() string"
+    },
+    {
+      "id": "voqalize/stage.Stage.Cue",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func(raw RawCue) (string, error)"
+    },
+    {
+      "id": "voqalize/stage.Stage.Cued",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func(out voqalize.Speaker) voqalize.Speaker"
+    },
+    {
+      "id": "voqalize/stage.Stage.EndTurn",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func() []Unkept"
+    },
+    {
+      "id": "voqalize/stage.Stage.Expire",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func() []StageResult"
+    },
+    {
+      "id": "voqalize/stage.Stage.Handle",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func(ev voqalize.AppEvent) any"
+    },
+    {
+      "id": "voqalize/stage.Stage.Hello",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func() (StageHello, bool)"
+    },
+    {
+      "id": "voqalize/stage.Stage.Holding",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func(after time.Duration) []Running"
+    },
+    {
+      "id": "voqalize/stage.Stage.Landed",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func(moves []string, opts LandedOptions) string"
+    },
+    {
+      "id": "voqalize/stage.Stage.LinesWaiting",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func() bool"
+    },
+    {
+      "id": "voqalize/stage.Stage.Mirror",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func() *Mirror"
+    },
+    {
+      "id": "voqalize/stage.Stage.MoveOf",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func(callRef string) (Move, bool)"
+    },
+    {
+      "id": "voqalize/stage.Stage.Moves",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func() *MoveSet"
+    },
+    {
+      "id": "voqalize/stage.Stage.NextDeadline",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func() (time.Time, bool)"
+    },
+    {
+      "id": "voqalize/stage.Stage.Queued",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func() string"
+    },
+    {
+      "id": "voqalize/stage.Stage.Reaction",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func() string"
+    },
+    {
+      "id": "voqalize/stage.Stage.Running",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func() []Running"
+    },
+    {
+      "id": "voqalize/stage.Stage.Send",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func(move string, args map[string]ArgValue, opts SendOptions) (string, error)"
+    },
+    {
+      "id": "voqalize/stage.Stage.Shown",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func(callRef string) bool"
+    },
+    {
+      "id": "voqalize/stage.Stage.TakeLines",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func() []string"
+    },
+    {
+      "id": "voqalize/stage.Stage.TakeReaction",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func() string"
+    },
+    {
+      "id": "voqalize/stage.Stage.Timeout",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func(cls MoveClass) time.Duration"
+    },
+    {
+      "id": "voqalize/stage.Stage.VisitorSpoke",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func()"
+    },
+    {
+      "id": "voqalize/stage.Stage.Watch",
+      "kind": "method",
+      "parent": "voqalize/stage.Stage",
+      "signature": "(*Stage) func(ctx context.Context, onExpired func(StageResult) error, opts WatchOptions) error"
+    },
+    {
+      "id": "voqalize/stage.StageContract",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "untyped int",
+      "value": "1"
+    },
+    {
+      "id": "voqalize/stage.StageCue",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.StageCue.ActionName",
+      "kind": "method",
+      "parent": "voqalize/stage.StageCue",
+      "signature": "(StageCue) func() string"
+    },
+    {
+      "id": "voqalize/stage.StageCue.Args",
+      "kind": "field",
+      "parent": "voqalize/stage.StageCue",
+      "signature": "[]string"
+    },
+    {
+      "id": "voqalize/stage.StageCue.At",
+      "kind": "field",
+      "parent": "voqalize/stage.StageCue",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.StageCue.Before",
+      "kind": "field",
+      "parent": "voqalize/stage.StageCue",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize/stage.StageCue.CallRef",
+      "kind": "field",
+      "parent": "voqalize/stage.StageCue",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.StageCue.Move",
+      "kind": "field",
+      "parent": "voqalize/stage.StageCue",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.StageCue.Unit",
+      "kind": "field",
+      "parent": "voqalize/stage.StageCue",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize/stage.StageCue.Verb",
+      "kind": "field",
+      "parent": "voqalize/stage.StageCue",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.StageEvent",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.StageEvent.By",
+      "kind": "field",
+      "parent": "voqalize/stage.StageEvent",
+      "signature": "By"
+    },
+    {
+      "id": "voqalize/stage.StageEvent.CallRef",
+      "kind": "field",
+      "parent": "voqalize/stage.StageEvent",
+      "signature": "*string"
+    },
+    {
+      "id": "voqalize/stage.StageEvent.Data",
+      "kind": "field",
+      "parent": "voqalize/stage.StageEvent",
+      "signature": "map[string]voqalize/wire.JSON"
+    },
+    {
+      "id": "voqalize/stage.StageEvent.EventName",
+      "kind": "method",
+      "parent": "voqalize/stage.StageEvent",
+      "signature": "(StageEvent) func() string"
+    },
+    {
+      "id": "voqalize/stage.StageEvent.Name",
+      "kind": "field",
+      "parent": "voqalize/stage.StageEvent",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.StageEvents",
+      "kind": "attribute",
+      "parent": "voqalize/stage",
+      "signature": "*voqalize.AppEvents"
+    },
+    {
+      "id": "voqalize/stage.StageHello",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.StageHello.Contract",
+      "kind": "field",
+      "parent": "voqalize/stage.StageHello",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize/stage.StageHello.EventName",
+      "kind": "method",
+      "parent": "voqalize/stage.StageHello",
+      "signature": "(StageHello) func() string"
+    },
+    {
+      "id": "voqalize/stage.StageHello.Runtime",
+      "kind": "field",
+      "parent": "voqalize/stage.StageHello",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.StageHello.Title",
+      "kind": "field",
+      "parent": "voqalize/stage.StageHello",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.StageHello.URL",
+      "kind": "field",
+      "parent": "voqalize/stage.StageHello",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.StageMove",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.StageMove.ActionName",
+      "kind": "method",
+      "parent": "voqalize/stage.StageMove",
+      "signature": "(StageMove) func() string"
+    },
+    {
+      "id": "voqalize/stage.StageMove.Args",
+      "kind": "field",
+      "parent": "voqalize/stage.StageMove",
+      "signature": "map[string]ArgValue"
+    },
+    {
+      "id": "voqalize/stage.StageMove.CallRef",
+      "kind": "field",
+      "parent": "voqalize/stage.StageMove",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.StageMove.Move",
+      "kind": "field",
+      "parent": "voqalize/stage.StageMove",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.StageMove.When",
+      "kind": "field",
+      "parent": "voqalize/stage.StageMove",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.StageOptions",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.StageOptions.Backstop",
+      "kind": "field",
+      "parent": "voqalize/stage.StageOptions",
+      "signature": "AutoCues"
+    },
+    {
+      "id": "voqalize/stage.StageOptions.Clock",
+      "kind": "field",
+      "parent": "voqalize/stage.StageOptions",
+      "signature": "func() time.Time"
+    },
+    {
+      "id": "voqalize/stage.StageOptions.Logger",
+      "kind": "field",
+      "parent": "voqalize/stage.StageOptions",
+      "signature": "*log/slog.Logger"
+    },
+    {
+      "id": "voqalize/stage.StageOptions.Mirror",
+      "kind": "field",
+      "parent": "voqalize/stage.StageOptions",
+      "signature": "*Mirror"
+    },
+    {
+      "id": "voqalize/stage.StageOptions.OnDrop",
+      "kind": "field",
+      "parent": "voqalize/stage.StageOptions",
+      "signature": "OnDrop"
+    },
+    {
+      "id": "voqalize/stage.StageOptions.OnLanded",
+      "kind": "field",
+      "parent": "voqalize/stage.StageOptions",
+      "signature": "OnLanded"
+    },
+    {
+      "id": "voqalize/stage.StageOptions.OnProgress",
+      "kind": "field",
+      "parent": "voqalize/stage.StageOptions",
+      "signature": "OnProgress"
+    },
+    {
+      "id": "voqalize/stage.StageOptions.OnUnkept",
+      "kind": "field",
+      "parent": "voqalize/stage.StageOptions",
+      "signature": "OnUnkept"
+    },
+    {
+      "id": "voqalize/stage.StageOptions.Resolve",
+      "kind": "field",
+      "parent": "voqalize/stage.StageOptions",
+      "signature": "Resolve"
+    },
+    {
+      "id": "voqalize/stage.StageOptions.ResultTimeout",
+      "kind": "field",
+      "parent": "voqalize/stage.StageOptions",
+      "signature": "time.Duration"
+    },
+    {
+      "id": "voqalize/stage.StageOptions.ResultTimeouts",
+      "kind": "field",
+      "parent": "voqalize/stage.StageOptions",
+      "signature": "map[MoveClass]time.Duration"
+    },
+    {
+      "id": "voqalize/stage.StagePageEvents",
+      "kind": "attribute",
+      "parent": "voqalize/stage",
+      "signature": "*voqalize.AppEvents"
+    },
+    {
+      "id": "voqalize/stage.StageProgress",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.StageProgress.CallRef",
+      "kind": "field",
+      "parent": "voqalize/stage.StageProgress",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.StageProgress.Elapsed",
+      "kind": "field",
+      "parent": "voqalize/stage.StageProgress",
+      "signature": "time.Duration"
+    },
+    {
+      "id": "voqalize/stage.StageProgress.EventName",
+      "kind": "method",
+      "parent": "voqalize/stage.StageProgress",
+      "signature": "(StageProgress) func() string"
+    },
+    {
+      "id": "voqalize/stage.StageProgress.Move",
+      "kind": "field",
+      "parent": "voqalize/stage.StageProgress",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.StageProgress.Phase",
+      "kind": "field",
+      "parent": "voqalize/stage.StageProgress",
+      "signature": "Phase"
+    },
+    {
+      "id": "voqalize/stage.StageResult",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.StageResult.CallRef",
+      "kind": "field",
+      "parent": "voqalize/stage.StageResult",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.StageResult.Detail",
+      "kind": "field",
+      "parent": "voqalize/stage.StageResult",
+      "signature": "*string"
+    },
+    {
+      "id": "voqalize/stage.StageResult.EventName",
+      "kind": "method",
+      "parent": "voqalize/stage.StageResult",
+      "signature": "(StageResult) func() string"
+    },
+    {
+      "id": "voqalize/stage.StageResult.Fired",
+      "kind": "field",
+      "parent": "voqalize/stage.StageResult",
+      "signature": "*Fired"
+    },
+    {
+      "id": "voqalize/stage.StageResult.FiredAfter",
+      "kind": "field",
+      "parent": "voqalize/stage.StageResult",
+      "signature": "*time.Duration"
+    },
+    {
+      "id": "voqalize/stage.StageResult.Lag",
+      "kind": "field",
+      "parent": "voqalize/stage.StageResult",
+      "signature": "*time.Duration"
+    },
+    {
+      "id": "voqalize/stage.StageResult.Late",
+      "kind": "field",
+      "parent": "voqalize/stage.StageResult",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize/stage.StageResult.Move",
+      "kind": "field",
+      "parent": "voqalize/stage.StageResult",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.StageResult.Moved",
+      "kind": "field",
+      "parent": "voqalize/stage.StageResult",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize/stage.StageResult.Outcome",
+      "kind": "field",
+      "parent": "voqalize/stage.StageResult",
+      "signature": "Outcome"
+    },
+    {
+      "id": "voqalize/stage.StageResult.QueuedAfter",
+      "kind": "field",
+      "parent": "voqalize/stage.StageResult",
+      "signature": "*time.Duration"
+    },
+    {
+      "id": "voqalize/stage.StageResult.Refused",
+      "kind": "field",
+      "parent": "voqalize/stage.StageResult",
+      "signature": "[]Refusal"
+    },
+    {
+      "id": "voqalize/stage.StageResult.ResultAfter",
+      "kind": "field",
+      "parent": "voqalize/stage.StageResult",
+      "signature": "*time.Duration"
+    },
+    {
+      "id": "voqalize/stage.StageResult.RingedAfter",
+      "kind": "field",
+      "parent": "voqalize/stage.StageResult",
+      "signature": "*time.Duration"
+    },
+    {
+      "id": "voqalize/stage.StageResult.Took",
+      "kind": "field",
+      "parent": "voqalize/stage.StageResult",
+      "signature": "time.Duration"
+    },
+    {
+      "id": "voqalize/stage.StageSpec",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.StageSpec.Canonical",
+      "kind": "method",
+      "parent": "voqalize/stage.StageSpec",
+      "signature": "(*StageSpec) func() string"
+    },
+    {
+      "id": "voqalize/stage.StageSpec.Event",
+      "kind": "method",
+      "parent": "voqalize/stage.StageSpec",
+      "signature": "(*StageSpec) func(id string) (EventSpec, bool)"
+    },
+    {
+      "id": "voqalize/stage.StageSpec.Events",
+      "kind": "field",
+      "parent": "voqalize/stage.StageSpec",
+      "signature": "[]EventSpec"
+    },
+    {
+      "id": "voqalize/stage.StageSpec.Get",
+      "kind": "method",
+      "parent": "voqalize/stage.StageSpec",
+      "signature": "(*StageSpec) func(moveID string) (MoveSpec, bool)"
+    },
+    {
+      "id": "voqalize/stage.StageSpec.ID",
+      "kind": "field",
+      "parent": "voqalize/stage.StageSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.StageSpec.Kits",
+      "kind": "field",
+      "parent": "voqalize/stage.StageSpec",
+      "signature": "[]KitUse"
+    },
+    {
+      "id": "voqalize/stage.StageSpec.Languages",
+      "kind": "field",
+      "parent": "voqalize/stage.StageSpec",
+      "signature": "[]string"
+    },
+    {
+      "id": "voqalize/stage.StageSpec.MoveSet",
+      "kind": "method",
+      "parent": "voqalize/stage.StageSpec",
+      "signature": "(*StageSpec) func() *MoveSet"
+    },
+    {
+      "id": "voqalize/stage.StageSpec.Moves",
+      "kind": "field",
+      "parent": "voqalize/stage.StageSpec",
+      "signature": "[]MoveSpec"
+    },
+    {
+      "id": "voqalize/stage.StageSpec.Plugins",
+      "kind": "field",
+      "parent": "voqalize/stage.StageSpec",
+      "signature": "[]PluginSpec"
+    },
+    {
+      "id": "voqalize/stage.StageSpec.PromptLines",
+      "kind": "method",
+      "parent": "voqalize/stage.StageSpec",
+      "signature": "(*StageSpec) func() []string"
+    },
+    {
+      "id": "voqalize/stage.StageSpec.SHA256",
+      "kind": "method",
+      "parent": "voqalize/stage.StageSpec",
+      "signature": "(*StageSpec) func() string"
+    },
+    {
+      "id": "voqalize/stage.StageSpec.Schema",
+      "kind": "field",
+      "parent": "voqalize/stage.StageSpec",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.StageSpec.Slice",
+      "kind": "method",
+      "parent": "voqalize/stage.StageSpec",
+      "signature": "(*StageSpec) func(id string) (SliceSpec, bool)"
+    },
+    {
+      "id": "voqalize/stage.StageSpec.Slices",
+      "kind": "field",
+      "parent": "voqalize/stage.StageSpec",
+      "signature": "[]SliceSpec"
+    },
+    {
+      "id": "voqalize/stage.StageSpec.Stage",
+      "kind": "field",
+      "parent": "voqalize/stage.StageSpec",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize/stage.Tokens",
+      "kind": "function",
+      "parent": "voqalize/stage",
+      "signature": "func(text string) []string"
+    },
+    {
+      "id": "voqalize/stage.Unkept",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.Unkept.Move",
+      "kind": "field",
+      "parent": "voqalize/stage.Unkept",
+      "signature": "Move"
+    },
+    {
+      "id": "voqalize/stage.Unkept.Phrase",
+      "kind": "field",
+      "parent": "voqalize/stage.Unkept",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Unkept.Sentence",
+      "kind": "field",
+      "parent": "voqalize/stage.Unkept",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.Value",
+      "kind": "type",
+      "parent": "voqalize/stage",
+      "signature": "= any"
+    },
+    {
+      "id": "voqalize/stage.VerbReach",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "untyped int",
+      "value": "3"
+    },
+    {
+      "id": "voqalize/stage.WatchOptions",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.WatchOptions.Poll",
+      "kind": "field",
+      "parent": "voqalize/stage.WatchOptions",
+      "signature": "time.Duration"
+    },
+    {
+      "id": "voqalize/stage.WatchOptions.Sleep",
+      "kind": "field",
+      "parent": "voqalize/stage.WatchOptions",
+      "signature": "func(ctx context.Context, d time.Duration) error"
+    },
+    {
+      "id": "voqalize/stage.Window",
+      "kind": "constant",
+      "parent": "voqalize/stage",
+      "signature": "untyped int",
+      "value": "20"
     },
     {
       "id": "voqalize/wire",
