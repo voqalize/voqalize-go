@@ -306,7 +306,7 @@ items:
   voqalize.sdk._portable.declare: {status: pending, phase: 4, go: voqalize/voice.NewTool, reason: "builds a Tool from a function; Go cannot read a func signature at runtime, so NewTool takes the name, description and input schema explicitly"}
   voqalize.sdk.configure_logging: {status: pending, phase: 2, go: voqalize.NewLogHandler, reason: "Go way: a slog.Handler rendering the session fields that the app installs (slog.SetDefault); no loguru sink"}
   voqalize.sdk.run_session: {status: differs, go: voqalize.RunSession, reason: "RunSession(ctx, ch Channel, newBrain, opts) (handoff mapping rules)"}
-  voqalize.sdk.serve: {status: pending, phase: 2, go: voqalize.Serve, reason: "Serve(ctx, newBrain, ServeOptions{APIKey, CortexURL}) (handoff mapping rules)"}
+  voqalize.sdk.serve: {status: differs, go: voqalize.Serve, reason: "Serve(ctx, newBrain, ServeOptions{APIKey, Version, CortexURL, ...}) (handoff mapping rules); returns the error instead of raising, ctx's error when ctx ends"}
   voqalize.sdk.session_context: {status: pending, phase: 2, go: voqalize.WithSession, reason: "Go way: WithSession(ctx, sessionID, agentID) returns a context.Context carrying the session fields the slog handler renders; no context manager"}
 
   # --- voqalize.sdk._portable (only Tool survives, as voqalize/voice.Tool; listed by reachability) ---
@@ -858,10 +858,10 @@ items:
   voqalize.sdk.wire: {status: same, go: voqalize/wire}
   voqalize.sdk.wire.AckConfig: {status: same, go: voqalize/wire.AckConfig}
   voqalize.sdk.wire.AckConfig.enabled: {status: same, go: voqalize/wire.AckConfig.Enabled}
-  voqalize.sdk.wire.AuthRejected: {status: pending, phase: 2, go: voqalize/wire.AuthRejected}
-  voqalize.sdk.wire.AuthRejected.code: {status: pending, phase: 2, go: voqalize/wire.AuthRejected.Code}
-  voqalize.sdk.wire.AuthRejected.reason: {status: pending, phase: 2, go: voqalize/wire.AuthRejected.Reason}
-  voqalize.sdk.wire.AuthRejected.status: {status: pending, phase: 2, go: voqalize/wire.AuthRejected.Status}
+  voqalize.sdk.wire.AuthRejected: {status: same, go: voqalize/wire.AuthRejected, reason: "unwraps to a *PermanentClose, so errors.As matches both, as the Python subclass does"}
+  voqalize.sdk.wire.AuthRejected.code: {status: same, go: voqalize/wire.AuthRejected.Code}
+  voqalize.sdk.wire.AuthRejected.reason: {status: same, go: voqalize/wire.AuthRejected.Reason}
+  voqalize.sdk.wire.AuthRejected.status: {status: same, go: voqalize/wire.AuthRejected.Status}
   voqalize.sdk.wire.CancelFrame: {status: same, go: voqalize/wire.CancelFrame}
   voqalize.sdk.wire.CancelFrame.reason: {status: same, go: voqalize/wire.CancelFrame.Reason}
   voqalize.sdk.wire.Capability: {status: same, go: voqalize/wire.Capability}
@@ -901,14 +901,14 @@ items:
   voqalize.sdk.wire.LateConfig.enabled: {status: same, go: voqalize/wire.LateConfig.Enabled}
   voqalize.sdk.wire.LateConfig.text: {status: same, go: voqalize/wire.LateConfig.Text}
   voqalize.sdk.wire.MalformedFrameError: {status: same, go: voqalize/wire.MalformedFrameError}
-  voqalize.sdk.wire.MultiplexedWire: {status: pending, phase: 2, go: voqalize/wire.MultiplexedWire}
-  voqalize.sdk.wire.MultiplexedWire.close: {status: pending, phase: 2, go: voqalize/wire.MultiplexedWire.Close}
-  voqalize.sdk.wire.MultiplexedWire.recv: {status: pending, phase: 2, go: voqalize/wire.MultiplexedWire.Recv}
-  voqalize.sdk.wire.MultiplexedWire.send: {status: pending, phase: 2, go: voqalize/wire.MultiplexedWire.Send}
-  voqalize.sdk.wire.MultiplexedWire.start: {status: pending, phase: 2, go: voqalize/wire.MultiplexedWire.Start}
-  voqalize.sdk.wire.PermanentClose: {status: pending, phase: 2, go: voqalize/wire.PermanentClose}
-  voqalize.sdk.wire.PermanentClose.code: {status: pending, phase: 2, go: voqalize/wire.PermanentClose.Code}
-  voqalize.sdk.wire.PermanentClose.reason: {status: pending, phase: 2, go: voqalize/wire.PermanentClose.Reason}
+  voqalize.sdk.wire.MultiplexedWire: {status: same, go: voqalize/wire.MultiplexedWire}
+  voqalize.sdk.wire.MultiplexedWire.close: {status: differs, go: voqalize/wire.MultiplexedWire.Close, reason: "Close() error always closes with 1000; Python close(code=1000) takes a code"}
+  voqalize.sdk.wire.MultiplexedWire.recv: {status: differs, go: voqalize/wire.MultiplexedWire.Recv, reason: "Recv(ctx) returns the session id as a [16]byte (a map key), not 16 bytes in a tuple"}
+  voqalize.sdk.wire.MultiplexedWire.send: {status: differs, go: voqalize/wire.MultiplexedWire.Send, reason: "Send(ctx, [16]byte, payload): the type fixes the session id length, where Python raises ValueError for one not 16 bytes"}
+  voqalize.sdk.wire.MultiplexedWire.start: {status: same, go: voqalize/wire.MultiplexedWire.Start}
+  voqalize.sdk.wire.PermanentClose: {status: same, go: voqalize/wire.PermanentClose}
+  voqalize.sdk.wire.PermanentClose.code: {status: same, go: voqalize/wire.PermanentClose.Code}
+  voqalize.sdk.wire.PermanentClose.reason: {status: same, go: voqalize/wire.PermanentClose.Reason}
   voqalize.sdk.wire.RTVIFrame: {status: same, go: voqalize/wire.RTVIFrame}
   voqalize.sdk.wire.RTVIFrame.data: {status: differs, go: voqalize/wire.RTVIFrame.Data, reason: "wire.JSON (the exact JSON text; nil = None) instead of a decoded Python value"}
   voqalize.sdk.wire.RTVIFrame.id: {status: same, go: voqalize/wire.RTVIFrame.ID}
@@ -965,21 +965,21 @@ items:
   voqalize.sdk.wire.UserMessageFrame.turn_id: {status: same, go: voqalize/wire.UserMessageFrame.TurnID}
   voqalize.sdk.wire.Voice: {status: not_in_go, reason: "deprecated enum; Go names voices with string ids (TTSConfig.Voice *string) (owner 2026-12-14)"}
   voqalize.sdk.wire.WIRE_VERSION: {status: same, go: voqalize/wire.WireVersion}
-  voqalize.sdk.wire.Wire: {status: pending, phase: 2, go: voqalize/wire.Wire}
-  voqalize.sdk.wire.Wire.close: {status: pending, phase: 2, go: voqalize/wire.Wire.Close}
-  voqalize.sdk.wire.Wire.recv: {status: pending, phase: 2, go: voqalize/wire.Wire.Recv}
-  voqalize.sdk.wire.Wire.send: {status: pending, phase: 2, go: voqalize/wire.Wire.Send}
-  voqalize.sdk.wire.Wire.start: {status: pending, phase: 2, go: voqalize/wire.Wire.Start}
-  voqalize.sdk.wire.WireClosed: {status: pending, phase: 2, go: voqalize/wire.ErrWireClosed, reason: "sentinel matched with errors.Is (Go naming for a sentinel error)"}
-  voqalize.sdk.wire.WireConfig: {status: pending, phase: 2, go: voqalize/wire.WireConfig}
-  voqalize.sdk.wire.WireConfig.backoff_jitter: {status: pending, phase: 2, go: voqalize/wire.WireConfig.BackoffJitter}
-  voqalize.sdk.wire.WireConfig.backoff_multiplier: {status: pending, phase: 2, go: voqalize/wire.WireConfig.BackoffMultiplier}
-  voqalize.sdk.wire.WireConfig.connect_timeout: {status: pending, phase: 2, go: voqalize/wire.WireConfig.ConnectTimeout}
-  voqalize.sdk.wire.WireConfig.headers: {status: pending, phase: 2, go: voqalize/wire.WireConfig.Headers}
-  voqalize.sdk.wire.WireConfig.headers_provider: {status: pending, phase: 2, go: voqalize/wire.WireConfig.HeadersProvider}
-  voqalize.sdk.wire.WireConfig.initial_backoff_seconds: {status: pending, phase: 2, go: voqalize/wire.WireConfig.InitialBackoff, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
-  voqalize.sdk.wire.WireConfig.max_backoff_seconds: {status: pending, phase: 2, go: voqalize/wire.WireConfig.MaxBackoff, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
-  voqalize.sdk.wire.WireConfig.url: {status: pending, phase: 2, go: voqalize/wire.WireConfig.URL}
+  voqalize.sdk.wire.Wire: {status: same, go: voqalize/wire.Wire}
+  voqalize.sdk.wire.Wire.close: {status: differs, go: voqalize/wire.Wire.Close, reason: "Close() error always closes with 1000; Python close(code=1000) takes a code"}
+  voqalize.sdk.wire.Wire.recv: {status: same, go: voqalize/wire.Wire.Recv}
+  voqalize.sdk.wire.Wire.send: {status: same, go: voqalize/wire.Wire.Send}
+  voqalize.sdk.wire.Wire.start: {status: same, go: voqalize/wire.Wire.Start}
+  voqalize.sdk.wire.WireClosed: {status: differs, go: voqalize/wire.ErrWireClosed, reason: "sentinel matched with errors.Is (Go naming for a sentinel error)"}
+  voqalize.sdk.wire.WireConfig: {status: differs, go: voqalize/wire.WireConfig, reason: "zero values mean Python's defaults (BackoffJitter < 0 means none); durations are time.Duration"}
+  voqalize.sdk.wire.WireConfig.backoff_jitter: {status: differs, go: voqalize/wire.WireConfig.BackoffJitter, reason: "0 means the default 0.1; a negative value turns jitter off (Python passes 0)"}
+  voqalize.sdk.wire.WireConfig.backoff_multiplier: {status: same, go: voqalize/wire.WireConfig.BackoffMultiplier, reason: "0 means the default 2.0"}
+  voqalize.sdk.wire.WireConfig.connect_timeout: {status: differs, go: voqalize/wire.WireConfig.ConnectTimeout, reason: "time.Duration instead of float seconds; 0 means 10 s"}
+  voqalize.sdk.wire.WireConfig.headers: {status: same, go: voqalize/wire.WireConfig.Headers}
+  voqalize.sdk.wire.WireConfig.headers_provider: {status: same, go: voqalize/wire.WireConfig.HeadersProvider}
+  voqalize.sdk.wire.WireConfig.initial_backoff_seconds: {status: differs, go: voqalize/wire.WireConfig.InitialBackoff, reason: "time.Duration, unit suffix dropped (owner 2026-12-14); 0 means 100 ms"}
+  voqalize.sdk.wire.WireConfig.max_backoff_seconds: {status: differs, go: voqalize/wire.WireConfig.MaxBackoff, reason: "time.Duration, unit suffix dropped (owner 2026-12-14); 0 means 60 s"}
+  voqalize.sdk.wire.WireConfig.url: {status: same, go: voqalize/wire.WireConfig.URL}
   voqalize.sdk.wire.WireSerializer: {status: same, go: voqalize/wire.WireSerializer}
   voqalize.sdk.wire.WireSerializer.deserialize: {status: same, go: voqalize/wire.WireSerializer.Deserialize}
   voqalize.sdk.wire.WireSerializer.deserialize_message: {status: same, go: voqalize/wire.WireSerializer.DeserializeMessage}
@@ -1004,7 +1004,7 @@ items:
   voqalize.sdk.wire.transport.CLOSE_AGENT_GONE: {status: not_in_go, reason: "implementation module, not public API; undocumented, not in voqalize.sdk.wire.__all__. Cortex transport detail, internal in Go"}
   voqalize.sdk.wire.transport.CLOSE_NO_AGENT: {status: not_in_go, reason: "implementation module, not public API; undocumented, not in voqalize.sdk.wire.__all__. Cortex transport detail, internal in Go"}
   voqalize.sdk.wire.transport.FATAL_HTTP_STATUSES: {status: not_in_go, reason: "implementation module, not public API; undocumented, not in voqalize.sdk.wire.__all__. Cortex transport detail, internal in Go"}
-  voqalize.sdk.wire.transport.OnReconnect: {status: pending, phase: 2, go: voqalize/wire.OnReconnect, reason: "callback type of MultiplexedWire, which is in voqalize.sdk.wire.__all__"}
+  voqalize.sdk.wire.transport.OnReconnect: {status: differs, go: voqalize/wire.OnReconnect, reason: "func(ctx) error, the error logged as Python logs a raised exception; callback type of MultiplexedWire"}
   voqalize.sdk.wire.transport.SESSION_ID_LEN: {status: not_in_go, reason: "implementation module, not public API; undocumented, not in voqalize.sdk.wire.__all__. Cortex transport detail, internal in Go"}
   voqalize.sdk.wire.transport._Connection: {status: not_in_go, reason: "private base of Wire and MultiplexedWire; its methods are listed (and mapped) on both"}
 
@@ -1056,6 +1056,7 @@ go_only:
   voqalize.RTVIHandler.OnRTVI: {reason: "the one method of the optional-hook interface; Python's Brain.on_rtvi maps to the interface itself"}
   voqalize.RequestRejected.Error: {reason: "Go's error method; Python's exception message has no item of its own"}
   voqalize.RunOptions: {reason: "options struct for RunSession (run_session's keyword arguments): Go takes an options struct where Python takes keyword arguments"}
+  voqalize.ServeOptions: {reason: "options struct for Serve (serve's keyword arguments, CortexAgent's): Go takes an options struct where Python takes keyword arguments"}
   voqalize.SessionEnder.OnSessionEnd: {reason: "the one method of the optional-hook interface; Python's Brain.on_session_end maps to the interface itself"}
   voqalize.SessionStarter.OnSessionStart: {reason: "the one method of the optional-hook interface; Python's Brain.on_session_start maps to the interface itself"}
   voqalize.UnsupportedError.Error: {reason: "Go's error method; Python's exception message has no item of its own"}
@@ -1077,10 +1078,15 @@ go_only:
   voqalize/conformance.StartOptions: {reason: "options struct for VoqalizeDriver.StartSession: Go takes an options struct where Python takes keyword arguments"}
   voqalize/conformance.SuiteOptions: {reason: "options struct for RunSuite and Run: Go takes an options struct where Python takes keyword arguments"}
   voqalize/conformance.TurnOptions: {reason: "options struct for VoqalizeDriver.UserSays: Go takes an options struct where Python takes keyword arguments"}
+  voqalize/wire.AuthRejected.Error: {reason: "Go's error method; Python's exception message has no item of its own"}
+  voqalize/wire.AuthRejected.Unwrap: {reason: "returns the *PermanentClose an AuthRejected is (Python: AuthRejected subclasses PermanentClose)"}
   voqalize/wire.JSON: {reason: "the exact JSON text of init/data, so key order and numbers round-trip byte-equal to Python's json.dumps (Python holds decoded dicts)"}
   voqalize/wire.MalformedFrameError.Error: {reason: "Go's error method; Python's exception message has no item of its own"}
   voqalize/wire.MalformedFrameError.Unwrap: {reason: "Go's error chain: the cause Python chains with raise ... from"}
   voqalize/wire.NewJSON: {reason: "builds a wire.JSON from a Go value, written as Python's json.dumps writes it"}
+  voqalize/wire.NewMultiplexedWire: {reason: "MultiplexedWire's constructor (Python's MultiplexedWire(config, on_reconnect) call)"}
+  voqalize/wire.NewWire: {reason: "Wire's constructor (Python's Wire(config, on_reconnect) call)"}
+  voqalize/wire.PermanentClose.Error: {reason: "Go's error method; Python's exception message has no item of its own"}
   voqalize/wire.UnsupportedFrameError.Error: {reason: "Go's error method; Python's exception message has no item of its own"}
 
 # Golden exemptions (G5): round-trip cases whose encode needs a Language enum on tts. The decode
