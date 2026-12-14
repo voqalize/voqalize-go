@@ -497,19 +497,26 @@ func (a *brainAdapter) drainRTVI() {
 
 // call runs a brain hook, turning a panic into an error, as Python turns an
 // exception in a callback into a logged failure rather than a dead process.
+// The stack is logged here, where it is still the panic's; the error carries
+// only the panic value's text.
 func call(fn func() error) (err error) {
 	defer func() {
 		if p := recover(); p != nil {
-			err = &hookPanic{value: p, stack: debug.Stack()}
+			stack := debug.Stack()
+			slog.Error("voqalize: brain hook panicked", "panic", p, "stack", string(stack))
+			err = &hookPanic{value: p, stack: stack}
 		}
 	}()
 	return fn()
 }
 
-// hookPanic is a recovered panic from a brain hook.
+// hookPanic is a recovered panic from a brain hook. Its message is the panic
+// value's text alone, as Python's str(exc) is the exception's message, so a
+// panic("boom") in Greet puts "greet failed: boom" on the wire, as a Python
+// raise RuntimeError("boom") does.
 type hookPanic struct {
 	value any
 	stack []byte
 }
 
-func (p *hookPanic) Error() string { return fmt.Sprintf("panic: %v", p.value) }
+func (p *hookPanic) Error() string { return fmt.Sprint(p.value) }

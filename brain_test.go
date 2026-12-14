@@ -7,8 +7,10 @@ package voqalize
 // bracket rules and error isolation, which Python enforces on the generator.
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"strconv"
 	"strings"
 	"sync"
@@ -63,14 +65,58 @@ func TestAFailedGreetFailsTheCall(t *testing.T) {
 	}
 }
 
+// A panic's message is its value's text, as Python's is str(exc): a Python
+// raise RuntimeError("boom") in greet sends "greet failed: boom". The stack
+// goes to the log, not the wire.
 func TestAPanickingGreetFailsTheCallToo(t *testing.T) {
+	logs := captureLogs(t)
 	v := newVoq(t)
-	v.open(&fnBrain{greet: func(context.Context, *Session) (string, error) { panic("nil map") }})
+	v.open(&fnBrain{greet: func(context.Context, *Session) (string, error) { panic("boom") }})
 	v.until("End", func() bool { return has[*wire.EndFrame](v.log) })
 	e := v.frames()[0].(*wire.ErrorFrame)
-	if e.Message != "greet failed: panic: nil map" || !e.Fatal {
+	if e.Message != "greet failed: boom" || !e.Fatal {
 		t.Fatalf("ErrorFrame = %+v", e)
 	}
+	if got := logs.String(); !strings.Contains(got, "brain hook panicked") || !strings.Contains(got, "goroutine") {
+		t.Fatalf("the panic's stack was not logged:\n%s", got)
+	}
+}
+
+func TestAPanickingSessionStartSendsThePanicsText(t *testing.T) {
+	v := newVoq(t)
+	v.open(&fnBrain{onStart: func(context.Context, *Session) error { panic(errors.New("the CRM was down")) }})
+	v.until("End", func() bool { return has[*wire.EndFrame](v.log) })
+	e := v.frames()[0].(*wire.ErrorFrame)
+	if e.Message != "on_session_start failed: the CRM was down" || !e.Fatal {
+		t.Fatalf("ErrorFrame = %+v", e)
+	}
+}
+
+// captureLogs sends the default logger to a buffer for the rest of the test.
+func captureLogs(t *testing.T) *syncBuffer {
+	t.Helper()
+	buf := &syncBuffer{}
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(buf, nil)))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+	return buf
+}
+
+type syncBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *syncBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
 }
 
 // ─── Hook order and the greeting ──────────────────────────────────────────────
