@@ -1,0 +1,55 @@
+# Python side of the parity bench
+
+Two scripts read the pinned Python SDK (`parity/PIN`, with its `gemini`,
+`openai` and `litellm` extras) and write the files the Go side is measured
+against:
+
+| Script | Writes | What |
+|---|---|---|
+| `surface.py` | `parity/surface/python.json` | every public module, class, member, function, constant, enum value, CLI command and flag, found by runtime introspection |
+| `golden.py` | `parity/golden/frames.json` | one case per wire frame shape: constructor fields as JSON and the hex bytes `WireSerializer` writes; every case must round-trip through the SDK's own deserializer or the script fails |
+
+Both are deterministic: the same SDK gives byte-identical files.
+
+## Regenerate
+
+From the repository root, with [uv](https://docs.astral.sh/uv/):
+
+```sh
+uv venv --python 3.12 parity/.venv
+VIRTUAL_ENV=parity/.venv uv pip sync parity/python/requirements.txt
+parity/.venv/bin/python parity/python/surface.py
+parity/.venv/bin/python parity/python/golden.py
+```
+
+`--check` on either script writes nothing and exits 1 when the committed file
+is stale (CI uses this).
+
+## Moving the pin
+
+Edit `parity/PIN`, then recompile the lock and regenerate both files:
+
+```sh
+echo "voqalize-agent-sdk[gemini,litellm,openai]==$(cut -d= -f3 parity/PIN)" \
+  | uv pip compile --python-version 3.12 --universal --generate-hashes \
+      --custom-compile-command "see parity/python/README.md" - -o parity/python/requirements.txt
+```
+
+## Reading the output
+
+`python.json` ids are the shortest public import path; other public paths of
+the same object are in `aliases`. Members inherited from an SDK base class are
+listed under each subclass too (inherited from stdlib, pydantic or `Enum`
+bases are not). Properties and `self.x` attributes are kind `attribute`;
+dataclass and pydantic fields are kind `field`. CLI ids are the command line
+as typed: `cli:voqalize stage gen --py`, `cli:python -m voqalize.conformance
+--timeout`; a positional is `<dest>`. argparse's own `-h/--help` is left out.
+
+In `frames.json`, `fields` are constructor keyword arguments (left out means
+default). Enum fields (`code`, RTVI `type`, `capabilities`) hold the enum
+value. In the config fields typed `Voice | str` and `Language | str`, a JSON
+string is passed as a string and `{"enum": "Language", "value": "hi"}` is the
+enum member: they encode differently (`tts.language` vs `tts.language_tag`).
+`init` and RTVI `data` keep the key order written in the file, because the SDK
+writes them with `json.dumps` defaults (insertion order, `", "`/`": "`
+separators, `\uXXXX` escapes for non-ASCII) and that text is in the bytes.
