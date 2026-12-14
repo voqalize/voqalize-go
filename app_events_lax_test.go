@@ -527,6 +527,14 @@ func TestAppEventLaxValuesInsideOtherTypes(t *testing.T) {
 		got.Pair != [2]float64{1, 2} || string(got.Blob) != "hi" || got.Extras["a"] == nil {
 		t.Fatalf("Parse = %#v, %v", got, ok)
 	}
+	// A plain nested struct ignores a key it does not declare (pydantic's
+	// default for a nested model); the event's own keys stay strict.
+	if got, ok := parse(`{"inner": {"n": 1, "zz": 2}}`); !ok || got.Inner.N != 1 {
+		t.Fatalf("Parse = %#v, %v", got, ok)
+	}
+	if got, ok := parse(`{"zz": 2}`); ok {
+		t.Fatalf("an unknown top-level key parsed as %#v", got)
+	}
 	for _, payload := range []string{
 		`{"small": 128}`,         // beyond int8
 		`{"count": -1}`,          // a uint is never negative
@@ -534,7 +542,8 @@ func TestAppEventLaxValuesInsideOtherTypes(t *testing.T) {
 		`{"list": null}`,         // null is not a list
 		`{"list": "1"}`,          // a string is not a list
 		`{"list": [1, 2.5]}`,     // an item that does not fit
-		`{"inner": {"N": 1}}`,    // nested keys are exact too
+		`{"inner": {"N": 1}}`,    // nested keys are exact too: "N" is not "n" (ignored), and "n" is missing
+		`{"blob": [104, 105]}`,   // a []byte takes a string, never an array
 		`{"inner": {}}`,          // and required
 		`{"pair": [1]}`,          // an array has its length
 		`{"by_id": {"x": true}}`, // a key that is no int

@@ -1,8 +1,6 @@
 package voqalize
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
 	"iter"
 	"log/slog"
@@ -11,6 +9,7 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"github.com/voqalize/voqalize-go/internal/pyjson"
 	"github.com/voqalize/voqalize-go/wire"
 )
 
@@ -35,10 +34,13 @@ import (
 //
 // Keys are read strictly, as Python's extra="forbid" model reads them: a key
 // the struct does not declare refuses the event, and so does a key in another
-// case (encoding/json alone would match "Item_ID" to item_id). Values are read
-// as pydantic reads them by default, so "2" and 2.0 fill an int field and 2.5
-// does not: [AppEvents.Parse] lists the rules. Every field is
-// required unless its json tag says omitempty or omitzero, which makes it
+// case (encoding/json alone would match "Item_ID" to item_id). A nested
+// struct ignores keys it does not declare, as a nested plain pydantic model
+// does, unless it is itself an event or an action ([AppEvents.Parse] says
+// which). Values are read as pydantic reads them by default, so "2" and 2.0
+// fill an int field and 2.5 does not: [AppEvents.Parse] lists the rules.
+// Every field is required unless its json tag says omitempty or omitzero,
+// which makes it
 // optional (Python's field with a default); a pointer field without either is
 // required and may be null (Python's "X | None" with no default).
 type AppEvent any
@@ -56,6 +58,7 @@ type appEventNamer interface{ EventName() string }
 type AppEvents struct {
 	events []appEventType
 	byName map[string]int
+	byType map[reflect.Type]struct{} // the events' struct types
 }
 
 // appEventType is one event a set was handed: the value it was declared with
@@ -83,7 +86,7 @@ type structFields struct {
 // It fails when an event is not a struct or a pointer to one, and when two
 // events answer to one wire name (pin one with an EventName method).
 func NewAppEvents(events ...AppEvent) (*AppEvents, error) {
-	set := &AppEvents{byName: map[string]int{}}
+	set := &AppEvents{byName: map[string]int{}, byType: map[reflect.Type]struct{}{}}
 	for _, e := range events {
 		et, err := describeAppEvent(e)
 		if err != nil {
@@ -95,6 +98,7 @@ func NewAppEvents(events ...AppEvent) (*AppEvents, error) {
 				pyStrRepr(et.name), set.events[i].typ.Name(), et.typ.Name())
 		}
 		set.byName[et.name] = len(set.events)
+		set.byType[et.typ] = struct{}{}
 		set.events = append(set.events, et)
 	}
 	return set, nil
@@ -221,10 +225,21 @@ var clientMessageWarned atomic.Bool
 // channel. A payload that does not fit the event is logged as a warning. A
 // payload that is not a JSON object is read as {}.
 //
-// Keys are read strictly (see [AppEvent]): every key must name a field
-// exactly, case included, and every required field must be present. Values
-// are read as Python's pydantic reads them by default ("lax" mode), so one
-// payload parses the same in both SDKs:
+// The message data is read as Python's json.loads reads it: NaN, Infinity
+// and -Infinity are numbers (the wire decoder keeps them, as Python's
+// json.dumps writes them), and a repeated key keeps its last value.
+//
+// Keys are read strictly (see [AppEvent]): at the event's top level every key
+// must name a field exactly, case included, and every required field must be
+// present. In a nested struct every required field must be present too, but a
+// key that names no field is ignored (Python's nested plain BaseModel, whose
+// default is extra="ignore"), unless the nested struct is itself an event or
+// an action (Python's AppEvent and Action subclasses forbid extra keys
+// wherever they appear). Go has no base class to tell, so a nested struct is
+// an event or an action when this set was handed it, or when it pins its wire
+// name with an EventName or ActionName method. Values are read as Python's
+// pydantic reads them by default ("lax" mode), so one payload parses the same
+// in both SDKs:
 //
 //   - string fields take only a JSON string (a number is no string).
 //   - int fields (any size) take an integer; true and false as 1 and 0; a
@@ -233,25 +248,32 @@ var clientMessageWarned atomic.Bool
 //     with an optional sign, surrounding whitespace ignored, single
 //     underscores allowed between digits, and an optional point followed by
 //     zeros only (" 2 ", "+2", "2_000", "2.00" are read; "2.", "2.5",
-//     "1e2", "0x10", "two" are not).
-//   - float fields take any number (an integer too large for a float64 is
-//     refused; a decimal literal beyond it is ±Inf, as Python's json reads
-//     it); true and false as 1 and 0; and a string, surrounding whitespace
-//     ignored, of a decimal number (".5", "5.", "1e2", "1_000.5": single
-//     underscores, not leading or trailing, are dropped) or of inf, infinity
-//     or nan in any case with an optional sign.
+//     "1e2", "0x10", "two" are not); after a leading 0, any zeros and
+//     underscores are skipped, as pydantic-core does ("00__9" is 9).
+//   - float fields take any number, NaN, Infinity and -Infinity included (an
+//     integer too large for a float64 is refused; a decimal literal beyond
+//     it is ±Inf, as Python's json reads it); true and false as 1 and 0; and
+//     a string of a decimal number (".5", "5.", "1e2") or of inf, infinity
+//     or nan in any case with an optional sign, read with surrounding
+//     whitespace ignored or, failing that, as it is with its underscores
+//     removed when none leads, trails or doubles ("1_000.5" and "in_f" are
+//     read; " 1_0", which has both, is not).
 //   - bool fields take true and false; the numbers 0 and 1 (0.0 and 1.0
 //     too); and, in any case but with no surrounding whitespace, the strings
 //     "0", "off", "f", "false", "n", "no" and "1", "on", "t", "true", "y",
 //     "yes".
 //   - null fills a pointer field with nil and refuses any other field.
-//   - slices take an array (each item read by these rules), a []byte also a
-//     string (its UTF-8 bytes, as Python's bytes field reads a str); arrays
-//     an array of exactly their length; maps an object (an integer key read
-//     by the int rule); a nested struct an object, by the same strict-key
-//     rules as the event itself.
-//   - an interface field, and a type with its own UnmarshalJSON or
-//     UnmarshalText, are read by encoding/json.
+//   - slices take an array (each item read by these rules); a []byte takes
+//     only a string (its UTF-8 bytes, as Python's bytes field reads a str; an
+//     array is refused, and so is a string holding a lone surrogate); arrays
+//     an array of exactly their length; maps an object, in the object's key
+//     order (an integer key read by the int rule, so when two keys read as
+//     one, "1" and "01", the later one's value is kept, as in Python's dict);
+//     a nested struct an object, by the key rules above.
+//   - an interface{} field takes any value, as encoding/json decodes it
+//     (numbers as float64, NaN and infinities included); a non-empty
+//     interface, and a type with its own UnmarshalJSON or UnmarshalText, are
+//     read by encoding/json (which refuses NaN and infinities).
 //
 // Where Go's types are narrower than Python's, a value that does not fit is
 // refused: an integer outside the field's range (Python's int has none; a
@@ -261,8 +283,13 @@ func (s *AppEvents) Parse(msg RTVIMessage) (AppEvent, bool) {
 	if s == nil {
 		return nil, false
 	}
-	var data map[string]json.RawMessage
-	if err := json.Unmarshal(msg.Data, &data); err != nil || data == nil {
+	// Python's json.loads read the data: NaN and Infinity are numbers.
+	tree, err := pyjson.Parse(msg.Data)
+	if err != nil {
+		return nil, false
+	}
+	data, ok := tree.(pyjson.Object)
+	if !ok {
 		return nil, false
 	}
 	var kindKey, payloadKey string
@@ -275,8 +302,9 @@ func (s *AppEvents) Parse(msg RTVIMessage) (AppEvent, bool) {
 	default:
 		return nil, false
 	}
-	var kind string
-	if raw, ok := data[kindKey]; !ok || json.Unmarshal(raw, &kind) != nil || !isJSONString(raw) {
+	kindNode, _ := data.Get(kindKey)
+	kind, ok := kindNode.(string)
+	if !ok {
 		return nil, false
 	}
 	i, ok := s.byName[kind]
@@ -290,7 +318,8 @@ func (s *AppEvents) Parse(msg RTVIMessage) (AppEvent, bool) {
 		return nil, false
 	}
 	et := s.events[i]
-	ev, err := et.decode(data[payloadKey])
+	payload, _ := data.Get(payloadKey)
+	ev, err := s.decode(et, payload)
 	if err != nil {
 		slog.Warn("voqalize: app event did not fit", "event", kind, "type", et.typ.Name(), "err", err)
 		return nil, false
@@ -303,22 +332,13 @@ func (s *AppEvents) Parse(msg RTVIMessage) (AppEvent, bool) {
 	return ev, true
 }
 
-// isJSONString reports whether raw is a JSON string (not null).
-func isJSONString(raw json.RawMessage) bool {
-	raw = bytes.TrimLeft(raw, " \t\r\n")
-	return len(raw) > 0 && raw[0] == '"'
-}
-
 // decode reads a payload into a new event, strictly in its keys and laxly in
 // its values (see [AppEvents.Parse]). A payload that is not an object is read
 // as {}.
-func (et appEventType) decode(raw json.RawMessage) (AppEvent, error) {
-	var fields map[string]json.RawMessage
-	if json.Unmarshal(raw, &fields) != nil || fields == nil {
-		fields = map[string]json.RawMessage{}
-	}
+func (s *AppEvents) decode(et appEventType, payload any) (AppEvent, error) {
+	fields, _ := payload.(pyjson.Object)
 	p := reflect.New(et.typ)
-	if err := et.structFields.fill(fields, p.Elem()); err != nil {
+	if err := (laxReader{set: s}).fill(et.structFields, fields, p.Elem(), true); err != nil {
 		return nil, err
 	}
 	if et.pointer {
