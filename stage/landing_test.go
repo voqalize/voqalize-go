@@ -26,7 +26,6 @@ func rawCue(verb string, a ...string) RawCue { return RawCue{Verb: verb, Args: a
 // returned.
 func landingStage(t *testing.T, line string) (*Stage, *[]Landing, *fakeClock) {
 	t.Helper()
-	needsMoves(t)
 	var asked []Landing
 	clock := newClock(100)
 	st := NewStage(func(voqalize.Action) error { return nil }, moveSet(t, landFilter, landCue, landAdd), StageOptions{
@@ -237,7 +236,6 @@ func TestTheAskAfterALandingLineNeverRepeatsIt(t *testing.T) {
 }
 
 func TestAnEventJustBehindItsAppliedResultIsStillItsLanding(t *testing.T) {
-	needsMoves(t)
 	var asked []Landing
 	clock := newClock(100)
 	// The page answered a moment before the event that shows it.

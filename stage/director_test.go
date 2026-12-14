@@ -287,7 +287,6 @@ func TestAnUnqueuedMoveIsTimedAndAnsweredLikeAnyOther(t *testing.T) {
 }
 
 func TestAnUnqueuedMoveKeepsTheTurnsPromise(t *testing.T) {
-	needsCues(t)
 	var told []string
 	claimed := Move{ID: "cart.add", Class: MoveClassConfirmed, Args: []string{"product"}, Claims: []string{"adding it"}}
 	st := NewStage(func(voqalize.Action) error { return nil }, moveSet(t, append(testMoves(t)[:3], claimed)...), StageOptions{
@@ -437,7 +436,6 @@ func TestAHelloWithNoTitleAndNoQueryParsesAndIsKept(t *testing.T) {
 // ─── cues ───────────────────────────────────────────────────────────────────
 
 func TestCuedStripsCuesAndDispatchesThemWithFreshCallRefs(t *testing.T) {
-	needsCues(t)
 	resolve := func(m Move, a []string) ([]string, bool) {
 		if slices.Equal(a, []string{"Nowhere"}) {
 			return nil, false
@@ -488,7 +486,6 @@ func TestCuedStripsCuesAndDispatchesThemWithFreshCallRefs(t *testing.T) {
 }
 
 func TestACueWithMoreArgsThanItsMoveIsDropped(t *testing.T) {
-	needsCues(t)
 	st, rec, _ := newStage(t, StageOptions{})
 	out := turn(t, st, start(), chunk("{show: a|b} Hi."), end())
 	if len(rec.all()) != 0 || out.spoken() != " Hi." {
@@ -497,7 +494,6 @@ func TestACueWithMoreArgsThanItsMoveIsDropped(t *testing.T) {
 }
 
 func TestACueExpiresAfterThePageWaitAndTheTimeout(t *testing.T) {
-	needsCues(t)
 	st, _, clock := newStage(t, StageOptions{ResultTimeout: secs(20)})
 	turn(t, st, start(), chunk("{show: Rooms} Hi."), end())
 	clock.add(CueWait.Seconds() + 19)
@@ -511,7 +507,6 @@ func TestACueExpiresAfterThePageWaitAndTheTimeout(t *testing.T) {
 }
 
 func TestTheBackstopReachesTheParser(t *testing.T) {
-	needsCues(t)
 	backstop := func(sentence string, index int, placed []PlacedCue) []AutoCue {
 		if len(placed) > 0 {
 			return nil
@@ -559,7 +554,6 @@ func TestATimeoutMappingOverridesSomeClassesAndKeepsTheRest(t *testing.T) {
 }
 
 func TestEveryDroppedCueIsToldWithWhy(t *testing.T) {
-	needsCues(t)
 	type drop struct {
 		verb string
 		args string

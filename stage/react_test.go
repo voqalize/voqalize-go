@@ -30,7 +30,6 @@ const reactSpec = `{
 
 func loadSpec(t *testing.T, text string) *StageSpec {
 	t.Helper()
-	needsSpec(t)
 	spec, err := LoadSpec([]byte(text))
 	if err != nil {
 		t.Fatal(err)
@@ -116,7 +115,6 @@ func TestTheAgentsOwnActAndTheVisitorsWordsAreNeverSpokenAbout(t *testing.T) {
 }
 
 func TestSpeakNeedsAnAskAndOnlySpeakTakesOne(t *testing.T) {
-	needsSpec(t)
 	for _, c := range []struct{ change, why string }{
 		{`"ask": ""`, "say what about"},
 		{`"react": "note"`, "only for react 'speak'"},

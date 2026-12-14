@@ -153,7 +153,7 @@ func TestAnUndeclaredEventOrSliceIsIgnoredAndSaid(t *testing.T) {
 
 func TestTheDirectorFoldsAStateEventIntoItsMirror(t *testing.T) {
 	spec := loadSpec(t, stateSpec)
-	rec := &recorder{}
+	rec := &dispatchRec{}
 	st := NewStage(rec.dispatch, spec.MoveSet(), StageOptions{Mirror: NewMirror(spec)})
 	f := folded(t, st.Handle(StageEvent{Name: "cart.changed", By: ByAgent, Data: cart()}))
 	if f.Note != "[You changed the cart: 3 items]" || st.Mirror().Version("cart") != 1 || len(rec.all()) != 0 {
@@ -180,7 +180,6 @@ func TestThePageEventsParseAStateEvent(t *testing.T) {
 }
 
 func TestABadSliceOrEventFailsWhenTheSpecIsLoaded(t *testing.T) {
-	needsSpec(t)
 	for _, c := range []struct{ change, why string }{
 		{`{"events": [{"id": "cart.changed", "slice": "basket"}]}`, "not declared"},
 		{`{"events": [{"id": "cart.changed", "slice": "cart", "note": "{email} changed"}]}`, "plain, public"},

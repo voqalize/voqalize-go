@@ -202,10 +202,9 @@ repr(str) for every builder's `{!r}`.
   refused), because the root reader ignores unknown keys in a nested struct
   that is not an action or event.
 - `StageEvent.Data` is `map[string]wire.JSON` so numbers keep int/float. The
-  root lax reader currently reads a `wire.JSON` through encoding/json, which
-  refuses NaN/Infinity (Python accepts them in `Any`): DI may teach the root
-  reader to store a raw type's value with `pyjson.Dump` directly (a
-  `pyjson.isRaw`-style check). Either way, document the result.
+  root lax reader stores a raw type's value (`pyjson.IsRaw`, e.g.
+  `wire.JSON`) as `pyjson.Dump` writes it, so NaN/Infinity are kept, as in
+  Python's `Any` (documented on `AppEvents.Parse`).
 - **`unit:"ms"`** (DI, root): a `time.Duration` (or `*time.Duration`) field
   tagged `unit:"ms"` travels as whole milliseconds. Reading (root
   `app_events_lax.go`): Python's lax int rules, times `time.Millisecond`,
@@ -222,10 +221,14 @@ repr(str) for every builder's `{!r}`.
   `str(2.0)` is `2.0`, `str(True)` is handled first as yes/no) match.
   `_keep`'s type checks follow Python's `isinstance` (a bool is not a number;
   an int is a number; a float is not an integer).
-- `note.format_map(_Blank)`: implement Python's `str.format_map` subset the
-  notes use (`{name}`; `{{`/`}}` escapes; a field name with `.`/`[` or a
-  format spec follows Python's rules or is refused at load by SP's
-  placeholder check: keep them consistent). Missing names format as "".
+- `note.format_map(_Blank)` (`stage/pyformat.go`): `{name}`, `{{`/`}}`,
+  `!r`/`!s`/`!a`, `[int]` indexing and str format specs as Python (tested
+  against the venv); what Python raises on is an error, which Fold logs,
+  leaving the note out (Python raises after folding). Missing names format
+  as "". The note's first letter is upper-cased with Python's own table
+  (`stage/pyupper.go`, generated: ß is SS, Unicode 15.0.0).
+- "Unchanged" is Python's `==` over the trees (any key order, 1 == 1.0 ==
+  True, NaN equal only to the value a merge carried over unchanged).
 - `Value` returns the slice as `wire.JSON` (json.dumps default form).
 - `Version` of an undeclared slice is 0 (Python: KeyError).
 
@@ -234,10 +237,14 @@ repr(str) for every builder's `{!r}`.
 - `NewStage(dispatch, moves, opts)`; `opts.Clock` (nil: `time.Now`) is the
   only clock; timeouts from `ResultTimeouts`, then `opts.ResultTimeout` for
   every class when not 0, then `opts.ResultTimeouts` per class.
-- One mutex; every exported method takes it. Callbacks run under it, in
-  Python's order, on the caller's goroutine (documented on `Stage`: they must
-  not call the Stage). `Dispatch` runs under it too (Session.Dispatch never
-  blocks).
+- One mutex; every exported method takes it. Every callback (Dispatch,
+  Resolve, OnDrop, OnProgress, OnUnkept, OnLanded, Fits; the parser's Check,
+  OnUnknown and Backstop) runs in Python's order on the caller's goroutine
+  with the mutex released around it (orchestrator override, parity: Python
+  lets a callback call the Stage back). A callback sees the state Python's
+  would at that point; a move another goroutine settles meanwhile is not
+  settled twice (a result whose move was abandoned or expired while OnLanded
+  ran comes back Late; Expire skips a flight settled while dispatching).
 - `Cued(out)` returns an unexported Speaker (`speaker.go`): `Start` — if a
   unit was opened before in this turn's Speaker, unit++ and append "\n" to
   the turn's said text — makes a fresh parser via the director's parser
@@ -251,17 +258,24 @@ repr(str) for every builder's `{!r}`.
 - The parser factory: `NewCueParser(s.moves.Verbs(), CueParserOptions{Auto:
   opts.Backstop, Unit: unit, OnUnknown: <drop unknown_verb>, Check: <s.check,
   which runs _admit and returns raw with Resolved set>, Logger:
-  opts.Logger})`. `check` and `OnUnknown` run inside `Chunk` while the
-  Speaker holds the Stage lock: the Speaker takes the lock per call and the
-  parser's callbacks use lock-free internals (do not re-lock).
+  opts.Logger})`. The Speaker holds no lock while it feeds the parser;
+  `check`, `OnUnknown` and `Cue` take the Stage's lock themselves (and
+  release it around user callbacks). The unit-0 parser is made when first
+  needed (Python makes it up front: same behaviour).
 - `Handle(ev)`: accept `StageResult`, `*StageResult`, … (value or pointer);
   return values (`StageResult`, `StageProgress`, `Folded`) or nil.
   `model_copy(update=…)` is a struct copy.
-- `Send` validates every `ArgValue` first (nil, string, bool, any int kind,
-  float32/64, `[]string`); Python mints and registers the flight before its
-  StageMove fails validation — Go refuses before, a documented residue.
+- `Send(move, args ToolArgs, opts)`: `ToolArgs` (ordered name/value pairs,
+  orchestrator override: the tool's order on the wire, payload bytes equal
+  Python's; a name twice counts once at its first place with its last
+  value, as `dict(pairs)`). A bad `When` or a value that is not an
+  `ArgValue` (nil, string, bool, any int kind, float32/64, `[]string`, named
+  types of those kinds) fails as Python's StageMove does: after the move is
+  minted, registered (and made the running move when serial) and logged, so
+  call_refs count as Python's (override). A queued move's error, raised by
+  Python out of handle/expire, is logged at error level (Go-only line).
   `Refused` comparisons use Python's dict equality of args (`1 == 1.0 ==
-  True`): implement `argsEqual` with Python's `==` over ArgValues.
+  True`, exact int/float comparison, NaN unequal).
 - `Watch(ctx, onExpired, opts)`: `wait = Poll` or `min(Poll, max(0,
   due-now))`; `opts.Sleep` (nil: a real timer honouring ctx).
 - `_reacted_at = -inf`: a "never reacted" flag.
@@ -395,9 +409,8 @@ Choices the skeleton made that the plan did not settle:
    not `map[string]any`.
 3. **`Stage.Handle(ev) any`**: one method returning a StageResult,
    StageProgress or Folded value (or nil), rather than four typed methods.
-4. **Callbacks run under the Stage's lock** and must not call the Stage
-   (Python allows re-entry). The alternative (queue callbacks, run after
-   unlock) changes ordering relative to Python.
+4. **Callbacks run with the Stage unlocked, in Python's order, and may call
+   it back** (orchestrator override of the skeleton's "under the lock").
 5. **`NewStage(dispatch func(voqalize.Action) error, moves *MoveSet, opts)`**:
    dispatch returns an error (so `s.Dispatch` fits directly); `Cue`, `Send`
    and the Cued Speaker return Dispatch's error.
@@ -408,10 +421,12 @@ Choices the skeleton made that the plan did not settle:
    flag; package defaults to the spec's id).
 8. **`LoadSpec([]byte)` + `LoadSpecFile(path)`**, with no mapping form
    (Python's `load_spec` takes str | Path | Mapping).
-9. **`StageMove.Args` keys are written sorted** (Go maps have no order);
-   Python keeps the tool's order. An ordered type was the alternative.
-10. **`Send` refuses a bad ArgValue before minting** (Python mints, registers
-    and then fails building the StageMove).
+9. **`StageMove.Args`, `Send`'s args and `Landing.Args` are `ToolArgs`**
+   (ordered pairs; orchestrator override: Python keeps the tool's order and
+   so does the wire). Go-only names `ToolArg`, `ToolArgs` (Get,
+   MarshalJSON, UnmarshalJSON keeping the order).
+10. **`Send` fails a bad ArgValue after minting and registering**, as Python
+    does (orchestrator override of the skeleton's "before minting").
 11. **`Mirror.Value` returns `wire.JSON`**, and `Mirror.Version` of an
     undeclared slice is 0 (Python raises KeyError).
 12. **Unicode tables generated from Python** (`internal/pyunicode`) instead

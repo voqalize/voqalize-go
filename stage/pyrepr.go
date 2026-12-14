@@ -10,14 +10,14 @@ import (
 	"unicode/utf8"
 
 	"github.com/voqalize/voqalize-go/internal/pyjson"
-	"github.com/voqalize/voqalize-go/internal/transport"
+	"github.com/voqalize/voqalize-go/internal/pyunicode"
 )
 
 // Python's repr and str of the values the director and the mirror log and
 // say, so a log line or a note reads as Python's does.
 
-// pyRepr is Python's repr of a str.
-func pyRepr(s string) string { return transport.PyStrRepr(s) }
+// pyRepr is Python's repr of a str (Unicode 15.0.0's printable set).
+func pyRepr(s string) string { return pyunicode.Repr(s) }
 
 // pyStrList is Python's str of a list of str: ['a', 'b'].
 func pyStrList(items []string) string {

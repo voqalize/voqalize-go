@@ -2,7 +2,6 @@ package stage
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"strings"
 	"sync"
@@ -14,63 +13,6 @@ import (
 
 // Helpers for the director's tests (ports of Python's tests/unit/stage
 // test_director*.py, test_landing.py, test_react.py, test_state.py).
-
-// needs runs f, and skips the test when f reaches a stub another phase-3
-// builder owns (cues, labels, promises: CU; moves, spec: SP), which panics
-// until the builders' branches are merged. At merge every such test runs.
-func needs(t *testing.T, what string, f func()) {
-	t.Helper()
-	defer func() {
-		if r := recover(); r != nil {
-			if fmt.Sprint(r) == "voqalize: not implemented" {
-				t.Skipf("needs %s, another builder's (doc/phase3-seams.md): enabled at merge", what)
-			}
-			panic(r)
-		}
-	}()
-	f()
-}
-
-// needsMoves skips the test until MoveSet (SP) is implemented.
-func needsMoves(t *testing.T) {
-	t.Helper()
-	needs(t, "MoveSet (SP)", func() {
-		ms, err := NewMoveSet(Move{ID: "core.show", Verb: "show", Class: MoveClassLook, Args: []string{"target"}})
-		if err != nil {
-			t.Fatal(err)
-		}
-		ms.Verbs()
-		ms.ByVerb("show")
-		for range ms.All() {
-		}
-		Cueable(MoveClassLook)
-	})
-}
-
-// needsCues skips the test until the cue parser, labels and promises (CU)
-// are implemented.
-func needsCues(t *testing.T) {
-	t.Helper()
-	needsMoves(t)
-	needs(t, "CueParser, Tokens, Sentences, ClaimIn, PromiseIn (CU)", func() {
-		p := NewCueParser([]string{"show"}, CueParserOptions{})
-		p.Feed("{show: a} Hi.")
-		p.Flush()
-		Tokens("a b")
-		Sentences("A. B.")
-		ClaimIn("a", "a")
-		PromiseIn([]string{"a"}, "I'll open a.")
-	})
-}
-
-// needsSpec skips the test until LoadSpec (SP) is implemented.
-func needsSpec(t *testing.T) {
-	t.Helper()
-	needsMoves(t)
-	needs(t, "LoadSpec (SP)", func() {
-		_, _ = LoadSpec([]byte(`{"stage": 1, "id": "x"}`))
-	})
-}
 
 // testMoves is Python's MOVES.
 func testMoves(t *testing.T) []Move {
@@ -115,26 +57,26 @@ func (c *fakeClock) add(seconds float64) {
 	c.t = c.t.Add(secs(seconds))
 }
 
-// recorder is a dispatch that keeps what it was sent.
-type recorder struct {
+// dispatchRec is a dispatch that keeps what it was sent.
+type dispatchRec struct {
 	mu   sync.Mutex
 	sent []voqalize.Action
 }
 
-func (r *recorder) dispatch(a voqalize.Action) error {
+func (r *dispatchRec) dispatch(a voqalize.Action) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.sent = append(r.sent, a)
 	return nil
 }
 
-func (r *recorder) all() []voqalize.Action {
+func (r *dispatchRec) all() []voqalize.Action {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return append([]voqalize.Action(nil), r.sent...)
 }
 
-func (r *recorder) cues() []StageCue {
+func (r *dispatchRec) cues() []StageCue {
 	var out []StageCue
 	for _, a := range r.all() {
 		if c, ok := a.(StageCue); ok {
@@ -144,12 +86,11 @@ func (r *recorder) cues() []StageCue {
 	return out
 }
 
-// newStage is Python's _stage(**kw): the test moves, a recorder, a clock at
+// newStage is Python's _stage(**kw): the test moves, a dispatchRec, a clock at
 // 100 s.
-func newStage(t *testing.T, opts StageOptions) (*Stage, *recorder, *fakeClock) {
+func newStage(t *testing.T, opts StageOptions) (*Stage, *dispatchRec, *fakeClock) {
 	t.Helper()
-	needsMoves(t)
-	rec := &recorder{}
+	rec := &dispatchRec{}
 	clock := newClock(100)
 	opts.Clock = clock.now
 	return NewStage(rec.dispatch, moveSet(t, testMoves(t)...), opts), rec, clock

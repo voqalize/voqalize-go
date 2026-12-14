@@ -14,7 +14,6 @@ import (
 // Python's would at that point.
 
 func TestCallbacksMayCallTheStageBack(t *testing.T) {
-	needsMoves(t)
 	clock := newClock(100)
 	var st *Stage
 	var seen []string
@@ -86,7 +85,6 @@ func TestCallbacksMayCallTheStageBack(t *testing.T) {
 }
 
 func TestOnUnkeptMaySendTheMove(t *testing.T) {
-	needsCues(t)
 	claimed := Move{ID: "cart.add", Class: MoveClassConfirmed, Args: []string{"product"}, Claims: []string{"adding it"}}
 	var st *Stage
 	var sent []string
@@ -112,7 +110,6 @@ func TestOnUnkeptMaySendTheMove(t *testing.T) {
 // A move another goroutine settles while OnLanded runs is not settled
 // twice: its result comes back Late, as after Expire.
 func TestAMoveExpiredWhileOnLandedRunsComesBackLate(t *testing.T) {
-	needsMoves(t)
 	clock := newClock(100)
 	var st *Stage
 	st = NewStage(func(voqalize.Action) error { return nil }, moveSet(t, testMoves(t)...), StageOptions{

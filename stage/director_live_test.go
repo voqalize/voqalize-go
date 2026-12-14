@@ -264,7 +264,6 @@ func TestAnOldPageResultWithoutTelemetryStillParses(t *testing.T) {
 // ─── a cue the resolver drops leaves the sentence to the backstop ──────────
 
 func TestAnUnresolvedModelCueDoesNotSilenceTheBackstop(t *testing.T) {
-	needsCues(t)
 	var offered [][]PlacedCue
 	backstop := func(sentence string, index int, placed []PlacedCue) []AutoCue {
 		offered = append(offered, placed)
@@ -314,7 +313,6 @@ func TestAnUnresolvedModelCueDoesNotSilenceTheBackstop(t *testing.T) {
 }
 
 func TestACueResolvedAtItsSentenceEndKeepsWhatTheModelWrote(t *testing.T) {
-	needsCues(t)
 	logs := captureLogs(t)
 	resolve := func(m Move, a []string) ([]string, bool) {
 		if slices.Equal(a, []string{"Tamaño", "king"}) {
@@ -323,7 +321,7 @@ func TestACueResolvedAtItsSentenceEndKeepsWhatTheModelWrote(t *testing.T) {
 		return a, true
 	}
 	moves := append(testMoves(t)[:2], Move{ID: "shop.filter", Verb: "filter", Class: MoveClassReversible, Args: []string{"facet", "value", "path"}})
-	rec := &recorder{}
+	rec := &dispatchRec{}
 	st := NewStage(rec.dispatch, moveSet(t, moves...), StageOptions{
 		Resolve:  resolve,
 		Backstop: func(string, int, []PlacedCue) []AutoCue { return nil },
@@ -347,7 +345,6 @@ func TestACueResolvedAtItsSentenceEndKeepsWhatTheModelWrote(t *testing.T) {
 }
 
 func TestABackstopRingsEachPlaceASentenceNamesInOrder(t *testing.T) {
-	needsCues(t)
 	backstop := func(sentence string, index int, placed []PlacedCue) []AutoCue {
 		var out []AutoCue
 		for _, n := range []string{"Janca", "Quechua", "Suni", "Puna"} {
@@ -377,7 +374,6 @@ func TestABackstopRingsEachPlaceASentenceNamesInOrder(t *testing.T) {
 // ─── the log ───────────────────────────────────────────────────────────────
 
 func TestEveryCueDropBackstopAndResultIsLogged(t *testing.T) {
-	needsCues(t)
 	logs := captureLogs(t)
 	backstop := func(sentence string, index int, placed []PlacedCue) []AutoCue {
 		if len(placed) > 0 || !strings.Contains(sentence, "spa") {
