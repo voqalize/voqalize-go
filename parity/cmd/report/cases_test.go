@@ -9,14 +9,15 @@ import (
 	"testing"
 )
 
-// The clean fixture's layer 3: nine invariant cases the same, one accepted
-// difference, one case Go cannot run yet (pending).
+// The clean fixture's layer 3: nine invariant cases and a phase-2 one the same,
+// one accepted difference. (No case is pending: since phase 2 the Go brain can
+// do every action.)
 func TestCasesClean(t *testing.T) {
 	r := analyze(loadClean(t))
 	if !r.OK() {
 		t.Fatalf("errors: %v", r.Problems)
 	}
-	if got := r.CaseCounts; got[CaseSame] != 9 || got[CaseExempt] != 1 || got[CasePending] != 1 {
+	if got := r.CaseCounts; got[CaseSame] != 10 || got[CaseExempt] != 1 || got[CasePending] != 0 {
 		t.Fatalf("counts = %v", got)
 	}
 	if len(r.CaseNotes) != 1 || !strings.Contains(r.CaseNotes[0], "`overlap`: Go runs the hook one call at a time") {

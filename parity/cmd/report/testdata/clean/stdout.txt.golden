@@ -57,14 +57,13 @@ Layer 3: frame behavior
 Python (the reference): 11 of 11 cases match their expect.
 
   Go result  Cases
-  same       9
+  same       10
   differs    0
   exempt     1
-  pending    1
   total      11
 
   Case                                Invariant                       Phase  Python  Go
-  configure_later                     -                               2      pass    pending
+  configure_later                     -                               2      pass    same
   inv_brackets_balance                brackets_balance                1      pass    same
   inv_floor_free_outside_turn         floor_free_outside_turn         1      pass    same
   inv_heard_text_is_delivered_prefix  heard_text_is_delivered_prefix  1      pass    same

@@ -1,7 +1,6 @@
 {
   "name": "app_events_unknown_field_refused",
   "about": "An app event payload with a field the event does not declare is refused (extra=forbid): no event.",
-  "phase": 2,
   "brain": {
     "rtvi": {
       "*": [

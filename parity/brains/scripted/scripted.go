@@ -6,9 +6,8 @@
 // The two must stay line-for-line equivalent: a change to the actions or to
 // the log format is a change to both, and to the contract.
 //
-// Actions the Go SDK cannot do yet (Configure, ReportStep, AppEvents: phase 2)
-// are not in Supported, and the Go runner leaves a case that uses one pending.
-// When the SDK gains one, add it here (and to Supported).
+// Supported lists the actions this brain can do with the Go SDK of this build;
+// the Go runner leaves a case that uses another one pending.
 package scripted
 
 import (
@@ -20,6 +19,7 @@ import (
 	"sort"
 	"strconv"
 	"sync"
+	"time"
 
 	voqalize "github.com/voqalize/voqalize-go"
 	"github.com/voqalize/voqalize-go/wire"
@@ -30,6 +30,41 @@ type ShowItem struct {
 	ItemID string  `json:"item_id"`
 	Qty    int     `json:"qty"`
 	Note   *string `json:"note"`
+}
+
+// QuantitySet is an app event with two fields (Python: scripted.QuantitySet).
+type QuantitySet struct {
+	ItemID   string `json:"item_id"`
+	Quantity int    `json:"quantity"`
+}
+
+// ItemRemoved is an app event with a pinned wire name (Python:
+// scripted.ItemRemoved).
+type ItemRemoved struct {
+	ItemID string `json:"item_id"`
+}
+
+// EventName pins ItemRemoved's wire name.
+func (ItemRemoved) EventName() string { return "item_gone" }
+
+// events is AppEvents(QuantitySet, ItemRemoved).
+var events = func() *voqalize.AppEvents {
+	ev, err := voqalize.NewAppEvents(QuantitySet{}, ItemRemoved{})
+	if err != nil {
+		panic(err)
+	}
+	return ev
+}()
+
+// eventName is a parsed event's wire name (Python: __voqal_event__).
+func eventName(ev voqalize.AppEvent) string {
+	switch ev.(type) {
+	case QuantitySet:
+		return "quantity_set"
+	case ItemRemoved:
+		return ItemRemoved{}.EventName()
+	}
+	return fmt.Sprintf("<%T>", ev)
 }
 
 // Action is one step of a hook's script.
@@ -56,18 +91,15 @@ type Script map[string]map[string][]Action
 func Supported(do string) bool {
 	switch do {
 	case "start", "chunk", "end", "say", "raise", "gate", "await_cut", "cancel_speech",
-		"send_rtvi", "dispatch", "end_session", "return":
+		"send_rtvi", "dispatch", "end_session", "return",
+		"configure", "report_step", "parse_app_event":
 		return true
 	}
-	return false // configure, report_step, parse_app_event: phase 2
+	return false
 }
 
 // Known reports whether do is an action of the bench at all (either brain).
 func Known(do string) bool {
-	switch do {
-	case "configure", "report_step", "parse_app_event":
-		return true
-	}
 	return Supported(do)
 }
 
@@ -194,6 +226,7 @@ func errorText(err error) string {
 	var unsupported *voqalize.UnsupportedError
 	var rejected *voqalize.RequestRejected
 	var wireErr *voqalize.WireError
+	var configErr *wire.ConfigError
 	kind := "error"
 	switch {
 	case errors.As(err, &unsupported):
@@ -206,6 +239,8 @@ func errorText(err error) string {
 		kind = "RequestRejected(code=" + jtext(code) + ")"
 	case errors.As(err, &wireErr):
 		kind = "WireError"
+	case errors.As(err, &configErr):
+		kind = "ConfigError"
 	case errors.Is(err, context.DeadlineExceeded):
 		kind = "Timeout"
 	}
@@ -227,7 +262,7 @@ func (b *Brain) cut(ctx context.Context, stream string) error {
 
 // do runs one action that is not speech; it returns the greeting for
 // "return".
-func (b *Brain) do(ctx context.Context, s *voqalize.Session, stream string, a Action) (string, error) {
+func (b *Brain) do(ctx context.Context, s *voqalize.Session, stream string, a Action, msg *voqalize.RTVIMessage) (string, error) {
 	switch a.Do {
 	case "raise":
 		msg := a.Message
@@ -286,6 +321,51 @@ func (b *Brain) do(ctx context.Context, s *voqalize.Session, stream string, a Ac
 		s.End(a.Reason)
 	case "return":
 		return a.Text, nil
+	case "configure":
+		cfg, err := buildConfig(a.Config)
+		if err != nil {
+			return "", err
+		}
+		err = s.Configure(ctx, cfg)
+		if err != nil && ctx.Err() != nil && errors.Is(err, ctx.Err()) {
+			return "", b.cut(ctx, stream)
+		}
+		if err != nil {
+			b.log.add(stream, "configure "+errorText(err))
+		} else {
+			b.log.add(stream, "configure -> accepted")
+		}
+	case "report_step":
+		step, err := buildStep(a.Step)
+		if err != nil {
+			return "", err
+		}
+		var turnID *uint64
+		if len(a.TurnID) > 0 && string(a.TurnID) != "null" {
+			n, err := strconv.ParseUint(string(a.TurnID), 10, 64)
+			if err != nil {
+				return "", fmt.Errorf("scripted: report_step turn_id: %w", err)
+			}
+			turnID = &n
+		}
+		if err := s.ReportStep(step, turnID); err != nil {
+			b.log.add(stream, "report_step "+errorText(err))
+		}
+	case "parse_app_event":
+		var ev voqalize.AppEvent
+		ok := false
+		if msg != nil {
+			ev, ok = events.Parse(*msg)
+		}
+		if !ok {
+			b.log.add(stream, "app_event none")
+		} else {
+			fields, err := json.Marshal(ev)
+			if err != nil {
+				return "", err
+			}
+			b.log.add(stream, "app_event "+eventName(ev)+" "+jsonText(fields))
+		}
 	default:
 		return "", fmt.Errorf("scripted: the Go brain cannot %q here", a.Do)
 	}
@@ -303,11 +383,11 @@ func (b *Brain) speechID(raw json.RawMessage) int64 {
 	return b.lastID
 }
 
-// run runs a hook that cannot speak.
-func (b *Brain) run(ctx context.Context, s *voqalize.Session, stream string, actions []Action) (string, error) {
+// run runs a hook that cannot speak; msg is the RTVI message of OnRTVI.
+func (b *Brain) run(ctx context.Context, s *voqalize.Session, stream string, actions []Action, msg *voqalize.RTVIMessage) (string, error) {
 	var result string
 	for _, a := range actions {
-		r, err := b.do(ctx, s, stream, a)
+		r, err := b.do(ctx, s, stream, a, msg)
 		if err != nil {
 			return "", err
 		}
@@ -363,7 +443,7 @@ func (b *Brain) speak(ctx context.Context, s *voqalize.Session, stream string, a
 				err = fail(e)
 			}
 		default:
-			_, err = b.do(ctx, s, stream, a)
+			_, err = b.do(ctx, s, stream, a, nil)
 		}
 		if err != nil {
 			return err
@@ -381,13 +461,13 @@ func (b *Brain) OnSessionStart(ctx context.Context, s *voqalize.Session) error {
 	}
 	sort.Strings(caps)
 	b.log.add("session_start", fmt.Sprintf("called init=%s capabilities=%s", s.Init().String(), jtext(caps)))
-	_, err := b.run(ctx, s, "session_start", b.actions("session_start", "*"))
+	_, err := b.run(ctx, s, "session_start", b.actions("session_start", "*"), nil)
 	return err
 }
 
 func (b *Brain) Greet(ctx context.Context, s *voqalize.Session) (string, error) {
 	b.log.add("greet", "called")
-	return b.run(ctx, s, "greet", b.actions("greet", "*"))
+	return b.run(ctx, s, "greet", b.actions("greet", "*"), nil)
 }
 
 func (b *Brain) OnUserMessage(ctx context.Context, s *voqalize.Session, msg voqalize.UserMessage, out voqalize.Speaker) error {
@@ -409,26 +489,119 @@ func (b *Brain) OnRTVI(ctx context.Context, s *voqalize.Session, msg voqalize.RT
 	}
 	stream := "rtvi " + key
 	b.log.add(stream, fmt.Sprintf("called type=%s data=%s", msg.Type, jsonText(msg.Data)))
-	_, err := b.run(ctx, s, stream, b.actions("rtvi", key))
+	_, err := b.run(ctx, s, stream, b.actions("rtvi", key), &msg)
 	return err
 }
 
 func (b *Brain) OnFinalize(ctx context.Context, s *voqalize.Session, fin voqalize.Finalize) error {
 	stream := fmt.Sprintf("finalize %d", fin.SpeechID)
 	b.log.add(stream, "called "+finalizeText(fin))
-	_, err := b.run(ctx, s, stream, b.actions("finalize", strconv.FormatInt(fin.SpeechID, 10)))
+	_, err := b.run(ctx, s, stream, b.actions("finalize", strconv.FormatInt(fin.SpeechID, 10)), nil)
 	return err
 }
 
 func (b *Brain) OnError(ctx context.Context, s *voqalize.Session, e voqalize.Error) error {
 	stream := "error " + string(e.Code)
 	b.log.add(stream, fmt.Sprintf("called fatal=%s message=%s", jtext(e.Fatal), jtext(e.Message)))
-	_, err := b.run(ctx, s, stream, b.actions("error", string(e.Code)))
+	_, err := b.run(ctx, s, stream, b.actions("error", string(e.Code)), nil)
 	return err
 }
 
 func (b *Brain) OnSessionEnd(ctx context.Context, s *voqalize.Session) error {
 	b.log.add("session_end", "called")
-	_, err := b.run(ctx, s, "session_end", b.actions("session_end", "*"))
+	_, err := b.run(ctx, s, "session_end", b.actions("session_end", "*"), nil)
 	return err
+}
+
+// ─── Config and TurnStep from the case's JSON ─────────────────────────────────
+
+// configJSON is a case's config: Python's constructor fields per section.
+type configJSON struct {
+	TTS *struct {
+		Voice    *string `json:"voice"`
+		Language *string `json:"language"`
+	} `json:"tts"`
+	STT *struct {
+		Language  *string  `json:"language"`
+		Model     *string  `json:"model"`
+		Languages []string `json:"languages"`
+		Patience  *int     `json:"patience"`
+	} `json:"stt"`
+	Idle *struct {
+		TimeoutMS *int64 `json:"timeout_ms"`
+	} `json:"idle"`
+	Ack *struct {
+		Enabled *bool `json:"enabled"`
+	} `json:"ack"`
+	Redial *struct {
+		Enabled *bool `json:"enabled"`
+	} `json:"redial"`
+	Late *struct {
+		Enabled *bool   `json:"enabled"`
+		AfterMS *int64  `json:"after_ms"`
+		Text    *string `json:"text"`
+	} `json:"late"`
+}
+
+func strictDecode(raw []byte, v any) error {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	return dec.Decode(v)
+}
+
+func ms(n *int64) *time.Duration {
+	if n == nil {
+		return nil
+	}
+	d := time.Duration(*n) * time.Millisecond
+	return &d
+}
+
+// buildConfig is wire.Config from a case's config (Python: build_config).
+func buildConfig(raw json.RawMessage) (wire.Config, error) {
+	var c configJSON
+	if err := strictDecode(raw, &c); err != nil {
+		return wire.Config{}, fmt.Errorf("scripted: configure config: %w", err)
+	}
+	var cfg wire.Config
+	if c.TTS != nil {
+		cfg.TTS = &wire.TTSConfig{Voice: c.TTS.Voice, Language: c.TTS.Language}
+	}
+	if c.STT != nil {
+		cfg.STT = &wire.STTConfig{Language: c.STT.Language, Model: c.STT.Model,
+			Languages: c.STT.Languages, Patience: c.STT.Patience}
+	}
+	if c.Idle != nil {
+		cfg.Idle = &wire.IdleConfig{Timeout: ms(c.Idle.TimeoutMS)}
+	}
+	if c.Ack != nil {
+		cfg.Ack = &wire.AckConfig{Enabled: c.Ack.Enabled}
+	}
+	if c.Redial != nil {
+		cfg.Redial = &wire.RedialConfig{Enabled: c.Redial.Enabled}
+	}
+	if c.Late != nil {
+		cfg.Late = &wire.LateConfig{Enabled: c.Late.Enabled, After: ms(c.Late.AfterMS), Text: c.Late.Text}
+	}
+	return cfg, nil
+}
+
+// buildStep is a TurnStep from a case's step (Python: TurnStep(**step)).
+func buildStep(raw json.RawMessage) (voqalize.TurnStep, error) {
+	var j struct {
+		Kind          string            `json:"kind"`
+		Name          string            `json:"name"`
+		DurationMS    int64             `json:"duration_ms"`
+		Provider      string            `json:"provider"`
+		StartMS       *int64            `json:"start_ms"`
+		FirstOutputMS *int64            `json:"first_output_ms"`
+		Counts        map[string]uint64 `json:"counts"`
+	}
+	if err := strictDecode(raw, &j); err != nil {
+		return voqalize.TurnStep{}, fmt.Errorf("scripted: report_step step: %w", err)
+	}
+	return voqalize.TurnStep{
+		Kind: j.Kind, Name: j.Name, Duration: time.Duration(j.DurationMS) * time.Millisecond,
+		Provider: j.Provider, Start: ms(j.StartMS), FirstOutput: ms(j.FirstOutputMS), Counts: j.Counts,
+	}, nil
 }

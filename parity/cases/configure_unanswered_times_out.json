@@ -1,7 +1,6 @@
 {
   "name": "configure_unanswered_times_out",
   "about": "A configure Voqalize never answers times out after the request timeout (10 s) and the session lives on.",
-  "phase": 2,
   "brain": {
     "message": {
       "switch": [

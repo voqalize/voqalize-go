@@ -1,7 +1,6 @@
 {
   "name": "configure_bypasses_lanes",
   "about": "A configure awaited in on_session_start (which holds the consumer) still gets its Response, because answers bypass the lanes; the greeting follows the answer, and a message queued meanwhile runs after.",
-  "phase": 2,
   "brain": {
     "session_start": {
       "*": [

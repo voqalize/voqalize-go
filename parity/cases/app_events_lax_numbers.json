@@ -1,7 +1,6 @@
 {
   "name": "app_events_lax_numbers",
   "about": "Payload values are validated as pydantic does by default (lax): a whole number sent as a string or as 2.0 is read as the int; a fraction or a non-number string is no event.",
-  "phase": 2,
   "brain": {
     "rtvi": {
       "*": [

@@ -7,6 +7,7 @@ import (
 	"iter"
 	"log/slog"
 	"reflect"
+	"slices"
 	"strings"
 	"sync/atomic"
 
@@ -32,9 +33,11 @@ import (
 //
 //	func (OrderConfirmed) EventName() string { return "confirmed" }
 //
-// Reading is strict, as Python's extra="forbid" model is: a key the struct
-// does not declare refuses the event, and so does a key in another case
-// (encoding/json alone would match "Item_ID" to item_id). Every field is
+// Keys are read strictly, as Python's extra="forbid" model reads them: a key
+// the struct does not declare refuses the event, and so does a key in another
+// case (encoding/json alone would match "Item_ID" to item_id). Values are read
+// as pydantic reads them by default, so "2" and 2.0 fill an int field and 2.5
+// does not: [AppEvents.Parse] lists the rules. Every field is
 // required unless its json tag says omitempty or omitzero, which makes it
 // optional (Python's field with a default); a pointer field without either is
 // required and may be null (Python's "X | None" with no default).
@@ -59,12 +62,17 @@ type AppEvents struct {
 // (what All yields), its struct type, whether Parse returns a pointer, and its
 // fields as the wire names them.
 type appEventType struct {
-	witness  AppEvent
-	name     string
-	typ      reflect.Type // the struct type
-	pointer  bool
-	keys     map[string]bool // every wire key the struct declares
-	required []string        // the keys a payload must hold, in field order
+	witness AppEvent
+	name    string
+	typ     reflect.Type // the struct type
+	pointer bool
+	structFields
+}
+
+// structFields is a struct's fields as the wire names them.
+type structFields struct {
+	fields   map[string][]int // every wire key the struct declares → its field's index path
+	required []string         // the keys a payload must hold, in field order
 }
 
 // NewAppEvents declares a set of app events. Hand it one value of each event
@@ -104,8 +112,7 @@ func describeAppEvent(e AppEvent) (appEventType, error) {
 		return et, fmt.Errorf("voqalize: an app event is a struct or a pointer to one; got %T", e)
 	}
 	et.name = appEventName(et.typ)
-	et.keys = map[string]bool{}
-	collectKeys(et.typ, &et, map[reflect.Type]bool{})
+	et.structFields = describeStruct(et.typ)
 	return et, nil
 }
 
@@ -119,9 +126,15 @@ func appEventName(t reflect.Type) string {
 	return snakeCase(t.Name())
 }
 
-// collectKeys lists the wire keys of t's fields as encoding/json names them,
-// including those promoted from embedded structs without a json name.
-func collectKeys(t reflect.Type, et *appEventType, seen map[reflect.Type]bool) {
+// describeStruct lists the wire keys of t's fields as encoding/json names
+// them, including those promoted from embedded structs without a json name.
+func describeStruct(t reflect.Type) structFields {
+	sf := structFields{fields: map[string][]int{}}
+	collectKeys(t, nil, &sf, map[reflect.Type]bool{})
+	return sf
+}
+
+func collectKeys(t reflect.Type, path []int, sf *structFields, seen map[reflect.Type]bool) {
 	if seen[t] {
 		return
 	}
@@ -132,6 +145,7 @@ func collectKeys(t reflect.Type, et *appEventType, seen map[reflect.Type]bool) {
 		if tag == "-" {
 			continue
 		}
+		index := append(slices.Clone(path), i)
 		name, opts, _ := strings.Cut(tag, ",")
 		if f.Anonymous && name == "" {
 			ft := f.Type
@@ -139,7 +153,7 @@ func collectKeys(t reflect.Type, et *appEventType, seen map[reflect.Type]bool) {
 				ft = ft.Elem()
 			}
 			if ft.Kind() == reflect.Struct {
-				collectKeys(ft, et, seen)
+				collectKeys(ft, index, sf, seen)
 				continue
 			}
 		}
@@ -149,10 +163,10 @@ func collectKeys(t reflect.Type, et *appEventType, seen map[reflect.Type]bool) {
 		if name == "" {
 			name = f.Name
 		}
-		if et.keys[name] {
+		if _, ok := sf.fields[name]; ok {
 			continue
 		}
-		et.keys[name] = true
+		sf.fields[name] = index
 		optional := false
 		for o := range strings.SplitSeq(opts, ",") {
 			if o == "omitempty" || o == "omitzero" {
@@ -160,7 +174,7 @@ func collectKeys(t reflect.Type, et *appEventType, seen map[reflect.Type]bool) {
 			}
 		}
 		if !optional {
-			et.required = append(et.required, name)
+			sf.required = append(sf.required, name)
 		}
 	}
 }
@@ -206,6 +220,43 @@ var clientMessageWarned atomic.Bool
 // client-message it is a debug line, because the app's own requests share that
 // channel. A payload that does not fit the event is logged as a warning. A
 // payload that is not a JSON object is read as {}.
+//
+// Keys are read strictly (see [AppEvent]): every key must name a field
+// exactly, case included, and every required field must be present. Values
+// are read as Python's pydantic reads them by default ("lax" mode), so one
+// payload parses the same in both SDKs:
+//
+//   - string fields take only a JSON string (a number is no string).
+//   - int fields (any size) take an integer; true and false as 1 and 0; a
+//     number with no fraction strictly between -2⁶³ and 2⁶³ (2.0 is 2, 2.5 is
+//     refused, NaN and infinities are refused); and a string of ASCII digits
+//     with an optional sign, surrounding whitespace ignored, single
+//     underscores allowed between digits, and an optional point followed by
+//     zeros only (" 2 ", "+2", "2_000", "2.00" are read; "2.", "2.5",
+//     "1e2", "0x10", "two" are not).
+//   - float fields take any number (an integer too large for a float64 is
+//     refused; a decimal literal beyond it is ±Inf, as Python's json reads
+//     it); true and false as 1 and 0; and a string, surrounding whitespace
+//     ignored, of a decimal number (".5", "5.", "1e2", "1_000.5": single
+//     underscores, not leading or trailing, are dropped) or of inf, infinity
+//     or nan in any case with an optional sign.
+//   - bool fields take true and false; the numbers 0 and 1 (0.0 and 1.0
+//     too); and, in any case but with no surrounding whitespace, the strings
+//     "0", "off", "f", "false", "n", "no" and "1", "on", "t", "true", "y",
+//     "yes".
+//   - null fills a pointer field with nil and refuses any other field.
+//   - slices take an array (each item read by these rules), a []byte also a
+//     string (its UTF-8 bytes, as Python's bytes field reads a str); arrays
+//     an array of exactly their length; maps an object (an integer key read
+//     by the int rule); a nested struct an object, by the same strict-key
+//     rules as the event itself.
+//   - an interface field, and a type with its own UnmarshalJSON or
+//     UnmarshalText, are read by encoding/json.
+//
+// Where Go's types are narrower than Python's, a value that does not fit is
+// refused: an integer outside the field's range (Python's int has none; a
+// uint also refuses a negative one), and a finite float beyond float32's
+// range for a float32 field.
 func (s *AppEvents) Parse(msg RTVIMessage) (AppEvent, bool) {
 	if s == nil {
 		return nil, false
@@ -258,28 +309,16 @@ func isJSONString(raw json.RawMessage) bool {
 	return len(raw) > 0 && raw[0] == '"'
 }
 
-// decode reads a payload into a new event, strictly: an object whose keys are
-// exactly the struct's (in case too), every required one present. A payload
-// that is not an object is read as {}.
+// decode reads a payload into a new event, strictly in its keys and laxly in
+// its values (see [AppEvents.Parse]). A payload that is not an object is read
+// as {}.
 func (et appEventType) decode(raw json.RawMessage) (AppEvent, error) {
 	var fields map[string]json.RawMessage
 	if json.Unmarshal(raw, &fields) != nil || fields == nil {
-		raw, fields = json.RawMessage("{}"), map[string]json.RawMessage{}
-	}
-	for k := range fields {
-		if !et.keys[k] {
-			return nil, fmt.Errorf("%s: extra inputs are not permitted", pyStrRepr(k))
-		}
-	}
-	for _, k := range et.required {
-		if _, ok := fields[k]; !ok {
-			return nil, fmt.Errorf("%s: field required", pyStrRepr(k))
-		}
+		fields = map[string]json.RawMessage{}
 	}
 	p := reflect.New(et.typ)
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(p.Interface()); err != nil {
+	if err := et.structFields.fill(fields, p.Elem()); err != nil {
 		return nil, err
 	}
 	if et.pointer {

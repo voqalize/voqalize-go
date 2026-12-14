@@ -1,7 +1,6 @@
 {
   "name": "report_step_unsupported",
   "about": "Without the turn_steps capability, report_step is refused before anything is sent.",
-  "phase": 2,
   "brain": {
     "message": {
       "work": [

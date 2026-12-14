@@ -1,7 +1,6 @@
 {
   "name": "configure_refused_locally",
   "about": "A configure this Voqalize could not honour, or that no Voqalize would accept, is refused before anything is sent: strings without string_config, redial on without redial, late without late, one language leg alone, patience out of range.",
-  "phase": 2,
   "brain": {
     "message": {
       "go": [

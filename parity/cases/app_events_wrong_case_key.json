@@ -1,7 +1,6 @@
 {
   "name": "app_events_wrong_case_key",
   "about": "JSON keys match field names exactly: a payload key differing only in case is an unknown field, so no event (Go's encoding/json would match it case-insensitively).",
-  "phase": 2,
   "brain": {
     "rtvi": {
       "*": [

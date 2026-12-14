@@ -1,7 +1,6 @@
 {
   "name": "app_events_parse",
   "about": "AppEvents.parse reads a ui-event (and the deprecated client-message {t, d}) into the registered event, by its wire name (snake_case or pinned); anything else is no event, never an error.",
-  "phase": 2,
   "brain": {
     "rtvi": {
       "*": [

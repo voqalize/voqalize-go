@@ -54,6 +54,13 @@ type RunOptions struct {
 // Teardown cancels every hook's ctx and waits for each to return, then runs
 // OnSessionEnd; RunSession returns after that. A hook that ignores its ctx
 // keeps RunSession from returning (see [Brain]).
+//
+// An End or Cancel from Voqalize ends the session there: RunSession returns
+// once that teardown is done, cancelling the Recv in flight rather than
+// waiting for the socket's next message, and the caller closes the socket.
+// Python's run_session tears down at the same point but returns only when the
+// socket next delivers a message or closes. Nothing Voqalize sends after its
+// End reaches the brain in either.
 func RunSession(ctx context.Context, ch Channel, newBrain BrainFactory, opts RunOptions) error {
 	return defaultHost.run(ctx, ch, newBrain, opts)
 }

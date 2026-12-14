@@ -936,12 +936,12 @@ cut; a Speaker error on a cut turn is `cut`). `<Kind>` is `Unsupported`,
 (anything else); the message is `str(exc)` / `err.Error()`.
 
 The Go brain lists the actions it can do with this build (`scripted.Supported`);
-`configure`, `report_step` and `parse_app_event` are not among them until the
-Go SDK has `Configure`, `ReportStep` and `AppEvents` (phase 2). A case using an
-action the Go brain cannot do is not run in Go: its Go result is `pending`.
-Adding one: implement it in `parity/brains/scripted` exactly as the table
-says (with the error kinds, `ConfigError` included), add it to `Supported`,
-and the cases run.
+since phase 2 that is every action above (`configure`, `report_step` and
+`parse_app_event` came with the Go SDK's `Configure`, `ReportStep` and
+`AppEvents`). A case using an action the Go brain cannot do is not run in Go:
+its Go result is `pending`. Adding an action: implement it in both scripted
+brains exactly as the table says (with the error kinds), add it to
+`Supported`, and the cases run.
 
 ### Results (`parity/cases/results/{python,go}.json`)
 

@@ -2,6 +2,26 @@
   "source": "github.com/voqalize/voqalize-go@dev",
   "cases": [
     {
+      "name": "configure_later",
+      "steps": [
+        {
+          "frames": [],
+          "log": [
+            "[session_start] called init={} capabilities=[]",
+            "[greet] called"
+          ]
+        },
+        {
+          "frames": [],
+          "log": [
+            "[session_end] called"
+          ],
+          "returned": true
+        }
+      ],
+      "ended": "ok"
+    },
+    {
       "name": "inv_brackets_balance",
       "steps": [
         {

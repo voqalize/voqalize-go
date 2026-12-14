@@ -2,7 +2,6 @@
   "name": "inv_one_response_per_request",
   "about": "Each configure request carries its own request_id and waits for the one Response naming it; an answer naming no waiting request is ignored; a rejection is the request's answer, not a broken session.",
   "invariant": "one_response_per_request",
-  "phase": 2,
   "brain": {
     "session_start": {
       "*": [

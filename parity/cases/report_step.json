@@ -1,7 +1,6 @@
 {
   "name": "report_step",
   "about": "report_step sends a TurnStep for the current turn, placing a step with no start at now minus its duration; outside a turn it needs a turn_id.",
-  "phase": 2,
   "brain": {
     "message": {
       "work": [

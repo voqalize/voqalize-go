@@ -1,7 +1,7 @@
 {
   "name": "teardown_on_end",
   "about": "End from Voqalize tears the session down: running turns and app-message hooks are cut, nothing more is sent, on_session_end runs.",
-  "go_differs": "Open finding F1 (not yet accepted): Go's RunSession returns as soon as an End or Cancel from Voqalize has torn the session down; Python's run_session tears down at the same point but returns only when the socket next delivers or closes",
+  "go_differs": "Accepted difference F1 (as with Serve returning on End), documented on RunSession: Go's RunSession returns as soon as an End or Cancel from Voqalize has torn the session down; Python's run_session tears down at the same point but returns only when the socket next delivers or closes",
   "brain": {
     "message": {
       "long": [
