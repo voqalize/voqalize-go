@@ -304,10 +304,10 @@ items:
   voqalize.sdk.UserMessage.text: {status: same, go: voqalize.UserMessage.Text}
   voqalize.sdk.WireError: {status: same, go: voqalize.WireError}
   voqalize.sdk._portable.declare: {status: pending, phase: 4, go: voqalize/voice.NewTool, reason: "builds a Tool from a function; Go cannot read a func signature at runtime, so NewTool takes the name, description and input schema explicitly"}
-  voqalize.sdk.configure_logging: {status: pending, phase: 2, go: voqalize.NewLogHandler, reason: "Go way: a slog.Handler rendering the session fields that the app installs (slog.SetDefault); no loguru sink"}
+  voqalize.sdk.configure_logging: {status: differs, go: voqalize.NewLogHandler, reason: "Go way: returns a slog.Handler rendering the session fields that the app installs (slog.SetDefault) instead of replacing loguru sinks; level/json_logs become LogOptions{Level, JSON}; plain line also prints the other attributes"}
   voqalize.sdk.run_session: {status: differs, go: voqalize.RunSession, reason: "RunSession(ctx, ch Channel, newBrain, opts) (handoff mapping rules)"}
   voqalize.sdk.serve: {status: pending, phase: 2, go: voqalize.Serve, reason: "Serve(ctx, newBrain, ServeOptions{APIKey, CortexURL}) (handoff mapping rules)"}
-  voqalize.sdk.session_context: {status: pending, phase: 2, go: voqalize.WithSession, reason: "Go way: WithSession(ctx, sessionID, agentID) returns a context.Context carrying the session fields the slog handler renders; no context manager"}
+  voqalize.sdk.session_context: {status: differs, go: voqalize.WithSession, reason: "Go way: WithSession(ctx, sessionID, agentID) returns a context.Context carrying the session fields the slog handler renders; no context manager, and no removed-keyword TypeError"}
 
   # --- voqalize.sdk._portable (only Tool survives, as voqalize/voice.Tool; listed by reachability) ---
   voqalize.sdk._portable: {status: pending, phase: 4, go: voqalize/voice, reason: "private Python module, listed by reachability; its only Go survivor is Tool, which becomes the provider-neutral voqalize/voice.Tool"}
@@ -1032,11 +1032,11 @@ items:
   "cli:voqalize stage gen <spec>": {status: pending, phase: 3, go: "cli:voqalize stage gen <spec>"}
   "cli:voqalize stage schema": {status: pending, phase: 3, go: "cli:voqalize stage schema"}
   "cli:voqalize stage schema --out": {status: pending, phase: 3, go: "cli:voqalize stage schema --out"}
-  "cli:voqalize types": {status: pending, phase: 2, go: "cli:voqalize types"}
-  "cli:voqalize types --event-union-name": {status: pending, phase: 2, go: "cli:voqalize types --event-union-name"}
-  "cli:voqalize types --out": {status: pending, phase: 2, go: "cli:voqalize types --out"}
+  "cli:voqalize types": {status: same, go: "cli:voqalize types"}
+  "cli:voqalize types --event-union-name": {status: same, go: "cli:voqalize types --event-union-name"}
+  "cli:voqalize types --out": {status: same, go: "cli:voqalize types --out"}
   "cli:voqalize types --scene": {status: pending, phase: 3, go: "cli:voqalize types --scene", reason: "writes the Stage Spec's moves as Go (the same as stage gen --go); needs the phase-3 Stage spec"}
-  "cli:voqalize types --union-name": {status: pending, phase: 2, go: "cli:voqalize types --union-name"}
+  "cli:voqalize types --union-name": {status: same, go: "cli:voqalize types --union-name"}
   "cli:voqalize types <module>": {status: pending, phase: 2, go: "cli:voqalize types <package>", reason: "Go reads a Go package's Action/AppEvent structs instead of a Python module"}
 # go_only: exported Go names with no Python item. Members of a listed type inherit it.
 # Open: voqalize/voice.Provider (the interface type) has no Python item to map, and cannot be
@@ -1044,6 +1044,7 @@ items:
 #   to the interface, or a report rule for go_only types whose members are mapped).
 go_only:
   voqalize.BrainFactory: {reason: "the brain factory's type: a fresh brain per session, given the verified Identity (decision: the factory gets the identity; Python takes a Brain class or zero-argument callable)"}
+  voqalize.LogOptions: {reason: "options struct for NewLogHandler (configure_logging's keyword arguments level and json_logs): Go takes an options struct where Python takes keyword arguments"}
   voqalize.ErrUnsupported: {reason: "the sentinel errors.Is matches every *UnsupportedError (Python Unsupported) against (handoff mapping rules)"}
   voqalize.ErrorHandler.OnError: {reason: "the one method of the optional-hook interface; Python's Brain.on_error maps to the interface itself"}
   voqalize.Finalizer.OnFinalize: {reason: "the one method of the optional-hook interface; Python's Brain.on_finalize maps to the interface itself"}

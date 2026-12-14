@@ -62,8 +62,10 @@ func (FilterChanged) EventName() string { return filterSet }
 
 const filterSet = "filter_set"
 
-//voqalize:event
 type Ping struct{}
+
+// Events registers the app events; registering is what makes Ping one.
+var Events, _ = voqalize.NewAppEvents(RowPicked{}, FilterChanged{}, Ping{})
 
 // Unrelated is a struct nothing marks as an action or an event: not generated.
 type Unrelated struct {

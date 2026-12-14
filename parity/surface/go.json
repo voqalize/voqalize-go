@@ -72,6 +72,34 @@
       "value": "per-wait timeout (s)"
     },
     {
+      "id": "cli:voqalize types",
+      "kind": "cli_command",
+      "parent": "cli:voqalize",
+      "signature": "",
+      "value": "parseTypes reads the arguments of `voqalize types`, which generates TypeScript action and event types from a brain package."
+    },
+    {
+      "id": "cli:voqalize types --event-union-name",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize types",
+      "signature": "names=--event-union-name type=string default=\"AppEvent\"",
+      "value": "name of the app-event union"
+    },
+    {
+      "id": "cli:voqalize types --out",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize types",
+      "signature": "names=-o,--out type=string default=\"\"",
+      "value": "file to write; stdout when omitted"
+    },
+    {
+      "id": "cli:voqalize types --union-name",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize types",
+      "signature": "names=--union-name type=string default=\"UiAction\"",
+      "value": "name of the action union"
+    },
+    {
       "id": "voqalize",
       "kind": "module",
       "parent": null,
@@ -325,10 +353,34 @@
       "signature": "func(ctx context.Context, s *Session, idle UserIdle, out Speaker) error"
     },
     {
+      "id": "voqalize.LogOptions",
+      "kind": "struct",
+      "parent": "voqalize",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize.LogOptions.JSON",
+      "kind": "field",
+      "parent": "voqalize.LogOptions",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize.LogOptions.Level",
+      "kind": "field",
+      "parent": "voqalize.LogOptions",
+      "signature": "log/slog.Leveler"
+    },
+    {
       "id": "voqalize.NewAppEvents",
       "kind": "function",
       "parent": "voqalize",
       "signature": "func(events ...AppEvent) (*AppEvents, error)"
+    },
+    {
+      "id": "voqalize.NewLogHandler",
+      "kind": "function",
+      "parent": "voqalize",
+      "signature": "func(w io.Writer, opts LogOptions) log/slog.Handler"
     },
     {
       "id": "voqalize.PublicKeys",
@@ -732,6 +784,12 @@
       "kind": "method",
       "parent": "voqalize.WireError",
       "signature": "(*WireError) func() string"
+    },
+    {
+      "id": "voqalize.WithSession",
+      "kind": "function",
+      "parent": "voqalize",
+      "signature": "func(ctx context.Context, sessionID string, agentID string) context.Context"
     },
     {
       "id": "voqalize/conformance",
