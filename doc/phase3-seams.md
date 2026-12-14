@@ -171,6 +171,16 @@ Python on random strings. Only the code points that matter need tables
 This makes Go agree with Python code point for code point, so no residue is
 expected; record anything found in this file.
 
+Found (CU): no residue. `internal/pyunicode` matches Python 3.12.5 on every
+code point (NFC/NFD/NFKC/NFKD, casefold, category, isspace, isprintable,
+repr) and on random strings; `stage/testdata/cu/python.json.gz` (2895 parser
+runs, fold/tokens, sentences, match_label, claim_in, promise_in) matches in
+full. Two notes, both Python's own behaviour and kept: the parser's spoken
+text depends on chunking (spaces/tabs opening a chunk after a said space are
+skipped, so "a  b" fed per character speaks "a b"); and a Go chunk that is
+not valid UTF-8 reads its bad bytes as U+FFFD. `pyunicode.Repr` is Python's
+repr(str) for every builder's `{!r}`.
+
 ## 3. DI: director, state, wire
 
 ### Wire messages
