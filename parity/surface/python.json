@@ -249,6 +249,7 @@
       "kind": "constant",
       "parent": "voqalize.conformance",
       "signature": "list",
+      "value": "[{\"name\": \"greeting\", \"tags\": []}, {\"name\": \"single_turn\", \"tags\": []}, {\"name\": \"multi_turn\", \"tags\": []}, {\"name\": \"two_units_one_turn\", \"tags\": []}, {\"name\": \"barge_in\", \"tags\": []}, {\"name\": \"brain_error_isolated\", \"tags\": [\"fault\"]}, {\"name\": \"brain_error_after_speech_keeps_heard\", \"tags\": [\"fault\"]}, {\"name\": \"reject_bad_token\", \"tags\": [\"auth\"]}, {\"name\": \"heard_truth_conversation\", \"tags\": []}, {\"name\": \"heard_truth_barge_in\", \"tags\": []}, {\"name\": \"heard_truth_multi_interruption\", \"tags\": [\"interruption\"]}, {\"name\": \"heard_truth_barge_in_before_audio\", \"tags\": [\"interruption\"]}, {\"name\": \"speech_cancel\", \"tags\": [\"interruption\"]}, {\"name\": \"action_dispatch\", \"tags\": []}, {\"name\": \"app_message_delivery\", \"tags\": []}, {\"name\": \"user_idle\", \"tags\": [\"initiation\"]}, {\"name\": \"app_message_never_speaks\", \"tags\": [\"initiation\"]}]",
       "aliases": [
         "voqalize.conformance.scenarios.CATALOG"
       ]
@@ -1187,7 +1188,8 @@
       "id": "voqalize.conformance.reference.ConformanceState",
       "kind": "class",
       "parent": "voqalize.conformance.reference",
-      "signature": "pydantic(Action) (*, messages: list[dict[str, Any]], app_messages: list[dict[str, Any]], cancelled: list[dict[str, Any]])"
+      "signature": "pydantic(Action) (*, messages: list[dict[str, Any]], app_messages: list[dict[str, Any]], cancelled: list[dict[str, Any]])",
+      "value": "action=__voqal.conformance.state; extra=forbid; populate_by_name"
     },
     {
       "id": "voqalize.conformance.reference.ConformanceState.app_messages",
@@ -1238,7 +1240,8 @@
       "id": "voqalize.conformance.reference.OpenPanel",
       "kind": "class",
       "parent": "voqalize.conformance.reference",
-      "signature": "pydantic(Action) (*, foo: str = 'bar')"
+      "signature": "pydantic(Action) (*, foo: str = 'bar')",
+      "value": "action=open_panel; extra=forbid; populate_by_name"
     },
     {
       "id": "voqalize.conformance.reference.OpenPanel.foo",
@@ -1498,7 +1501,8 @@
       "id": "voqalize.sdk.Action",
       "kind": "class",
       "parent": "voqalize.sdk",
-      "signature": "pydantic(BaseModel) ()",
+      "signature": "pydantic(BaseModel) () subclass(*, name: str | None = None)",
+      "value": "action=action; extra=forbid; populate_by_name",
       "aliases": [
         "voqalize.sdk.actions.Action"
       ]
@@ -1513,7 +1517,8 @@
       "id": "voqalize.sdk.AppEvent",
       "kind": "class",
       "parent": "voqalize.sdk",
-      "signature": "pydantic(BaseModel) ()",
+      "signature": "pydantic(BaseModel) () subclass(*, name: str | None = None)",
+      "value": "event=app_event; extra=forbid; populate_by_name",
       "aliases": [
         "voqalize.sdk.app_events.AppEvent"
       ]
@@ -1526,6 +1531,18 @@
       "aliases": [
         "voqalize.sdk.app_events.AppEvents"
       ]
+    },
+    {
+      "id": "voqalize.sdk.AppEvents.__iter__",
+      "kind": "method",
+      "parent": "voqalize.sdk.AppEvents",
+      "signature": "(self) -> Iterator[type[E]]"
+    },
+    {
+      "id": "voqalize.sdk.AppEvents.__len__",
+      "kind": "method",
+      "parent": "voqalize.sdk.AppEvents",
+      "signature": "(self) -> int"
     },
     {
       "id": "voqalize.sdk.AppEvents.parse",
@@ -2184,6 +2201,289 @@
       ]
     },
     {
+      "id": "voqalize.sdk._portable",
+      "kind": "module",
+      "parent": null,
+      "signature": ""
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain",
+      "kind": "class",
+      "parent": "voqalize.sdk._portable",
+      "signature": "class(VoiceCore) (*, model: str, system_instruction: str, max_tool_hops: int = 6, report_steps: bool = True)"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain._answer_now_request",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "(self, request: Request) -> Request"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain._call_name",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "(self, call: dict[str, Any]) -> str"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain._new_model_turn",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "(self, parts: list[Any]) -> Turn"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain._new_results_turn",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "(self) -> Turn"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain._new_text_part",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "(self, text: str) -> dict[str, Any]"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain._new_user_turn",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "(self, text: str) -> Turn"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain._part_is_call",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "(self, part: dict[str, Any]) -> bool"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain._part_is_thought",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "(self, part: dict[str, Any]) -> bool"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain._part_text",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "(self, part: dict[str, Any]) -> str"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain._request_tools",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "(self, request: Request) -> dict[str, Callable[..., Any]]"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain._run",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "async (self, tool: Callable[..., Any] | None, call: dict[str, Any]) -> dict[str, Any]"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain._set_part_text",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "(self, part: dict[str, Any], text: str) -> None"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain._set_turn_parts",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "(self, turn: Turn, parts: list[Any]) -> None"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain._turn_parts",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "(self, turn: Turn) -> list[Any]"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain._turn_request",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "(self, tools: ToolChoice | None) -> Request"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain.append_note",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "(self, text: str) -> None"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain.greet",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "async (self, session: Session) -> str | None"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain.model",
+      "kind": "attribute",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "property -> str"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain.on_error",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "async (self, session: Session, error: Error) -> None"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain.on_finalize",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "async (self, session: Session, fin: Finalize) -> None"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain.on_rtvi",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "async (self, session: Session, msg: RTVIMessage) -> None"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain.on_session_end",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "async (self, session: Session) -> None"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain.on_session_start",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "async (self, session: Session) -> None"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain.on_user_idle",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "(self, session: Session, idle: UserIdle) -> AsyncGenerator[Speech, None]"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain.on_user_message",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "(self, session: Session, msg: UserMessage) -> AsyncGenerator[Speech, None]"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain.provider",
+      "kind": "attribute",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "str",
+      "value": "\"\""
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain.respond",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "(self, session: Session) -> AsyncGenerator[Speech, None]"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain.respond_with",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "(self, session: Session, *, tools: ToolChoice) -> AsyncGenerator[Speech, None]"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain.say_line",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "async_generator (self, line: str, *, remember: bool = False) -> AsyncGenerator[Speech, None]"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain.session",
+      "kind": "attribute",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "property -> Session"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain.system_instruction",
+      "kind": "attribute",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "property (settable) -> str"
+    },
+    {
+      "id": "voqalize.sdk._portable.PortableBrain.tools",
+      "kind": "attribute",
+      "parent": "voqalize.sdk._portable.PortableBrain",
+      "signature": "property -> list[Callable[..., Any]]"
+    },
+    {
+      "id": "voqalize.sdk._portable.Request",
+      "kind": "class",
+      "parent": "voqalize.sdk._portable",
+      "signature": "dataclass (tools: list[Tool], choice: ToolChoice)"
+    },
+    {
+      "id": "voqalize.sdk._portable.Request.choice",
+      "kind": "field",
+      "parent": "voqalize.sdk._portable.Request",
+      "signature": "ToolChoice"
+    },
+    {
+      "id": "voqalize.sdk._portable.Request.tools",
+      "kind": "field",
+      "parent": "voqalize.sdk._portable.Request",
+      "signature": "list[Tool]"
+    },
+    {
+      "id": "voqalize.sdk._portable.Tool",
+      "kind": "class",
+      "parent": "voqalize.sdk._portable",
+      "signature": "dataclass (name: str, description: str, parameters: dict[str, Any], fn: Callable[..., Any], _model: type[BaseModel] | None, _wrapped: bool)"
+    },
+    {
+      "id": "voqalize.sdk._portable.Tool.call",
+      "kind": "method",
+      "parent": "voqalize.sdk._portable.Tool",
+      "signature": "async (self, arguments: dict[str, Any]) -> Any"
+    },
+    {
+      "id": "voqalize.sdk._portable.Tool.description",
+      "kind": "field",
+      "parent": "voqalize.sdk._portable.Tool",
+      "signature": "str"
+    },
+    {
+      "id": "voqalize.sdk._portable.Tool.fn",
+      "kind": "field",
+      "parent": "voqalize.sdk._portable.Tool",
+      "signature": "Callable[..., Any]"
+    },
+    {
+      "id": "voqalize.sdk._portable.Tool.name",
+      "kind": "field",
+      "parent": "voqalize.sdk._portable.Tool",
+      "signature": "str"
+    },
+    {
+      "id": "voqalize.sdk._portable.Tool.parameters",
+      "kind": "field",
+      "parent": "voqalize.sdk._portable.Tool",
+      "signature": "dict[str, Any]"
+    },
+    {
+      "id": "voqalize.sdk._portable.Turn",
+      "kind": "class",
+      "parent": "voqalize.sdk._portable",
+      "signature": "dataclass (role: Literal['user', 'model', 'results'], parts: list[dict[str, Any]] = <factory>)"
+    },
+    {
+      "id": "voqalize.sdk._portable.Turn.parts",
+      "kind": "field",
+      "parent": "voqalize.sdk._portable.Turn",
+      "signature": "list[dict[str, Any]] = [] (factory)"
+    },
+    {
+      "id": "voqalize.sdk._portable.Turn.role",
+      "kind": "field",
+      "parent": "voqalize.sdk._portable.Turn",
+      "signature": "Literal['user', 'model', 'results']"
+    },
+    {
+      "id": "voqalize.sdk._portable.Turn.text",
+      "kind": "attribute",
+      "parent": "voqalize.sdk._portable.Turn",
+      "signature": "property -> str"
+    },
+    {
       "id": "voqalize.sdk.actions",
       "kind": "module",
       "parent": null,
@@ -2200,6 +2500,49 @@
       "kind": "module",
       "parent": null,
       "signature": ""
+    },
+    {
+      "id": "voqalize.sdk.brain.REQUEST_TIMEOUT_S",
+      "kind": "constant",
+      "parent": "voqalize.sdk.brain",
+      "signature": "float",
+      "value": "10.0"
+    },
+    {
+      "id": "voqalize.sdk.brain._BrainAdapter",
+      "kind": "class",
+      "parent": "voqalize.sdk.brain",
+      "signature": "class (brain: Brain, emitter: Emitter)"
+    },
+    {
+      "id": "voqalize.sdk.brain._BrainAdapter.close",
+      "kind": "method",
+      "parent": "voqalize.sdk.brain._BrainAdapter",
+      "signature": "async (self) -> None"
+    },
+    {
+      "id": "voqalize.sdk.brain._BrainAdapter.emit",
+      "kind": "method",
+      "parent": "voqalize.sdk.brain._BrainAdapter",
+      "signature": "(self, frame: Frame) -> None"
+    },
+    {
+      "id": "voqalize.sdk.brain._BrainAdapter.handle_frame",
+      "kind": "method",
+      "parent": "voqalize.sdk.brain._BrainAdapter",
+      "signature": "async (self, frame: Frame) -> None"
+    },
+    {
+      "id": "voqalize.sdk.brain._BrainAdapter.settle_response",
+      "kind": "method",
+      "parent": "voqalize.sdk.brain._BrainAdapter",
+      "signature": "(self, frame: ResponseFrame) -> None"
+    },
+    {
+      "id": "voqalize.sdk.brain._BrainAdapter.spawn",
+      "kind": "method",
+      "parent": "voqalize.sdk.brain._BrainAdapter",
+      "signature": "(self, coro: Any) -> Task[Any]"
     },
     {
       "id": "voqalize.sdk.cli",
@@ -2297,7 +2640,7 @@
       "id": "voqalize.sdk.engine.SessionFactory",
       "kind": "type",
       "parent": "voqalize.sdk.engine",
-      "signature": "= Callable[['Emitter'], SessionAdapter]"
+      "signature": "= Callable[[Emitter], SessionAdapter]"
     },
     {
       "id": "voqalize.sdk.engine.SessionRunner",
@@ -2363,14 +2706,116 @@
       "id": "voqalize.sdk.gemini.DEFAULT_MODEL",
       "kind": "constant",
       "parent": "voqalize.sdk.gemini",
-      "signature": "str",
+      "signature": "str (env VOQAL_GEMINI_MODEL)",
       "value": "\"gemini-3.5-flash\""
     },
     {
       "id": "voqalize.sdk.gemini.GeminiBrain",
       "kind": "class",
       "parent": "voqalize.sdk.gemini",
-      "signature": "class(VoiceCore) (*, client: Client, system_instruction: str, model: str = 'gemini-3.5-flash', thinking: ThinkingConfig = ThinkingConfig(\n  thinking_level=<MINIMAL: 'MINIMAL'>\n), max_tool_hops: int = 6, report_steps: bool = True)"
+      "signature": "class(VoiceCore) (*, client: Client, system_instruction: str, model: str = 'gemini-3.5-flash', thinking: ThinkingConfig = ThinkingConfig(thinking_level=ThinkingLevel.MINIMAL), max_tool_hops: int = 6, report_steps: bool = True)"
+    },
+    {
+      "id": "voqalize.sdk.gemini.GeminiBrain._answer_now_request",
+      "kind": "method",
+      "parent": "voqalize.sdk.gemini.GeminiBrain",
+      "signature": "(self, request: GenerateContentConfig) -> GenerateContentConfig"
+    },
+    {
+      "id": "voqalize.sdk.gemini.GeminiBrain._call_name",
+      "kind": "method",
+      "parent": "voqalize.sdk.gemini.GeminiBrain",
+      "signature": "(self, call: FunctionCall) -> str"
+    },
+    {
+      "id": "voqalize.sdk.gemini.GeminiBrain._model_stream",
+      "kind": "method",
+      "parent": "voqalize.sdk.gemini.GeminiBrain",
+      "signature": "async_generator (self, contents: list[Content], request: GenerateContentConfig) -> AsyncIterator[ModelChunk]"
+    },
+    {
+      "id": "voqalize.sdk.gemini.GeminiBrain._new_model_turn",
+      "kind": "method",
+      "parent": "voqalize.sdk.gemini.GeminiBrain",
+      "signature": "(self, parts: list[Any]) -> Content"
+    },
+    {
+      "id": "voqalize.sdk.gemini.GeminiBrain._new_results_turn",
+      "kind": "method",
+      "parent": "voqalize.sdk.gemini.GeminiBrain",
+      "signature": "(self) -> Content"
+    },
+    {
+      "id": "voqalize.sdk.gemini.GeminiBrain._new_text_part",
+      "kind": "method",
+      "parent": "voqalize.sdk.gemini.GeminiBrain",
+      "signature": "(self, text: str) -> Part"
+    },
+    {
+      "id": "voqalize.sdk.gemini.GeminiBrain._new_user_turn",
+      "kind": "method",
+      "parent": "voqalize.sdk.gemini.GeminiBrain",
+      "signature": "(self, text: str) -> Content"
+    },
+    {
+      "id": "voqalize.sdk.gemini.GeminiBrain._part_is_call",
+      "kind": "method",
+      "parent": "voqalize.sdk.gemini.GeminiBrain",
+      "signature": "(self, part: Part) -> bool"
+    },
+    {
+      "id": "voqalize.sdk.gemini.GeminiBrain._part_is_thought",
+      "kind": "method",
+      "parent": "voqalize.sdk.gemini.GeminiBrain",
+      "signature": "(self, part: Part) -> bool"
+    },
+    {
+      "id": "voqalize.sdk.gemini.GeminiBrain._part_text",
+      "kind": "method",
+      "parent": "voqalize.sdk.gemini.GeminiBrain",
+      "signature": "(self, part: Part) -> str"
+    },
+    {
+      "id": "voqalize.sdk.gemini.GeminiBrain._request_tools",
+      "kind": "method",
+      "parent": "voqalize.sdk.gemini.GeminiBrain",
+      "signature": "(self, request: GenerateContentConfig) -> dict[str, Callable[..., Any]]"
+    },
+    {
+      "id": "voqalize.sdk.gemini.GeminiBrain._retry_note_turn",
+      "kind": "method",
+      "parent": "voqalize.sdk.gemini.GeminiBrain",
+      "signature": "(self) -> Content"
+    },
+    {
+      "id": "voqalize.sdk.gemini.GeminiBrain._run",
+      "kind": "method",
+      "parent": "voqalize.sdk.gemini.GeminiBrain",
+      "signature": "async (self, tool: Callable[..., Any] | None, call: FunctionCall) -> Part"
+    },
+    {
+      "id": "voqalize.sdk.gemini.GeminiBrain._set_part_text",
+      "kind": "method",
+      "parent": "voqalize.sdk.gemini.GeminiBrain",
+      "signature": "(self, part: Part, text: str) -> None"
+    },
+    {
+      "id": "voqalize.sdk.gemini.GeminiBrain._set_turn_parts",
+      "kind": "method",
+      "parent": "voqalize.sdk.gemini.GeminiBrain",
+      "signature": "(self, turn: Content, parts: list[Any]) -> None"
+    },
+    {
+      "id": "voqalize.sdk.gemini.GeminiBrain._turn_parts",
+      "kind": "method",
+      "parent": "voqalize.sdk.gemini.GeminiBrain",
+      "signature": "(self, turn: Content) -> list[Any]"
+    },
+    {
+      "id": "voqalize.sdk.gemini.GeminiBrain._turn_request",
+      "kind": "method",
+      "parent": "voqalize.sdk.gemini.GeminiBrain",
+      "signature": "(self, tools: ToolChoice | None) -> GenerateContentConfig"
     },
     {
       "id": "voqalize.sdk.gemini.GeminiBrain.append_note",
@@ -2485,7 +2930,8 @@
       "id": "voqalize.sdk.gemini.VOICE_THINKING",
       "kind": "constant",
       "parent": "voqalize.sdk.gemini",
-      "signature": "ThinkingConfig"
+      "signature": "ThinkingConfig",
+      "value": "ThinkingConfig(thinking_level=ThinkingLevel.MINIMAL)"
     },
     {
       "id": "voqalize.sdk.gemini_interactions",
@@ -2582,7 +3028,7 @@
       "kind": "constant",
       "parent": "voqalize.sdk.gemini_interactions",
       "signature": "GenerationConfig",
-      "value": "GenerationConfig(image_config=None, max_output_tokens=None, seed=None, speech_config=None, stop_sequences=None, stream_function_call_arguments=None, temperature=None, thinking_level='minimal', thinking_summaries=None, tool_choice=None, top_p=None, transcription_config=None, video_config=None)"
+      "value": "GenerationConfig(thinking_level='minimal')"
     },
     {
       "id": "voqalize.sdk.litellm",
@@ -2595,6 +3041,102 @@
       "kind": "class",
       "parent": "voqalize.sdk.litellm",
       "signature": "class(PortableBrain) (*, system_instruction: str, model: str, reasoning: str | None = None, options: Mapping[str, Any] | None = None, max_tool_hops: int = 6, report_steps: bool = True)"
+    },
+    {
+      "id": "voqalize.sdk.litellm.LiteLLMBrain._answer_now_request",
+      "kind": "method",
+      "parent": "voqalize.sdk.litellm.LiteLLMBrain",
+      "signature": "(self, request: Request) -> Request"
+    },
+    {
+      "id": "voqalize.sdk.litellm.LiteLLMBrain._call_name",
+      "kind": "method",
+      "parent": "voqalize.sdk.litellm.LiteLLMBrain",
+      "signature": "(self, call: dict[str, Any]) -> str"
+    },
+    {
+      "id": "voqalize.sdk.litellm.LiteLLMBrain._model_stream",
+      "kind": "method",
+      "parent": "voqalize.sdk.litellm.LiteLLMBrain",
+      "signature": "async_generator (self, contents: list[Turn], request: Request) -> AsyncIterator[ModelChunk]"
+    },
+    {
+      "id": "voqalize.sdk.litellm.LiteLLMBrain._new_model_turn",
+      "kind": "method",
+      "parent": "voqalize.sdk.litellm.LiteLLMBrain",
+      "signature": "(self, parts: list[Any]) -> Turn"
+    },
+    {
+      "id": "voqalize.sdk.litellm.LiteLLMBrain._new_results_turn",
+      "kind": "method",
+      "parent": "voqalize.sdk.litellm.LiteLLMBrain",
+      "signature": "(self) -> Turn"
+    },
+    {
+      "id": "voqalize.sdk.litellm.LiteLLMBrain._new_text_part",
+      "kind": "method",
+      "parent": "voqalize.sdk.litellm.LiteLLMBrain",
+      "signature": "(self, text: str) -> dict[str, Any]"
+    },
+    {
+      "id": "voqalize.sdk.litellm.LiteLLMBrain._new_user_turn",
+      "kind": "method",
+      "parent": "voqalize.sdk.litellm.LiteLLMBrain",
+      "signature": "(self, text: str) -> Turn"
+    },
+    {
+      "id": "voqalize.sdk.litellm.LiteLLMBrain._part_is_call",
+      "kind": "method",
+      "parent": "voqalize.sdk.litellm.LiteLLMBrain",
+      "signature": "(self, part: dict[str, Any]) -> bool"
+    },
+    {
+      "id": "voqalize.sdk.litellm.LiteLLMBrain._part_is_thought",
+      "kind": "method",
+      "parent": "voqalize.sdk.litellm.LiteLLMBrain",
+      "signature": "(self, part: dict[str, Any]) -> bool"
+    },
+    {
+      "id": "voqalize.sdk.litellm.LiteLLMBrain._part_text",
+      "kind": "method",
+      "parent": "voqalize.sdk.litellm.LiteLLMBrain",
+      "signature": "(self, part: dict[str, Any]) -> str"
+    },
+    {
+      "id": "voqalize.sdk.litellm.LiteLLMBrain._request_tools",
+      "kind": "method",
+      "parent": "voqalize.sdk.litellm.LiteLLMBrain",
+      "signature": "(self, request: Request) -> dict[str, Callable[..., Any]]"
+    },
+    {
+      "id": "voqalize.sdk.litellm.LiteLLMBrain._run",
+      "kind": "method",
+      "parent": "voqalize.sdk.litellm.LiteLLMBrain",
+      "signature": "async (self, tool: Callable[..., Any] | None, call: dict[str, Any]) -> dict[str, Any]"
+    },
+    {
+      "id": "voqalize.sdk.litellm.LiteLLMBrain._set_part_text",
+      "kind": "method",
+      "parent": "voqalize.sdk.litellm.LiteLLMBrain",
+      "signature": "(self, part: dict[str, Any], text: str) -> None"
+    },
+    {
+      "id": "voqalize.sdk.litellm.LiteLLMBrain._set_turn_parts",
+      "kind": "method",
+      "parent": "voqalize.sdk.litellm.LiteLLMBrain",
+      "signature": "(self, turn: Turn, parts: list[Any]) -> None"
+    },
+    {
+      "id": "voqalize.sdk.litellm.LiteLLMBrain._turn_parts",
+      "kind": "method",
+      "parent": "voqalize.sdk.litellm.LiteLLMBrain",
+      "signature": "(self, turn: Turn) -> list[Any]"
+    },
+    {
+      "id": "voqalize.sdk.litellm.LiteLLMBrain._turn_request",
+      "kind": "method",
+      "parent": "voqalize.sdk.litellm.LiteLLMBrain",
+      "signature": "(self, tools: ToolChoice | None) -> Request"
     },
     {
       "id": "voqalize.sdk.litellm.LiteLLMBrain.append_note",
@@ -2710,6 +3252,102 @@
       "kind": "class",
       "parent": "voqalize.sdk.openai",
       "signature": "class(PortableBrain) (*, client: AsyncOpenAI, system_instruction: str, model: str, reasoning: str | None = None, options: Mapping[str, Any] | None = None, max_tool_hops: int = 6, report_steps: bool = True)"
+    },
+    {
+      "id": "voqalize.sdk.openai.OpenAIBrain._answer_now_request",
+      "kind": "method",
+      "parent": "voqalize.sdk.openai.OpenAIBrain",
+      "signature": "(self, request: Request) -> Request"
+    },
+    {
+      "id": "voqalize.sdk.openai.OpenAIBrain._call_name",
+      "kind": "method",
+      "parent": "voqalize.sdk.openai.OpenAIBrain",
+      "signature": "(self, call: dict[str, Any]) -> str"
+    },
+    {
+      "id": "voqalize.sdk.openai.OpenAIBrain._model_stream",
+      "kind": "method",
+      "parent": "voqalize.sdk.openai.OpenAIBrain",
+      "signature": "async_generator (self, contents: list[Turn], request: Request) -> AsyncIterator[ModelChunk]"
+    },
+    {
+      "id": "voqalize.sdk.openai.OpenAIBrain._new_model_turn",
+      "kind": "method",
+      "parent": "voqalize.sdk.openai.OpenAIBrain",
+      "signature": "(self, parts: list[Any]) -> Turn"
+    },
+    {
+      "id": "voqalize.sdk.openai.OpenAIBrain._new_results_turn",
+      "kind": "method",
+      "parent": "voqalize.sdk.openai.OpenAIBrain",
+      "signature": "(self) -> Turn"
+    },
+    {
+      "id": "voqalize.sdk.openai.OpenAIBrain._new_text_part",
+      "kind": "method",
+      "parent": "voqalize.sdk.openai.OpenAIBrain",
+      "signature": "(self, text: str) -> dict[str, Any]"
+    },
+    {
+      "id": "voqalize.sdk.openai.OpenAIBrain._new_user_turn",
+      "kind": "method",
+      "parent": "voqalize.sdk.openai.OpenAIBrain",
+      "signature": "(self, text: str) -> Turn"
+    },
+    {
+      "id": "voqalize.sdk.openai.OpenAIBrain._part_is_call",
+      "kind": "method",
+      "parent": "voqalize.sdk.openai.OpenAIBrain",
+      "signature": "(self, part: dict[str, Any]) -> bool"
+    },
+    {
+      "id": "voqalize.sdk.openai.OpenAIBrain._part_is_thought",
+      "kind": "method",
+      "parent": "voqalize.sdk.openai.OpenAIBrain",
+      "signature": "(self, part: dict[str, Any]) -> bool"
+    },
+    {
+      "id": "voqalize.sdk.openai.OpenAIBrain._part_text",
+      "kind": "method",
+      "parent": "voqalize.sdk.openai.OpenAIBrain",
+      "signature": "(self, part: dict[str, Any]) -> str"
+    },
+    {
+      "id": "voqalize.sdk.openai.OpenAIBrain._request_tools",
+      "kind": "method",
+      "parent": "voqalize.sdk.openai.OpenAIBrain",
+      "signature": "(self, request: Request) -> dict[str, Callable[..., Any]]"
+    },
+    {
+      "id": "voqalize.sdk.openai.OpenAIBrain._run",
+      "kind": "method",
+      "parent": "voqalize.sdk.openai.OpenAIBrain",
+      "signature": "async (self, tool: Callable[..., Any] | None, call: dict[str, Any]) -> dict[str, Any]"
+    },
+    {
+      "id": "voqalize.sdk.openai.OpenAIBrain._set_part_text",
+      "kind": "method",
+      "parent": "voqalize.sdk.openai.OpenAIBrain",
+      "signature": "(self, part: dict[str, Any], text: str) -> None"
+    },
+    {
+      "id": "voqalize.sdk.openai.OpenAIBrain._set_turn_parts",
+      "kind": "method",
+      "parent": "voqalize.sdk.openai.OpenAIBrain",
+      "signature": "(self, turn: Turn, parts: list[Any]) -> None"
+    },
+    {
+      "id": "voqalize.sdk.openai.OpenAIBrain._turn_parts",
+      "kind": "method",
+      "parent": "voqalize.sdk.openai.OpenAIBrain",
+      "signature": "(self, turn: Turn) -> list[Any]"
+    },
+    {
+      "id": "voqalize.sdk.openai.OpenAIBrain._turn_request",
+      "kind": "method",
+      "parent": "voqalize.sdk.openai.OpenAIBrain",
+      "signature": "(self, tools: ToolChoice | None) -> Request"
     },
     {
       "id": "voqalize.sdk.openai.OpenAIBrain.append_note",
@@ -2936,7 +3574,8 @@
       "id": "voqalize.sdk.stage.ArgSpec",
       "kind": "class",
       "parent": "voqalize.sdk.stage",
-      "signature": "pydantic(_Strict) (*, name: Annotated[str, _PydanticGeneralMetadata(pattern='^[a-z][a-z0-9_]*$')], type: Union[Literal['string', 'integer', 'number', 'boolean'], Literal['array']] = 'string', items: ItemSpec | None = None, enum: tuple[str, ...] | None = None, optional: bool = False, default: str | int | float | bool | None = None, doc: str = '')",
+      "signature": "pydantic(_Strict) (*, name: str [pattern=\"^[a-z][a-z0-9_]*$\"], type: Union[Literal['string', 'integer', 'number', 'boolean'], Literal['array']] = 'string', items: ItemSpec | None = None, enum: tuple[str, ...] | None = None, optional: bool = False, default: str | int | float | bool | None = None, doc: str = '')",
+      "value": "extra=forbid; frozen; populate_by_name",
       "aliases": [
         "voqalize.sdk.stage.spec.ArgSpec"
       ]
@@ -2969,7 +3608,7 @@
       "id": "voqalize.sdk.stage.ArgSpec.name",
       "kind": "field",
       "parent": "voqalize.sdk.stage.ArgSpec",
-      "signature": "str"
+      "signature": "str [pattern=\"^[a-z][a-z0-9_]*$\"]"
     },
     {
       "id": "voqalize.sdk.stage.ArgSpec.optional",
@@ -3050,7 +3689,7 @@
       "id": "voqalize.sdk.stage.CheckCue",
       "kind": "type",
       "parent": "voqalize.sdk.stage",
-      "signature": "= Callable[['RawCue'], 'RawCue | None']",
+      "signature": "= Callable[[RawCue], RawCue | None]",
       "aliases": [
         "voqalize.sdk.stage.cues.CheckCue"
       ]
@@ -3098,7 +3737,8 @@
       "id": "voqalize.sdk.stage.EventSpec",
       "kind": "class",
       "parent": "voqalize.sdk.stage",
-      "signature": "pydantic(_Strict) (*, id: Annotated[str, _PydanticGeneralMetadata(pattern='^[a-z][a-z0-9_]*(\\\\.[a-z][a-z0-9_]*)*$')], slice: str, op: Literal['set', 'merge', 'clear'] = 'merge', note: str = '', react: Literal['silent', 'note', 'speak'] = 'note', ask: str = '', doc: str = '')",
+      "signature": "pydantic(_Strict) (*, id: str [pattern=\"^[a-z][a-z0-9_]*(\\\\.[a-z][a-z0-9_]*)*$\"], slice: str, op: Literal['set', 'merge', 'clear'] = 'merge', note: str = '', react: Literal['silent', 'note', 'speak'] = 'note', ask: str = '', doc: str = '')",
+      "value": "extra=forbid; frozen; populate_by_name",
       "aliases": [
         "voqalize.sdk.stage.spec.EventSpec"
       ]
@@ -3119,7 +3759,7 @@
       "id": "voqalize.sdk.stage.EventSpec.id",
       "kind": "field",
       "parent": "voqalize.sdk.stage.EventSpec",
-      "signature": "str"
+      "signature": "str [pattern=\"^[a-z][a-z0-9_]*(\\\\.[a-z][a-z0-9_]*)*$\"]"
     },
     {
       "id": "voqalize.sdk.stage.EventSpec.note",
@@ -3159,7 +3799,8 @@
       "id": "voqalize.sdk.stage.FieldSpec",
       "kind": "class",
       "parent": "voqalize.sdk.stage",
-      "signature": "pydantic(_Strict) (*, name: Annotated[str, _PydanticGeneralMetadata(pattern='^[a-z][a-z0-9_]*$')], type: Union[Literal['string', 'integer', 'number', 'boolean'], Literal['array', 'object']] = 'string', items: ItemSpec | None = None, fields: tuple[FieldSpec, ...] | None = None, enum: tuple[str, ...] | None = None, optional: bool = False, private: bool = False, doc: str = '')",
+      "signature": "pydantic(_Strict) (*, name: str [pattern=\"^[a-z][a-z0-9_]*$\"], type: Union[Literal['string', 'integer', 'number', 'boolean'], Literal['array', 'object']] = 'string', items: ItemSpec | None = None, fields: tuple[FieldSpec, ...] | None = None, enum: tuple[str, ...] | None = None, optional: bool = False, private: bool = False, doc: str = '')",
+      "value": "extra=forbid; frozen; populate_by_name",
       "aliases": [
         "voqalize.sdk.stage.spec.FieldSpec"
       ]
@@ -3192,7 +3833,7 @@
       "id": "voqalize.sdk.stage.FieldSpec.name",
       "kind": "field",
       "parent": "voqalize.sdk.stage.FieldSpec",
-      "signature": "str"
+      "signature": "str [pattern=\"^[a-z][a-z0-9_]*$\"]"
     },
     {
       "id": "voqalize.sdk.stage.FieldSpec.optional",
@@ -3281,6 +3922,7 @@
       "kind": "class",
       "parent": "voqalize.sdk.stage",
       "signature": "pydantic(_Strict) (*, type: Literal['string', 'integer', 'number', 'boolean'] = 'string', enum: tuple[str, ...] | None = None)",
+      "value": "extra=forbid; frozen; populate_by_name",
       "aliases": [
         "voqalize.sdk.stage.spec.ItemSpec"
       ]
@@ -3301,7 +3943,8 @@
       "id": "voqalize.sdk.stage.KITS_DIR",
       "kind": "constant",
       "parent": "voqalize.sdk.stage",
-      "signature": "PosixPath",
+      "signature": "Path",
+      "value": "{\"commerce\": \"1.2.0\", \"watch\": \"1.0.0\"}",
       "aliases": [
         "voqalize.sdk.stage.spec.KITS_DIR"
       ]
@@ -3310,7 +3953,8 @@
       "id": "voqalize.sdk.stage.KitSpec",
       "kind": "class",
       "parent": "voqalize.sdk.stage",
-      "signature": "pydantic(_Strict) (*, kit: Literal[1], id: Annotated[str, _PydanticGeneralMetadata(pattern='^[a-z][a-z0-9_]*$')], version: Annotated[str, _PydanticGeneralMetadata(pattern='^\\\\d+\\\\.\\\\d+\\\\.\\\\d+$')], doc: str = '', moves: tuple[MoveSpec, ...] = (), slices: tuple[SliceSpec, ...] = (), events: tuple[EventSpec, ...] = ())",
+      "signature": "pydantic(_Strict) (*, kit: Literal[1], id: str [pattern=\"^[a-z][a-z0-9_]*$\"], version: str [pattern=\"^\\\\d+\\\\.\\\\d+\\\\.\\\\d+$\"], doc: str = '', moves: tuple[MoveSpec, ...] = (), slices: tuple[SliceSpec, ...] = (), events: tuple[EventSpec, ...] = ())",
+      "value": "extra=forbid; frozen; populate_by_name",
       "aliases": [
         "voqalize.sdk.stage.spec.KitSpec"
       ]
@@ -3331,7 +3975,7 @@
       "id": "voqalize.sdk.stage.KitSpec.id",
       "kind": "field",
       "parent": "voqalize.sdk.stage.KitSpec",
-      "signature": "str"
+      "signature": "str [pattern=\"^[a-z][a-z0-9_]*$\"]"
     },
     {
       "id": "voqalize.sdk.stage.KitSpec.kit",
@@ -3355,13 +3999,14 @@
       "id": "voqalize.sdk.stage.KitSpec.version",
       "kind": "field",
       "parent": "voqalize.sdk.stage.KitSpec",
-      "signature": "str"
+      "signature": "str [pattern=\"^\\\\d+\\\\.\\\\d+\\\\.\\\\d+$\"]"
     },
     {
       "id": "voqalize.sdk.stage.KitUse",
       "kind": "class",
       "parent": "voqalize.sdk.stage",
-      "signature": "pydantic(_Strict) ()",
+      "signature": "pydantic(_Strict) (*, id: str [pattern=\"^[a-z][a-z0-9_]*$\"], major: int [ge=1], moves: tuple[str, ...] | None = None, events: dict[str, Reaction] = <factory>)",
+      "value": "extra=forbid; frozen; populate_by_name",
       "aliases": [
         "voqalize.sdk.stage.spec.KitUse"
       ]
@@ -3370,19 +4015,19 @@
       "id": "voqalize.sdk.stage.KitUse.events",
       "kind": "field",
       "parent": "voqalize.sdk.stage.KitUse",
-      "signature": "ForwardRef('dict[str, Reaction]') = {} (factory)"
+      "signature": "dict[str, Reaction] = {} (factory)"
     },
     {
       "id": "voqalize.sdk.stage.KitUse.id",
       "kind": "field",
       "parent": "voqalize.sdk.stage.KitUse",
-      "signature": "str"
+      "signature": "str [pattern=\"^[a-z][a-z0-9_]*$\"]"
     },
     {
       "id": "voqalize.sdk.stage.KitUse.major",
       "kind": "field",
       "parent": "voqalize.sdk.stage.KitUse",
-      "signature": "int"
+      "signature": "int [ge=1]"
     },
     {
       "id": "voqalize.sdk.stage.KitUse.moves",
@@ -3639,6 +4284,30 @@
       ]
     },
     {
+      "id": "voqalize.sdk.stage.MoveSet.__contains__",
+      "kind": "method",
+      "parent": "voqalize.sdk.stage.MoveSet",
+      "signature": "(self, move_id: object) -> bool"
+    },
+    {
+      "id": "voqalize.sdk.stage.MoveSet.__getitem__",
+      "kind": "method",
+      "parent": "voqalize.sdk.stage.MoveSet",
+      "signature": "(self, move_id: str) -> Move"
+    },
+    {
+      "id": "voqalize.sdk.stage.MoveSet.__iter__",
+      "kind": "method",
+      "parent": "voqalize.sdk.stage.MoveSet",
+      "signature": "(self) -> Iterator[Move]"
+    },
+    {
+      "id": "voqalize.sdk.stage.MoveSet.__len__",
+      "kind": "method",
+      "parent": "voqalize.sdk.stage.MoveSet",
+      "signature": "(self) -> int"
+    },
+    {
       "id": "voqalize.sdk.stage.MoveSet.add",
       "kind": "method",
       "parent": "voqalize.sdk.stage.MoveSet",
@@ -3666,7 +4335,8 @@
       "id": "voqalize.sdk.stage.MoveSpec",
       "kind": "class",
       "parent": "voqalize.sdk.stage",
-      "signature": "pydantic(_Strict) (*, id: Annotated[str, _PydanticGeneralMetadata(pattern='^[a-z][a-z0-9_]*(\\\\.[a-z][a-z0-9_]*)*$')], verb: str | None = None, cls: MoveClass, args: tuple[ArgSpec, ...] = (), say: str = '', claims: tuple[str, ...] = (), objects: tuple[str, ...] = (), doc: str = '', notes: tuple[str, ...] = ())",
+      "signature": "pydantic(_Strict) (*, id: str [pattern=\"^[a-z][a-z0-9_]*(\\\\.[a-z][a-z0-9_]*)*$\"], verb: str | None = None, cls: MoveClass, args: tuple[ArgSpec, ...] = (), say: str = '', claims: tuple[str, ...] = (), objects: tuple[str, ...] = (), doc: str = '', notes: tuple[str, ...] = ())",
+      "value": "extra=forbid; frozen; populate_by_name",
       "aliases": [
         "voqalize.sdk.stage.spec.MoveSpec"
       ]
@@ -3699,7 +4369,7 @@
       "id": "voqalize.sdk.stage.MoveSpec.id",
       "kind": "field",
       "parent": "voqalize.sdk.stage.MoveSpec",
-      "signature": "str"
+      "signature": "str [pattern=\"^[a-z][a-z0-9_]*(\\\\.[a-z][a-z0-9_]*)*$\"]"
     },
     {
       "id": "voqalize.sdk.stage.MoveSpec.move",
@@ -3799,7 +4469,8 @@
       "id": "voqalize.sdk.stage.PluginSpec",
       "kind": "class",
       "parent": "voqalize.sdk.stage",
-      "signature": "pydantic(_Strict) (*, name: Annotated[str, _PydanticGeneralMetadata(pattern='^[a-z][a-z0-9_]*(\\\\.[a-z][a-z0-9_]*)*$')], major: Annotated[int, Ge(ge=1)], side: Literal['brain', 'page'], cls: MoveClass, args: tuple[ArgSpec, ...] = (), output: tuple[FieldSpec, ...] = (), egress: tuple[str, ...] = (), deadline_ms: Annotated[int, Ge(ge=1)], pii: bool = False, doc: str = '')",
+      "signature": "pydantic(_Strict) (*, name: str [pattern=\"^[a-z][a-z0-9_]*(\\\\.[a-z][a-z0-9_]*)*$\"], major: int [ge=1], side: Literal['brain', 'page'], cls: MoveClass, args: tuple[ArgSpec, ...] = (), output: tuple[FieldSpec, ...] = (), egress: tuple[str, ...] = (), deadline_ms: int [ge=1], pii: bool = False, doc: str = '')",
+      "value": "extra=forbid; frozen; populate_by_name",
       "aliases": [
         "voqalize.sdk.stage.spec.PluginSpec"
       ]
@@ -3820,7 +4491,7 @@
       "id": "voqalize.sdk.stage.PluginSpec.deadline_ms",
       "kind": "field",
       "parent": "voqalize.sdk.stage.PluginSpec",
-      "signature": "int"
+      "signature": "int [ge=1]"
     },
     {
       "id": "voqalize.sdk.stage.PluginSpec.doc",
@@ -3838,13 +4509,13 @@
       "id": "voqalize.sdk.stage.PluginSpec.major",
       "kind": "field",
       "parent": "voqalize.sdk.stage.PluginSpec",
-      "signature": "int"
+      "signature": "int [ge=1]"
     },
     {
       "id": "voqalize.sdk.stage.PluginSpec.name",
       "kind": "field",
       "parent": "voqalize.sdk.stage.PluginSpec",
-      "signature": "str"
+      "signature": "str [pattern=\"^[a-z][a-z0-9_]*(\\\\.[a-z][a-z0-9_]*)*$\"]"
     },
     {
       "id": "voqalize.sdk.stage.PluginSpec.output",
@@ -4001,6 +4672,7 @@
       "kind": "class",
       "parent": "voqalize.sdk.stage",
       "signature": "pydantic(BaseModel) (*, arg: str, why: str, options: list[str] = [])",
+      "value": "extra=forbid",
       "aliases": [
         "voqalize.sdk.stage.wire.Refusal"
       ]
@@ -4122,7 +4794,8 @@
       "id": "voqalize.sdk.stage.SliceSpec",
       "kind": "class",
       "parent": "voqalize.sdk.stage",
-      "signature": "pydantic(_Strict) (*, id: Annotated[str, _PydanticGeneralMetadata(pattern='^[a-z][a-z0-9_]*$')], fields: tuple[FieldSpec, ...], window: Annotated[int, Ge(ge=1), Le(le=100)] = 20, doc: str = '')",
+      "signature": "pydantic(_Strict) (*, id: str [pattern=\"^[a-z][a-z0-9_]*$\"], fields: tuple[FieldSpec, ...], window: int [ge=1, le=100] = 20, doc: str = '')",
+      "value": "extra=forbid; frozen; populate_by_name",
       "aliases": [
         "voqalize.sdk.stage.spec.SliceSpec"
       ]
@@ -4143,13 +4816,13 @@
       "id": "voqalize.sdk.stage.SliceSpec.id",
       "kind": "field",
       "parent": "voqalize.sdk.stage.SliceSpec",
-      "signature": "str"
+      "signature": "str [pattern=\"^[a-z][a-z0-9_]*$\"]"
     },
     {
       "id": "voqalize.sdk.stage.SliceSpec.window",
       "kind": "field",
       "parent": "voqalize.sdk.stage.SliceSpec",
-      "signature": "int = 20"
+      "signature": "int [ge=1, le=100] = 20"
     },
     {
       "id": "voqalize.sdk.stage.Stage",
@@ -4321,6 +4994,7 @@
       "kind": "class",
       "parent": "voqalize.sdk.stage",
       "signature": "pydantic(Action) (*, call_ref: str, move: str, verb: str, args: list[str], at: str, before: int, unit: int = 0)",
+      "value": "action=stage_cue; extra=forbid; populate_by_name",
       "aliases": [
         "voqalize.sdk.stage.wire.StageCue"
       ]
@@ -4378,6 +5052,7 @@
       "kind": "class",
       "parent": "voqalize.sdk.stage",
       "signature": "pydantic(AppEvent) (*, name: str, by: Literal['visitor', 'agent'] = 'visitor', data: dict[str, Any] = {}, call_ref: str | None = None)",
+      "value": "event=stage_event; extra=forbid; populate_by_name",
       "aliases": [
         "voqalize.sdk.stage.wire.StageEvent"
       ]
@@ -4411,6 +5086,7 @@
       "kind": "attribute",
       "parent": "voqalize.sdk.stage",
       "signature": "AppEvents",
+      "value": "{\"stage_hello\": \"StageHello\", \"stage_result\": \"StageResult\"}",
       "aliases": [
         "voqalize.sdk.stage.wire.StageEvents"
       ]
@@ -4420,6 +5096,7 @@
       "kind": "class",
       "parent": "voqalize.sdk.stage",
       "signature": "pydantic(AppEvent) (*, runtime: str, contract: int, url: str = '', title: str = '')",
+      "value": "event=stage_hello; extra=forbid; populate_by_name",
       "aliases": [
         "voqalize.sdk.stage.wire.StageHello"
       ]
@@ -4453,6 +5130,7 @@
       "kind": "class",
       "parent": "voqalize.sdk.stage",
       "signature": "pydantic(Action) (*, call_ref: str, move: str, args: dict[str, str | int | float | bool | list[str] | None], when: Literal['now', 'quiet'] = 'now')",
+      "value": "action=stage_move; extra=forbid; populate_by_name",
       "aliases": [
         "voqalize.sdk.stage.wire.StageMove"
       ]
@@ -4492,6 +5170,7 @@
       "kind": "attribute",
       "parent": "voqalize.sdk.stage",
       "signature": "AppEvents",
+      "value": "{\"stage_event\": \"StageEvent\", \"stage_hello\": \"StageHello\", \"stage_progress\": \"StageProgress\", \"stage_result\": \"StageResult\"}",
       "aliases": [
         "voqalize.sdk.stage.wire.StagePageEvents"
       ]
@@ -4501,6 +5180,7 @@
       "kind": "class",
       "parent": "voqalize.sdk.stage",
       "signature": "pydantic(AppEvent) (*, call_ref: str, move: str, phase: Literal['queued', 'loading', 'waiting_site', 'ringing', 'acting', 'confirming'], ms: int = 0)",
+      "value": "event=stage_progress; extra=forbid; populate_by_name",
       "aliases": [
         "voqalize.sdk.stage.wire.StageProgress"
       ]
@@ -4534,6 +5214,7 @@
       "kind": "class",
       "parent": "voqalize.sdk.stage",
       "signature": "pydantic(AppEvent) (*, call_ref: str, move: str, outcome: Literal['applied', 'partial', 'refused', 'failed', 'undone', 'unknown'], detail: str | None = None, refused: list[Refusal] = [], moved: bool = False, ms: int = 0, fired: Optional[Literal['anchor', 'fuzzy', 'clock', 'end', 'now', 'quiet']] = None, received_ms: int | None = None, queued_ms: int | None = None, fired_ms: int | None = None, ringed_ms: int | None = None, lag_ms: int | None = None, late: bool = False)",
+      "value": "event=stage_result; extra=forbid; populate_by_name",
       "aliases": [
         "voqalize.sdk.stage.wire.StageResult"
       ]
@@ -4626,7 +5307,8 @@
       "id": "voqalize.sdk.stage.StageSpec",
       "kind": "class",
       "parent": "voqalize.sdk.stage",
-      "signature": "pydantic(_Strict) (*, schema_: str | None = None, stage: Literal[1], id: Annotated[str, _PydanticGeneralMetadata(pattern='^[a-z][a-z0-9_]*$')], languages: tuple[str, ...] = (), kits: tuple[KitUse, ...] = (), moves: tuple[MoveSpec, ...] = (), slices: tuple[SliceSpec, ...] = (), events: tuple[EventSpec, ...] = (), plugins: tuple[PluginSpec, ...] = ())",
+      "signature": "pydantic(_Strict) (*, schema_: str | None = None, stage: Literal[1], id: str [pattern=\"^[a-z][a-z0-9_]*$\"], languages: tuple[str, ...] = (), kits: tuple[KitUse, ...] = (), moves: tuple[MoveSpec, ...] = (), slices: tuple[SliceSpec, ...] = (), events: tuple[EventSpec, ...] = (), plugins: tuple[PluginSpec, ...] = ())",
+      "value": "extra=forbid; frozen; populate_by_name",
       "aliases": [
         "voqalize.sdk.stage.spec.StageSpec"
       ]
@@ -4659,7 +5341,7 @@
       "id": "voqalize.sdk.stage.StageSpec.id",
       "kind": "field",
       "parent": "voqalize.sdk.stage.StageSpec",
-      "signature": "str"
+      "signature": "str [pattern=\"^[a-z][a-z0-9_]*$\"]"
     },
     {
       "id": "voqalize.sdk.stage.StageSpec.kits",
@@ -5026,6 +5708,50 @@
       "value": "{\"brain\": 20, \"page\": 5000}"
     },
     {
+      "id": "voqalize.sdk.stage.spec.PluginSide",
+      "kind": "type",
+      "parent": "voqalize.sdk.stage.spec",
+      "signature": "= Literal['brain', 'page']"
+    },
+    {
+      "id": "voqalize.sdk.stage.spec.Reaction",
+      "kind": "class",
+      "parent": "voqalize.sdk.stage.spec",
+      "signature": "pydantic(_Strict) (*, react: Literal['silent', 'note', 'speak'], ask: str = '')",
+      "value": "extra=forbid; frozen; populate_by_name"
+    },
+    {
+      "id": "voqalize.sdk.stage.spec.Reaction.ask",
+      "kind": "field",
+      "parent": "voqalize.sdk.stage.spec.Reaction",
+      "signature": "str = ''"
+    },
+    {
+      "id": "voqalize.sdk.stage.spec.Reaction.react",
+      "kind": "field",
+      "parent": "voqalize.sdk.stage.spec.Reaction",
+      "signature": "Literal['silent', 'note', 'speak']"
+    },
+    {
+      "id": "voqalize.sdk.stage.spec.Scalar",
+      "kind": "type",
+      "parent": "voqalize.sdk.stage.spec",
+      "signature": "= Literal['string', 'integer', 'number', 'boolean']"
+    },
+    {
+      "id": "voqalize.sdk.stage.spec.Value",
+      "kind": "type",
+      "parent": "voqalize.sdk.stage.spec",
+      "signature": "= str | int | float | bool | None"
+    },
+    {
+      "id": "voqalize.sdk.stage.spec._Strict",
+      "kind": "class",
+      "parent": "voqalize.sdk.stage.spec",
+      "signature": "pydantic(BaseModel) ()",
+      "value": "extra=forbid; frozen; populate_by_name"
+    },
+    {
       "id": "voqalize.sdk.stage.spec_schema",
       "kind": "function",
       "parent": "voqalize.sdk.stage",
@@ -5119,6 +5845,12 @@
       "signature": "dataclass (input: int | None = None, cached_input: int | None = None, cache_write: int | None = None, output: int | None = None, reasoning: int | None = None)"
     },
     {
+      "id": "voqalize.sdk.voice.ModelUsage.__add__",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice.ModelUsage",
+      "signature": "(self, other: ModelUsage) -> ModelUsage"
+    },
+    {
       "id": "voqalize.sdk.voice.ModelUsage.cache_write",
       "kind": "field",
       "parent": "voqalize.sdk.voice.ModelUsage",
@@ -5209,6 +5941,108 @@
       "kind": "class",
       "parent": "voqalize.sdk.voice",
       "signature": "class(Brain, Generic) (*, model: str, max_tool_hops: int = 6, report_steps: bool = True)"
+    },
+    {
+      "id": "voqalize.sdk.voice.VoiceCore._answer_now_request",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice.VoiceCore",
+      "signature": "(self, request: R) -> R"
+    },
+    {
+      "id": "voqalize.sdk.voice.VoiceCore._call_name",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice.VoiceCore",
+      "signature": "(self, call: Any) -> str"
+    },
+    {
+      "id": "voqalize.sdk.voice.VoiceCore._model_stream",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice.VoiceCore",
+      "signature": "(self, contents: list[M], request: R) -> AsyncIterator[ModelChunk]"
+    },
+    {
+      "id": "voqalize.sdk.voice.VoiceCore._new_model_turn",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice.VoiceCore",
+      "signature": "(self, parts: list[Any]) -> M"
+    },
+    {
+      "id": "voqalize.sdk.voice.VoiceCore._new_results_turn",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice.VoiceCore",
+      "signature": "(self) -> M"
+    },
+    {
+      "id": "voqalize.sdk.voice.VoiceCore._new_text_part",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice.VoiceCore",
+      "signature": "(self, text: str) -> Any"
+    },
+    {
+      "id": "voqalize.sdk.voice.VoiceCore._new_user_turn",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice.VoiceCore",
+      "signature": "(self, text: str) -> M"
+    },
+    {
+      "id": "voqalize.sdk.voice.VoiceCore._part_is_call",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice.VoiceCore",
+      "signature": "(self, part: Any) -> bool"
+    },
+    {
+      "id": "voqalize.sdk.voice.VoiceCore._part_is_thought",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice.VoiceCore",
+      "signature": "(self, part: Any) -> bool"
+    },
+    {
+      "id": "voqalize.sdk.voice.VoiceCore._part_text",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice.VoiceCore",
+      "signature": "(self, part: Any) -> str"
+    },
+    {
+      "id": "voqalize.sdk.voice.VoiceCore._request_tools",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice.VoiceCore",
+      "signature": "(self, request: R) -> dict[str, Callable[..., Any]]"
+    },
+    {
+      "id": "voqalize.sdk.voice.VoiceCore._retry_note_turn",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice.VoiceCore",
+      "signature": "(self) -> M"
+    },
+    {
+      "id": "voqalize.sdk.voice.VoiceCore._run",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice.VoiceCore",
+      "signature": "async (self, tool: Callable[..., Any] | None, call: Any) -> Any"
+    },
+    {
+      "id": "voqalize.sdk.voice.VoiceCore._set_part_text",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice.VoiceCore",
+      "signature": "(self, part: Any, text: str) -> None"
+    },
+    {
+      "id": "voqalize.sdk.voice.VoiceCore._set_turn_parts",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice.VoiceCore",
+      "signature": "(self, turn: M, parts: list[Any]) -> None"
+    },
+    {
+      "id": "voqalize.sdk.voice.VoiceCore._turn_parts",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice.VoiceCore",
+      "signature": "(self, turn: M) -> list[Any]"
+    },
+    {
+      "id": "voqalize.sdk.voice.VoiceCore._turn_request",
+      "kind": "method",
+      "parent": "voqalize.sdk.voice.VoiceCore",
+      "signature": "(self, tools: ToolChoice | None) -> R"
     },
     {
       "id": "voqalize.sdk.voice.VoiceCore.append_note",
@@ -6712,6 +7546,24 @@
       "parent": "voqalize.sdk.wire.transport",
       "signature": "int",
       "value": "16"
+    },
+    {
+      "id": "voqalize.sdk.wire.transport._Connection",
+      "kind": "class",
+      "parent": "voqalize.sdk.wire.transport",
+      "signature": "class (config: WireConfig, on_reconnect: OnReconnect | None = None)"
+    },
+    {
+      "id": "voqalize.sdk.wire.transport._Connection.close",
+      "kind": "method",
+      "parent": "voqalize.sdk.wire.transport._Connection",
+      "signature": "async (self, code: int = 1000) -> None"
+    },
+    {
+      "id": "voqalize.sdk.wire.transport._Connection.start",
+      "kind": "method",
+      "parent": "voqalize.sdk.wire.transport._Connection",
+      "signature": "async (self) -> None"
     }
   ]
 }

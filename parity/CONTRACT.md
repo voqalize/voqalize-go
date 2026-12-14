@@ -70,15 +70,64 @@ walked is listed as kind `module`).
 
 - Module public names = `__all__` if defined, else names not starting with `_`
   that are defined in that module (not imported).
+- Documented names: module-level names the public docs use in code although no
+  `__all__` exports them are public too. They are an explicit, commented
+  allowlist in `surface.py` (`DOCUMENTED`), each with its doc citation; today
+  `voqalize.sdk.brain.REQUEST_TIMEOUT_S` (reference/brain.md:264,288).
+- Reachability: every SDK class or type alias reachable from a listed item is
+  listed too, even when no `__all__` exports it and even when it is private
+  (`_`-prefixed class or module). Reachable means named in a listed signature
+  (parameter or return type), field type, property type, base class, type
+  alias value, or the type of a listed constant. It is a fixed-point walk:
+  listing a class lists its members, which can reach more. Such an item's id is
+  its defining module plus qualified name (`voqalize.sdk.stage.spec.Reaction`);
+  its module is listed as kind `module` when it was not already. A plain
+  module-level alias (`Scalar = Literal[...]`) is found from the annotation
+  source, since the runtime annotation holds only its expansion. `surface.py`
+  prints what the walk added.
 - Class members: public methods (incl. async, classmethod, staticmethod,
   properties), dataclass/pydantic fields with type and default, enum members
   with values. Exclude `_`-prefixed members and members inherited unchanged
-  from stdlib/pydantic/Enum bases.
+  from stdlib/pydantic/Enum bases, except:
+  - container and operator protocols an SDK class defines (`__getitem__`,
+    `__contains__`, `__iter__`, `__len__`, `__add__`, `__call__`, context
+    managers, ...; the set is `PROTOCOL_DUNDERS`), listed as kind `method`;
+  - provider-layer hooks: the `_`-prefixed methods `VoiceCore` defines under
+    its "The provider layer" comment (sdk/voice.py), which a provider layer
+    implements. All of them are listed under `VoiceCore`; under a subclass,
+    those it or an SDK base below `VoiceCore` overrides.
 - Exceptions: kind `exception`.
 - CLI: the `voqalize` console script and `python -m voqalize.conformance`:
   every subcommand (`cli_command`) and flag (`cli_flag`, signature =
   metavar/type/default, value = first sentence of the help text), found by
   walking the argparse parsers.
+
+How Python items read:
+
+- Hermetic: `surface.py` and `golden.py` delete every `VOQAL*` environment
+  variable before importing the SDK. A constant read from the environment
+  (`NAME = os.environ.get("VAR", default)`) has signature `<type> (env VAR)`
+  and the literal default as `value` (`gemini.DEFAULT_MODEL`).
+- Annotations are resolved in their module (forward refs and quoted names
+  included). An annotation written as source text (`from __future__ import
+  annotations`) keeps the names the author wrote, with quotes removed;
+  one held as an object is rendered from the object.
+- Field constraints follow the type in brackets, sorted by name, strings as
+  JSON strings: `str [pattern="^[a-z][a-z0-9_]*$"]`, `int [ge=1, le=100] = 20`.
+- A class's `value` is `; `-separated: first its wire name when it is an
+  `Action` (`action=stage_cue`) or `AppEvent` (`event=stage_result`), then its
+  pydantic `model_config` settings that change behaviour, in this order when
+  set: `extra=<v>`, `frozen`, `populate_by_name`, `strict`,
+  `validate_assignment`, `use_enum_values`, `arbitrary_types_allowed`.
+  Example: `action=stage_cue; extra=forbid; populate_by_name`.
+- A base whose `__init_subclass__` takes class keywords appends them to its
+  signature: `pydantic(BaseModel) () subclass(*, name: str | None = None)`.
+- Constant values: JSON when plain data; an `AppEvents` instance is
+  `{"<wire name>": "<class>"}`; a pydantic instance is
+  `Class(field=value, ...)` over the fields that were set only;
+  `conformance.CATALOG` is `[{"name", "tags"}]` in catalog order;
+  `stage.KITS_DIR` is `{"<kit id>": "<version>"}` of the kits shipped there.
+  A path is never a value.
 
 ## Golden frames (`parity/golden/frames.json`)
 
@@ -94,8 +143,44 @@ walked is listed as kind `module`).
   bytes from Python's `WireSerializer`.
 - Cases cover at least every frame type the SDK's serializer handles, plus edge
   cases (empty/None fields, unicode, every Config section alone and together,
-  every RTVIType, every ErrorCode, capabilities).
+  every RTVIType, every ErrorCode, every Language on `tts` and `stt`,
+  capabilities).
 - Sorted by `name`, deterministic.
+
+### Decode-only cases
+
+What a newer Voqalize may send that no frame encodes to: unknown bodies and
+fields, enum numbers this build does not know, zero values, JSON text the SDK
+reads (`""`, `NaN`/`Infinity`, duplicate or combining-sequence keys, not an
+object, invalid), invalid UTF-8, truncated bytes. Names start `decode_`;
+`direction` is `to_brain`.
+
+```json
+{"name": "decode_unknown_body", "direction": "to_brain", "frame": "Envelope",
+ "fields": {}, "hex": "ba3e020801", "decode_only": true,
+ "expect_error": "MalformedFrameError", "expect_lenient": null}
+```
+
+- `decode_only`: `true`. `hex` was built by hand with the pb2 module (plus raw
+  unknown fields), not by the SDK's encoder: there is no encode check.
+- `frame`: the frame class the bytes are about, or `"Envelope"` when they carry
+  no known body.
+- `fields`: informational only, the envelope as protobuf itself reads the bytes
+  (`json_format.MessageToDict`, proto field names: int64 as strings, enums by
+  name, unknown fields not shown; `{}` when protobuf cannot parse them).
+- Exactly one of:
+  - `expect`: what strict `WireSerializer.deserialize` returns, every field of
+    the frame, in the `fields` convention (enum fields hold the value,
+    `capabilities` a sorted list, `init`/`data` as decoded with their key
+    order). A non-finite float, which JSON cannot hold, is
+    `{"nonfinite": "NaN" | "Infinity" | "-Infinity"}`.
+  - `expect_error`: the class name of the exception `deserialize` raises.
+- When lenient `deserialize_message` behaves differently, exactly one of:
+  - `expect_lenient`: what it returns, same convention; `null` means it
+    skipped the envelope (returned `None`).
+  - `expect_lenient_error`: the class name of the exception it raises.
+  When neither is present, lenient decoding equals strict.
+- Every `expect*` value is computed by running the SDK, never written by hand.
 
 ## Go golden results (`parity/golden/go-results.json`)
 

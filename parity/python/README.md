@@ -9,7 +9,9 @@ against:
 | `surface.py` | `parity/surface/python.json` | every public module, class, member, function, constant, enum value, CLI command and flag, found by runtime introspection |
 | `golden.py` | `parity/golden/frames.json` | one case per wire frame shape: constructor fields as JSON and the hex bytes `WireSerializer` writes; every case must round-trip through the SDK's own deserializer or the script fails |
 
-Both are deterministic: the same SDK gives byte-identical files.
+Both are deterministic and hermetic: they delete every `VOQAL*` environment
+variable before importing the SDK, so the same SDK gives byte-identical files
+on any machine.
 
 ## Regenerate
 
@@ -41,7 +43,13 @@ echo "voqalize-agent-sdk[gemini,litellm,openai]==$(cut -d= -f3 parity/PIN)" \
 the same object are in `aliases`. Members inherited from an SDK base class are
 listed under each subclass too (inherited from stdlib, pydantic or `Enum`
 bases are not). Properties and `self.x` attributes are kind `attribute`;
-dataclass and pydantic fields are kind `field`. CLI ids are the command line
+dataclass and pydantic fields are kind `field`. Beyond `__all__`, the surface
+lists documented names (`DOCUMENTED`), every SDK class or alias reachable from
+a listed signature, field, base or constant (printed as "listed by
+reachability"), container/operator dunders, and `VoiceCore`'s provider-layer
+hooks. A class's `value` holds its Action/AppEvent wire name and pydantic
+`model_config`; field constraints follow the type in brackets. The contract's
+"What Python counts as public" has the full rules. CLI ids are the command line
 as typed: `cli:voqalize stage gen --py`, `cli:python -m voqalize.conformance
 --timeout`; a positional is `<dest>`. argparse's own `-h/--help` is left out.
 
@@ -53,3 +61,10 @@ enum member: they encode differently (`tts.language` vs `tts.language_tag`).
 `init` and RTVI `data` keep the key order written in the file, because the SDK
 writes them with `json.dumps` defaults (insertion order, `", "`/`": "`
 separators, `\uXXXX` escapes for non-ASCII) and that text is in the bytes.
+
+Cases named `decode_*` are decode-only (`"decode_only": true`): bytes built by
+hand with the pb2 module for what a newer Voqalize may send. Their `expect` /
+`expect_error` (strict `deserialize`) and `expect_lenient` /
+`expect_lenient_error` (lenient `deserialize_message`, only when it differs)
+are what the SDK returned when the script ran; see the contract's
+"Decode-only cases".
