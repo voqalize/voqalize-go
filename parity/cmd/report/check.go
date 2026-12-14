@@ -5,6 +5,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"unicode"
 )
 
 // Statuses a surface.yaml entry may have.
@@ -22,10 +23,11 @@ const (
 	StatusInvalid          = "invalid entry"
 )
 
-// Golden case results.
+// Golden case results (per case and per part).
 const (
 	GoldenSame    = "same"
 	GoldenDiffers = "differs"
+	GoldenExempt  = "exempt" // excused by a surface.yaml golden: exemption
 	GoldenPending = "pending"
 )
 
@@ -52,6 +54,9 @@ const (
 	ClassGoldenSchema    = "golden schema"
 	ClassGoldenSource    = "golden source"
 	ClassVersionMismatch = "version mismatch"
+	ClassKindMismatch    = "kind mismatch"
+	ClassExemptPresent   = "exempt but present"
+	ClassGoldenStaleKey  = "stale golden key"
 )
 
 var validKinds = map[string]bool{
@@ -101,7 +106,7 @@ type Result struct {
 	GoldenKindCounts map[string]map[string]int            // round trip/decode only -> result -> count
 	GoldenByFrame    map[string]map[string]map[string]int // kind -> frame -> result -> count
 	GoResultsFound   bool
-	GoldenDiffers    []GoResult
+	GoldenNotes      []string // exempted parts, for the report
 
 	Problems []Problem
 }
@@ -155,8 +160,8 @@ func analyze(in *Inputs) *Result {
 		valid[id] = true
 	}
 	for _, id := range sortedKeys(in.Map.GoOnly) {
-		if strings.TrimSpace(in.Map.GoOnly[id].Reason) == "" {
-			add(1, ClassSchema, id, "go_only entry needs a reason")
+		if !reasonOK(in.Map.GoOnly[id].Reason) {
+			add(1, ClassSchema, id, "go_only entry needs a reason (%s)", reasonRule)
 		}
 	}
 
@@ -219,6 +224,15 @@ func analyze(in *Inputs) *Result {
 				add(1, ClassMissingInGo, id, "go target %s (status %s) is not in go.json", e.Go, e.Status)
 			} else if anc := goOnlyAncestor(e.Go, goItems, in.Map.GoOnly); anc != "" {
 				add(1, ClassConflict, id, "go target %s (status %s) is under go_only %s", e.Go, e.Status, anc)
+			}
+			if pit, ok := py[id]; ok && inGo {
+				g := goItems[e.Go]
+				switch compat := kindCompatible(pit.Kind, g); {
+				case !compat && e.KindOK == "":
+					add(1, ClassKindMismatch, id, "python kind %s cannot map to go kind %s (%s); fix the go target, or add kind_ok: \"<why>\"", pit.Kind, g.Kind, e.Go)
+				case compat && e.KindOK != "":
+					add(1, ClassKindMismatch, id, "kind_ok is set but python kind %s maps to go kind %s (%s) anyway; remove kind_ok", pit.Kind, g.Kind, e.Go)
+				}
 			}
 			if e.Status == StatusSame {
 				sameOf[e.Go] = append(sameOf[e.Go], id)
@@ -345,7 +359,16 @@ func validateEntry(e Entry) []string {
 		msgs = append(msgs, fmt.Sprintf("phase is only allowed with status pending (status is %s)", e.Status))
 	}
 	if (e.Status == StatusDiffers || e.Status == StatusNotInGo) && strings.TrimSpace(e.Reason) == "" {
-		msgs = append(msgs, fmt.Sprintf("status %s needs reason", e.Status))
+		msgs = append(msgs, fmt.Sprintf("status %s needs reason (%s)", e.Status, reasonRule))
+	} else if e.Reason != "" && !reasonOK(e.Reason) {
+		msgs = append(msgs, fmt.Sprintf("reason %q is too short (%s)", e.Reason, reasonRule))
+	}
+	if e.KindOK != "" {
+		if e.Status == StatusNotInGo {
+			msgs = append(msgs, "kind_ok is not allowed with status not_in_go")
+		} else if !reasonOK(e.KindOK) {
+			msgs = append(msgs, fmt.Sprintf("kind_ok %q is too short (%s)", e.KindOK, reasonRule))
+		}
 	}
 	if (e.Status == StatusSame || e.Status == StatusDiffers) && e.Go == "" {
 		msgs = append(msgs, fmt.Sprintf("status %s needs go", e.Status))
@@ -354,6 +377,82 @@ func validateEntry(e Entry) []string {
 		msgs = append(msgs, "status not_in_go must not have go")
 	}
 	return msgs
+}
+
+// reasonRule says what reasonOK requires.
+const reasonRule = "at least 8 characters that are not whitespace or invisible format characters"
+
+// reasonOK reports whether s has at least 8 characters that are neither
+// Unicode whitespace nor format characters (category Cf, such as U+200B), so
+// a blank or invisible reason does not pass.
+func reasonOK(s string) bool {
+	n := 0
+	for _, r := range s {
+		if !unicode.IsSpace(r) && !unicode.Is(unicode.Cf, r) {
+			n++
+		}
+	}
+	return n >= 8
+}
+
+// kindGroups maps a Python kind to the Go kinds (as gosurface writes them) a
+// same/differs entry may target. The hyphenated names are a Go kind allowed
+// only in a narrower form, checked by kindCompatible.
+var kindGroups = func() map[string][]string {
+	types := []string{"struct", "interface", "type", "exception", "enum", "attribute-not-func"}
+	callables := []string{"method", "function", "field-func", "interface-methodset"}
+	values := []string{"field", "method", "attribute", "constant"}
+	consts := []string{"constant", "attribute"}
+	return map[string][]string{
+		"module":      {"module"},
+		"class":       types,
+		"struct":      types,
+		"enum":        types,
+		"exception":   types,
+		"type":        types,
+		"interface":   types,
+		"method":      callables,
+		"function":    callables,
+		"field":       values,
+		"attribute":   values,
+		"constant":    consts,
+		"enum_value":  consts,
+		"cli_command": {"cli_command"},
+		"cli_flag":    {"cli_flag"},
+	}
+}()
+
+// kindCompatible reports whether a Python item of kind pyKind may be marked
+// same/differs against Go item g (parity/CONTRACT.md, "Kind
+// compatibility"). A class may map to a Go variable but not to one holding
+// a function (a constructor: list it under go_only); a method or function
+// may map to a func-typed field or a method-set interface.
+func kindCompatible(pyKind string, g SurfaceItem) bool {
+	sig := strings.TrimPrefix(g.Signature, "embedded ")
+	isFunc := strings.HasPrefix(sig, "func(") || strings.HasPrefix(sig, "func[")
+	for _, k := range kindGroups[pyKind] {
+		switch k {
+		case "attribute-not-func":
+			if g.Kind == "attribute" && !isFunc {
+				return true
+			}
+		case "field-func":
+			if g.Kind == "field" && isFunc {
+				return true
+			}
+		case "interface-methodset":
+			// gosurface writes "interface" (after any type parameters) for a
+			// method set; a constraint's signature is its type set.
+			if g.Kind == "interface" && (g.Signature == "interface" || strings.HasSuffix(g.Signature, "] interface")) {
+				return true
+			}
+		default:
+			if g.Kind == k {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // notInGoAncestor walks id's parent chain in python.json and returns the
@@ -398,169 +497,6 @@ func goOnlyAncestor(id string, goItems map[string]SurfaceItem, goOnly map[string
 		cur = next.Parent
 	}
 	return ""
-}
-
-func analyzeGolden(in *Inputs, r *Result, add addFunc) {
-	if in.Golden.Source != in.Python.Source {
-		add(2, ClassGoldenSource, "", "frames.json source %q does not match python.json source %q", in.Golden.Source, in.Python.Source)
-	}
-	if len(in.Golden.Cases) == 0 {
-		add(2, ClassGoldenSchema, "", "frames.json: cases is empty or missing")
-	}
-	cases := map[string]GoldenCase{}
-	for i, c := range in.Golden.Cases {
-		if c.Name == "" {
-			add(2, ClassGoldenSchema, "", "frames.json: case %d has an empty name", i)
-			continue
-		}
-		if _, dup := cases[c.Name]; dup {
-			add(2, ClassGoldenSchema, c.Name, "frames.json: duplicate case name")
-			continue
-		}
-		if c.Direction != "to_brain" && c.Direction != "from_brain" {
-			add(2, ClassGoldenSchema, c.Name, "frames.json: direction %q (want to_brain or from_brain)", c.Direction)
-		}
-		if c.Frame == "" && !c.DecodeOnly {
-			add(2, ClassGoldenSchema, c.Name, "frames.json: empty frame")
-		}
-		for _, m := range validateDecodeOnly(c) {
-			add(2, ClassGoldenSchema, c.Name, "frames.json: %s", m)
-		}
-		if i > 0 && in.Golden.Cases[i-1].Name > c.Name {
-			add(2, ClassGoldenSchema, c.Name, "frames.json: cases not sorted by name (after %s)", in.Golden.Cases[i-1].Name)
-		}
-		cases[c.Name] = c
-	}
-
-	results := map[string]GoResult{}
-	invalid := map[string]bool{} // results with a schema error (already reported)
-	if in.GoResults != nil {
-		r.GoResultsFound = true
-		for i, gr := range in.GoResults.Cases {
-			if gr.Name == "" {
-				add(2, ClassGoldenSchema, "", "go-results.json: case %d has an empty name", i)
-				continue
-			}
-			if _, dup := results[gr.Name]; dup || invalid[gr.Name] {
-				add(2, ClassGoldenSchema, gr.Name, "go-results.json: duplicate case name")
-				continue
-			}
-			if i > 0 && in.GoResults.Cases[i-1].Name > gr.Name {
-				add(2, ClassGoldenSchema, gr.Name, "go-results.json: cases not sorted by name (after %s)", in.GoResults.Cases[i-1].Name)
-			}
-			c, known := cases[gr.Name]
-			if !known {
-				add(2, ClassGoldenStale, gr.Name, "go-results.json case is not in frames.json")
-				continue
-			}
-			bad := false
-			checks := [][2]string{{"decode", gr.Decode}}
-			if c.DecodeOnly {
-				if gr.Encode != "" {
-					add(2, ClassGoldenSchema, gr.Name, "go-results.json: encode %q on a decode_only case (omit it)", gr.Encode)
-					bad = true
-				}
-			} else {
-				checks = append([][2]string{{"encode", gr.Encode}}, checks...)
-			}
-			for _, f := range checks {
-				if f[1] != GoldenSame && f[1] != GoldenDiffers {
-					add(2, ClassGoldenSchema, gr.Name, "go-results.json: %s is %q (want same or differs)", f[0], f[1])
-					bad = true
-				}
-			}
-			if bad {
-				invalid[gr.Name] = true
-				continue
-			}
-			results[gr.Name] = gr
-		}
-	}
-
-	for _, name := range sortedKeys(cases) {
-		c := cases[name]
-		res := GoldenPending
-		if gr, ok := results[name]; ok {
-			switch {
-			case gr.Decode == GoldenSame && (c.DecodeOnly || gr.Encode == GoldenSame):
-				res = GoldenSame
-			default:
-				res = GoldenDiffers
-				r.GoldenDiffers = append(r.GoldenDiffers, gr)
-				if c.DecodeOnly {
-					add(2, ClassGoldenDiffers, name, "decode %s%s", gr.Decode, detailSuffix(gr.Detail))
-				} else {
-					add(2, ClassGoldenDiffers, name, "encode %s, decode %s%s", gr.Encode, gr.Decode, detailSuffix(gr.Detail))
-				}
-			}
-		} else if r.GoResultsFound && !invalid[name] {
-			add(2, ClassGoldenMissing, name, "go-results.json has no result for this case")
-		}
-		kind := GoldenRoundTrip
-		if c.DecodeOnly {
-			kind = GoldenDecodeOnly
-		}
-		frame := c.Frame
-		if frame == "" {
-			frame = "(none)"
-		}
-		r.GoldenTotal++
-		r.GoldenCounts[res]++
-		r.GoldenKindCounts[kind][res]++
-		byFrame := r.GoldenByFrame[kind]
-		if byFrame[frame] == nil {
-			byFrame[frame] = map[string]int{}
-		}
-		byFrame[frame][res]++
-	}
-}
-
-// validateDecodeOnly checks the decode-only keys of a golden case.
-func validateDecodeOnly(c GoldenCase) []string {
-	var msgs []string
-	has := map[string]bool{
-		"expect":               c.Expect != nil,
-		"expect_error":         c.ExpectError != nil,
-		"expect_lenient":       c.ExpectLenient != nil,
-		"expect_lenient_error": c.ExpectLenientError != nil,
-	}
-	if !c.DecodeOnly {
-		for _, k := range sortedKeys(has) {
-			if has[k] {
-				msgs = append(msgs, fmt.Sprintf("%s is only allowed on a decode_only case", k))
-			}
-		}
-		return msgs
-	}
-	if has["expect"] == has["expect_error"] {
-		msgs = append(msgs, "a decode_only case needs exactly one of expect and expect_error")
-	}
-	if has["expect_lenient"] && has["expect_lenient_error"] {
-		msgs = append(msgs, "a decode_only case may have at most one of expect_lenient and expect_lenient_error")
-	}
-	if c.Expect != nil && (len(c.Expect) == 0 || c.Expect[0] != '{') {
-		msgs = append(msgs, "expect must be a JSON object")
-	}
-	// expect_lenient null means the lenient decode skipped the envelope.
-	if l := c.ExpectLenient; l != nil && string(l) != "null" && (len(l) == 0 || l[0] != '{') {
-		msgs = append(msgs, "expect_lenient must be a JSON object or null")
-	}
-	for _, f := range []struct {
-		key string
-		v   *string
-	}{{"expect_error", c.ExpectError}, {"expect_lenient_error", c.ExpectLenientError}} {
-		if f.v != nil && strings.TrimSpace(*f.v) == "" {
-			msgs = append(msgs, fmt.Sprintf("%s must name an error", f.key))
-		}
-	}
-	return msgs
-}
-
-func detailSuffix(d string) string {
-	if d == "" {
-		return ""
-	}
-	return ": " + d
 }
 
 func hasKey[V any](m map[string]V, k string) bool {

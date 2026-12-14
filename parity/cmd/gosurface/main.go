@@ -5,9 +5,10 @@
 // commands, and in each package the exported constants, variables,
 // functions and types, with the exported fields and methods of each type.
 // It fails when exported API refers to a type of the module that is not
-// listed (unexported or internal), and when the API differs between
-// linux/amd64, darwin/arm64 and windows/amd64. See lister.go for the exact
-// rules.
+// listed (unexported or internal), when the API differs between
+// linux/amd64, darwin/arm64 and windows/amd64, when a file none of them
+// compiles exports names, and when .go files sit where Go ignores them or
+// in a nested module. See lister.go and scan.go for the exact rules.
 //
 // Run from the parity directory:
 //

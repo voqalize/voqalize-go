@@ -33,18 +33,24 @@ Same: 33.3% (2 of 6 Python items not marked not_in_go)
 Layer 2: wire bytes
 -------------------
   Golden result  round trip  decode only  total
-  same           3           1            4
+  same           3           2            5
   differs        0           0            0
+  exempt         1           0            1
   pending        0           0            0
-  total          3           1            4
+  total          4           2            6
 
-  Frame (round trip)  Cases  same  differs  pending
-  ErrorFrame          1      1     0        0
-  SessionStartFrame   1      1     0        0
-  SpeechChunkFrame    1      1     0        0
+  Frame (round trip)  Cases  same  differs  exempt  pending
+  ConfigFrame         1      0     0        1       0
+  ErrorFrame          1      1     0        0       0
+  SessionStartFrame   1      1     0        0       0
+  SpeechChunkFrame    1      1     0        0       0
 
-  Frame (decode only)  Cases  same  differs  pending
-  SessionStartFrame    1      1     0        0
+  Frame (decode only)  Cases  same  differs  exempt  pending
+  Envelope             1      1     0        0       0
+  SessionStartFrame    1      1     0        0       0
+
+Exempt by surface.yaml golden: (1):
+  - tts_language_hi: encode not_in_go: Go has no Language enum; Go sends tts.language_tag
 
 Layers 3-5
 ----------

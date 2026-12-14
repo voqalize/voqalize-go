@@ -75,11 +75,15 @@ func TestCleanPass(t *testing.T) {
 		t.Errorf("go counts total=%d targeted=%d go_only=%d inherited=%d unlisted=%d",
 			r.GoTotal, r.GoTargeted, r.GoOnlyListed, r.GoOnlyInherit, r.GoUnlisted)
 	}
-	if r.GoldenTotal != 4 || r.GoldenCounts[GoldenSame] != 4 || r.GoldenCounts[GoldenPending] != 0 {
+	if r.GoldenTotal != 6 || r.GoldenCounts[GoldenSame] != 5 || r.GoldenCounts[GoldenExempt] != 1 || r.GoldenCounts[GoldenPending] != 0 {
 		t.Errorf("golden = %d %v", r.GoldenTotal, r.GoldenCounts)
 	}
-	if r.GoldenKindCounts[GoldenRoundTrip][GoldenSame] != 3 || r.GoldenKindCounts[GoldenDecodeOnly][GoldenSame] != 1 {
+	if r.GoldenKindCounts[GoldenRoundTrip][GoldenSame] != 3 || r.GoldenKindCounts[GoldenRoundTrip][GoldenExempt] != 1 ||
+		r.GoldenKindCounts[GoldenDecodeOnly][GoldenSame] != 2 {
 		t.Errorf("golden by kind = %v", r.GoldenKindCounts)
+	}
+	if len(r.GoldenNotes) != 1 || !strings.HasPrefix(r.GoldenNotes[0], "tts_language_hi: encode not_in_go: ") {
+		t.Errorf("golden notes = %q", r.GoldenNotes)
 	}
 	if r.GoldenByFrame[GoldenDecodeOnly]["SessionStartFrame"][GoldenSame] != 1 || r.GoldenByFrame[GoldenRoundTrip]["SessionStartFrame"][GoldenSame] != 1 {
 		t.Errorf("golden by frame = %v", r.GoldenByFrame)
@@ -94,6 +98,7 @@ func TestCleanPass(t *testing.T) {
 func TestPhase0ShapeNoGoResults(t *testing.T) {
 	in := loadClean(t)
 	in.GoResults = nil
+	in.Map.GoldenRequired = false
 	in.Go.Items = in.Go.Items[:1] // the root package "voqalize"
 	in.Map.GoOnly = map[string]GoOnly{}
 	for id, e := range in.Map.Items {
@@ -108,7 +113,7 @@ func TestPhase0ShapeNoGoResults(t *testing.T) {
 	if r.SameCount != 1 || r.StatusCounts[StatusPending] != 5 {
 		t.Errorf("same = %d, pending = %d, want 1 and 5", r.SameCount, r.StatusCounts[StatusPending])
 	}
-	if r.GoldenCounts[GoldenPending] != 4 || r.GoResultsFound {
+	if r.GoldenCounts[GoldenPending] != 6 || r.GoResultsFound {
 		t.Errorf("golden = %v found=%v", r.GoldenCounts, r.GoResultsFound)
 	}
 	var md bytes.Buffer
@@ -192,23 +197,23 @@ func TestErrors(t *testing.T) {
 				in.Go.Items = sortItems(append(in.Go.Items,
 					SurfaceItem{ID: "voqalize/extra", Kind: "module"},
 					SurfaceItem{ID: "voqalize/extra.Thing", Kind: "struct", Parent: ptr("voqalize/extra")}))
-				in.Map.GoOnly["voqalize/extra"] = GoOnly{Reason: "x"}
+				in.Map.GoOnly["voqalize/extra"] = GoOnly{Reason: "a Go-only helper"}
 			},
 			want: map[string][]string{ClassSchema: {"voqalize/extra"}},
 		},
 		{
 			name: "same target under go_only",
 			mutate: func(in *Inputs) {
-				in.Map.Items["voqalize.sdk.wire.ErrorCode"] = Entry{Status: StatusSame, Go: "voqalize.Speaker.Start"}
+				in.Map.Items["voqalize.sdk.Brain.on_greeting"] = Entry{Status: StatusSame, Go: "voqalize.Speaker.Start"}
 			},
-			want: map[string][]string{ClassConflict: {"voqalize.sdk.wire.ErrorCode"}},
+			want: map[string][]string{ClassConflict: {"voqalize.sdk.Brain.on_greeting"}},
 		},
 		{
 			name: "differs target under go_only",
 			mutate: func(in *Inputs) {
-				in.Map.Items["voqalize.sdk.wire.ErrorCode"] = Entry{Status: StatusDiffers, Go: "voqalize.Speaker.Start", Reason: "r"}
+				in.Map.Items["voqalize.sdk.Brain.on_greeting"] = Entry{Status: StatusDiffers, Go: "voqalize.Speaker.Start", Reason: "differs for a reason"}
 			},
-			want: map[string][]string{ClassConflict: {"voqalize.sdk.wire.ErrorCode"}},
+			want: map[string][]string{ClassConflict: {"voqalize.sdk.Brain.on_greeting"}},
 		},
 		{
 			name: "pending target under go_only is not a conflict",
@@ -262,7 +267,7 @@ func TestErrors(t *testing.T) {
 		{
 			name: "stale go_only key",
 			mutate: func(in *Inputs) {
-				in.Map.GoOnly["voqalize.Gone"] = GoOnly{Reason: "x"}
+				in.Map.GoOnly["voqalize.Gone"] = GoOnly{Reason: "a Go-only helper"}
 			},
 			want: map[string][]string{ClassStaleGoOnly: {"voqalize.Gone"}},
 		},
@@ -276,14 +281,14 @@ func TestErrors(t *testing.T) {
 		{
 			name: "member re-listed as not_in_go is fine",
 			mutate: func(in *Inputs) {
-				in.Map.Items["voqalize.sdk.litellm.LiteLLMBrain"] = Entry{Status: StatusNotInGo, Reason: "D1"}
+				in.Map.Items["voqalize.sdk.litellm.LiteLLMBrain"] = Entry{Status: StatusNotInGo, Reason: "Python-only (D1)"}
 			},
 			want: map[string][]string{},
 		},
 		{
 			name: "go_only key is also a go target",
 			mutate: func(in *Inputs) {
-				in.Map.GoOnly["voqalize.Brain"] = GoOnly{Reason: "x"}
+				in.Map.GoOnly["voqalize.Brain"] = GoOnly{Reason: "a Go-only helper"}
 			},
 			// The differs entry on its member now sits under go_only too.
 			want: map[string][]string{ClassConflict: {"voqalize.Brain", "voqalize.sdk.Brain.on_user_message"}},
@@ -323,80 +328,11 @@ func TestErrors(t *testing.T) {
 			}},
 		},
 		{
-			name: "golden differs",
-			mutate: func(in *Inputs) {
-				in.GoResults.Cases[1].Decode = GoldenDiffers
-				in.GoResults.Cases[1].Detail = "field 2 missing"
-			},
-			want: map[string][]string{ClassGoldenDiffers: {"session_start"}},
-		},
-		{
-			name: "decode-only golden differs",
-			mutate: func(in *Inputs) {
-				in.GoResults.Cases[3].Decode = GoldenDiffers
-			},
-			want: map[string][]string{ClassGoldenDiffers: {"truncated_session_start"}},
-		},
-		{
-			name: "golden case with no go result once go-results exists",
-			mutate: func(in *Inputs) {
-				in.GoResults.Cases = removeResult(in.GoResults.Cases, "speech_chunk_unicode")
-			},
-			want: map[string][]string{ClassGoldenMissing: {"speech_chunk_unicode"}},
-		},
-		{
-			name: "empty go-results: every case missing",
-			mutate: func(in *Inputs) {
-				in.GoResults.Cases = nil
-			},
-			want: map[string][]string{ClassGoldenMissing: {"error_internal", "session_start", "speech_chunk_unicode", "truncated_session_start"}},
-		},
-		{
-			name: "go-results not sorted",
-			mutate: func(in *Inputs) {
-				c := in.GoResults.Cases
-				c[0], c[1] = c[1], c[0]
-			},
-			want: map[string][]string{ClassGoldenSchema: {"error_internal"}},
-		},
-		{
-			name: "encode on a decode-only result",
-			mutate: func(in *Inputs) {
-				in.GoResults.Cases[3].Encode = GoldenSame
-			},
-			want: map[string][]string{ClassGoldenSchema: {"truncated_session_start"}},
-		},
-		{
-			name: "round-trip result without encode",
-			mutate: func(in *Inputs) {
-				in.GoResults.Cases[0].Encode = ""
-			},
-			want: map[string][]string{ClassGoldenSchema: {"error_internal"}},
-		},
-		{
-			name: "golden stale and malformed results",
-			mutate: func(in *Inputs) {
-				in.GoResults.Cases = removeResult(in.GoResults.Cases, "speech_chunk_unicode")
-				in.GoResults.Cases = append(in.GoResults.Cases,
-					GoResult{Name: "zz_gone", Encode: "same", Decode: "same"},
-				)
-				in.GoResults.Cases = append(in.GoResults.Cases[:2], append([]GoResult{
-					{Name: "session_start", Encode: "same", Decode: "same"},
-					{Name: "speech_chunk_unicode", Encode: "maybe", Decode: "same"},
-				}, in.GoResults.Cases[2:]...)...)
-			},
-			// A malformed result is not also reported as missing.
-			want: map[string][]string{
-				ClassGoldenStale:  {"zz_gone"},
-				ClassGoldenSchema: {"session_start", "speech_chunk_unicode"},
-			},
-		},
-		{
 			name: "golden frames integrity",
 			mutate: func(in *Inputs) {
 				in.Golden.Source = "voqalize-agent-sdk 0.17.0"
 				in.Golden.Cases = append(in.Golden.Cases,
-					GoldenCase{Name: "aaa", Direction: "sideways", Frame: ""},
+					GoldenCase{Name: "aaa", Direction: "sideways", Frame: "", Hex: "00", Decoded: json.RawMessage(`{}`)},
 				)
 			},
 			want: map[string][]string{
@@ -469,66 +405,6 @@ func TestEmptyInputs(t *testing.T) {
 	}
 }
 
-func TestDecodeOnlySchema(t *testing.T) {
-	obj := json.RawMessage(`{"session_id": ""}`)
-	name := ptr("DecodeError")
-	cases := []struct {
-		name string
-		c    GoldenCase
-		want []string // substrings, one per expected message
-	}{
-		{"round trip ok", GoldenCase{}, nil},
-		{"decode_only expect", GoldenCase{DecodeOnly: true, Expect: obj}, nil},
-		{"decode_only expect_error", GoldenCase{DecodeOnly: true, ExpectError: name}, nil},
-		{"decode_only with lenient", GoldenCase{DecodeOnly: true, ExpectError: name, ExpectLenient: obj}, nil},
-		{"decode_only with lenient error", GoldenCase{DecodeOnly: true, Expect: obj, ExpectLenientError: name}, nil},
-		{"decode_only neither", GoldenCase{DecodeOnly: true}, []string{"exactly one of expect and expect_error"}},
-		{"decode_only both", GoldenCase{DecodeOnly: true, Expect: obj, ExpectError: name}, []string{"exactly one of expect and expect_error"}},
-		{"decode_only both lenient", GoldenCase{DecodeOnly: true, Expect: obj, ExpectLenient: obj, ExpectLenientError: name}, []string{"at most one of expect_lenient"}},
-		{"expect not object", GoldenCase{DecodeOnly: true, Expect: json.RawMessage(`null`)}, []string{"expect must be a JSON object"}},
-		{"expect_lenient null means skipped", GoldenCase{DecodeOnly: true, ExpectError: name, ExpectLenient: json.RawMessage(`null`)}, nil},
-		{"expect_lenient not object", GoldenCase{DecodeOnly: true, ExpectError: name, ExpectLenient: json.RawMessage(`[1]`)}, []string{"expect_lenient must be a JSON object or null"}},
-		{"expect_error blank", GoldenCase{DecodeOnly: true, ExpectError: ptr(" ")}, []string{"expect_error must name an error"}},
-		{"round trip with expect", GoldenCase{Expect: obj}, []string{"expect is only allowed on a decode_only case"}},
-		{"round trip with all four", GoldenCase{Expect: obj, ExpectError: name, ExpectLenient: obj, ExpectLenientError: name}, []string{
-			"expect is only", "expect_error is only", "expect_lenient is only", "expect_lenient_error is only"}},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			msgs := validateDecodeOnly(tc.c)
-			if len(msgs) != len(tc.want) {
-				t.Fatalf("got %q, want %q", msgs, tc.want)
-			}
-			for i, w := range tc.want {
-				if !strings.Contains(msgs[i], w) {
-					t.Errorf("message %d = %q, want %q", i, msgs[i], w)
-				}
-			}
-		})
-	}
-}
-
-// frames.json accepts exactly the decode-only keys, and nothing else new.
-func TestGoldenJSONKeys(t *testing.T) {
-	dir := t.TempDir()
-	p := filepath.Join(dir, "frames.json")
-	ok := `{"source":"s","cases":[{"name":"a","direction":"to_brain","frame":"F","hex":"0a",` +
-		`"decode_only":true,"expect":{"x":1},"expect_error":"E","expect_lenient":{},"expect_lenient_error":"E"}]}`
-	os.WriteFile(p, []byte(ok), 0o644)
-	g, err := loadGolden(p)
-	if err != nil {
-		t.Fatal(err)
-	}
-	c := g.Cases[0]
-	if !c.DecodeOnly || string(c.Expect) != `{"x":1}` || *c.ExpectError != "E" || c.ExpectLenient == nil || *c.ExpectLenientError != "E" {
-		t.Errorf("decoded %+v", c)
-	}
-	os.WriteFile(p, []byte(`{"source":"s","cases":[{"name":"a","decode_only":true,"expect_strict":{}}]}`), 0o644)
-	if _, err := loadGolden(p); err == nil || !strings.Contains(err.Error(), "unknown field") {
-		t.Fatalf("err = %v", err)
-	}
-}
-
 func TestEntrySchema(t *testing.T) {
 	cases := []struct {
 		name string
@@ -536,11 +412,21 @@ func TestEntrySchema(t *testing.T) {
 		want string // substring of the single expected message; "" = valid
 	}{
 		{"same ok", Entry{Status: "same", Go: "voqalize.X"}, ""},
-		{"same with reason ok", Entry{Status: "same", Go: "voqalize.X", Reason: "note"}, ""},
-		{"differs ok", Entry{Status: "differs", Go: "voqalize.X", Reason: "r"}, ""},
+		{"same with reason ok", Entry{Status: "same", Go: "voqalize.X", Reason: "a short note"}, ""},
+		{"differs ok", Entry{Status: "differs", Go: "voqalize.X", Reason: "differs for a reason"}, ""},
+		{"differs reason 8 chars", Entry{Status: "differs", Go: "voqalize.X", Reason: " a b c d e f g h "}, ""},
+		{"differs reason 7 chars", Entry{Status: "differs", Go: "voqalize.X", Reason: "abcdefg"}, "too short"},
+		{"differs reason padded with zero-width spaces", Entry{Status: "differs", Go: "voqalize.X", Reason: "ab\u200b\u200b\u200b\u200b\u200b\u200bcd"}, "too short"},
+		{"differs reason padded with BOM and no-break spaces", Entry{Status: "differs", Go: "voqalize.X", Reason: "\ufeff\u00a0\u3000\u2028abc\u200d\u2060"}, "too short"},
+		{"differs reason only zero-width", Entry{Status: "differs", Go: "voqalize.X", Reason: "\u200b\u200b"}, "too short"},
+		{"same with short optional reason", Entry{Status: "same", Go: "voqalize.X", Reason: "ok"}, "too short"},
+		{"kind_ok ok", Entry{Status: "same", Go: "voqalize.X", KindOK: "Go field stands for it"}, ""},
+		{"kind_ok on pending ok", Entry{Status: "pending", Phase: ptr(1), KindOK: "Go field stands for it"}, ""},
+		{"kind_ok too short", Entry{Status: "same", Go: "voqalize.X", KindOK: "\u200bshort\u200b"}, "kind_ok"},
+		{"kind_ok on not_in_go", Entry{Status: "not_in_go", Reason: "not in Go at all", KindOK: "Go field stands for it"}, "kind_ok is not allowed"},
 		{"pending ok", Entry{Status: "pending", Phase: ptr(4)}, ""},
 		{"pending with go ok", Entry{Status: "pending", Phase: ptr(1), Go: "voqalize.X"}, ""},
-		{"not_in_go ok", Entry{Status: "not_in_go", Reason: "r"}, ""},
+		{"not_in_go ok", Entry{Status: "not_in_go", Reason: "differs for a reason"}, ""},
 		{"missing status", Entry{}, "missing status"},
 		{"unknown status", Entry{Status: "done"}, "unknown status"},
 		{"pending no phase", Entry{Status: "pending"}, "needs phase"},
@@ -551,8 +437,8 @@ func TestEntrySchema(t *testing.T) {
 		{"differs blank reason", Entry{Status: "differs", Go: "voqalize.X", Reason: "  "}, "needs reason"},
 		{"not_in_go no reason", Entry{Status: "not_in_go"}, "needs reason"},
 		{"same no go", Entry{Status: "same"}, "needs go"},
-		{"differs no go", Entry{Status: "differs", Reason: "r"}, "needs go"},
-		{"not_in_go with go", Entry{Status: "not_in_go", Reason: "r", Go: "voqalize.X"}, "must not have go"},
+		{"differs no go", Entry{Status: "differs", Reason: "differs for a reason"}, "needs go"},
+		{"not_in_go with go", Entry{Status: "not_in_go", Reason: "Python-only", Go: "voqalize.X"}, "must not have go"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -597,6 +483,15 @@ func TestParseSurfaceMap(t *testing.T) {
 		{"duplicate key", "python: x\nitems:\n  a: {status: same, go: b}\n  a: {status: same, go: b}\n", "already defined"},
 		{"phase not int", "python: x\nitems:\n  a: {status: pending, phase: one}\n", "cannot unmarshal"},
 		{"empty file", "", "empty file"},
+		{"leading document marker is fine", "---\npython: x\n", ""},
+		{"second document", "python: x\n---\npython: y\n", "more than one YAML document (line 2)"},
+		{"empty trailing document", "python: x\n---\n", "more than one YAML document"},
+		{"trailing document marker then comment", "python: x\n--- # more\n", "more than one YAML document"},
+		{"bad second document", "python: x\n---\n[\n", "after the first YAML document"},
+		{"golden keys", "python: x\ngolden_required: true\ngolden:\n  c: {part: encode, status: not_in_go, reason: \"long enough\"}\n", ""},
+		{"golden unknown key", "python: x\ngolden:\n  c: {part: encode, status: not_in_go, why: x}\n", "field why not found"},
+		{"golden_required not bool", "python: x\ngolden_required: sometimes\n", "cannot unmarshal"},
+		{"kind_ok key", "python: x\nitems:\n  a: {status: same, go: b, kind_ok: \"long enough\"}\n", ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -605,7 +500,7 @@ func TestParseSurfaceMap(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if m.Items == nil || m.GoOnly == nil {
+				if m.Items == nil || m.GoOnly == nil || m.Golden == nil {
 					t.Fatal("nil maps")
 				}
 				return
@@ -690,7 +585,7 @@ func TestRunErrorsExit1AndStillWritesReport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Result: FAIL (14 errors)", "unlisted: `voqalize.sdk.Brain`", "unlisted Go item: `voqalize.Speaker.Start`"} {
+	for _, want := range []string{"Result: FAIL (15 errors)", "unlisted: `voqalize.sdk.Brain`", "unlisted Go item: `voqalize.Speaker.Start`"} {
 		if !strings.Contains(string(md), want) {
 			t.Errorf("report.md lacks %q:\n%s", want, md)
 		}
@@ -709,12 +604,24 @@ func TestRunMissingInputs(t *testing.T) {
 	if !strings.Contains(stderr.String(), "python.json") {
 		t.Errorf("stderr = %q", stderr.String())
 	}
-	// Missing go-results.json is fine: layer 2 is pending.
+	// Missing go-results.json is fine unless golden_required: layer 2 is pending.
 	p := cleanPaths(mustAbs(t, cleanDir))
-	code := run([]string{"-python", p.Python, "-go", p.Go, "-surface", p.Surface,
-		"-golden", p.Golden, "-go-results", filepath.Join(dir, "nope.json"), "-out", ""}, &stdout, &stderr)
-	if code != 0 {
-		t.Fatalf("exit %d with absent go-results:\n%s", code, stderr.String())
+	y, err := os.ReadFile(p.Surface)
+	if err != nil {
+		t.Fatal(err)
+	}
+	notRequired := filepath.Join(dir, "surface.yaml")
+	os.WriteFile(notRequired, bytes.Replace(y, []byte("golden_required: true"), []byte("golden_required: false"), 1), 0o644)
+	for _, tc := range []struct {
+		surface string
+		code    int
+	}{{notRequired, 0}, {p.Surface, 1}} {
+		stdout.Reset()
+		code := run([]string{"-python", p.Python, "-go", p.Go, "-surface", tc.surface,
+			"-golden", p.Golden, "-go-results", filepath.Join(dir, "nope.json"), "-out", ""}, &stdout, &stderr)
+		if code != tc.code {
+			t.Fatalf("%s: exit %d with absent go-results, want %d:\n%s", tc.surface, code, tc.code, stdout.String())
+		}
 	}
 	if code := run([]string{"stray"}, &stdout, &stderr); code != 1 {
 		t.Fatalf("stray arg exit %d", code)

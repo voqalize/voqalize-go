@@ -198,3 +198,114 @@ func TestPlatformsMustAgree(t *testing.T) {
 		}
 	}
 }
+
+// errLines returns the indented problem lines of a List error.
+func errLines(t *testing.T, err error) []string {
+	t.Helper()
+	if err == nil {
+		t.Fatal("List succeeded")
+	}
+	var out []string
+	for _, l := range strings.Split(err.Error(), "\n")[1:] {
+		out = append(out, strings.TrimSpace(l))
+	}
+	return out
+}
+
+// Every non-test file is read regardless of build constraints: exported
+// API in a file no listed platform compiles is an error, unless the file
+// says //parity:platform-only with a reason.
+func TestFilesNoPlatformCompiles(t *testing.T) {
+	_, err := List(filepath.Join("testdata", "hidden"), "hidden", "dev")
+	got := errLines(t, err)
+	want := []string{
+		"cgo.go: no listed platform (linux/amd64, darwin/arm64, windows/amd64; CGO_ENABLED=0) compiles this file (cgo, build tags or GOOS/GOARCH), but it exports CgoOnly; ",
+		"cgotag.go: no listed platform (linux/amd64, darwin/arm64, windows/amd64; CGO_ENABLED=0) compiles this file (cgo, build tags or GOOS/GOARCH), but it exports CgoTagged; ",
+		"invisible_aix.go: //parity:platform-only needs a reason",
+		"other_plan9.go: no listed platform (linux/amd64, darwin/arm64, windows/amd64; CGO_ENABLED=0) compiles this file (cgo, build tags or GOOS/GOARCH), but it exports Plan9Func, Shown.Plan9Method; ",
+		"short_js.go: //parity:platform-only needs a reason",
+		"sub/sub.go: no listed platform (linux/amd64, darwin/arm64, windows/amd64; CGO_ENABLED=0) compiles this file (cgo, build tags or GOOS/GOARCH), but it exports SubOnly; ",
+		"tagged.go: no listed platform (linux/amd64, darwin/arm64, windows/amd64; CGO_ENABLED=0) compiles this file (cgo, build tags or GOOS/GOARCH), but it exports Tagged, TagConst, TagVar, Tagged.Method; ",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("got %d problems, want %d:\n%s", len(got), len(want), err)
+	}
+	for i := range want {
+		if !strings.HasPrefix(got[i], want[i]) {
+			t.Errorf("problem %d:\n got %q\nwant %q...", i, got[i], want[i])
+		}
+	}
+	// Not named: the marked file with a reason, unexported names, package
+	// main, a test file, an internal package.
+	for _, not := range []string{"allowed_freebsd", "private_ignore", "gen_ignore", "cmdtool", "hidden_test", "internal"} {
+		if strings.Contains(err.Error(), not) {
+			t.Errorf("error names %s:\n%s", not, err)
+		}
+	}
+}
+
+// A file marked //parity:platform-only with a reason passes the listing.
+func TestPlatformOnlyWithReasonPasses(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, src string) {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("go.mod", "module example.com/ok\n\ngo 1.26\n")
+	write("ok.go", "package ok\n\nfunc Everywhere() {}\n")
+	write("ok_freebsd.go", "//parity:platform-only FreeBSD socket shim, not API\n\npackage ok\n\nfunc FreeBSDOnly() {}\n")
+	s, err := List(dir, "ok", "dev")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.Items) != 2 || s.Items[1].ID != "ok.Everywhere" {
+		t.Errorf("items = %+v", s.Items)
+	}
+	// Without the directive it fails.
+	write("ok_freebsd.go", "package ok\n\nfunc FreeBSDOnly() {}\n")
+	if _, err := List(dir, "ok", "dev"); err == nil || !strings.Contains(err.Error(), "ok_freebsd.go: no listed platform") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+// .go files in directories Go ignores (_x, .x) and nested modules other
+// than parity/ are errors; testdata is skipped.
+func TestLayout(t *testing.T) {
+	_, err := List(filepath.Join("testdata", "layout"), "layout", "dev")
+	got := errLines(t, err)
+	want := []string{
+		`.hidden/: Go ignores a directory whose name starts with ".", but it holds .go files (.hidden/h.go)`,
+		`_deep/: Go ignores a directory whose name starts with "_", but it holds .go files (_deep/a/b.go)`,
+		`_old/: Go ignores a directory whose name starts with "_", but it holds .go files (_old/old.go)`,
+		"nested/go.mod: a nested module is not part of this module",
+		`pkg/_vendored/: Go ignores a directory whose name starts with "_", but it holds .go files (pkg/_vendored/v.go)`,
+	}
+	if len(got) != len(want) {
+		t.Fatalf("got %d problems, want %d:\n%s", len(got), len(want), err)
+	}
+	for i := range want {
+		if !strings.HasPrefix(got[i], want[i]) {
+			t.Errorf("problem %d:\n got %q\nwant %q...", i, got[i], want[i])
+		}
+	}
+	for _, not := range []string{"_docs", ".github", "parity/go.mod", "parity/parity.go", "testdata"} {
+		if strings.Contains(err.Error(), not) {
+			t.Errorf("error names %s:\n%s", not, err)
+		}
+	}
+}
+
+func TestReasonOK(t *testing.T) {
+	for s, want := range map[string]bool{
+		"12345678":                  true,
+		" 1 2 3 4 5 6 7 8 ":         true,
+		"1234567":                   false,
+		"\u200b\u200b12345\u200b67": false,
+		"\ufeff\u00a0\u3000abcdefg": false,
+	} {
+		if reasonOK(s) != want {
+			t.Errorf("reasonOK(%q) = %v", s, !want)
+		}
+	}
+}

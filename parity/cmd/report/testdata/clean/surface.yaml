@@ -1,4 +1,5 @@
 python: voqalize-agent-sdk 0.18.0
+golden_required: true
 items:
   voqalize.sdk: {status: same, go: voqalize}
   voqalize.sdk.Brain: {status: same, go: voqalize.Brain}
@@ -8,4 +9,6 @@ items:
   voqalize.sdk.wire.ErrorCode: {status: pending, phase: 1}
   voqalize.sdk.wire.ErrorCode.INTERNAL: {status: pending, phase: 1}
 go_only:
-  voqalize.Speaker: {reason: "D2"}
+  voqalize.Speaker: {reason: "Go streams speech through a Speaker (D2)"}
+golden:
+  tts_language_hi: {part: encode, status: not_in_go, reason: "Go has no Language enum; Go sends tts.language_tag"}

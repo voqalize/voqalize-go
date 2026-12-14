@@ -76,7 +76,14 @@ func (s *Surface) JSON() ([]byte, error) {
 //     listed where it is embedded or aliased).
 //   - The module is listed once per platform in Platforms; the lists must be
 //     identical, so API behind a build constraint cannot hide.
+//   - Before listing, scanTree reads every file regardless of build
+//     constraints and checks the directory layout (see scan.go), so API in a
+//     file no listed platform compiles, in an ignored directory or in a
+//     nested module cannot hide either.
 func List(dir, rootName, version string) (*Surface, error) {
+	if err := scanTree(dir); err != nil {
+		return nil, err
+	}
 	var first *Surface
 	for i, p := range Platforms {
 		s, err := listPlatform(dir, rootName, version, p)

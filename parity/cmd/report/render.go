@@ -13,7 +13,7 @@ var pythonStatusOrder = []string{
 	StatusInheritedNotInGo, StatusUnlisted, StatusInvalid,
 }
 
-var goldenOrder = []string{GoldenSame, GoldenDiffers, GoldenPending}
+var goldenOrder = []string{GoldenSame, GoldenDiffers, GoldenExempt, GoldenPending}
 
 var laterLayers = [][2]string{
 	{"3", "Frame behavior"},
@@ -58,7 +58,8 @@ type section struct {
 	title  string
 	lines  []string // prose lines before the tables
 	tables []*table
-	list   []string // bullet list after the tables
+	notes  []string // "Exempt" bullet list after the tables (not errors)
+	list   []string // error bullet list after the tables
 }
 
 func buildSections(r *Result) []section {
@@ -93,10 +94,12 @@ func buildSections(r *Result) []section {
 	// Layer 2.
 	var l2lines []string
 	if !r.GoResultsFound {
-		l2lines = append(l2lines, "No Go results yet (parity/golden/go-results.json is absent): every case is pending.")
+		l2lines = append(l2lines, "No Go results yet (parity/golden/go-results.json is absent): every case is pending (or exempt as not_in_go).")
 	}
 	gs := &table{head: []string{"Golden result", GoldenRoundTrip, GoldenDecodeOnly, "total"}}
-	sum := func(c map[string]int) int { return c[GoldenSame] + c[GoldenDiffers] + c[GoldenPending] }
+	sum := func(c map[string]int) int {
+		return c[GoldenSame] + c[GoldenDiffers] + c[GoldenExempt] + c[GoldenPending]
+	}
 	for _, s := range goldenOrder {
 		gs.add(s, fmt.Sprint(r.GoldenKindCounts[GoldenRoundTrip][s]),
 			fmt.Sprint(r.GoldenKindCounts[GoldenDecodeOnly][s]), fmt.Sprint(r.GoldenCounts[s]))
@@ -109,11 +112,11 @@ func buildSections(r *Result) []section {
 		if len(byFrame) == 0 {
 			continue
 		}
-		gf := &table{head: []string{"Frame (" + kind + ")", "Cases", "same", "differs", "pending"}}
+		gf := &table{head: []string{"Frame (" + kind + ")", "Cases", "same", "differs", "exempt", "pending"}}
 		for _, f := range sortedKeys(byFrame) {
 			c := byFrame[f]
 			gf.add(f, fmt.Sprint(sum(c)),
-				fmt.Sprint(c[GoldenSame]), fmt.Sprint(c[GoldenDiffers]), fmt.Sprint(c[GoldenPending]))
+				fmt.Sprint(c[GoldenSame]), fmt.Sprint(c[GoldenDiffers]), fmt.Sprint(c[GoldenExempt]), fmt.Sprint(c[GoldenPending]))
 		}
 		tables = append(tables, gf)
 	}
@@ -121,6 +124,7 @@ func buildSections(r *Result) []section {
 		title:  "Layer 2: wire bytes",
 		lines:  l2lines,
 		tables: tables,
+		notes:  r.GoldenNotes,
 		list:   problemLines(r, 2),
 	})
 
@@ -184,6 +188,13 @@ func writeMarkdown(w io.Writer, r *Result) {
 		for _, t := range s.tables {
 			t.markdown(w)
 		}
+		if len(s.notes) > 0 {
+			fmt.Fprintf(w, "Exempt by surface.yaml golden: (%d):\n\n", len(s.notes))
+			for _, l := range s.notes {
+				fmt.Fprintf(w, "- %s\n", l)
+			}
+			fmt.Fprintln(w)
+		}
 		if len(s.list) > 0 {
 			fmt.Fprintf(w, "Errors (%d):\n\n", len(s.list))
 			for _, l := range s.list {
@@ -212,6 +223,13 @@ func writeText(w io.Writer, r *Result) {
 		}
 		for _, t := range s.tables {
 			t.text(w)
+		}
+		if len(s.notes) > 0 {
+			fmt.Fprintf(w, "Exempt by surface.yaml golden: (%d):\n", len(s.notes))
+			for _, l := range s.notes {
+				fmt.Fprintf(w, "  - %s\n", l)
+			}
+			fmt.Fprintln(w)
 		}
 		if len(s.list) > 0 {
 			fmt.Fprintf(w, "Errors (%d):\n", len(s.list))

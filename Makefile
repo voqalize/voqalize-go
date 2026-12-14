@@ -36,10 +36,11 @@ parity-go:
 	cd parity && $(GO) run ./cmd/gosurface
 
 # Runs the SDK module's TestGoldenResults (parity/CONTRACT.md, "Go golden
-# results"), which writes go-results.json when PARITY_WRITE_RESULTS=1. The old
-# file is removed first and the test cache bypassed, so the file is exactly
-# what the current code writes; with no such test, no file and every golden
-# case is pending.
+# results"), which writes go-results.json when PARITY_WRITE_RESULTS=1: what Go
+# encoded and decoded, never a verdict (the report compares). The old file is
+# removed first and the test cache bypassed, so the file is exactly what the
+# current code writes; with no such test there is no file, and every golden
+# case is pending (an error once surface.yaml sets golden_required: true).
 parity-go-golden:
 	rm -f parity/golden/go-results.json
 	PARITY_WRITE_RESULTS=1 $(GO) test -count=1 -run '^TestGoldenResults$$' ./...

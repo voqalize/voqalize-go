@@ -69,6 +69,22 @@ cannot pass on a stale `go.json`. CI (`.github/workflows/parity.yml`) runs
   or aliased. It also lists the module for `linux/amd64`, `darwin/arm64` and
   `windows/amd64` and fails, naming the differing items, unless the three
   lists are identical, so API behind a build constraint cannot hide.
+- Before listing, `gosurface` reads the module tree itself, regardless of
+  build constraints, and fails (naming every file or directory) when:
+  - a non-test `.go` file of a listed package (not `internal`, not
+    `package main`) that none of the three platforms compiles, with
+    `CGO_ENABLED=0` (so: cgo files, `//go:build cgo`, custom tags such as
+    `//go:build mytag` or `ignore`, other GOOS/GOARCH by tag or file name),
+    declares an exported top-level name: a constant, variable, type,
+    function, or a method of an exported type. A whole package no listed
+    platform builds counts too. Exception: the file holds a line comment
+    `//parity:platform-only <reason>` whose reason follows the reason rule
+    (see `surface.yaml`); such a file's API is deliberately not listed;
+  - a directory whose name starts with `_` or `.` holds `.go` files at any
+    depth (Go ignores such directories, so their code is listed nowhere);
+  - a directory other than `parity/` holds a `go.mod` (a nested module is a
+    different module; its API would be listed nowhere).
+  `testdata` directories are skipped, and `.git`.
 
 ### What Python counts as public
 
@@ -204,35 +220,69 @@ object, invalid), invalid UTF-8, truncated bytes. Names start `decode_`;
 ## Go golden results (`parity/golden/go-results.json`)
 
 Written by the Go test `TestGoldenResults`, which runs the Go codec over
-every case in `frames.json`. The file is optional: while it does not exist,
-every golden case is **pending**. Once it exists, every case must have a
-result.
+every case in `frames.json` and records what Go did. The test does **not**
+decide same or differs: the report compares. The file is optional unless
+`surface.yaml` sets `golden_required: true`.
 
 ```json
 {"cases": [
-  {"name": "session_start", "encode": "same", "decode": "same"},
-  {"name": "session_start_truncated", "decode": "same"},
-  {"name": "speech_chunk_unicode", "encode": "differs", "decode": "same",
-   "detail": "byte 7: got 0x12, want 0x1a"}
+  {"name": "session_start", "hex": "0a02…", "decoded": {"session_id": "s1", "…": "…"}},
+  {"name": "decode_truncated", "error": "wire: unexpected EOF", "decoded_lenient": null},
+  {"name": "tts_language_hi", "decoded": {"tts": {"language": "hi", "…": "…"}}}
 ]}
 ```
 
 - `name`: a case name from `frames.json`, unique. A name not in `frames.json`
-  is an error (stale result).
-- `encode`: `same` if Go encodes `fields` into exactly `hex`, else `differs`.
-  Required on a round-trip case; absent on a decode-only case.
-- `decode`: round trip: `same` if Go decodes `hex` back into exactly
-  `fields`. Decode only: `same` if Go's strict decode of `hex` gives exactly
-  `expect` (or fails with the error `expect_error` names) and, when the case
-  has `expect_lenient`/`expect_lenient_error`, Go's lenient decode matches it
-  too. Else `differs`.
-- `detail` (optional): free text explaining a `differs`.
-- A case is **same** when every verdict it carries is `same`, **differs**
-  (an error) when any is `differs`, and **pending** when the file does not
-  exist. A case with no entry in an existing file is an error (**missing go
-  result**). Any other value is an error.
+  is an error (**stale go result**).
+- `hex`: Go's encoding of the case's `fields`, lowercase hex. Required on a
+  round-trip case, unless its encode part is exempt as `not_in_go`, where it
+  must be absent; never on a decode-only case.
+- `decoded` / `error`: what Go's strict decode of the case's `hex` (the
+  Python bytes) gave: `decoded` is the frame as a JSON object in the
+  `expect` convention (every field; enum fields hold the plain value, e.g.
+  `"hi"`; `capabilities` a sorted list; non-finite floats
+  `{"nonfinite": …}`); `error` is Go's error text when the decode failed.
+  Exactly one is present (`"decoded": null` counts as absent), unless the
+  decode part is exempt as `not_in_go`, where neither may be.
+- `decoded_lenient` / `error_lenient`: only on a decode-only case whose
+  `frames.json` entry has `expect_lenient` or `expect_lenient_error`, and
+  there exactly one is present: `decoded_lenient` is Go's lenient decode
+  (`null` = skipped the envelope), `error_lenient` its error text.
+- No other keys (strict decoding; the old `encode`/`decode`/`detail`
+  verdict keys are unknown keys). Error texts are non-blank. JSON objects
+  may not repeat a key. Breaking any of these is a **golden schema** error,
+  and the case is then not compared (nor reported missing).
 - Sorted by `name` (unsorted is an error), deterministic, 2-space indent,
   trailing newline.
+
+How the report compares (per case, per part):
+
+- **encode** (round-trip cases): same when the bytes of `hex` equal the
+  bytes of the `frames.json` `hex`. Else differs; the detail names the first
+  differing byte and both lengths.
+- **decode**: same when the strict result matches, and, when the case has
+  `expect_lenient*`, the lenient result matches too. A result matches when
+  both decoded and their JSON is deep-equal (objects by key, in any order;
+  arrays by position; numbers by exact value, so `1` equals `1.0`), or both
+  failed. Error class names are not compared, only whether decoding failed.
+  Expected values: round trip, the `frames.json` `decoded`; decode only,
+  `expect` / `expect_error` and `expect_lenient` / `expect_lenient_error`
+  (`expect_lenient: null` matches `decoded_lenient: null`). The detail of a
+  difference lists every differing JSON path (`$.tts.language: got "en",
+  want "hi"`, `$.init.b: missing in Go, want 1`, `$.extra: got 1, not in
+  Python`; at most 8, then "and N more").
+- An exempted part (`surface.yaml` `golden:`) is shown in the report's
+  "Exempt" list with its reason: `not_in_go` parts are not compared; a
+  `differs` part is compared and, if it differs, listed with its detail but
+  not counted as an error.
+- A case's result: **differs** if any part differs (not exempt; an error),
+  else **pending** if any part has no result yet, else **exempt** if any
+  part is exempt, else **same**.
+- Missing results: without the file every case is pending. With
+  `golden_required: true`, a missing file is an error, and so is a case
+  with no entry (**missing go result**), unless all its parts are exempt as
+  `not_in_go`. With `golden_required: false` (phase 0) a missing entry is
+  pending.
 
 ### The test that writes it
 
@@ -242,11 +292,12 @@ result.
   walking up from its package directory to the first directory that holds
   `parity/go.mod`.
 - When the environment has `PARITY_WRITE_RESULTS=1` it writes
-  `parity/golden/go-results.json` with a result for every case; otherwise it
-  writes nothing (it may still check the cases).
-- It passes when cases differ: it records them and the report fails on them.
-  It fails only when it cannot do its job (unreadable `frames.json`, a write
-  error).
+  `parity/golden/go-results.json` with a result for every case (except
+  parts exempt as `not_in_go` in `surface.yaml` `golden:`, whose keys it
+  leaves out); otherwise it writes nothing.
+- It records what Go did and never judges it: it passes whatever Go
+  produced, and the report decides same or differs. It fails only when it
+  cannot do its job (unreadable `frames.json`, a write error).
 - `make parity-go-golden` removes the old file, then runs, from the
   repository root, `PARITY_WRITE_RESULTS=1 go test -count=1 -run
   '^TestGoldenResults$' ./...`. Until the test exists this writes no file and
@@ -262,21 +313,45 @@ items:
   voqalize.sdk.Brain:            {status: pending, phase: 1, go: voqalize.Brain}
   voqalize.sdk.litellm.LiteLLMBrain: {status: not_in_go, reason: "LiteLLM is a Python-only library (D1)"}
   voqalize.sdk.Brain.on_user_message: {status: differs, go: voqalize.Brain.OnUserMessage, reason: "Speaker passed in (D2)"}
+  voqalize.sdk.SpeechStart: {status: differs, go: voqalize.Speaker.Start, reason: "a Speaker method, not a class (D2)",
+    kind_ok: "Go starts speech with a method call (D2)"}
 go_only:
-  voqalize.Speaker: {reason: "D2"}
+  voqalize.Speaker: {reason: "Go streams speech through a Speaker (D2)"}
+golden_required: false
+golden:
+  configure_tts_language_hi: {part: encode, status: not_in_go, reason: "Go has no Language enum; Go sends tts.language_tag"}
 ```
 
 - `python`: the Python release Go matches (D4). Must equal `python.json`'s
   `source`.
-- `items`: keyed by Python id. Fields: `status`, `phase`, `go`, `reason`. No
-  other keys; duplicate keys are an error.
+- `golden_required` (optional, default `false`): when `true`,
+  `go-results.json` must exist and hold a result for every golden case (see
+  "Go golden results"). Phase 0 sets `false`.
+- `items`: keyed by Python id. Fields: `status`, `phase`, `go`, `reason`,
+  `kind_ok`. No other keys; duplicate keys are an error.
+- `golden` (optional): exemptions for golden cases, keyed by `frames.json`
+  case name: `{part: encode|decode|both, status: not_in_go|differs, reason:
+  "…"}`, all three required. `not_in_go`: Go does not do that part; Go's
+  result must then hold nothing for it (encode: no `hex`; decode: no
+  `decoded`/`error`/lenient keys), else **exempt but present**. `differs`:
+  the part is compared and a difference is shown but is not an error. A
+  name not in `frames.json` is an error (**stale golden key**); `part:
+  encode` or `both` on a decode-only case, or a bad `part`/`status`/
+  `reason`, is a **golden schema** error. The decode part covers strict and
+  lenient decoding.
+- The file is exactly one YAML document: a second document (any `---`
+  after the first, even an empty one) makes the file unreadable.
+- Reason rule, for every `reason` (when given, and where required),
+  `kind_ok`, `go_only` reason and `golden:` reason: at least 8 characters
+  after removing Unicode whitespace and format characters (category Cf,
+  e.g. U+200B, U+FEFF), so an empty-looking reason cannot pass.
 
-| status | `phase` | `go` | `reason` |
-|---|---|---|---|
-| `same` | not allowed | required, must exist in `go.json` | optional |
-| `differs` | not allowed | required, must exist in `go.json` | required |
-| `pending` | required, 1-4 | optional (planned name; need not exist yet) | optional |
-| `not_in_go` | not allowed | not allowed | required |
+| status | `phase` | `go` | `reason` | `kind_ok` |
+|---|---|---|---|---|
+| `same` | not allowed | required, must exist in `go.json` | optional | optional |
+| `differs` | not allowed | required, must exist in `go.json` | required | optional |
+| `pending` | required, 1-4 | optional (planned name; need not exist yet) | optional | optional |
+| `not_in_go` | not allowed | not allowed | required | not allowed |
 
 - Inheritance: an item whose `parent` chain (in `python.json`) reaches an
   entry marked `not_in_go` inherits `not_in_go` and need not be listed. This
@@ -298,6 +373,22 @@ go_only:
   (**conflict**).
 - A `pending` entry whose `go` already exists in `go.json` is an error
   (**pending but in Go**: mark it `same` or `differs`).
+- Kind compatibility: a `same`/`differs` entry's Python kind must fit its
+  Go item's kind (as `gosurface` writes it), else **kind mismatch**, unless
+  the entry has `kind_ok: "<reason>"` saying why the mapping is right.
+  `kind_ok` on an entry whose kinds fit is also a **kind mismatch** (remove
+  it); it is not allowed with `not_in_go` (**schema**), and allowed on
+  `pending` (checked once the Go item exists).
+
+  | Python kind | Go kinds allowed |
+  |---|---|
+  | `module` | `module` |
+  | `class`, `struct`, `enum`, `exception`, `type`, `interface` | `struct`, `interface`, `type`, `exception`, `enum`, `attribute` whose type is not a func (a constructor, function or func variable, goes under `go_only`) |
+  | `method`, `function` | `method`, `function`, `field` whose type is a func, `interface` that is a method set (signature `interface`, not a constraint) |
+  | `field`, `attribute` | `field`, `method`, `attribute`, `constant` |
+  | `constant`, `enum_value` | `constant`, `attribute` |
+  | `cli_command` | `cli_command` |
+  | `cli_flag` | `cli_flag` |
 
 ## Report (`make parity`, `parity/cmd/report`)
 
@@ -325,26 +416,39 @@ Errors (each fails the run):
     that is, or is under, a `go_only` key; a Go item that is the `go` of more
     than one `same` entry.
   - **pending but in Go**: a `pending` entry whose `go` exists in `go.json`.
-  - **schema**: a `surface.yaml` entry breaking the table above, a `go_only`
-    without `reason`, a `go_only` key that is a package, or a missing
-    `python` header. Unknown keys, duplicate
-    keys or wrong types make the file unreadable (exit 1, no report).
+  - **schema**: a `surface.yaml` entry breaking the table above, a reason
+    or `kind_ok` breaking the reason rule, `kind_ok` on `not_in_go`, a
+    `go_only` without `reason`, a `go_only` key that is a package, or a
+    missing `python` header. Unknown keys, duplicate keys, wrong types or
+    more than one YAML document make the file unreadable (exit 1, no
+    report).
+  - **kind mismatch**: a `same`/`differs` entry whose Python kind does not
+    fit its Go item's kind (table above) and has no `kind_ok`, or has
+    `kind_ok` although the kinds fit.
   - **version mismatch**: `surface.yaml` `python` differs from `python.json`
     `source`.
   - **input**: a surface file with the wrong `language`, a duplicate or empty
     id, an unknown `kind`, a `parent` that is not an item, items not sorted,
     or empty/missing `items`.
 - Layer 2
-  - **golden differs**: a case Go encodes or decodes differently.
+  - **golden differs**: a part (encode or decode) of a case that Go does
+    differently, not exempted as `differs`; one error per part, its message
+    the detail (first differing byte; differing JSON paths).
   - **stale go result**: a `go-results.json` name not in `frames.json`.
-  - **missing go result**: `go-results.json` exists but has no result for a
-    `frames.json` case.
+  - **missing go result**: with `golden_required: true`, `go-results.json`
+    is absent, or has no result for a `frames.json` case that has a part
+    not exempt as `not_in_go`.
+  - **exempt but present**: a result for a part exempt as `not_in_go`.
+  - **stale golden key**: a `surface.yaml` `golden:` key not in
+    `frames.json`.
   - **golden schema**: in `frames.json`, empty/missing `cases`,
     duplicate/empty names, bad `direction`, empty `frame` (round-trip cases),
-    unsorted cases, or decode-only keys breaking their rules; in
-    `go-results.json`, duplicate/empty names, unsorted cases, an `encode`
-    on a decode-only case, or an `encode`/`decode` value other than
-    `same`/`differs` (`encode` missing on a round-trip case counts).
+    unsorted cases, `hex` that is not hex, a round-trip case without
+    `decoded` (a JSON object) or a decode-only case with it, decode-only keys
+    breaking their rules, or a JSON object with a repeated key; in
+    `go-results.json`, any break of the rules in "Go golden results";
+    in `surface.yaml` `golden:`, a bad `part`/`status`/`reason`, or `part:
+    encode|both` on a decode-only case.
   - **golden source**: `frames.json` `source` differs from `python.json`'s.
 
 Output:
@@ -359,17 +463,20 @@ Output:
   `go_only`, `go_only (inherited)`, unlisted), and
   **% same = same / Python items whose status is not `not_in_go` (listed or
   inherited)**, one decimal.
-- Layer 2: count of same / differs / pending cases, one column each for
-  round-trip and decode-only cases plus the total; then a per-frame table for
-  round-trip cases and, when there are any, a separate per-frame table for
-  decode-only cases (frame `(none)` when empty).
+- Layer 2: count of same / differs / exempt / pending cases, one column
+  each for round-trip and decode-only cases plus the total; then a per-frame
+  table for round-trip cases and, when there are any, a separate per-frame
+  table for decode-only cases (frame `(none)` when empty); then the list of
+  exempted parts with their reasons (and, for an exempt `differs` part that
+  differs, the detail).
 - Layers 3-5: "not started".
 - Each layer lists its errors.
 - Exit 1 on any error (or unreadable input), else 0. `parity/report.md` is
   written even when there are errors, so CI can show it.
 
-Phase 0 expected: 0 errors, every golden case pending (no
-`go-results.json`). `go.json` holds only the root package `voqalize`, so the
+Phase 0 expected: 0 errors, `golden_required: false`, every golden case
+pending (no `go-results.json`) or, when all its parts are exempt as
+`not_in_go`, exempt. `go.json` holds only the root package `voqalize`, so the
 `surface.yaml` entry mapped to it is `same` and any other Python module
 mapped to it is `differs` (a pending entry on an existing Go item is an
 error); everything else is pending.
