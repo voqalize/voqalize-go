@@ -467,9 +467,21 @@ func (s *StageSpec) SHA256() string {
 }
 
 // LoadSpec reads a spec from its JSON text, checks every rule, and merges in
-// the kits it names. The text is read strictly, as pydantic's
-// model_validate_json reads it; the error names what is wrong and where, and
-// holds Python's ValueError message for a rule a validator checks.
+// the kits it names. The text is read as pydantic's model_validate_json
+// reads it: an unknown key, or a key in another case, is refused; since
+// Python's spec merges its kits in a before-validator, pydantic then checks
+// the fields in its lax mode, and so does LoadSpec ("5" and 5.0 are the int
+// 5, "yes" and 1 are true, 1.0 and true are the literal 1, "cls" stands for
+// "class"). The error lists every error as pydantic's ValidationError does
+// (the JSON path, then pydantic's message, or "Value error, " and Python's
+// ValueError message for a rule a validator checks), without pydantic's
+// [type=...] and URL lines.
+//
+// Differences from Python: an integer outside int64 is refused where Python
+// takes any int (a default, a major); a JSON syntax error is worded
+// otherwise; of two unknown placeholders in an event's note, the error names
+// the first in sorted order (Python's names the first in its set's hash
+// order); "$schema": "" reads as no $schema (it is never hashed).
 func LoadSpec(data []byte) (*StageSpec, error) {
 	tree, err := pyjson.Parse(data)
 	if err == nil {
