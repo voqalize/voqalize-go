@@ -104,7 +104,7 @@ func same(t *testing.T, got any, want json.RawMessage) bool {
 	return reflect.DeepEqual(a, b)
 }
 
-func opt(s string, ok bool) any {
+func optResult(s string, ok bool) any {
 	if ok {
 		return s
 	}
@@ -137,7 +137,7 @@ func TestCUTextFunctionsMatchPython(t *testing.T) {
 	}
 	for _, c := range file.Match {
 		want, options := un[string](t, c[0]), un[[]string](t, c[1])
-		if got := opt(MatchLabel(want, options)); !same(t, got, c[2]) {
+		if got := optResult(MatchLabel(want, options)); !same(t, got, c[2]) {
 			report("MatchLabel", []any{want, options}, got, c[2])
 		}
 	}
@@ -149,7 +149,7 @@ func TestCUTextFunctionsMatchPython(t *testing.T) {
 	}
 	for _, c := range file.Promises {
 		objects, s := un[[]string](t, c[0]), un[string](t, c[1])
-		if got := opt(PromiseIn(objects, s)); !same(t, got, c[2]) {
+		if got := optResult(PromiseIn(objects, s)); !same(t, got, c[2]) {
 			report("PromiseIn", []any{objects, s}, got, c[2])
 		}
 	}
