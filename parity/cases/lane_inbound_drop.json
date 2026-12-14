@@ -1,0 +1,95 @@
+{
+  "name": "lane_inbound_drop",
+  "about": "A full inbound bulk lane drops newly arriving RTVI messages (never a UserMessage) and tells on_error once per congestion episode (code overload, not fatal); what was queued is delivered once the consumer frees up.",
+  "inbound_queue_size": 2,
+  "brain": {
+    "greet": {
+      "*": [
+        {"do": "return", "text": "Hello"}
+      ]
+    },
+    "finalize": {
+      "1": [
+        {"do": "gate", "name": "g"}
+      ]
+    },
+    "message": {
+      "kept": [
+        {"do": "say", "text": "kept"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "1"}},
+          {"speech_chunk": {"speech_id": "1", "text": "Hello"}},
+          {"speech_end": {"speech_id": "1"}}
+        ],
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"finalize": {"speech_id": 1, "heard_text": "Hello"}},
+      "expect": {
+        "log": [
+          "[finalize 1] called heard=\"Hello\" generated=\"Hello\" interrupted=false"
+        ]
+      }
+    },
+    {
+      "send": {"rtvi": {"type": "RTVI_TYPE_CLIENT_MESSAGE", "data": "{\"n\": 1}", "id": "a"}},
+      "expect": {}
+    },
+    {
+      "send": {"rtvi": {"type": "RTVI_TYPE_CLIENT_MESSAGE", "data": "{\"n\": 2}", "id": "b"}},
+      "expect": {}
+    },
+    {
+      "send": {"rtvi": {"type": "RTVI_TYPE_CLIENT_MESSAGE", "data": "{\"n\": 3}", "id": "c"}},
+      "expect": {
+        "log": [
+          "[error overload] called fatal=false message=\"voqalize: inbound queue full; dropping data frames until consumer catches up\""
+        ]
+      }
+    },
+    {
+      "send": {"rtvi": {"type": "RTVI_TYPE_CLIENT_MESSAGE", "data": "{\"n\": 4}", "id": "d"}},
+      "expect": {}
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "kept"}},
+      "expect": {}
+    },
+    {
+      "open": "g",
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "2", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "2", "text": "kept"}},
+          {"speech_end": {"speech_id": "2"}}
+        ],
+        "log": [
+          "[rtvi a] called type=client-message data={\"n\":1}",
+          "[rtvi b] called type=client-message data={\"n\":2}",
+          "[message kept] called language=\"\"",
+          "[message kept] start -> 2"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

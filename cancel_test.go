@@ -474,7 +474,7 @@ func waitPending(clk *clock.Fake, n int) {
 func newCore(caps ...wire.Capability) (*sessionCore, *recEmitter, *clock.Fake) {
 	rec := &recEmitter{}
 	clk := clock.NewFake(time.Unix(0, 0))
-	return newSessionCore(rec, clk, &wire.SessionStartFrame{SessionID: "s", Capabilities: caps}, ""), rec, clk
+	return newSessionCore(context.Background(), rec, clk, &wire.SessionStartFrame{SessionID: "s", Capabilities: caps}, ""), rec, clk
 }
 
 func openUnit(c *sessionCore) int64 {

@@ -47,7 +47,7 @@ func (k codec) Recv(ctx context.Context) (wire.Frame, error) {
 	}
 	f, err := k.ser.DeserializeMessage(data)
 	if err != nil {
-		slog.Error("voqalize: malformed payload; skipping", "err", err)
+		slog.ErrorContext(ctx, "voqalize: malformed payload; skipping", "err", err)
 		return nil, nil
 	}
 	return f, nil // nil for a body this build does not know
@@ -56,7 +56,7 @@ func (k codec) Recv(ctx context.Context) (wire.Frame, error) {
 func (k codec) Send(ctx context.Context, f wire.Frame) error {
 	data, err := k.ser.Serialize(f)
 	if err != nil {
-		slog.Error("voqalize: serialize failed; dropping frame", "frame", fmt.Sprintf("%T", f), "err", err)
+		slog.ErrorContext(ctx, "voqalize: serialize failed; dropping frame", "frame", fmt.Sprintf("%T", f), "err", err)
 		return nil
 	}
 	return k.c.Send(ctx, data)
@@ -77,6 +77,9 @@ var errPeerClosed = errors.New("voqalize: connection closed")
 // are still written before Serve returns, as Python's writer keeps draining
 // until the socket closes; a send that fails stops the writer.
 func Serve(ctx context.Context, conn FrameConn, f Factory, opts Options) error {
+	if opts.LogContext == nil {
+		opts.LogContext = ctx
+	}
 	r := New(f, opts)
 	sctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)

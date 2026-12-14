@@ -102,6 +102,9 @@ func (h *host) run(ctx context.Context, ch Channel, newBrain BrainFactory, opts 
 		id.AgentID = agentID
 	}
 
+	// Tag every line this session logs with the identity the token vouched
+	// for (Python's _session_context): every hook's ctx derives from this one.
+	ctx = WithSession(ctx, opts.SessionID, id.AgentID)
 	brain, err := newBrain(ctx, id)
 	if err != nil {
 		return err

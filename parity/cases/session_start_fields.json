@@ -1,0 +1,31 @@
+{
+  "name": "session_start_fields",
+  "about": "SessionStart's init reaches the session as its JSON (an empty init as {}), with key order and big numbers kept; capabilities this build does not know are dropped.",
+  "brain": {
+    "greet": {
+      "*": [
+        {"do": "return", "text": ""}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "init": "{\"z\": 1, \"a\": {\"big\": 12345678901234567890, \"s\": \"x\"}}", "capabilities": ["CAPABILITY_LATE", 99, "CAPABILITY_SPEECH_CANCEL"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={\"z\": 1, \"a\": {\"big\": 12345678901234567890, \"s\": \"x\"}} capabilities=[\"late\",\"speech_cancel\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

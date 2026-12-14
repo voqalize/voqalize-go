@@ -1,0 +1,156 @@
+{
+ "SetTheme": {
+  "$defs": {
+   "Color": {
+    "description": "Colour to paint.",
+    "enum": [
+     "red",
+     "back\\slash",
+     "it's",
+     "caf\u00e9"
+    ],
+    "title": "Color",
+    "type": "string"
+   },
+   "Priority": {
+    "enum": [
+     -1,
+     0,
+     5
+    ],
+    "title": "Priority",
+    "type": "integer"
+   },
+   "Ratio": {
+    "enum": [
+     0.5,
+     1.0
+    ],
+    "title": "Ratio",
+    "type": "number"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "color": {
+    "$ref": "#/$defs/Color"
+   },
+   "colors": {
+    "items": {
+     "$ref": "#/$defs/Color"
+    },
+    "title": "Colors",
+    "type": "array"
+   },
+   "maybe": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Color"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "prio": {
+    "$ref": "#/$defs/Priority"
+   },
+   "by_prio": {
+    "additionalProperties": {
+     "$ref": "#/$defs/Priority"
+    },
+    "title": "By Prio",
+    "type": "object"
+   },
+   "ratio": {
+    "$ref": "#/$defs/Ratio"
+   },
+   "when": {
+    "format": "date-time",
+    "title": "When",
+    "type": "string"
+   },
+   "plain": {
+    "title": "Plain",
+    "type": "string"
+   }
+  },
+  "required": [
+   "color",
+   "colors",
+   "maybe",
+   "prio",
+   "by_prio",
+   "ratio",
+   "when",
+   "plain"
+  ],
+  "title": "SetTheme",
+  "type": "object"
+ },
+ "ModeChanged": {
+  "$defs": {
+   "Mode": {
+    "description": "Only an event reaches this.",
+    "enum": [
+     "a",
+     "b"
+    ],
+    "title": "Mode",
+    "type": "string"
+   },
+   "Priority": {
+    "enum": [
+     -1,
+     0,
+     5
+    ],
+    "title": "Priority",
+    "type": "integer"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "mode": {
+    "$ref": "#/$defs/Mode"
+   },
+   "modes": {
+    "items": {
+     "$ref": "#/$defs/Mode"
+    },
+    "title": "Modes",
+    "type": "array"
+   },
+   "prio": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Priority"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "when": {
+    "anyOf": [
+     {
+      "format": "date-time",
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "When"
+   }
+  },
+  "required": [
+   "mode",
+   "modes"
+  ],
+  "title": "ModeChanged",
+  "type": "object"
+ }
+}

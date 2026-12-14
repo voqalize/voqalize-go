@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/voqalize/voqalize-go/internal/clock"
 	"github.com/voqalize/voqalize-go/internal/pyjson"
@@ -50,6 +52,10 @@ type finalWait struct {
 // Session): it emits to the wire and owns the in-flight machinery whose
 // lifetime is exactly the socket.
 type sessionCore struct {
+	// logCtx is the session's context, kept only for the SDK's own lines
+	// logged outside a hook: it carries the call's identity (WithSession), so
+	// they are tagged as every line inside Python's session_context is.
+	logCtx  context.Context
 	em      runner.Emitter
 	clk     clock.Clock
 	id      string
@@ -76,10 +82,16 @@ type sessionCore struct {
 	endWithheld  map[int64]struct{}
 	finals       map[int64]*finalWait
 	gone         chan struct{} // closed by discardPending
+	// When each recent turn's stimulus arrived, on the session's clock, and
+	// the turns in the order they were first seen (oldest first), to place
+	// their steps (Python's _turn_began).
+	turnBegan     map[uint64]time.Time
+	turnBeganSeen []uint64
 }
 
-func newSessionCore(em runner.Emitter, clk clock.Clock, f *wire.SessionStartFrame, agentID string) *sessionCore {
+func newSessionCore(ctx context.Context, em runner.Emitter, clk clock.Clock, f *wire.SessionStartFrame, agentID string) *sessionCore {
 	c := &sessionCore{
+		logCtx:      context.WithoutCancel(ctx),
 		em:          em,
 		clk:         clk,
 		id:          f.SessionID,
@@ -93,6 +105,7 @@ func newSessionCore(em runner.Emitter, clk clock.Clock, f *wire.SessionStartFram
 		endWithheld: map[int64]struct{}{},
 		finals:      map[int64]*finalWait{},
 		gone:        make(chan struct{}),
+		turnBegan:   map[uint64]time.Time{},
 	}
 	for _, cp := range f.Capabilities {
 		if !slices.Contains(c.caps, cp) {
@@ -186,11 +199,146 @@ func (c *sessionCore) end(reason string) {
 	}
 	c.ended = true
 	c.mu.Unlock()
-	slog.Info("voqalize: session ending", "session_id", c.id, "reason", reason)
+	slog.InfoContext(c.logCtx, "voqalize: session ending", "session_id", c.id, "reason", reason)
 	c.emit(&wire.EndFrame{})
 }
 
-// ─── Requests (configure, in phase 2) ───────────────────────────────────────
+// ─── Configuration ──────────────────────────────────────────────────────────
+
+// configure is Python's Session.configure: the checks Python's Config makes
+// when it is built (cfg.Validate), then the capability checks, all before
+// anything is sent; then one request, answered by one Response.
+func (c *sessionCore) configure(ctx context.Context, cfg wire.Config) error {
+	if err := cfg.Validate(); err != nil {
+		return err
+	}
+	if !c.has(wire.CapabilityStringConfig) && namesAString(cfg) {
+		return &UnsupportedError{Op: "configure", Capability: wire.CapabilityStringConfig}
+	}
+	if !c.has(wire.CapabilityRedial) && cfg.Redial != nil && cfg.Redial.Enabled != nil && *cfg.Redial.Enabled {
+		return &UnsupportedError{Op: "configure", Capability: wire.CapabilityRedial}
+	}
+	if !c.has(wire.CapabilityLate) && cfg.Late != nil {
+		return &UnsupportedError{Op: "configure", Capability: wire.CapabilityLate}
+	}
+	return c.request(ctx, "configure", &wire.ConfigureFrame{Config: cloneConfig(cfg)})
+}
+
+// namesAString reports whether cfg names a voice or a language, which every
+// Go config sends as a string (Python's _names_a_string; Go has no Language
+// catalog enum, so a tts language is always a string, and stt's languages go
+// out as strings in both).
+func namesAString(cfg wire.Config) bool {
+	if s := cfg.STT; s != nil && (len(s.Languages) > 0 || s.Language != nil) {
+		return true
+	}
+	return cfg.TTS != nil && (cfg.TTS.Voice != nil || cfg.TTS.Language != nil)
+}
+
+// cloneConfig copies cfg deeply, so the frame the writer serializes later
+// cannot change under it (Python's Config is frozen).
+func cloneConfig(cfg wire.Config) wire.Config {
+	var out wire.Config
+	if t := cfg.TTS; t != nil {
+		out.TTS = &wire.TTSConfig{Voice: clonePtr(t.Voice), Language: clonePtr(t.Language)}
+	}
+	if s := cfg.STT; s != nil {
+		out.STT = &wire.STTConfig{
+			Language:  clonePtr(s.Language),
+			Model:     clonePtr(s.Model),
+			Languages: slices.Clone(s.Languages),
+			Patience:  clonePtr(s.Patience),
+		}
+	}
+	if i := cfg.Idle; i != nil {
+		out.Idle = &wire.IdleConfig{Timeout: clonePtr(i.Timeout)}
+	}
+	if a := cfg.Ack; a != nil {
+		out.Ack = &wire.AckConfig{Enabled: clonePtr(a.Enabled)}
+	}
+	if r := cfg.Redial; r != nil {
+		out.Redial = &wire.RedialConfig{Enabled: clonePtr(r.Enabled)}
+	}
+	if l := cfg.Late; l != nil {
+		out.Late = &wire.LateConfig{Enabled: clonePtr(l.Enabled), After: clonePtr(l.After), Text: clonePtr(l.Text)}
+	}
+	return out
+}
+
+func clonePtr[T any](p *T) *T {
+	if p == nil {
+		return nil
+	}
+	v := *p
+	return &v
+}
+
+// ─── What a turn did ────────────────────────────────────────────────────────
+
+// turnsRemembered is how many recent turns a session remembers the start of,
+// to place their steps (Python's _TURNS_REMEMBERED).
+const turnsRemembered = 32
+
+// beganTurn remembers when the stimulus that opened turn arrived, which is
+// where its steps' times run from. Only the newest few: a step is reported as
+// its work ends, inside the turn or just after it.
+func (c *sessionCore) beganTurn(turn uint64) {
+	now := c.clk.Now()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, ok := c.turnBegan[turn]; !ok {
+		c.turnBeganSeen = append(c.turnBeganSeen, turn)
+	}
+	c.turnBegan[turn] = now
+	for len(c.turnBeganSeen) > turnsRemembered {
+		delete(c.turnBegan, c.turnBeganSeen[0])
+		c.turnBeganSeen = c.turnBeganSeen[1:]
+	}
+}
+
+func (s *Session) reportStep(step TurnStep, turnID *uint64) error {
+	c := s.c
+	if !c.has(wire.CapabilityTurnSteps) {
+		return &UnsupportedError{Op: "report_step", Capability: wire.CapabilityTurnSteps}
+	}
+	var turn uint64
+	switch {
+	case turnID != nil:
+		turn = *turnID
+	case s.turn != nil:
+		turn = *s.turn
+	default:
+		return errors.New("report_step was called outside a turn without a turn_id; pass the " +
+			"turn the step belongs to.")
+	}
+	var start time.Duration
+	if step.Start != nil {
+		start = *step.Start
+	} else {
+		now := c.clk.Now()
+		c.mu.Lock()
+		began, ok := c.turnBegan[turn]
+		c.mu.Unlock()
+		if !ok {
+			return fmt.Errorf("report_step: turn %d began too long ago to place the step; give its start_ms.", turn)
+		}
+		// Python: max(0, round(elapsed in ms) - duration_ms).
+		start = max(0, roundMs(now.Sub(began))-step.Duration.Truncate(time.Millisecond))
+	}
+	c.emit(&wire.TurnStepFrame{
+		TurnID:      turn,
+		Kind:        step.Kind,
+		Name:        step.Name,
+		Provider:    step.Provider,
+		Start:       start,
+		Duration:    step.Duration,
+		FirstOutput: clonePtr(step.FirstOutput),
+		Counts:      maps.Clone(step.Counts),
+	})
+	return nil
+}
+
+// ─── Requests ───────────────────────────────────────────────────────────────
 
 // request sends one request and blocks on its answer (Python's
 // Session._request): a ResponseFrame naming its request id, which bypasses the
@@ -245,7 +393,7 @@ func (c *sessionCore) settleRequest(f *wire.ResponseFrame) {
 	delete(c.awaiting, f.RequestID)
 	c.mu.Unlock()
 	if !ok {
-		slog.Warn("voqalize: answer to a request arrived with nobody waiting",
+		slog.WarnContext(c.logCtx, "voqalize: answer to a request arrived with nobody waiting",
 			"session_id", c.id, "request_id", f.RequestID)
 		return
 	}

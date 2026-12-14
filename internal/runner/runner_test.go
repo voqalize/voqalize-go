@@ -38,6 +38,7 @@ func TestMain(m *testing.M) {
 type recorder struct {
 	em      Emitter
 	onFrame func(f wire.Frame, r *recorder)
+	onClose func()
 
 	mu       sync.Mutex
 	received []wire.Frame
@@ -68,7 +69,12 @@ func (r *recorder) SettleResponse(f *wire.ResponseFrame) {
 	r.note(func() { r.received = append(r.received, f) })
 }
 
-func (r *recorder) Close(context.Context) { r.note(func() { r.closed = true }) }
+func (r *recorder) Close(context.Context) {
+	r.note(func() { r.closed = true })
+	if r.onClose != nil {
+		r.onClose()
+	}
+}
 
 func (r *recorder) frames() []wire.Frame {
 	r.mu.Lock()
@@ -577,6 +583,45 @@ func TestRunAfterContextCancelReturnsItsError(t *testing.T) {
 	}
 }
 
+// Started closes when the consumer hands its first frame to the adapter
+// (while HandleFrame is still running), and stays open until then.
+func TestStartedClosesWhenTheFirstFrameIsDispatched(t *testing.T) {
+	entered, release := make(chan struct{}), make(chan struct{})
+	r, _ := build(Options{}, func(wire.Frame, *recorder) {
+		close(entered)
+		<-release
+	})
+	select {
+	case <-r.Started():
+		t.Fatal("Started closed before Run")
+	default:
+	}
+	r.Enqueue(&wire.SessionStartFrame{TurnID: 1, SessionID: "s"})
+	stop := start(t, r)
+	<-entered
+	select {
+	case <-r.Started():
+	default:
+		t.Fatal("Started still open while HandleFrame runs")
+	}
+	close(release)
+	_ = stop()
+}
+
+// A runner that ends without dispatching a frame closes Started too, so a
+// caller waiting on it is never stuck.
+func TestStartedClosesWhenTheRunnerEndsWithoutAFrame(t *testing.T) {
+	r, rec := build(Options{}, nil)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	r.Enqueue(&wire.SessionStartFrame{TurnID: 1, SessionID: "s"})
+	_ = r.Run(ctx)
+	<-r.Started()
+	if len(rec.frames()) != 0 {
+		t.Fatalf("a cancelled runner dispatched %v", typeNames(rec.frames()))
+	}
+}
+
 func TestDefaultMaxsizesPositive(t *testing.T) {
 	if DefaultBulkMax <= 0 || DefaultPriorityMax <= 0 {
 		t.Fatal("defaults must be positive")
@@ -636,4 +681,120 @@ func TestQueuedFramesAreNotHandledAfterTheSessionEnds(t *testing.T) {
 	if !rec.closed {
 		t.Fatal("adapter not closed")
 	}
+}
+
+// ctxKey marks the session's ctx in TestLogLinesCarryTheSessionContext.
+type ctxKey struct{}
+
+// ctxRecorder is a slog.Handler keeping each record's message and the
+// ctxKey value of the context it was logged with.
+type ctxRecorder struct {
+	mu   sync.Mutex
+	seen map[string]any
+}
+
+func (h *ctxRecorder) Enabled(context.Context, slog.Level) bool { return true }
+func (h *ctxRecorder) WithAttrs([]slog.Attr) slog.Handler       { return h }
+func (h *ctxRecorder) WithGroup(string) slog.Handler            { return h }
+func (h *ctxRecorder) Handle(ctx context.Context, r slog.Record) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.seen[r.Message] = ctx.Value(ctxKey{})
+	return nil
+}
+
+// The lines the runner and the codec log about a session are logged with
+// its ctx, which carries the session's identity (voqalize.WithSession), so
+// NewLogHandler writes session_id and agent_id on them.
+func TestLogLinesCarryTheSessionContext(t *testing.T) {
+	h := &ctxRecorder{seen: map[string]any{}}
+	prev := slog.Default()
+	slog.SetDefault(slog.New(h))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+	ctx := context.WithValue(context.Background(), ctxKey{}, "sess-1")
+
+	r, rec := build(Options{}, func(f wire.Frame, _ *recorder) {
+		if _, ok := f.(*wire.UserMessageFrame); ok {
+			panic("boom")
+		}
+	})
+	rec.onClose = func() { panic("close boom") }
+	r.Enqueue(&wire.UserMessageFrame{Text: "boom"})
+	r.Enqueue(&wire.EndFrame{})
+	if err := r.Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	codecReady(t)
+	bc := &byteConn{in: make(chan []byte, 8), out: make(chan []byte, 8)}
+	fc := Codec(bc)
+	bc.in <- []byte{0xff, 0xff, 0xff}
+	if _, err := fc.Recv(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := fc.Send(ctx, &wire.RTVIFrame{Type: wire.RTVITypeServerMessage, Data: wire.JSON("{")}); err != nil {
+		t.Fatal(err)
+	}
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, msg := range []string{
+		"voqalize: adapter.HandleFrame panicked", "voqalize: adapter.Close panicked",
+		"voqalize: malformed payload; skipping", "voqalize: serialize failed; dropping frame",
+	} {
+		if v, ok := h.seen[msg]; !ok || v != "sess-1" {
+			t.Errorf("%q: logged %v with ctx value %v", msg, ok, v)
+		}
+	}
+}
+
+// A lane overflow is logged with Options.LogContext (the session's), so the
+// line carries the session's identity like every other line of the session.
+func TestLaneOverflowIsLoggedWithTheSessionsContext(t *testing.T) {
+	type key struct{}
+	h := &ctxCapture{}
+	prev := slog.Default()
+	slog.SetDefault(slog.New(h))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	ctx := context.WithValue(context.Background(), key{}, "the session")
+	r, _ := build(Options{PriorityMax: 2, LogContext: ctx}, nil)
+	for range 3 {
+		r.Enqueue(&wire.InterruptionFrame{})
+	}
+	_ = r.Run(context.Background())
+	got := h.valuesOf("voqalize: session failed", key{})
+	if len(got) != 1 || got[0] != "the session" {
+		t.Fatalf("session failed lines logged with %v, want the session's context", got)
+	}
+}
+
+// ctxCapture keeps each line's message and ctx.
+type ctxCapture struct {
+	mu    sync.Mutex
+	msgs  []string
+	ctxes []context.Context
+}
+
+func (h *ctxCapture) Enabled(context.Context, slog.Level) bool { return true }
+func (h *ctxCapture) WithAttrs([]slog.Attr) slog.Handler       { return h }
+func (h *ctxCapture) WithGroup(string) slog.Handler            { return h }
+func (h *ctxCapture) Handle(ctx context.Context, r slog.Record) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.msgs = append(h.msgs, r.Message)
+	h.ctxes = append(h.ctxes, ctx)
+	return nil
+}
+
+func (h *ctxCapture) valuesOf(msg string, key any) []any {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	var out []any
+	for i, m := range h.msgs {
+		if m == msg {
+			out = append(out, h.ctxes[i].Value(key))
+		}
+	}
+	return out
 }

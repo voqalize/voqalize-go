@@ -16,7 +16,6 @@ var pythonStatusOrder = []string{
 var goldenOrder = []string{GoldenSame, GoldenDiffers, GoldenExempt, GoldenPending}
 
 var laterLayers = [][2]string{
-	{"3", "Frame behavior"},
 	{"5", "Adapters (contract clauses)"},
 }
 
@@ -136,15 +135,18 @@ func buildSections(r *Result) []section {
 		list:   problemLines(r, 2),
 	})
 
+	// Layer 3.
+	secs = append(secs, casesSection(r))
+
 	// Layer 4.
 	secs = append(secs, callsSection(r))
 
-	// Layers 3 and 5.
+	// Layer 5.
 	lt := &table{head: []string{"Layer", "Status"}}
 	for _, l := range laterLayers {
 		lt.add(l[0]+" "+l[1], "not started")
 	}
-	secs = append(secs, section{title: "Layers 3 and 5", tables: []*table{lt}})
+	secs = append(secs, section{title: "Layer 5", tables: []*table{lt}})
 	return secs
 }
 

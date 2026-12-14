@@ -9,6 +9,7 @@ package voqalize
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"strconv"
@@ -973,4 +974,32 @@ func TestSendRTVIRefusesWhatTheAppOriginates(t *testing.T) {
 	if f := v.frames()[0].(*wire.RTVIFrame); f.Data != nil {
 		t.Fatalf("nil data must go as None, got %s", f.Data)
 	}
+}
+
+// captureIdentityLogs sends the default logger, through NewLogHandler's JSON
+// lines, to a buffer for the rest of the test: what a brain that installs
+// the handler sees, session_id and agent_id included.
+func captureIdentityLogs(t *testing.T) *syncBuffer {
+	t.Helper()
+	buf := &syncBuffer{}
+	prev := slog.Default()
+	slog.SetDefault(slog.New(NewLogHandler(buf, LogOptions{JSON: true, Level: slog.LevelDebug})))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+	return buf
+}
+
+// logLine returns the JSON line whose message starts with prefix, decoded.
+func logLine(t *testing.T, logs *syncBuffer, prefix string) map[string]any {
+	t.Helper()
+	for _, line := range strings.Split(strings.TrimSpace(logs.String()), "\n") {
+		var m map[string]any
+		if err := json.Unmarshal([]byte(line), &m); err != nil {
+			continue
+		}
+		if msg, _ := m["message"].(string); strings.HasPrefix(msg, prefix) {
+			return m
+		}
+	}
+	t.Fatalf("no line %q in\n%s", prefix, logs)
+	return nil
 }

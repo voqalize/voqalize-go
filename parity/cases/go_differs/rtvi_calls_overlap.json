@@ -1,0 +1,43 @@
+{
+  "name": "rtvi_calls_overlap",
+  "steps": [
+    {
+      "log": [
+        "[greet] called",
+        "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]"
+      ]
+    },
+    {
+      "log": [
+        "[rtvi a] called type=client-message data={\"t\":\"a\"}"
+      ]
+    },
+    {},
+    {
+      "frames": [
+        {
+          "rtvi": {
+            "data": "{\"done\": \"a\"}",
+            "type": "RTVI_TYPE_SERVER_MESSAGE"
+          }
+        },
+        {
+          "rtvi": {
+            "data": "{\"done\": \"b\"}",
+            "type": "RTVI_TYPE_SERVER_MESSAGE"
+          }
+        }
+      ],
+      "log": [
+        "[rtvi b] called type=client-message data={\"t\":\"b\"}"
+      ]
+    },
+    {
+      "log": [
+        "[session_end] called"
+      ],
+      "returned": true
+    }
+  ],
+  "ended": "ok"
+}

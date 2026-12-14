@@ -25,6 +25,9 @@ func TestNormCLIFlag(t *testing.T) {
 		{"names=--x type=int default=0", "int = 0", "x"},
 		{"names=--x type=int", "int = None", "x"},
 		{"names=-o,--out", "str", "o,out"},
+		{"", "positional nargs=1", ""},
+		{"nargs=?", "positional nargs=?", ""},
+		{"metavar=FILE nargs=+ type=str default=None", "positional nargs=+", ""},
 	}
 	for _, tc := range py {
 		f, err := normPythonFlag(tc.sig)
@@ -49,6 +52,9 @@ func TestNormCLIFlag(t *testing.T) {
 		{`names=--x type=uint64 default=3`, "uint = 3", "x"},
 		{`names=--x type=time.Duration default=0`, "duration = 0", "x"},
 		{`names=-o,--out type=string default=""`, "str", "o,out"},
+		{``, "positional nargs=1", ""},
+		{`nargs=?`, "positional nargs=?", ""},
+		{`nargs=2`, "positional nargs=2", ""},
 	}
 	for _, tc := range gosigs {
 		f, err := normGoFlag(tc.sig)
@@ -65,8 +71,11 @@ func TestNormCLIFlag(t *testing.T) {
 // Python flags a Go `flag` flag cannot express do not normalise.
 func TestNormPythonFlagRejects(t *testing.T) {
 	for _, sig := range []string{
-		"",                                   // no names
-		"nargs=+",                            // a positional
+		"type=int",                           // a positional of a type the directive cannot say
+		"nargs=? default='x'",                // a positional with a default
+		"nargs=? choices=a,b",                // a positional with choices
+		"nargs=1",                            // argparse's list of one
+		"nargs=...",                          // REMAINDER
 		"names=--x nargs=?",                  // optional value
 		"names=--x choices=a,b",              // choices
 		"names=--x required",                 // required
@@ -85,6 +94,7 @@ func TestNormPythonFlagRejects(t *testing.T) {
 		`names=--x type=string`,
 		`names=--x type=string default=bare`,
 		`type=string default=""`,
+		`nargs=?x=1`,
 	} {
 		if f, err := normGoFlag(sig); err == nil {
 			t.Errorf("normGoFlag(%q) = %s, want an error", sig, f)
@@ -103,6 +113,11 @@ func TestCompareCLIFlag(t *testing.T) {
 		{"action=storetrue names=--x nargs=0", `names=--x type=string default=""`, "type/default: python bool, go str"},
 		{"names=-o,--out", `names=--out type=string default=""`, "names: python o,out, go out"},
 		{"names=--x choices=a,b", `names=--x type=string default=""`, `python signature "names=--x choices=a,b": choices has no Go flag equivalent`},
+		{"nargs=?", "nargs=?", ""},
+		{"", "", ""},
+		{"nargs=?", "", "python positional nargs=?, go positional nargs=1"},
+		{"nargs=?", `names=--x type=string default=""`, "python positional nargs=?, go flag x str"},
+		{"names=--x", "nargs=?", "python flag x str, go positional nargs=?"},
 	}
 	for _, tc := range cases {
 		if got := compareCLIFlag(tc.py, tc.go_); got != tc.want {

@@ -1,0 +1,196 @@
+{
+ "Ping": {
+  "additionalProperties": false,
+  "description": "From elsewhere.",
+  "properties": {
+   "n": {
+    "title": "N",
+    "type": "integer"
+   }
+  },
+  "required": [
+   "n"
+  ],
+  "title": "Ping",
+  "type": "object"
+ },
+ "Show": {
+  "$defs": {
+   "Payload": {
+    "description": "Both directions reach this.",
+    "properties": {
+     "a": {
+      "title": "A",
+      "type": "integer"
+     },
+     "b": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "B"
+     }
+    },
+    "required": [
+     "a",
+     "b"
+    ],
+    "title": "Payload",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "payload": {
+    "$ref": "#/$defs/Payload"
+   },
+   "data-x": {
+    "title": "Data-X",
+    "type": "string"
+   },
+   "2x": {
+    "title": "2X",
+    "type": "integer"
+   },
+   "$ok": {
+    "title": "$Ok",
+    "type": "string"
+   },
+   "_u": {
+    "title": "U",
+    "type": "string"
+   }
+  },
+  "required": [
+   "payload",
+   "data-x",
+   "2x",
+   "$ok",
+   "_u"
+  ],
+  "title": "Show",
+  "type": "object"
+ },
+ "Clicked": {
+  "$defs": {
+   "EventOnly": {
+    "properties": {
+     "c": {
+      "default": 0,
+      "title": "C",
+      "type": "integer"
+     },
+     "d": {
+      "$ref": "#/$defs/Pos"
+     },
+     "e": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "E"
+     }
+    },
+    "required": [
+     "d"
+    ],
+    "title": "EventOnly",
+    "type": "object"
+   },
+   "Payload": {
+    "description": "Both directions reach this.",
+    "properties": {
+     "a": {
+      "title": "A",
+      "type": "integer"
+     },
+     "b": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "B"
+     }
+    },
+    "required": [
+     "a",
+     "b"
+    ],
+    "title": "Payload",
+    "type": "object"
+   },
+   "Pos": {
+    "properties": {
+     "x": {
+      "title": "X",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "x"
+    ],
+    "title": "Pos",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "Clicked it.\n\nSee :func:`do_it` and :attr:`x.y`.",
+  "properties": {
+   "payload": {
+    "$ref": "#/$defs/Payload"
+   },
+   "extra": {
+    "$ref": "#/$defs/EventOnly"
+   },
+   "when": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "When"
+   }
+  },
+  "required": [
+   "payload",
+   "extra"
+  ],
+  "title": "Clicked",
+  "type": "object"
+ },
+ "Typed": {
+  "additionalProperties": false,
+  "properties": {
+   "text": {
+    "description": "What was typed */ here.",
+    "title": "Text",
+    "type": "string"
+   }
+  },
+  "required": [
+   "text"
+  ],
+  "title": "Typed",
+  "type": "object"
+ }
+}

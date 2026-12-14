@@ -1,0 +1,45 @@
+{
+  "name": "configure_later",
+  "about": "A fixture case: the session opens and closes.",
+  "phase": 2,
+  "brain": {
+    "session_start": {
+      "*": [
+        {
+          "do": "configure",
+          "config": {
+            "idle": {
+              "timeout_ms": 1
+            }
+          }
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {
+        "session_start": {
+          "session_id": "s",
+          "turn_id": 1,
+          "wire_version": 3
+        }
+      },
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

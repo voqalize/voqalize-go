@@ -2,7 +2,8 @@
 //
 // It compares the Python SDK surface (parity/surface/python.json) with the Go
 // surface (parity/surface/go.json) through parity/surface.yaml (layer 1),
-// reports golden wire-frame results (layer 2) and the conformance-call
+// reports golden wire-frame results (layer 2), the shared frame-behavior
+// cases (layer 3, parity/cases and its results) and the conformance-call
 // cross-check from parity/calls/results.json (layer 4), prints a table to stdout,
 // writes parity/report.md and exits 1 on any error. Formats are in
 // parity/CONTRACT.md.
@@ -34,6 +35,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	surface := fs.String("surface", "parity/surface.yaml", "surface map")
 	golden := fs.String("golden", "parity/golden/frames.json", "golden frames from Python")
 	goResults := fs.String("go-results", "parity/golden/go-results.json", "Go golden results (optional; absent = all pending)")
+	casesDir := fs.String("cases", "parity/cases", "layer 3 case files (\"\" = do not read layer 3)")
+	casesPy := fs.String("cases-python", "parity/cases/results/python.json", "layer 3 Python results (optional: absent = not run)")
+	casesGo := fs.String("cases-go", "parity/cases/results/go.json", "layer 3 Go results (optional: absent = not run)")
 	calls := fs.String("calls", "parity/calls/results.json", "layer 4 results from make parity-calls (optional: absent = not run; \"\" = do not read)")
 	out := fs.String("out", "parity/report.md", "markdown report to write (\"\" = do not write)")
 	if err := fs.Parse(args); err != nil {
@@ -61,6 +65,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	in, err := loadInputs(Paths{
 		Python: at(*python), Go: at(*goSurf), Surface: at(*surface),
 		Golden: at(*golden), GoResults: at(*goResults), Calls: at(*calls),
+		Cases: at(*casesDir), CasesPython: at(*casesPy), CasesGo: at(*casesGo),
 	})
 	if err != nil {
 		fmt.Fprintf(stderr, "report: %v\n", err)

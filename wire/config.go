@@ -15,7 +15,7 @@ import "time"
 // speaking with the Hindi clip is a real configuration. The rule is that you
 // state both: naming a language on one leg and not the other is refused.
 // Python refuses it when the Config is built (ConfigError); Go checks it in
-// Config.Validate, which arrives in phase 2.
+// [Config.Validate], which Session.Configure calls before sending.
 type Config struct {
 	TTS    *TTSConfig
 	STT    *STTConfig

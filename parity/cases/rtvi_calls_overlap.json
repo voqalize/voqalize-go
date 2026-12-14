@@ -1,0 +1,63 @@
+{
+  "name": "rtvi_calls_overlap",
+  "about": "App messages are delivered without waiting on each other in Python: a second on_rtvi runs while the first is still waiting.",
+  "go_differs": "Go runs OnRTVI one call at a time in arrival order (accepted in phase 1, documented on RTVIHandler); Python runs each on its own task",
+  "brain": {
+    "rtvi": {
+      "a": [
+        {"do": "gate", "name": "g"},
+        {"do": "send_rtvi", "type": "server-message", "data": {"done": "a"}}
+      ],
+      "b": [
+        {"do": "send_rtvi", "type": "server-message", "data": {"done": "b"}}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"rtvi": {"type": "RTVI_TYPE_CLIENT_MESSAGE", "data": "{\"t\": \"a\"}", "id": "a"}},
+      "expect": {
+        "log": [
+          "[rtvi a] called type=client-message data={\"t\":\"a\"}"
+        ]
+      }
+    },
+    {
+      "send": {"rtvi": {"type": "RTVI_TYPE_CLIENT_MESSAGE", "data": "{\"t\": \"b\"}", "id": "b"}},
+      "expect": {
+        "frames": [
+          {"rtvi": {"type": "RTVI_TYPE_SERVER_MESSAGE", "data": "{\"done\": \"b\"}"}}
+        ],
+        "log": [
+          "[rtvi b] called type=client-message data={\"t\":\"b\"}"
+        ]
+      }
+    },
+    {
+      "open": "g",
+      "expect": {
+        "frames": [
+          {"rtvi": {"type": "RTVI_TYPE_SERVER_MESSAGE", "data": "{\"done\": \"a\"}"}}
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

@@ -59,6 +59,35 @@ Exempt by surface.yaml golden: (1):
 
 - tts_language_hi: encode not_in_go: Go has no Language enum; Go sends tts.language_tag
 
+## Layer 3: frame behavior
+
+Python (the reference): 11 of 11 cases match their expect.
+
+| Go result | Cases |
+| --- | ---: |
+| same | 10 |
+| differs | 0 |
+| exempt | 1 |
+| total | 11 |
+
+| Case | Invariant | Phase | Python | Go |
+| --- | ---: | ---: | ---: | ---: |
+| configure_later | - | 2 | pass | same |
+| inv_brackets_balance | brackets_balance | 1 | pass | same |
+| inv_floor_free_outside_turn | floor_free_outside_turn | 1 | pass | same |
+| inv_heard_text_is_delivered_prefix | heard_text_is_delivered_prefix | 1 | pass | same |
+| inv_one_finalize_per_bracket | one_finalize_per_bracket | 1 | pass | same |
+| inv_one_response_per_request | one_response_per_request | 1 | pass | same |
+| inv_one_speech_id_per_unit | one_speech_id_per_unit | 1 | pass | same |
+| inv_session_start_first | session_start_first | 1 | pass | same |
+| inv_speech_names_its_turn | speech_names_its_turn | 1 | pass | same |
+| inv_watermark_one_way | watermark_one_way | 1 | pass | same |
+| overlap | - | 1 | pass | exempt |
+
+Accepted by the case's go_differs (1):
+
+- `overlap`: Go runs the hook one call at a time (a fixture reason). step 1 (send): frames: item 1 of 0/1: want (nothing), got {"end":{}}; step 2 (close): session returned: want true, got false
+
 ## Layer 4: full calls (conformance)
 
 0 of 10 cells differ; matrix run 1 time.
@@ -74,10 +103,9 @@ Exempt by surface.yaml golden: (1):
 | greeting | same | same | same | same | same |
 | barge_in | same | n/a | n/a | n/a | n/a |
 
-## Layers 3 and 5
+## Layer 5
 
 | Layer | Status |
 | --- | ---: |
-| 3 Frame behavior | not started |
 | 5 Adapters (contract clauses) | not started |
 

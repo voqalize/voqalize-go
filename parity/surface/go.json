@@ -72,6 +72,41 @@
       "value": "per-wait timeout (s)"
     },
     {
+      "id": "cli:voqalize types",
+      "kind": "cli_command",
+      "parent": "cli:voqalize",
+      "signature": "",
+      "value": "parseTypes reads the arguments of `voqalize types`, which generates TypeScript action and event types from a brain package."
+    },
+    {
+      "id": "cli:voqalize types --event-union-name",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize types",
+      "signature": "names=--event-union-name type=string default=\"AppEvent\"",
+      "value": "name of the app-event union"
+    },
+    {
+      "id": "cli:voqalize types --out",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize types",
+      "signature": "names=-o,--out type=string default=\"\"",
+      "value": "file to write; stdout when omitted"
+    },
+    {
+      "id": "cli:voqalize types --union-name",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize types",
+      "signature": "names=--union-name type=string default=\"UiAction\"",
+      "value": "name of the action union"
+    },
+    {
+      "id": "cli:voqalize types <package>",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize types",
+      "signature": "nargs=?",
+      "value": "the Go package declaring your actions and events, as `go list` names it (./brain, example.com/app/brain)"
+    },
+    {
       "id": "voqalize",
       "kind": "module",
       "parent": null,
@@ -88,6 +123,36 @@
       "kind": "function",
       "parent": "voqalize",
       "signature": "func(a Action) (voqalize/wire.JSON, error)"
+    },
+    {
+      "id": "voqalize.AppEvent",
+      "kind": "interface",
+      "parent": "voqalize",
+      "signature": "interface"
+    },
+    {
+      "id": "voqalize.AppEvents",
+      "kind": "struct",
+      "parent": "voqalize",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize.AppEvents.All",
+      "kind": "method",
+      "parent": "voqalize.AppEvents",
+      "signature": "(*AppEvents) func() iter.Seq[AppEvent]"
+    },
+    {
+      "id": "voqalize.AppEvents.Len",
+      "kind": "method",
+      "parent": "voqalize.AppEvents",
+      "signature": "(*AppEvents) func() int"
+    },
+    {
+      "id": "voqalize.AppEvents.Parse",
+      "kind": "method",
+      "parent": "voqalize.AppEvents",
+      "signature": "(*AppEvents) func(ctx context.Context, msg RTVIMessage) (AppEvent, bool)"
     },
     {
       "id": "voqalize.Brain",
@@ -295,6 +360,42 @@
       "signature": "func(ctx context.Context, s *Session, idle UserIdle, out Speaker) error"
     },
     {
+      "id": "voqalize.JSONSchema",
+      "kind": "function",
+      "parent": "voqalize",
+      "signature": "func(v any) (voqalize/wire.JSON, error)"
+    },
+    {
+      "id": "voqalize.LogOptions",
+      "kind": "struct",
+      "parent": "voqalize",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize.LogOptions.JSON",
+      "kind": "field",
+      "parent": "voqalize.LogOptions",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize.LogOptions.Level",
+      "kind": "field",
+      "parent": "voqalize.LogOptions",
+      "signature": "log/slog.Leveler"
+    },
+    {
+      "id": "voqalize.NewAppEvents",
+      "kind": "function",
+      "parent": "voqalize",
+      "signature": "func(events ...AppEvent) (*AppEvents, error)"
+    },
+    {
+      "id": "voqalize.NewLogHandler",
+      "kind": "function",
+      "parent": "voqalize",
+      "signature": "func(w io.Writer, opts LogOptions) log/slog.Handler"
+    },
+    {
       "id": "voqalize.PublicKeys",
       "kind": "function",
       "parent": "voqalize",
@@ -422,6 +523,48 @@
       "signature": "func(ctx context.Context, ch Channel, newBrain BrainFactory, opts RunOptions) error"
     },
     {
+      "id": "voqalize.Serve",
+      "kind": "function",
+      "parent": "voqalize",
+      "signature": "func(ctx context.Context, newBrain BrainFactory, opts ServeOptions) error"
+    },
+    {
+      "id": "voqalize.ServeOptions",
+      "kind": "struct",
+      "parent": "voqalize",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize.ServeOptions.APIKey",
+      "kind": "field",
+      "parent": "voqalize.ServeOptions",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize.ServeOptions.AuthorizationProvider",
+      "kind": "field",
+      "parent": "voqalize.ServeOptions",
+      "signature": "func() string"
+    },
+    {
+      "id": "voqalize.ServeOptions.CortexURL",
+      "kind": "field",
+      "parent": "voqalize.ServeOptions",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize.ServeOptions.InboundQueueSize",
+      "kind": "field",
+      "parent": "voqalize.ServeOptions",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize.ServeOptions.Version",
+      "kind": "field",
+      "parent": "voqalize.ServeOptions",
+      "signature": "string"
+    },
+    {
       "id": "voqalize.Session",
       "kind": "struct",
       "parent": "voqalize",
@@ -476,6 +619,12 @@
       "signature": "(*Session) func() []voqalize/wire.Capability"
     },
     {
+      "id": "voqalize.Session.Configure",
+      "kind": "method",
+      "parent": "voqalize.Session",
+      "signature": "(*Session) func(ctx context.Context, cfg voqalize/wire.Config) error"
+    },
+    {
       "id": "voqalize.Session.Dispatch",
       "kind": "method",
       "parent": "voqalize.Session",
@@ -498,6 +647,12 @@
       "kind": "method",
       "parent": "voqalize.Session",
       "signature": "(*Session) func() voqalize/wire.JSON"
+    },
+    {
+      "id": "voqalize.Session.ReportStep",
+      "kind": "method",
+      "parent": "voqalize.Session",
+      "signature": "(*Session) func(step TurnStep, turnID *uint64) error"
     },
     {
       "id": "voqalize.Session.SendRTVI",
@@ -552,6 +707,54 @@
       "kind": "method",
       "parent": "voqalize.Speaker",
       "signature": "func() (int64, error)"
+    },
+    {
+      "id": "voqalize.TurnStep",
+      "kind": "struct",
+      "parent": "voqalize",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize.TurnStep.Counts",
+      "kind": "field",
+      "parent": "voqalize.TurnStep",
+      "signature": "map[string]uint64"
+    },
+    {
+      "id": "voqalize.TurnStep.Duration",
+      "kind": "field",
+      "parent": "voqalize.TurnStep",
+      "signature": "time.Duration"
+    },
+    {
+      "id": "voqalize.TurnStep.FirstOutput",
+      "kind": "field",
+      "parent": "voqalize.TurnStep",
+      "signature": "*time.Duration"
+    },
+    {
+      "id": "voqalize.TurnStep.Kind",
+      "kind": "field",
+      "parent": "voqalize.TurnStep",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize.TurnStep.Name",
+      "kind": "field",
+      "parent": "voqalize.TurnStep",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize.TurnStep.Provider",
+      "kind": "field",
+      "parent": "voqalize.TurnStep",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize.TurnStep.Start",
+      "kind": "field",
+      "parent": "voqalize.TurnStep",
+      "signature": "*time.Duration"
     },
     {
       "id": "voqalize.UnsupportedError",
@@ -636,6 +839,12 @@
       "kind": "method",
       "parent": "voqalize.WireError",
       "signature": "(*WireError) func() string"
+    },
+    {
+      "id": "voqalize.WithSession",
+      "kind": "function",
+      "parent": "voqalize",
+      "signature": "func(ctx context.Context, sessionID string, agentID string) context.Context"
     },
     {
       "id": "voqalize/conformance",
@@ -1889,6 +2098,42 @@
       "signature": "*bool"
     },
     {
+      "id": "voqalize/wire.AuthRejected",
+      "kind": "exception",
+      "parent": "voqalize/wire",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/wire.AuthRejected.Code",
+      "kind": "field",
+      "parent": "voqalize/wire.AuthRejected",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize/wire.AuthRejected.Error",
+      "kind": "method",
+      "parent": "voqalize/wire.AuthRejected",
+      "signature": "(*AuthRejected) func() string"
+    },
+    {
+      "id": "voqalize/wire.AuthRejected.Reason",
+      "kind": "field",
+      "parent": "voqalize/wire.AuthRejected",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/wire.AuthRejected.Status",
+      "kind": "field",
+      "parent": "voqalize/wire.AuthRejected",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize/wire.AuthRejected.Unwrap",
+      "kind": "method",
+      "parent": "voqalize/wire.AuthRejected",
+      "signature": "(*AuthRejected) func() error"
+    },
+    {
       "id": "voqalize/wire.CancelFrame",
       "kind": "struct",
       "parent": "voqalize/wire",
@@ -1984,6 +2229,24 @@
       "signature": "*TTSConfig"
     },
     {
+      "id": "voqalize/wire.Config.Validate",
+      "kind": "method",
+      "parent": "voqalize/wire.Config",
+      "signature": "(Config) func() error"
+    },
+    {
+      "id": "voqalize/wire.ConfigError",
+      "kind": "exception",
+      "parent": "voqalize/wire",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/wire.ConfigError.Error",
+      "kind": "method",
+      "parent": "voqalize/wire.ConfigError",
+      "signature": "(*ConfigError) func() string"
+    },
+    {
       "id": "voqalize/wire.ConfigureFrame",
       "kind": "struct",
       "parent": "voqalize/wire",
@@ -2012,6 +2275,12 @@
       "kind": "struct",
       "parent": "voqalize/wire",
       "signature": "struct"
+    },
+    {
+      "id": "voqalize/wire.ErrWireClosed",
+      "kind": "exception",
+      "parent": "voqalize/wire",
+      "signature": "error"
     },
     {
       "id": "voqalize/wire.ErrorCode",
@@ -2241,10 +2510,96 @@
       "signature": "(*MalformedFrameError) func() error"
     },
     {
+      "id": "voqalize/wire.MultiplexedWire",
+      "kind": "struct",
+      "parent": "voqalize/wire",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/wire.MultiplexedWire.Close",
+      "kind": "method",
+      "parent": "voqalize/wire.MultiplexedWire",
+      "signature": "(*MultiplexedWire) func() error"
+    },
+    {
+      "id": "voqalize/wire.MultiplexedWire.Recv",
+      "kind": "method",
+      "parent": "voqalize/wire.MultiplexedWire",
+      "signature": "(*MultiplexedWire) func(ctx context.Context) (sessionID [16]byte, payload []byte, err error)"
+    },
+    {
+      "id": "voqalize/wire.MultiplexedWire.Send",
+      "kind": "method",
+      "parent": "voqalize/wire.MultiplexedWire",
+      "signature": "(*MultiplexedWire) func(ctx context.Context, sessionID [16]byte, payload []byte) error"
+    },
+    {
+      "id": "voqalize/wire.MultiplexedWire.Start",
+      "kind": "method",
+      "parent": "voqalize/wire.MultiplexedWire",
+      "signature": "(*MultiplexedWire) func(ctx context.Context) error"
+    },
+    {
       "id": "voqalize/wire.NewJSON",
       "kind": "function",
       "parent": "voqalize/wire",
       "signature": "func(v any) (JSON, error)"
+    },
+    {
+      "id": "voqalize/wire.NewMultiplexedWire",
+      "kind": "function",
+      "parent": "voqalize/wire",
+      "signature": "func(cfg WireConfig, onReconnect OnReconnect) *MultiplexedWire"
+    },
+    {
+      "id": "voqalize/wire.NewWire",
+      "kind": "function",
+      "parent": "voqalize/wire",
+      "signature": "func(cfg WireConfig, onReconnect OnReconnect) *Wire"
+    },
+    {
+      "id": "voqalize/wire.OnReconnect",
+      "kind": "type",
+      "parent": "voqalize/wire",
+      "signature": "func(ctx context.Context) error"
+    },
+    {
+      "id": "voqalize/wire.PatienceMax",
+      "kind": "constant",
+      "parent": "voqalize/wire",
+      "signature": "untyped int",
+      "value": "10"
+    },
+    {
+      "id": "voqalize/wire.PatienceMin",
+      "kind": "constant",
+      "parent": "voqalize/wire",
+      "signature": "untyped int",
+      "value": "0"
+    },
+    {
+      "id": "voqalize/wire.PermanentClose",
+      "kind": "exception",
+      "parent": "voqalize/wire",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/wire.PermanentClose.Code",
+      "kind": "field",
+      "parent": "voqalize/wire.PermanentClose",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize/wire.PermanentClose.Error",
+      "kind": "method",
+      "parent": "voqalize/wire.PermanentClose",
+      "signature": "(*PermanentClose) func() string"
+    },
+    {
+      "id": "voqalize/wire.PermanentClose.Reason",
+      "kind": "field",
+      "parent": "voqalize/wire.PermanentClose",
+      "signature": "string"
     },
     {
       "id": "voqalize/wire.RTVIFrame",
@@ -2651,6 +3006,90 @@
       "kind": "field",
       "parent": "voqalize/wire.UserMessageFrame",
       "signature": "uint64"
+    },
+    {
+      "id": "voqalize/wire.Wire",
+      "kind": "struct",
+      "parent": "voqalize/wire",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/wire.Wire.Close",
+      "kind": "method",
+      "parent": "voqalize/wire.Wire",
+      "signature": "(*Wire) func() error"
+    },
+    {
+      "id": "voqalize/wire.Wire.Recv",
+      "kind": "method",
+      "parent": "voqalize/wire.Wire",
+      "signature": "(*Wire) func(ctx context.Context) ([]byte, error)"
+    },
+    {
+      "id": "voqalize/wire.Wire.Send",
+      "kind": "method",
+      "parent": "voqalize/wire.Wire",
+      "signature": "(*Wire) func(ctx context.Context, payload []byte) error"
+    },
+    {
+      "id": "voqalize/wire.Wire.Start",
+      "kind": "method",
+      "parent": "voqalize/wire.Wire",
+      "signature": "(*Wire) func(ctx context.Context) error"
+    },
+    {
+      "id": "voqalize/wire.WireConfig",
+      "kind": "struct",
+      "parent": "voqalize/wire",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/wire.WireConfig.BackoffJitter",
+      "kind": "field",
+      "parent": "voqalize/wire.WireConfig",
+      "signature": "float64"
+    },
+    {
+      "id": "voqalize/wire.WireConfig.BackoffMultiplier",
+      "kind": "field",
+      "parent": "voqalize/wire.WireConfig",
+      "signature": "float64"
+    },
+    {
+      "id": "voqalize/wire.WireConfig.ConnectTimeout",
+      "kind": "field",
+      "parent": "voqalize/wire.WireConfig",
+      "signature": "time.Duration"
+    },
+    {
+      "id": "voqalize/wire.WireConfig.Headers",
+      "kind": "field",
+      "parent": "voqalize/wire.WireConfig",
+      "signature": "map[string]string"
+    },
+    {
+      "id": "voqalize/wire.WireConfig.HeadersProvider",
+      "kind": "field",
+      "parent": "voqalize/wire.WireConfig",
+      "signature": "func() map[string]string"
+    },
+    {
+      "id": "voqalize/wire.WireConfig.InitialBackoff",
+      "kind": "field",
+      "parent": "voqalize/wire.WireConfig",
+      "signature": "time.Duration"
+    },
+    {
+      "id": "voqalize/wire.WireConfig.MaxBackoff",
+      "kind": "field",
+      "parent": "voqalize/wire.WireConfig",
+      "signature": "time.Duration"
+    },
+    {
+      "id": "voqalize/wire.WireConfig.URL",
+      "kind": "field",
+      "parent": "voqalize/wire.WireConfig",
+      "signature": "string"
     },
     {
       "id": "voqalize/wire.WireSerializer",

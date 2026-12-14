@@ -111,6 +111,15 @@ type Result struct {
 	GoResultsFound   bool
 	GoldenNotes      []string // exempted parts, for the report
 
+	// Layer 3: CasesRead when the case files were read (-cases not "");
+	// CasesPythonRun / CasesGoRun when that runner's results exist.
+	CasesRead      bool
+	CasesPythonRun bool
+	CasesGoRun     bool
+	CaseRows       []CaseRow
+	CaseCounts     map[string]int // Go result -> cases
+	CaseNotes      []string       // go_differs cases that differ, with the reason and the detail
+
 	// Layer 4: nil when parity/calls/results.json is absent.
 	Calls *calltrace.Results
 
@@ -296,6 +305,7 @@ func analyze(in *Inputs) *Result {
 	}
 
 	analyzeGolden(in, r, add)
+	analyzeCases(in, r, add)
 	analyzeCalls(in, r, add)
 
 	sort.SliceStable(r.Problems, func(i, j int) bool {

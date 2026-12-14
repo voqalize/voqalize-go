@@ -1,0 +1,58 @@
+{
+  "name": "session_start_failure",
+  "about": "A failing on_session_start fails the session: a fatal internal ErrorFrame naming the hook, then End; greet never runs.",
+  "brain": {
+    "session_start": {
+      "*": [
+        {"do": "raise", "message": "the CRM was down"}
+      ]
+    },
+    "greet": {
+      "*": [
+        {"do": "return", "text": "Hello"}
+      ]
+    },
+    "message": {
+      "*": [
+        {"do": "say", "text": "answer"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "frames": [
+          {"error": {"code": "ERROR_CODE_INTERNAL", "message": "on_session_start failed: the CRM was down", "fatal": true}},
+          {"end": {}}
+        ],
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "hi"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "1", "text": "answer"}},
+          {"speech_end": {"speech_id": "1"}}
+        ],
+        "log": [
+          "[message hi] called language=\"\"",
+          "[message hi] start -> 1"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

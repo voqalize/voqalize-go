@@ -1,0 +1,19 @@
+{
+  "name": "teardown_before_session_start",
+  "about": "A socket that closes before SessionStart runs no hook at all, on_session_end included.",
+  "brain": {
+    "greet": {
+      "*": [
+        {"do": "return", "text": "Hello"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "close": true,
+      "expect": {
+        "returned": true
+      }
+    }
+  ]
+}

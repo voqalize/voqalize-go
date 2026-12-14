@@ -8,10 +8,12 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path/filepath"
 
 	"gopkg.in/yaml.v3"
 
 	"github.com/voqalize/voqalize-go/parity/internal/calltrace"
+	"github.com/voqalize/voqalize-go/parity/internal/cases"
 )
 
 // Surface is python.json or go.json (see parity/CONTRACT.md, "Surface JSON").
@@ -201,6 +203,13 @@ type Inputs struct {
 	Map       *SurfaceMap
 	Golden    *Golden
 	GoResults *GoResults
+	// Cases are parity/cases/*.json (layer 3); nil when not read.
+	Cases []cases.Case
+	// CasesPython and CasesGo are the runners' results; nil when absent.
+	CasesPython, CasesGo *cases.Results
+	// CasesPins are the pinned Go results of go_differs cases
+	// (parity/cases/go_differs/<name>.json), by case name.
+	CasesPins map[string]cases.Result
 	// Calls is parity/calls/results.json (layer 4); nil when absent.
 	Calls *calltrace.Results
 }
@@ -208,6 +217,9 @@ type Inputs struct {
 // Paths names the input files.
 type Paths struct {
 	Python, Go, Surface, Golden, GoResults, Calls string
+	// Layer 3: the case directory ("" = do not read layer 3) and the two
+	// results files (absent = that runner did not run).
+	Cases, CasesPython, CasesGo string
 }
 
 func loadInputs(p Paths) (*Inputs, error) {
@@ -227,6 +239,20 @@ func loadInputs(p Paths) (*Inputs, error) {
 	}
 	if in.GoResults, err = loadGoResults(p.GoResults); err != nil {
 		return nil, err
+	}
+	if p.Cases != "" {
+		if in.Cases, err = cases.Load(p.Cases); err != nil {
+			return nil, err
+		}
+		if in.CasesPython, err = cases.LoadResults(p.CasesPython); err != nil {
+			return nil, err
+		}
+		if in.CasesGo, err = cases.LoadResults(p.CasesGo); err != nil {
+			return nil, err
+		}
+		if in.CasesPins, err = cases.LoadPins(filepath.Join(p.Cases, cases.PinDir)); err != nil {
+			return nil, err
+		}
 	}
 	if p.Calls != "" {
 		in.Calls, err = calltrace.LoadResults(p.Calls)

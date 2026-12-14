@@ -1,0 +1,376 @@
+{
+ "ShowTable": {
+  "$defs": {
+   "Level": {
+    "enum": [
+     1,
+     2
+    ],
+    "title": "Level",
+    "type": "integer"
+   },
+   "Node": {
+    "description": "A tree, so a shape can reach itself.",
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "children": {
+      "items": {
+       "$ref": "#/$defs/Node"
+      },
+      "title": "Children",
+      "type": "array"
+     }
+    },
+    "required": [
+     "name",
+     "children"
+    ],
+    "title": "Node",
+    "type": "object"
+   },
+   "Point": {
+    "properties": {
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "title": "Y",
+      "type": "number"
+     }
+    },
+    "required": [
+     "x",
+     "y"
+    ],
+    "title": "Point",
+    "type": "object"
+   },
+   "Row": {
+    "description": "One line of the table.",
+    "properties": {
+     "label": {
+      "description": "What the row is called.",
+      "title": "Label",
+      "type": "string"
+     },
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "label",
+     "amount",
+     "count"
+    ],
+    "title": "Row",
+    "type": "object"
+   },
+   "Urgency": {
+    "description": "How loudly to show it.",
+    "enum": [
+     "low",
+     "high",
+     "it's"
+    ],
+    "title": "Urgency",
+    "type": "string"
+   }
+  },
+  "additionalProperties": false,
+  "description": "Put the table up.",
+  "properties": {
+   "rows": {
+    "items": {
+     "$ref": "#/$defs/Row"
+    },
+    "title": "Rows",
+    "type": "array"
+   },
+   "title": {
+    "title": "Title",
+    "type": "string"
+   },
+   "caption": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Caption"
+   },
+   "urgency": {
+    "$ref": "#/$defs/Urgency"
+   },
+   "level": {
+    "$ref": "#/$defs/Level"
+   },
+   "meta": {
+    "additionalProperties": {
+     "type": "string"
+    },
+    "title": "Meta",
+    "type": "object"
+   },
+   "extra": {
+    "additionalProperties": true,
+    "title": "Extra",
+    "type": "object"
+   },
+   "anything": {
+    "title": "Anything"
+   },
+   "data-tag": {
+    "title": "Data-Tag",
+    "type": "string"
+   },
+   "scores": {
+    "items": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "title": "Scores",
+    "type": "array"
+   },
+   "by_id": {
+    "additionalProperties": {
+     "$ref": "#/$defs/Row"
+    },
+    "title": "By Id",
+    "type": "object"
+   },
+   "tree": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Node"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "flag": {
+    "title": "Flag",
+    "type": "boolean"
+   },
+   "raw": {
+    "format": "base64",
+    "title": "Raw",
+    "type": "string"
+   },
+   "pin": {
+    "$ref": "#/$defs/Point",
+    "description": "Where it sits."
+   }
+  },
+  "required": [
+   "rows",
+   "title",
+   "caption",
+   "urgency",
+   "level",
+   "meta",
+   "extra",
+   "anything",
+   "data-tag",
+   "scores",
+   "by_id",
+   "tree",
+   "flag",
+   "raw",
+   "pin"
+  ],
+  "title": "ShowTable",
+  "type": "object"
+ },
+ "Dismiss": {
+  "additionalProperties": false,
+  "description": "Take it down again.\n\nAnswered by ``table_closed``; see :meth:`Desk.on_rtvi` for what that does.\nA comment end */ stays inside.",
+  "properties": {},
+  "title": "Dismiss",
+  "type": "object"
+ },
+ "OpenURL": {
+  "additionalProperties": false,
+  "properties": {
+   "url": {
+    "title": "Url",
+    "type": "string"
+   },
+   "new_tab": {
+    "title": "New Tab",
+    "type": "boolean"
+   }
+  },
+  "required": [
+   "url",
+   "new_tab"
+  ],
+  "title": "OpenURL",
+  "type": "object"
+ },
+ "RowPicked": {
+  "$defs": {
+   "Row": {
+    "description": "One line of the table.",
+    "properties": {
+     "label": {
+      "description": "What the row is called.",
+      "title": "Label",
+      "type": "string"
+     },
+     "amount": {
+      "title": "Amount",
+      "type": "number"
+     },
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "label",
+     "amount",
+     "count"
+    ],
+    "title": "Row",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "The person picked a row.",
+  "properties": {
+   "row": {
+    "$ref": "#/$defs/Row"
+   },
+   "index": {
+    "title": "Index",
+    "type": "integer"
+   },
+   "note": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "title": "Note"
+   },
+   "quantity": {
+    "default": 0,
+    "title": "Quantity",
+    "type": "integer"
+   }
+  },
+  "required": [
+   "row",
+   "index"
+  ],
+  "title": "RowPicked",
+  "type": "object"
+ },
+ "FilterChanged": {
+  "$defs": {
+   "Filter": {
+    "description": "What the person narrowed the list to (only an event reaches this).",
+    "properties": {
+     "query": {
+      "title": "Query",
+      "type": "string"
+     },
+     "limit": {
+      "default": 0,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "tags": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Tags"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "title": "Filter",
+    "type": "object"
+   },
+   "Point": {
+    "properties": {
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "title": "Y",
+      "type": "number"
+     }
+    },
+    "required": [
+     "x",
+     "y"
+    ],
+    "title": "Point",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "filter": {
+    "$ref": "#/$defs/Filter"
+   },
+   "at": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Point"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   }
+  },
+  "required": [
+   "filter"
+  ],
+  "title": "FilterChanged",
+  "type": "object"
+ },
+ "Ping": {
+  "additionalProperties": false,
+  "properties": {},
+  "title": "Ping",
+  "type": "object"
+ }
+}

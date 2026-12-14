@@ -1,0 +1,47 @@
+{
+  "name": "teardown_on_socket_close",
+  "about": "The socket closing tears the session down as End does: running hooks are cut, on_session_end runs, and the session returns.",
+  "brain": {
+    "message": {
+      "long": [
+        {"do": "start"},
+        {"do": "chunk", "text": "partial"},
+        {"do": "await_cut"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "long"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "1", "text": "partial"}}
+        ],
+        "log": [
+          "[message long] called language=\"\"",
+          "[message long] start -> 1"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[message long] cut",
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

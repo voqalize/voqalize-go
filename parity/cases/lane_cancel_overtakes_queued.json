@@ -1,0 +1,68 @@
+{
+  "name": "lane_cancel_overtakes_queued",
+  "about": "A Cancel rides the priority lane: queued behind a busy consumer, it ends the session before the UserMessage that arrived first is handled.",
+  "go_differs": "Accepted difference F1 (as with Serve returning on End), documented on RunSession: Go's RunSession returns as soon as an End or Cancel from Voqalize has torn the session down; Python's run_session tears down at the same point but returns only when the socket next delivers or closes",
+  "brain": {
+    "greet": {
+      "*": [
+        {"do": "return", "text": "Hello"}
+      ]
+    },
+    "finalize": {
+      "1": [
+        {"do": "gate", "name": "g"}
+      ]
+    },
+    "message": {
+      "queued": [
+        {"do": "say", "text": "should never run"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "1"}},
+          {"speech_chunk": {"speech_id": "1", "text": "Hello"}},
+          {"speech_end": {"speech_id": "1"}}
+        ],
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"finalize": {"speech_id": 1, "heard_text": "Hello"}},
+      "expect": {
+        "log": [
+          "[finalize 1] called heard=\"Hello\" generated=\"Hello\" interrupted=false"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "queued"}},
+      "expect": {}
+    },
+    {
+      "send": {"cancel": {"reason": "caller left"}},
+      "expect": {}
+    },
+    {
+      "open": "g",
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "returned": true
+      }
+    }
+  ]
+}

@@ -155,7 +155,8 @@ type Speaker interface {
 type Identity struct {
 	// AgentID is the agent the session was signed for. Empty when nothing
 	// verified a token: RunSession or Handler with AllowUnverified (local
-	// development).
+	// development), and every session Serve runs (the Cortex relay leg
+	// carries no per-session token; Cortex authenticates the API key).
 	AgentID string
 }
 

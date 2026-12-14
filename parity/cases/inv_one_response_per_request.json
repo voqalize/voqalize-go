@@ -1,0 +1,100 @@
+{
+  "name": "inv_one_response_per_request",
+  "about": "Each configure request carries its own request_id and waits for the one Response naming it; an answer naming no waiting request is ignored; a rejection is the request's answer, not a broken session.",
+  "invariant": "one_response_per_request",
+  "brain": {
+    "session_start": {
+      "*": [
+        {"do": "configure", "config": {"idle": {"timeout_ms": 5000}}}
+      ]
+    },
+    "greet": {
+      "*": [
+        {"do": "return", "text": "Hello"}
+      ]
+    },
+    "message": {
+      "twice": [
+        {"do": "configure", "config": {"idle": {"timeout_ms": 6000}}},
+        {"do": "configure", "config": {"ack": {"enabled": false}}},
+        {"do": "say", "text": "done"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "frames": [
+          {"request": {"request_id": "1", "configure": {"idle": {"timeout_ms": 5000}}}}
+        ],
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]"
+        ]
+      }
+    },
+    {
+      "send": {"response": {"request_id": 1, "status": "STATUS_ACCEPTED"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "1"}},
+          {"speech_chunk": {"speech_id": "1", "text": "Hello"}},
+          {"speech_end": {"speech_id": "1"}}
+        ],
+        "log": [
+          "[session_start] configure -> accepted",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "twice"}},
+      "expect": {
+        "frames": [
+          {"request": {"request_id": "2", "configure": {"idle": {"timeout_ms": 6000}}}}
+        ],
+        "log": [
+          "[message twice] called language=\"\""
+        ]
+      }
+    },
+    {
+      "send": {"response": {"request_id": 2, "status": "STATUS_ACCEPTED"}},
+      "expect": {
+        "frames": [
+          {"request": {"request_id": "3", "configure": {"ack": {"enabled": false}}}}
+        ],
+        "log": [
+          "[message twice] configure -> accepted"
+        ]
+      }
+    },
+    {
+      "send": {"response": {"request_id": 99, "status": "STATUS_ACCEPTED"}},
+      "expect": {}
+    },
+    {
+      "send": {"response": {"request_id": 3, "status": "STATUS_REJECTED", "detail": "acks are fixed here", "code": "ERROR_CODE_INVALID_REQUEST"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "2", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "2", "text": "done"}},
+          {"speech_end": {"speech_id": "2"}}
+        ],
+        "log": [
+          "[message twice] configure !RequestRejected(code=\"invalid_request\"): configure rejected: acks are fixed here",
+          "[message twice] start -> 2"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

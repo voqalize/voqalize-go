@@ -1,0 +1,32 @@
+{
+  "name": "overlap",
+  "about": "A fixture case: the session opens and closes.",
+  "go_differs": "Go runs the hook one call at a time (a fixture reason)",
+  "brain": {},
+  "steps": [
+    {
+      "send": {
+        "session_start": {
+          "session_id": "s",
+          "turn_id": 1,
+          "wire_version": 3
+        }
+      },
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

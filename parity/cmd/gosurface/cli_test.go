@@ -27,8 +27,11 @@ func TestCLIFixture(t *testing.T) {
 		{"cli:voqalize stage check --ratio", "cli_flag", "cli:voqalize stage check", "names=--ratio type=float64 default=2.0", "a ratio"},
 		{"cli:voqalize stage check --strict", "cli_flag", "cli:voqalize stage check", "names=--strict type=bool default=true", "fail on a warning too"},
 		{"cli:voqalize stage check --wait", "cli_flag", "cli:voqalize stage check", "names=--wait type=time.Duration default=0", "how long"},
+		{"cli:voqalize stage check <extra>", "cli_flag", "cli:voqalize stage check", "nargs=2", "two more"},
+		{"cli:voqalize stage check <spec>", "cli_flag", "cli:voqalize stage check", "nargs=+", "path to a Stage Spec (JSON)."},
 		{"cli:voqalize types", "cli_command", "cli:voqalize", "", ""},
 		{"cli:voqalize types --union-name", "cli_flag", "cli:voqalize types", `names=--union-name type=string default="UiAction"`, "name of the action union"},
+		{"cli:voqalize types <module>", "cli_flag", "cli:voqalize types", "", "the module"},
 	}
 	var got []row
 	for _, it := range items {
@@ -84,6 +87,36 @@ func TestCLIUnreadableFlags(t *testing.T) {
 			}
 			if !strings.Contains(err.Error(), "cmd/voqalize/main.go:") {
 				t.Errorf("err does not name the file: %v", err)
+			}
+		})
+	}
+}
+
+// A positional directive that is malformed or not directly above a
+// NewFlagSet call fails the run.
+func TestCLIPositionalErrors(t *testing.T) {
+	for _, tc := range []struct{ name, src, want string }{
+		{"not above a FlagSet", "fs := flag.NewFlagSet(\"voqalize sub\", flag.ExitOnError)\n\t//parity:positional x ? help\n\t_ = fs", "is not in the comment directly above a flag.NewFlagSet call"},
+		{"blank line between", "//parity:positional x ? help\n\n\tfs := flag.NewFlagSet(\"voqalize sub\", flag.ExitOnError)\n\t_ = fs", "not in the comment directly above"},
+		{"spaced", "// parity:positional x ? help\n\tfs := flag.NewFlagSet(\"voqalize sub\", flag.ExitOnError)\n\t_ = fs", "write //parity:positional <name> <nargs> <help>"},
+		{"no help", "//parity:positional x ?\n\tfs := flag.NewFlagSet(\"voqalize sub\", flag.ExitOnError)\n\t_ = fs", "write //parity:positional"},
+		{"bad nargs", "//parity:positional x 0 help\n\tfs := flag.NewFlagSet(\"voqalize sub\", flag.ExitOnError)\n\t_ = fs", `nargs "0" is not`},
+		{"bad name", "//parity:positional <x> ? help\n\tfs := flag.NewFlagSet(\"voqalize sub\", flag.ExitOnError)\n\t_ = fs", `name "<x>" is not valid`},
+		{"twice", "//parity:positional x ? help\n\t//parity:positional x * help\n\tfs := flag.NewFlagSet(\"voqalize sub\", flag.ExitOnError)\n\t_ = fs", "positional <x> of \"voqalize sub\" declared twice"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			cdir := filepath.Join(dir, "cmd", "voqalize")
+			if err := os.MkdirAll(cdir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			src := "package main\n\nimport \"flag\"\n\nfunc sub() {\n\t" + tc.src + "\n}\n"
+			if err := os.WriteFile(filepath.Join(cdir, "main.go"), []byte(src), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			_, err := listCLI(dir)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("err = %v, want it to contain %q", err, tc.want)
 			}
 		})
 	}

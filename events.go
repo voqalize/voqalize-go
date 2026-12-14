@@ -69,3 +69,38 @@ type Error struct {
 	Message string
 	Fatal   bool
 }
+
+// TurnStep is one piece of work the brain did for a turn, for
+// Session.ReportStep: a model request, a tool, a database query, an API or
+// MCP call.
+//
+// Kind says what sort: "model" and "tool" are the ones the voice brains report
+// themselves; a brain names its own ("database", "http", "mcp"). Name says
+// which one: the model, the tool, the table. Provider is the company whose
+// meter the counts ran on, never a router in between, and empty for the
+// brain's own work.
+//
+// Counts is how much of what, by name. For a model request: input_tokens
+// (cached ones included), cached_input_tokens, cache_write_tokens,
+// output_tokens (text and tool calls) and reasoning_tokens (thinking nobody
+// hears and the provider still bills). Leave out a count that was not reported
+// rather than writing 0. Counts, never prices, and never content: no prompt,
+// no arguments, no result.
+//
+// Durations go on the wire as whole milliseconds, truncated toward zero.
+type TurnStep struct {
+	Kind string
+	Name string
+	// Duration is how long the work took (duration_ms).
+	Duration time.Duration
+	Provider string
+	// Start is when the work began, after the brain received the turn's
+	// stimulus (start_ms). Leave it nil when reporting a step the moment it
+	// ends, and the session places it: now, less Duration.
+	Start *time.Duration
+	// FirstOutput is the time from the step's start to the first piece of its
+	// output, for a step that streams (first_output_ms); nil for one that
+	// does not.
+	FirstOutput *time.Duration
+	Counts      map[string]uint64
+}
