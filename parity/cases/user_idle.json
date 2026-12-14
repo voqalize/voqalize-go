@@ -1,0 +1,64 @@
+{
+  "name": "user_idle",
+  "about": "UserIdle reaches on_user_idle with its level and duration and opens a turn the hook may speak on, or end the call from.",
+  "brain": {
+    "idle": {
+      "1": [
+        {"do": "say", "text": "Are you still there?"}
+      ],
+      "3": [
+        {"do": "say", "text": "Goodbye."},
+        {"do": "end_session", "reason": "idle"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"user_idle": {"turn_id": 2, "level": 1, "idle_ms": 8000}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "1", "text": "Are you still there?"}},
+          {"speech_end": {"speech_id": "1"}}
+        ],
+        "log": [
+          "[idle 1] called idle_ms=8000",
+          "[idle 1] start -> 1"
+        ]
+      }
+    },
+    {
+      "send": {"user_idle": {"turn_id": 3, "level": 3, "idle_ms": 30000}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "2", "turn_id": "3"}},
+          {"speech_chunk": {"speech_id": "2", "text": "Goodbye."}},
+          {"speech_end": {"speech_id": "2"}},
+          {"end": {}}
+        ],
+        "log": [
+          "[idle 3] called idle_ms=30000",
+          "[idle 3] start -> 2"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

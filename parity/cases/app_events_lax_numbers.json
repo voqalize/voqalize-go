@@ -1,0 +1,68 @@
+{
+  "name": "app_events_lax_numbers",
+  "about": "Payload values are validated as pydantic does by default (lax): a whole number sent as a string or as 2.0 is read as the int; a fraction or a non-number string is no event.",
+  "phase": 2,
+  "brain": {
+    "rtvi": {
+      "*": [
+        {"do": "parse_app_event"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"rtvi": {"type": "RTVI_TYPE_UI_EVENT", "data": "{\"event\": \"quantity_set\", \"payload\": {\"item_id\": \"a\", \"quantity\": \"2\"}}", "id": "1"}},
+      "expect": {
+        "log": [
+          "[rtvi 1] called type=ui-event data={\"event\":\"quantity_set\",\"payload\":{\"item_id\":\"a\",\"quantity\":\"2\"}}",
+          "[rtvi 1] app_event quantity_set {\"item_id\":\"a\",\"quantity\":2}"
+        ]
+      }
+    },
+    {
+      "send": {"rtvi": {"type": "RTVI_TYPE_UI_EVENT", "data": "{\"event\": \"quantity_set\", \"payload\": {\"item_id\": \"a\", \"quantity\": 2.0}}", "id": "2"}},
+      "expect": {
+        "log": [
+          "[rtvi 2] called type=ui-event data={\"event\":\"quantity_set\",\"payload\":{\"item_id\":\"a\",\"quantity\":2.0}}",
+          "[rtvi 2] app_event quantity_set {\"item_id\":\"a\",\"quantity\":2}"
+        ]
+      }
+    },
+    {
+      "send": {"rtvi": {"type": "RTVI_TYPE_UI_EVENT", "data": "{\"event\": \"quantity_set\", \"payload\": {\"item_id\": \"a\", \"quantity\": 2.5}}", "id": "3"}},
+      "expect": {
+        "log": [
+          "[rtvi 3] called type=ui-event data={\"event\":\"quantity_set\",\"payload\":{\"item_id\":\"a\",\"quantity\":2.5}}",
+          "[rtvi 3] app_event none"
+        ]
+      }
+    },
+    {
+      "send": {"rtvi": {"type": "RTVI_TYPE_UI_EVENT", "data": "{\"event\": \"quantity_set\", \"payload\": {\"item_id\": \"a\", \"quantity\": \"two\"}}", "id": "4"}},
+      "expect": {
+        "log": [
+          "[rtvi 4] called type=ui-event data={\"event\":\"quantity_set\",\"payload\":{\"item_id\":\"a\",\"quantity\":\"two\"}}",
+          "[rtvi 4] app_event none"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

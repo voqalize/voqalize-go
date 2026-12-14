@@ -1,0 +1,53 @@
+{
+  "name": "unknown_input_skipped",
+  "about": "What this build cannot read is skipped, not fatal: an envelope with an unknown body, bytes that do not parse; a known frame carrying an unknown field is read as usual.",
+  "brain": {
+    "message": {
+      "hi": [
+        {"do": "say", "text": "read"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send_hex": "9a0600",
+      "expect": {}
+    },
+    {
+      "send_hex": "12ff",
+      "expect": {}
+    },
+    {
+      "send_hex": "12080802120268694801",
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "1", "text": "read"}},
+          {"speech_end": {"speech_id": "1"}}
+        ],
+        "log": [
+          "[message hi] called language=\"\"",
+          "[message hi] start -> 1"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

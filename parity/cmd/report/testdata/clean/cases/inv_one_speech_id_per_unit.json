@@ -1,0 +1,32 @@
+{
+  "name": "inv_one_speech_id_per_unit",
+  "about": "A fixture case: the session opens and closes.",
+  "invariant": "one_speech_id_per_unit",
+  "brain": {},
+  "steps": [
+    {
+      "send": {
+        "session_start": {
+          "session_id": "s",
+          "turn_id": 1,
+          "wire_version": 3
+        }
+      },
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

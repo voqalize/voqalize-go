@@ -1,0 +1,57 @@
+{
+  "name": "empty_chunk_sends_nothing",
+  "about": "A chunk with empty text sends nothing and adds nothing to what the unit generated.",
+  "brain": {
+    "message": {
+      "hi": [
+        {"do": "start"},
+        {"do": "chunk", "text": ""},
+        {"do": "chunk", "text": "words"},
+        {"do": "chunk", "text": ""},
+        {"do": "end"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "hi"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "1", "text": "words"}},
+          {"speech_end": {"speech_id": "1"}}
+        ],
+        "log": [
+          "[message hi] called language=\"\"",
+          "[message hi] start -> 1"
+        ]
+      }
+    },
+    {
+      "send": {"finalize": {"speech_id": 1, "heard_text": "words"}},
+      "expect": {
+        "log": [
+          "[finalize 1] called heard=\"words\" generated=\"words\" interrupted=false"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

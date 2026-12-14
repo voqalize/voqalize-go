@@ -1,0 +1,92 @@
+{
+  "name": "inv_floor_free_outside_turn",
+  "about": "Outside a turn (session start, an app message, a Finalize) a brain sends only floor-free frames (RTVI, End) and they carry no turn_id; inside a turn an RTVI carries the turn.",
+  "invariant": "floor_free_outside_turn",
+  "brain": {
+    "session_start": {
+      "*": [
+        {"do": "send_rtvi", "type": "server-message", "data": {"phase": "start"}}
+      ]
+    },
+    "message": {
+      "hi": [
+        {"do": "send_rtvi", "type": "server-message", "data": {"in": "turn"}},
+        {"do": "say", "text": "hello"}
+      ]
+    },
+    "finalize": {
+      "*": [
+        {"do": "send_rtvi", "type": "server-message", "data": {"heard": true}}
+      ]
+    },
+    "rtvi": {
+      "a": [
+        {"do": "send_rtvi", "type": "server-message", "data": {"echo": "a"}},
+        {"do": "dispatch", "action": {"item_id": "sku-1", "qty": 1}},
+        {"do": "end_session", "reason": "done"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "frames": [
+          {"rtvi": {"type": "RTVI_TYPE_SERVER_MESSAGE", "data": "{\"phase\": \"start\"}"}}
+        ],
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "hi"}},
+      "expect": {
+        "frames": [
+          {"rtvi": {"type": "RTVI_TYPE_SERVER_MESSAGE", "data": "{\"in\": \"turn\"}", "turn_id": "2"}},
+          {"speech_start": {"speech_id": "1", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "1", "text": "hello"}},
+          {"speech_end": {"speech_id": "1"}}
+        ],
+        "log": [
+          "[message hi] called language=\"\"",
+          "[message hi] start -> 1"
+        ]
+      }
+    },
+    {
+      "send": {"finalize": {"speech_id": 1, "heard_text": "hello"}},
+      "expect": {
+        "frames": [
+          {"rtvi": {"type": "RTVI_TYPE_SERVER_MESSAGE", "data": "{\"heard\": true}"}}
+        ],
+        "log": [
+          "[finalize 1] called heard=\"hello\" generated=\"hello\" interrupted=false"
+        ]
+      }
+    },
+    {
+      "send": {"rtvi": {"type": "RTVI_TYPE_CLIENT_MESSAGE", "data": "{\"t\": \"x\"}", "id": "a"}},
+      "expect": {
+        "frames": [
+          {"rtvi": {"type": "RTVI_TYPE_SERVER_MESSAGE", "data": "{\"echo\": \"a\"}"}},
+          {"rtvi": {"type": "RTVI_TYPE_UI_COMMAND", "data": "{\"command\": \"show_item\", \"payload\": {\"item_id\": \"sku-1\", \"qty\": 1, \"note\": null}}"}},
+          {"end": {}}
+        ],
+        "log": [
+          "[rtvi a] called type=client-message data={\"t\":\"x\"}"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

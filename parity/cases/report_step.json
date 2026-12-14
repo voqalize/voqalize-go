@@ -1,0 +1,82 @@
+{
+  "name": "report_step",
+  "about": "report_step sends a TurnStep for the current turn, placing a step with no start at now minus its duration; outside a turn it needs a turn_id.",
+  "phase": 2,
+  "brain": {
+    "message": {
+      "work": [
+        {"do": "report_step", "step": {"kind": "database", "name": "orders", "duration_ms": 40, "start_ms": 5, "counts": {"rows": 3}}},
+        {"do": "gate", "name": "g"},
+        {"do": "report_step", "step": {"kind": "model", "name": "m1", "provider": "acme", "duration_ms": 200, "first_output_ms": 120, "counts": {"input_tokens": 10, "output_tokens": 4}}},
+        {"do": "say", "text": "done"}
+      ]
+    },
+    "rtvi": {
+      "*": [
+        {"do": "report_step", "step": {"kind": "http", "name": "late", "duration_ms": 10, "start_ms": 0}},
+        {"do": "report_step", "step": {"kind": "http", "name": "late", "duration_ms": 10, "start_ms": 0}, "turn_id": 2}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "work"}},
+      "expect": {
+        "frames": [
+          {"turn_step": {"turn_id": "2", "kind": "database", "name": "orders", "start_ms": 5, "duration_ms": 40, "counts": {"rows": "3"}}}
+        ],
+        "log": [
+          "[message work] called language=\"\""
+        ]
+      }
+    },
+    {
+      "advance_ms": 1000,
+      "expect": {}
+    },
+    {
+      "open": "g",
+      "expect": {
+        "frames": [
+          {"turn_step": {"turn_id": "2", "kind": "model", "name": "m1", "provider": "acme", "start_ms": 800, "duration_ms": 200, "first_output_ms": 120, "counts": {"output_tokens": "4", "input_tokens": "10"}}},
+          {"speech_start": {"speech_id": "1", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "1", "text": "done"}},
+          {"speech_end": {"speech_id": "1"}}
+        ],
+        "log": [
+          "[message work] start -> 1"
+        ]
+      }
+    },
+    {
+      "send": {"rtvi": {"type": "RTVI_TYPE_CLIENT_MESSAGE", "data": "{\"t\": \"x\"}", "id": "a"}},
+      "expect": {
+        "frames": [
+          {"turn_step": {"turn_id": "2", "kind": "http", "name": "late", "duration_ms": 10}}
+        ],
+        "log": [
+          "[rtvi a] called type=client-message data={\"t\":\"x\"}",
+          "[rtvi a] report_step !error: report_step was called outside a turn without a turn_id; pass the turn the step belongs to."
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

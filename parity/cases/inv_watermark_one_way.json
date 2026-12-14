@@ -1,0 +1,91 @@
+{
+  "name": "inv_watermark_one_way",
+  "about": "An Interruption cuts every turn through its watermark and is never echoed; the cut unit gets no SpeechEnd (its Finalize closes it); a lower watermark later does not lower it, so a stimulus at or under it never starts.",
+  "invariant": "watermark_one_way",
+  "brain": {
+    "message": {
+      "long": [
+        {"do": "start"},
+        {"do": "chunk", "text": "partial"},
+        {"do": "await_cut"}
+      ],
+      "late": [
+        {"do": "say", "text": "should never run"}
+      ],
+      "next": [
+        {"do": "say", "text": "next turn"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "long"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "1", "text": "partial"}}
+        ],
+        "log": [
+          "[message long] called language=\"\"",
+          "[message long] start -> 1"
+        ]
+      }
+    },
+    {
+      "send": {"interruption": {"through_turn": 2}},
+      "expect": {
+        "log": [
+          "[message long] cut"
+        ]
+      }
+    },
+    {
+      "send": {"finalize": {"speech_id": 1, "heard_text": "par"}},
+      "expect": {
+        "log": [
+          "[finalize 1] called heard=\"par\" generated=\"partial\" interrupted=true"
+        ]
+      }
+    },
+    {
+      "send": {"interruption": {"through_turn": 1}},
+      "expect": {}
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "late"}},
+      "expect": {}
+    },
+    {
+      "send": {"user_message": {"turn_id": 3, "text": "next"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "2", "turn_id": "3"}},
+          {"speech_chunk": {"speech_id": "2", "text": "next turn"}},
+          {"speech_end": {"speech_id": "2"}}
+        ],
+        "log": [
+          "[message next] called language=\"\"",
+          "[message next] start -> 2"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

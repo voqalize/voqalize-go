@@ -1,0 +1,68 @@
+{
+  "name": "configure_refused_locally",
+  "about": "A configure this Voqalize could not honour, or that no Voqalize would accept, is refused before anything is sent: strings without string_config, redial on without redial, late without late, one language leg alone, patience out of range.",
+  "phase": 2,
+  "brain": {
+    "message": {
+      "go": [
+        {"do": "configure", "config": {"tts": {"voice": "aurivox-1/ananya"}}},
+        {"do": "configure", "config": {"redial": {"enabled": true}}},
+        {"do": "configure", "config": {"late": {"enabled": false}}},
+        {"do": "configure", "config": {"tts": {"language": "hi"}}},
+        {"do": "configure", "config": {"stt": {"languages": ["hi"], "patience": 11}}},
+        {"do": "configure", "config": {"redial": {"enabled": false}}},
+        {"do": "say", "text": "done"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[\"speech_cancel\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "go"}},
+      "expect": {
+        "frames": [
+          {"request": {"request_id": "1", "configure": {"redial": {"enabled": false}}}}
+        ],
+        "log": [
+          "[message go] called language=\"\"",
+          "[message go] configure !Unsupported: configure: the Voqalize serving this session does not support it (it did not advertise 'string_config'). Check the matching session.can_* property before calling.",
+          "[message go] configure !Unsupported: configure: the Voqalize serving this session does not support it (it did not advertise 'redial'). Check the matching session.can_* property before calling.",
+          "[message go] configure !Unsupported: configure: the Voqalize serving this session does not support it (it did not advertise 'late'). Check the matching session.can_* property before calling.",
+          "[message go] configure !ConfigError: This configuration sets tts.language but not stt.language. A language has two legs — the recognizer and the recorded speaker — and moving one without the other is silent: the words stay right and only the voice is wrong. Set both, even when they differ.",
+          "[message go] configure !ConfigError: stt.patience is 11, outside the range 0 to 10. It is a scale, not a duration in milliseconds or frames: 0 answers as soon as it can and 10 waits longest. Unset takes the deployment's calibration, which is 7."
+        ]
+      }
+    },
+    {
+      "send": {"response": {"request_id": 1, "status": "STATUS_ACCEPTED"}},
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "1", "text": "done"}},
+          {"speech_end": {"speech_id": "1"}}
+        ],
+        "log": [
+          "[message go] configure -> accepted",
+          "[message go] start -> 1"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

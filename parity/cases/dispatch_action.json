@@ -1,0 +1,44 @@
+{
+  "name": "dispatch_action",
+  "about": "dispatch sends an RTVI ui-command {\"command\": <wire name>, \"payload\": <every field, null included>} with Python's JSON text, tagged with the turn it ran in.",
+  "brain": {
+    "message": {
+      "show": [
+        {"do": "dispatch", "action": {"item_id": "sku-1", "qty": 2}},
+        {"do": "dispatch", "action": {"item_id": "sku-2", "qty": 1, "note": "gift wrap"}}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "show"}},
+      "expect": {
+        "frames": [
+          {"rtvi": {"type": "RTVI_TYPE_UI_COMMAND", "data": "{\"command\": \"show_item\", \"payload\": {\"item_id\": \"sku-1\", \"qty\": 2, \"note\": null}}", "turn_id": "2"}},
+          {"rtvi": {"type": "RTVI_TYPE_UI_COMMAND", "data": "{\"command\": \"show_item\", \"payload\": {\"item_id\": \"sku-2\", \"qty\": 1, \"note\": \"gift wrap\"}}", "turn_id": "2"}}
+        ],
+        "log": [
+          "[message show] called language=\"\""
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

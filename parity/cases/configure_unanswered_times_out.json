@@ -1,0 +1,62 @@
+{
+  "name": "configure_unanswered_times_out",
+  "about": "A configure Voqalize never answers times out after the request timeout (10 s) and the session lives on.",
+  "phase": 2,
+  "brain": {
+    "message": {
+      "switch": [
+        {"do": "configure", "config": {"idle": {"timeout_ms": 7000}}},
+        {"do": "say", "text": "after"}
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {"session_start": {"session_id": "s", "turn_id": 1, "wire_version": 3, "capabilities": ["CAPABILITY_SPEECH_CANCEL", "CAPABILITY_STRING_CONFIG", "CAPABILITY_TURN_STEPS", "CAPABILITY_REDIAL", "CAPABILITY_LATE"]}},
+      "expect": {
+        "log": [
+          "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]",
+          "[greet] called"
+        ]
+      }
+    },
+    {
+      "send": {"user_message": {"turn_id": 2, "text": "switch"}},
+      "expect": {
+        "frames": [
+          {"request": {"request_id": "1", "configure": {"idle": {"timeout_ms": 7000}}}}
+        ],
+        "log": [
+          "[message switch] called language=\"\""
+        ]
+      }
+    },
+    {
+      "advance_ms": 9999,
+      "expect": {}
+    },
+    {
+      "advance_ms": 1,
+      "expect": {
+        "frames": [
+          {"speech_start": {"speech_id": "1", "turn_id": "2"}},
+          {"speech_chunk": {"speech_id": "1", "text": "after"}},
+          {"speech_end": {"speech_id": "1"}}
+        ],
+        "log": [
+          "[message switch] configure !Timeout: configure: Voqalize did not answer within 10s, so whether it applied is unknown",
+          "[message switch] start -> 1"
+        ]
+      }
+    },
+    {
+      "close": true,
+      "expect": {
+        "log": [
+          "[session_end] called"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}
