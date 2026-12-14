@@ -203,11 +203,11 @@ items:
   voqalize.sdk: {status: same, go: voqalize}
   voqalize.sdk.Action: {status: differs, go: voqalize.Action, reason: "interface; wire name is the snake_case type name or ActionName() (handoff mapping rules); phase 1: the conformance reference brain needs it"}
   voqalize.sdk.Action.to_payload: {status: differs, go: voqalize.ActionPayload, reason: "one API for all actions: voqalize.ActionPayload(a) builds the payload of any Action (wire name from the type name or ActionName())"}
-  voqalize.sdk.AppEvent: {status: pending, phase: 2, go: voqalize.AppEvent, reason: "interface implemented by the app's event structs"}
-  voqalize.sdk.AppEvents: {status: pending, phase: 2, go: voqalize.AppEvents}
-  voqalize.sdk.AppEvents.__iter__: {status: pending, phase: 2, go: voqalize.AppEvents.All, reason: "iter(events) -> All() iter.Seq[AppEvent]"}
-  voqalize.sdk.AppEvents.__len__: {status: pending, phase: 2, go: voqalize.AppEvents.Len, reason: "len(events) -> Len()"}
-  voqalize.sdk.AppEvents.parse: {status: pending, phase: 2, go: voqalize.AppEvents.Parse, reason: "returns (AppEvent, bool), never panics (handoff mapping rules)"}
+  voqalize.sdk.AppEvent: {status: differs, go: voqalize.AppEvent, reason: "any struct (or pointer to one) is an event, as Action; wire name from the snake_case type name or an EventName() method (Python: subclass with name=); json tags name the keys"}
+  voqalize.sdk.AppEvents: {status: same, go: voqalize.AppEvents, reason: "built with NewAppEvents(QuantitySet{}, ...) from one value per event type"}
+  voqalize.sdk.AppEvents.__iter__: {status: differs, go: voqalize.AppEvents.All, reason: "iter(events) -> All() iter.Seq[AppEvent], yielding the values the set was built from (Python yields the classes)"}
+  voqalize.sdk.AppEvents.__len__: {status: same, go: voqalize.AppEvents.Len, reason: "len(events) -> Len()"}
+  voqalize.sdk.AppEvents.parse: {status: differs, go: voqalize.AppEvents.Parse, reason: "returns (AppEvent, bool), never panics (handoff mapping rules); keys exact (case too) and required unless omitempty/omitzero, as extra=forbid; one key per field (no populate_by_name alias pair), encoding/json types (no pydantic lax coercion)"}
   voqalize.sdk.Brain: {status: differs, go: voqalize.Brain, reason: "interface requiring only OnUserMessage; a factory makes one per session"}
   voqalize.sdk.Brain.greet: {status: differs, go: voqalize.Greeter, reason: "optional hook: its own one-method interface, detected with a type check (handoff mapping rules)"}
   voqalize.sdk.Brain.on_error: {status: differs, go: voqalize.ErrorHandler, reason: "optional hook: its own one-method interface, detected with a type check (handoff mapping rules)"}
@@ -271,12 +271,12 @@ items:
   voqalize.sdk.Session.can_report_steps: {status: same, go: voqalize.Session.CanReportSteps}
   voqalize.sdk.Session.cancel_speech: {status: same, go: voqalize.Session.CancelSpeech, reason: "phase 1: the conformance reference brain needs it (cancel after, speech_cancel)"}
   voqalize.sdk.Session.capabilities: {status: differs, go: voqalize.Session.Capabilities, reason: "a method returning a sorted []wire.Capability instead of a frozenset"}
-  voqalize.sdk.Session.configure: {status: pending, phase: 2, go: voqalize.Session.Configure}
+  voqalize.sdk.Session.configure: {status: same, go: voqalize.Session.Configure, reason: "Configure(ctx, cfg) error; runs cfg.Validate() first, where Python's Config refused at construction"}
   voqalize.sdk.Session.dispatch: {status: same, go: voqalize.Session.Dispatch, reason: "phase 1: the conformance reference brain needs it (do X, action_dispatch)"}
   voqalize.sdk.Session.end: {status: same, go: voqalize.Session.End}
   voqalize.sdk.Session.id: {status: same, go: voqalize.Session.ID}
   voqalize.sdk.Session.init: {status: differs, go: voqalize.Session.Init, reason: "a method returning wire.JSON (the exact JSON text, {} when none) instead of a dict"}
-  voqalize.sdk.Session.report_step: {status: pending, phase: 2, go: voqalize.Session.ReportStep}
+  voqalize.sdk.Session.report_step: {status: differs, go: voqalize.Session.ReportStep, reason: "ReportStep(step, turnID *uint64) error: the turn_id keyword is a pointer argument (nil = the turn whose hook was handed this Session); ValueError is a returned error"}
   voqalize.sdk.Session.send_rtvi: {status: same, go: voqalize.Session.SendRTVI}
   voqalize.sdk.SessionRejected: {status: differs, go: voqalize.ErrSessionRejected, reason: "sentinel matched with errors.Is (handoff mapping rules)"}
   voqalize.sdk.Speech: {status: differs, go: voqalize.Speaker, reason: "a brain speaks through the Speaker interface passed in (Start() (int64, error) / Chunk(string) error / End() error) rather than yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
@@ -285,14 +285,14 @@ items:
   voqalize.sdk.SpeechEnd: {status: differs, go: voqalize.Speaker.End, reason: "out.End() error (D2; Speaker is an interface, owner 2026-12-14)", kind_ok: "a Speech item is a Speaker call in Go (D2): the class becomes the interface method"}
   voqalize.sdk.SpeechStart: {status: differs, go: voqalize.Speaker.Start, reason: "id := out.Start() (int64, error) (D2; Speaker is an interface, owner 2026-12-14)", kind_ok: "a Speech item is a Speaker call in Go (D2): the class becomes the interface method"}
   voqalize.sdk.SpeechStart.speech_id: {status: differs, go: voqalize.Speaker.Start, reason: "the minted id is Start's return value (D2)"}
-  voqalize.sdk.TurnStep: {status: pending, phase: 2, go: voqalize.TurnStep}
-  voqalize.sdk.TurnStep.counts: {status: pending, phase: 2, go: voqalize.TurnStep.Counts}
-  voqalize.sdk.TurnStep.duration_ms: {status: pending, phase: 2, go: voqalize.TurnStep.Duration, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
-  voqalize.sdk.TurnStep.first_output_ms: {status: pending, phase: 2, go: voqalize.TurnStep.FirstOutput, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
-  voqalize.sdk.TurnStep.kind: {status: pending, phase: 2, go: voqalize.TurnStep.Kind}
-  voqalize.sdk.TurnStep.name: {status: pending, phase: 2, go: voqalize.TurnStep.Name}
-  voqalize.sdk.TurnStep.provider: {status: pending, phase: 2, go: voqalize.TurnStep.Provider}
-  voqalize.sdk.TurnStep.start_ms: {status: pending, phase: 2, go: voqalize.TurnStep.Start, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.TurnStep: {status: same, go: voqalize.TurnStep}
+  voqalize.sdk.TurnStep.counts: {status: differs, go: voqalize.TurnStep.Counts, reason: "map[string]uint64, the wire's type (a count is never negative)"}
+  voqalize.sdk.TurnStep.duration_ms: {status: differs, go: voqalize.TurnStep.Duration, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.TurnStep.first_output_ms: {status: differs, go: voqalize.TurnStep.FirstOutput, reason: "*time.Duration (nil = None), unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.TurnStep.kind: {status: same, go: voqalize.TurnStep.Kind}
+  voqalize.sdk.TurnStep.name: {status: same, go: voqalize.TurnStep.Name}
+  voqalize.sdk.TurnStep.provider: {status: same, go: voqalize.TurnStep.Provider}
+  voqalize.sdk.TurnStep.start_ms: {status: differs, go: voqalize.TurnStep.Start, reason: "*time.Duration (nil = None: placed as ending now), unit suffix dropped (owner 2026-12-14)"}
   voqalize.sdk.Unsupported: {status: differs, go: voqalize.UnsupportedError, reason: "*UnsupportedError carries Op and Capability; errors.Is(err, ErrUnsupported) matches it (handoff mapping rules)"}
   voqalize.sdk.Unsupported.capability: {status: same, go: voqalize.UnsupportedError.Capability}
   voqalize.sdk.Unsupported.op: {status: same, go: voqalize.UnsupportedError.Op}
@@ -304,10 +304,10 @@ items:
   voqalize.sdk.UserMessage.text: {status: same, go: voqalize.UserMessage.Text}
   voqalize.sdk.WireError: {status: same, go: voqalize.WireError}
   voqalize.sdk._portable.declare: {status: pending, phase: 4, go: voqalize/voice.NewTool, reason: "builds a Tool from a function; Go cannot read a func signature at runtime, so NewTool takes the name, description and input schema explicitly"}
-  voqalize.sdk.configure_logging: {status: pending, phase: 2, go: voqalize.NewLogHandler, reason: "Go way: a slog.Handler rendering the session fields that the app installs (slog.SetDefault); no loguru sink"}
+  voqalize.sdk.configure_logging: {status: differs, go: voqalize.NewLogHandler, reason: "Go way: returns a slog.Handler rendering the session fields that the app installs (slog.SetDefault) instead of replacing loguru sinks; level/json_logs become LogOptions{Level, JSON}; plain line also prints the other attributes"}
   voqalize.sdk.run_session: {status: differs, go: voqalize.RunSession, reason: "RunSession(ctx, ch Channel, newBrain, opts) (handoff mapping rules)"}
   voqalize.sdk.serve: {status: differs, go: voqalize.Serve, reason: "Serve(ctx, newBrain, ServeOptions{APIKey, Version, CortexURL, ...}) (handoff mapping rules); returns the error instead of raising, ctx's error when ctx ends"}
-  voqalize.sdk.session_context: {status: pending, phase: 2, go: voqalize.WithSession, reason: "Go way: WithSession(ctx, sessionID, agentID) returns a context.Context carrying the session fields the slog handler renders; no context manager"}
+  voqalize.sdk.session_context: {status: differs, go: voqalize.WithSession, reason: "Go way: WithSession(ctx, sessionID, agentID) returns a context.Context carrying the session fields the slog handler renders; no context manager, and no removed-keyword TypeError"}
 
   # --- voqalize.sdk._portable (only Tool survives, as voqalize/voice.Tool; listed by reachability) ---
   voqalize.sdk._portable: {status: pending, phase: 4, go: voqalize/voice, reason: "private Python module, listed by reachability; its only Go survivor is Tool, which becomes the provider-neutral voqalize/voice.Tool"}
@@ -877,7 +877,7 @@ items:
   voqalize.sdk.wire.Config.redial: {status: same, go: voqalize/wire.Config.Redial}
   voqalize.sdk.wire.Config.stt: {status: same, go: voqalize/wire.Config.STT, reason: "initialism: STT"}
   voqalize.sdk.wire.Config.tts: {status: same, go: voqalize/wire.Config.TTS, reason: "initialism: TTS"}
-  voqalize.sdk.wire.ConfigError: {status: pending, phase: 2, go: voqalize/wire.ConfigError, reason: "error type kept; cfg.Validate() returns it instead of raising in __post_init__ (handoff mapping rules)"}
+  voqalize.sdk.wire.ConfigError: {status: differs, go: voqalize/wire.ConfigError, reason: "error type kept, Python's messages; cfg.Validate() returns it instead of raising in __post_init__ (handoff mapping rules)"}
   voqalize.sdk.wire.ConfigureFrame: {status: same, go: voqalize/wire.ConfigureFrame}
   voqalize.sdk.wire.ConfigureFrame.config: {status: same, go: voqalize/wire.ConfigureFrame.Config}
   voqalize.sdk.wire.ConfigureFrame.request_id: {status: same, go: voqalize/wire.ConfigureFrame.RequestID}
@@ -988,8 +988,8 @@ items:
   # --- voqalize.sdk.wire.frames (Go package voqalize/wire) ---
   voqalize.sdk.wire.frames: {status: differs, go: voqalize/wire, reason: "Python module layout; its names live in Go package voqalize/wire"}
   # PATIENCE_MIN/MAX stay public: they bound the documented 0-10 stt.patience scale.
-  voqalize.sdk.wire.frames.PATIENCE_MAX: {status: pending, phase: 2, go: voqalize/wire.PatienceMax, reason: "bounds of the documented stt.patience scale (0-10), used by Config.Validate"}
-  voqalize.sdk.wire.frames.PATIENCE_MIN: {status: pending, phase: 2, go: voqalize/wire.PatienceMin, reason: "bounds of the documented stt.patience scale (0-10), used by Config.Validate"}
+  voqalize.sdk.wire.frames.PATIENCE_MAX: {status: same, go: voqalize/wire.PatienceMax, reason: "bounds of the documented stt.patience scale (0-10), used by Config.Validate"}
+  voqalize.sdk.wire.frames.PATIENCE_MIN: {status: same, go: voqalize/wire.PatienceMin, reason: "bounds of the documented stt.patience scale (0-10), used by Config.Validate"}
   voqalize.sdk.wire.frames.RTVI_TO_APP: {status: not_in_go, reason: "implementation module, not public API; undocumented, not in voqalize.sdk.wire.__all__. Runner/codec detail, internal in Go"}
   voqalize.sdk.wire.frames.RTVI_TO_BRAIN: {status: not_in_go, reason: "implementation module, not public API; undocumented, not in voqalize.sdk.wire.__all__. Runner/codec detail, internal in Go"}
   voqalize.sdk.wire.frames.WIRE_FRAME_CLASSES: {status: not_in_go, reason: "implementation module, not public API; undocumented, not in voqalize.sdk.wire.__all__. Runner/codec detail, internal in Go"}
@@ -1032,11 +1032,11 @@ items:
   "cli:voqalize stage gen <spec>": {status: pending, phase: 3, go: "cli:voqalize stage gen <spec>"}
   "cli:voqalize stage schema": {status: pending, phase: 3, go: "cli:voqalize stage schema"}
   "cli:voqalize stage schema --out": {status: pending, phase: 3, go: "cli:voqalize stage schema --out"}
-  "cli:voqalize types": {status: pending, phase: 2, go: "cli:voqalize types"}
-  "cli:voqalize types --event-union-name": {status: pending, phase: 2, go: "cli:voqalize types --event-union-name"}
-  "cli:voqalize types --out": {status: pending, phase: 2, go: "cli:voqalize types --out"}
+  "cli:voqalize types": {status: same, go: "cli:voqalize types"}
+  "cli:voqalize types --event-union-name": {status: same, go: "cli:voqalize types --event-union-name"}
+  "cli:voqalize types --out": {status: same, go: "cli:voqalize types --out"}
   "cli:voqalize types --scene": {status: pending, phase: 3, go: "cli:voqalize types --scene", reason: "writes the Stage Spec's moves as Go (the same as stage gen --go); needs the phase-3 Stage spec"}
-  "cli:voqalize types --union-name": {status: pending, phase: 2, go: "cli:voqalize types --union-name"}
+  "cli:voqalize types --union-name": {status: same, go: "cli:voqalize types --union-name"}
   "cli:voqalize types <module>": {status: pending, phase: 2, go: "cli:voqalize types <package>", reason: "Go reads a Go package's Action/AppEvent structs instead of a Python module"}
 # go_only: exported Go names with no Python item. Members of a listed type inherit it.
 # Open: voqalize/voice.Provider (the interface type) has no Python item to map, and cannot be
@@ -1044,6 +1044,7 @@ items:
 #   to the interface, or a report rule for go_only types whose members are mapped).
 go_only:
   voqalize.BrainFactory: {reason: "the brain factory's type: a fresh brain per session, given the verified Identity (decision: the factory gets the identity; Python takes a Brain class or zero-argument callable)"}
+  voqalize.LogOptions: {reason: "options struct for NewLogHandler (configure_logging's keyword arguments level and json_logs): Go takes an options struct where Python takes keyword arguments"}
   voqalize.ErrUnsupported: {reason: "the sentinel errors.Is matches every *UnsupportedError (Python Unsupported) against (handoff mapping rules)"}
   voqalize.ErrorHandler.OnError: {reason: "the one method of the optional-hook interface; Python's Brain.on_error maps to the interface itself"}
   voqalize.Finalizer.OnFinalize: {reason: "the one method of the optional-hook interface; Python's Brain.on_finalize maps to the interface itself"}
@@ -1052,6 +1053,7 @@ go_only:
   voqalize.HandlerOptions: {reason: "options struct for Handler: Go takes an options struct where Python takes keyword arguments"}
   voqalize.Identity: {reason: "what the BrainFactory is given: the verified agent id of the call (Python keeps it in a private ContextVar, _identity.VerifiedIdentity)"}
   voqalize.IdleHandler.OnUserIdle: {reason: "the one method of the optional-hook interface; Python's Brain.on_user_idle maps to the interface itself"}
+  voqalize.NewAppEvents: {reason: "AppEvents' constructor (Python's AppEvents(*events) call): one value per event type, an error for a clash or a non-struct"}
   voqalize.PublicKeys: {reason: "the embedded Voqalize public keys, exported (handoff mapping rules); Python keeps them in private _keys.VOQALIZE_PUBLIC_KEYS"}
   voqalize.RTVIHandler.OnRTVI: {reason: "the one method of the optional-hook interface; Python's Brain.on_rtvi maps to the interface itself"}
   voqalize.RequestRejected.Error: {reason: "Go's error method; Python's exception message has no item of its own"}
@@ -1080,6 +1082,8 @@ go_only:
   voqalize/conformance.TurnOptions: {reason: "options struct for VoqalizeDriver.UserSays: Go takes an options struct where Python takes keyword arguments"}
   voqalize/wire.AuthRejected.Error: {reason: "Go's error method; Python's exception message has no item of its own"}
   voqalize/wire.AuthRejected.Unwrap: {reason: "returns the *PermanentClose an AuthRejected is (Python: AuthRejected subclasses PermanentClose)"}
+  voqalize/wire.Config.Validate: {reason: "the checks Python's Config, TtsConfig and SttConfig make in __post_init__ (handoff mapping rules: cfg.Validate() stands in for ConfigError)"}
+  voqalize/wire.ConfigError.Error: {reason: "Go's error method; Python's exception message has no item of its own"}
   voqalize/wire.JSON: {reason: "the exact JSON text of init/data, so key order and numbers round-trip byte-equal to Python's json.dumps (Python holds decoded dicts)"}
   voqalize/wire.MalformedFrameError.Error: {reason: "Go's error method; Python's exception message has no item of its own"}
   voqalize/wire.MalformedFrameError.Unwrap: {reason: "Go's error chain: the cause Python chains with raise ... from"}

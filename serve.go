@@ -252,6 +252,11 @@ func (a *cortexAgent) read(ctx context.Context) error {
 
 // open builds and starts a session's runner.
 func (a *cortexAgent) open(ctx context.Context, sid [16]byte) (*cortexSession, error) {
+	// Every hook's ctx (and the factory's) carries the session id, as
+	// Python's serve runs the runner inside session_context(<sid>): the relay
+	// leg carries no token, so the id is all there is and agent_id is empty.
+	// The id is the 16-byte mux key as a hyphenated UUID, as Python logs it.
+	ctx = WithSession(ctx, sidString(sid), "")
 	factory, err := a.newSession(ctx)
 	if err != nil {
 		return nil, err
@@ -261,7 +266,7 @@ func (a *cortexAgent) open(ctx context.Context, sid [16]byte) (*cortexSession, e
 	a.mu.Lock()
 	a.sessions[sid] = s
 	a.mu.Unlock()
-	slog.Info("cortex: opened session " + sidString(sid))
+	slog.InfoContext(sctx, "cortex: opened session "+sidString(sid))
 
 	a.wg.Add(2)
 	go func() {

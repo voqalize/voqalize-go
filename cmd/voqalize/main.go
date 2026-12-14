@@ -1,7 +1,14 @@
-// Command voqalize is the Go SDK's command line. Today it has one
-// subcommand, conformance, which runs the conformance suite against a running
-// brain and prints a pass/fail report, with the same flags, output and exit
-// code as the Python kit's `python -m voqalize.conformance`:
+// Command voqalize is the Go SDK's command line. It has two subcommands.
+//
+// types writes the TypeScript half of your app contract from the Action and
+// AppEvent types of a Go package, the same file Python's `voqalize types`
+// writes for a Python module (see internal/tsgen for which types it reads):
+//
+//	voqalize types ./brain -o frontend/src/actions.gen.ts
+//
+// conformance runs the conformance suite against a running brain and prints
+// a pass/fail report, with the same flags, output and exit code as the Python
+// kit's `python -m voqalize.conformance`:
 //
 //	# A brain that verifies tokens against a public key: sign with the private key.
 //	voqalize conformance --brain-url ws://127.0.0.1:8787 --private-key ./voqalize_priv.pem
@@ -45,12 +52,14 @@ func main() {
 // run is the whole command, for tests: it returns the exit code.
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "usage: voqalize <command> [flags]\n\ncommands:\n  conformance  run the conformance suite against a brain")
+		fmt.Fprintln(stderr, "usage: voqalize <command> [flags]\n\ncommands:\n  types        generate TypeScript action and event types from a brain package\n  conformance  run the conformance suite against a brain")
 		return 2
 	}
 	switch args[0] {
 	case "conformance":
 		return runConformance(args[1:], stdout, stderr)
+	case "types":
+		return runTypes(args[1:], stdout, stderr)
 	default:
 		fmt.Fprintf(stderr, "voqalize: unknown command %q\n", args[0])
 		return 2

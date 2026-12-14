@@ -222,6 +222,13 @@ func (a *brainAdapter) HandleFrame(ctx context.Context, f wire.Frame) {
 	}
 	switch f := f.(type) {
 	case *wire.UserMessageFrame:
+		// Where the turn's steps are timed from: the stimulus arriving.
+		c.beganTurn(f.TurnID)
+	case *wire.UserIdleFrame:
+		c.beganTurn(f.TurnID)
+	}
+	switch f := f.(type) {
+	case *wire.UserMessageFrame:
 		msg := UserMessage{Text: f.Text, Language: f.Language}
 		a.spawnTurn(ctx, c, f.TurnID, func(ctx context.Context, s *Session, out Speaker) error {
 			return a.brain.OnUserMessage(ctx, s, msg, out)
@@ -306,6 +313,7 @@ func (a *brainAdapter) Close(ctx context.Context) {
 
 func (a *brainAdapter) start(ctx context.Context, f *wire.SessionStartFrame) {
 	c := newSessionCore(a.em, a.clk, f, a.agentID)
+	c.beganTurn(f.TurnID)
 	a.mu.Lock()
 	a.core = c
 	a.mu.Unlock()

@@ -858,3 +858,29 @@ func TestServeRunsABrain(t *testing.T) {
 	fc.send(s1, &wire.UserMessageFrame{TurnID: 2, Text: "ping"})
 	b.until("the echo", func() bool { return spoken() == "hello|echo: ping" })
 }
+
+// Every hook's ctx carries the session (Python's session_context(<sid>)
+// around the runner): the mux id as a UUID, no agent id.
+func TestServeHookContextCarriesSession(t *testing.T) {
+	b := newBoard(t)
+	fc := newFakeCortex(t, b)
+	brain := func(ctx context.Context, _ Identity) (Brain, error) {
+		f, _ := sessionOf(ctx)
+		b.note(fmt.Sprintf("factory:%s:%s", f.sessionID, f.agentID))
+		return &fnBrain{onMessage: func(ctx context.Context, _ *Session, _ UserMessage, _ Speaker) error {
+			f, ok := sessionOf(ctx)
+			b.note(fmt.Sprintf("hook:%v:%s:%s", ok, f.sessionID, f.agentID))
+			return nil
+		}}, nil
+	}
+	startAgent(t, fc, brainSessions(brain, clock.NewFake(time.Unix(0, 0))), 0)
+	fc.leg(1)
+	s1 := sidOf("s1")
+	fc.send(s1, &wire.SessionStartFrame{TurnID: 1, SessionID: "s1", WireVersion: wire.WireVersion})
+	fc.send(s1, &wire.UserMessageFrame{TurnID: 2, Text: "hi"})
+	want := sidString(s1)
+	if want != "7369643a-7331-0000-0000-000000000000" {
+		t.Fatalf("sidString = %s", want)
+	}
+	b.until("the hook", func() bool { return b.has("factory:"+want+":") && b.has("hook:true:"+want+":") })
+}

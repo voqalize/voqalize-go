@@ -1,0 +1,77 @@
+// Package tsgen is `voqalize types`: it reads a Go package's Action and
+// AppEvent types and writes the TypeScript half of the app contract, the same
+// file Python's `voqalize types <module>` writes for the equivalent Python
+// classes (voqalize/sdk/cli.py), byte for byte where the types are
+// equivalent.
+//
+// The package is read statically: `go list -export -deps` builds its
+// dependencies, and go/types checks the package itself against their export
+// data (standard library only; no golang.org/x/tools).
+//
+// # Which types are actions and events
+//
+// Python collects the Action and AppEvent subclasses a module names. A Go
+// Action is any struct (voqalize.Action is `any`), so the generator looks for
+// what marks one in the package:
+//
+//   - an action: a struct type with an ActionName() string method, a struct
+//     type passed to (*voqalize.Session).Dispatch or voqalize.ActionPayload in
+//     the package, or a struct type whose doc comment holds the directive
+//     line //voqalize:action;
+//   - an event: a struct type with an EventName() string method, a struct
+//     type passed to voqalize.NewAppEvents in the package, or a struct type
+//     whose doc comment holds //voqalize:event.
+//
+// They are generated in declaration order, types declared in other packages
+// (found at a call) first, in the order the package first uses them, as
+// Python lists what a module imports before what it defines.
+//
+// The wire name is the constant ActionName/EventName returns (its body must
+// be `return <string constant>`), else the type name in snake_case with
+// Python's rule (OpenURL → open_url).
+//
+// # How Go types map
+//
+// Field names are encoding/json's (json tag, else the Go name; "-" skipped;
+// embedded structs flattened by encoding/json's rules). Descriptions are doc
+// comments: a type's becomes the interface's JSDoc, a field's (or its line
+// comment) the property's, where Python takes the class docstring and
+// Field(description=...).
+//
+//	string                       string
+//	bool                         boolean
+//	integer and float kinds      number
+//	*T                           T | null
+//	[]T, [N]T                    T[]   ([]byte: string, base64 as encoding/json writes it)
+//	map[K]V                      Record<string, V>
+//	any, interfaces              unknown
+//	json.RawMessage, wire.JSON   unknown
+//	a json.Marshaler             unknown
+//	an encoding.TextMarshaler    string
+//	time.Time                    string
+//	time.Duration                number
+//	named struct                 its own interface, referenced by name
+//	named string/integer type    an alias of its constants' union when its
+//	  with constants of it         package (not the standard library)
+//	                               declares some (a Python Enum)
+//	other named types            what their underlying type maps to
+//	anonymous struct             Record<string, unknown>
+//
+// A field tagged `json:",string"` is a string.
+//
+// # Differences from Python
+//
+// A field is optional (`name?:`) exactly when its json tag says omitempty or
+// omitzero, in every shape: that is when encoding/json leaves it out of an
+// action, and when an app may leave it out of an event (Go decodes a missing
+// field as its zero value). Python marks a field optional only in a shape
+// only events reach and only when it has a default; an action's shape is
+// always total. So an equivalent Go type tags omitempty exactly the fields
+// the Python class gives a default in an event-only shape.
+//
+// A nil slice or map is sent as null by encoding/json, but is typed T[] /
+// Record<...> (Python's list[T] / dict[str, V]); a slice that may be null is
+// a *[]T. A struct used under two names in different packages is an error
+// rather than pydantic's module-qualified name; an instantiated generic
+// struct is named Name_Arg_ as pydantic names Name[Arg].
+package tsgen
