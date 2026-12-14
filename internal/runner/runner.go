@@ -331,6 +331,12 @@ consume:
 				break consume
 			}
 		}
+		// The session may have ended while f sat queued (the socket closed,
+		// or ctx was cancelled): Python cancels its feeder there, so nothing
+		// still queued reaches the adapter.
+		if sctx.Err() != nil {
+			break consume
+		}
 		r.handle(sctx, f)
 		r.mu.Lock()
 		if r.inCongested && r.in.depth() <= r.lowWatermark {

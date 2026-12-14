@@ -601,3 +601,39 @@ func depth(r *Runner, inbound bool) int {
 	}
 	return r.out.depth()
 }
+
+// Python cancels the feeder when the session ends: frames still queued then
+// never reach the adapter, even when the consumer was parked in a slow
+// HandleFrame while the session ended.
+func TestQueuedFramesAreNotHandledAfterTheSessionEnds(t *testing.T) {
+	gate := make(chan struct{})
+	r, rec := build(Options{}, func(f wire.Frame, _ *recorder) {
+		if m, ok := f.(*wire.UserMessageFrame); ok && m.Text == "slow" {
+			<-gate
+		}
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	errc := make(chan error, 1)
+	go func() { errc <- r.Run(ctx) }()
+	r.Enqueue(&wire.UserMessageFrame{TurnID: 2, Text: "slow"})
+	rec.until(t, "the slow handler to start", func() bool { return len(rec.received) == 1 })
+	r.Enqueue(&wire.UserMessageFrame{TurnID: 3, Text: "queued"})
+	r.Enqueue(&wire.InterruptionFrame{ThroughTurn: 3})
+	r.Enqueue(&wire.EndFrame{})
+	cancel()
+	close(gate)
+	select {
+	case err := <-errc:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("Run = %v", err)
+		}
+	case <-time.After(failsafe):
+		t.Fatal("runner did not stop")
+	}
+	if got := typeNames(rec.frames()); len(got) != 1 {
+		t.Fatalf("handled after the session ended: %v", got)
+	}
+	if !rec.closed {
+		t.Fatal("adapter not closed")
+	}
+}

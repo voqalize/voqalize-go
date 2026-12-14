@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/voqalize/voqalize-go/wire"
 )
@@ -357,5 +358,53 @@ func TestRunSessionWithTheRealTokenCheckRejectsGarbage(t *testing.T) {
 		RunOptions{SessionID: "s", Token: "Bearer not.a.jwt"})
 	if !errors.Is(err, ErrSessionRejected) {
 		t.Fatalf("RunSession = %v", err)
+	}
+}
+
+// Python cancels the session's consumer when the socket closes
+// (session.py run → engine.py _teardown): user messages still queued behind
+// a slow OnFinalize never start a turn.
+func TestQueuedMessagesStartNoTurnAfterTheSocketCloses(t *testing.T) {
+	v := newVoq(t)
+	parked := make(chan struct{})
+	var started []string
+	var mu sync.Mutex
+	b := &fnBrain{
+		onFinalize: func(ctx context.Context, s *Session, fin Finalize) error {
+			close(parked)
+			<-ctx.Done() // the socket closed
+			return nil
+		},
+		onMessage: func(ctx context.Context, s *Session, m UserMessage, out Speaker) error {
+			mu.Lock()
+			started = append(started, m.Text)
+			mu.Unlock()
+			return nil
+		},
+	}
+	errc := v.open(b)
+	v.send(&wire.FinalizeFrame{SpeechID: 9})
+	<-parked
+	v.says("a")
+	v.says("b")
+	v.says("c")
+	// Let the reader queue them behind the parked consumer.
+	for len(v.in) > 0 {
+		time.Sleep(time.Millisecond)
+	}
+	time.Sleep(20 * time.Millisecond)
+	v.close1.Do(func() { close(v.closed) })
+	select {
+	case err := <-errc:
+		if err != nil {
+			t.Fatalf("RunSession = %v", err)
+		}
+	case <-time.After(failsafe):
+		t.Fatal("the session did not end")
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(started) != 0 {
+		t.Fatalf("turns started after the socket closed: %q", started)
 	}
 }
