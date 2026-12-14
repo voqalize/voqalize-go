@@ -7,6 +7,7 @@ package voqalize
 // its own: refuse a key in the wrong case, and a missing required field.
 
 import (
+	"context"
 	"reflect"
 	"slices"
 	"strings"
@@ -72,7 +73,7 @@ func TestAppEventTheTypeNameIsTheWireName(t *testing.T) {
 }
 
 func TestAppEventArrivesTypedFromUIEvent(t *testing.T) {
-	got, ok := testEvents(t).Parse(uiEvent(t, "quantity_set", map[string]any{"item_id": "li3", "quantity": 5}))
+	got, ok := testEvents(t).Parse(context.Background(), uiEvent(t, "quantity_set", map[string]any{"item_id": "li3", "quantity": 5}))
 	if !ok || got != (QuantitySet{ItemID: "li3", Quantity: 5}) {
 		t.Fatalf("Parse = %#v, %v", got, ok)
 	}
@@ -83,7 +84,7 @@ func TestAppEventPointerInPointerOut(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, ok := ev.Parse(uiEvent(t, "quantity_set", map[string]any{"item_id": "li3", "quantity": 5}))
+	got, ok := ev.Parse(context.Background(), uiEvent(t, "quantity_set", map[string]any{"item_id": "li3", "quantity": 5}))
 	if p, isPtr := got.(*QuantitySet); !ok || !isPtr || *p != (QuantitySet{ItemID: "li3", Quantity: 5}) {
 		t.Fatalf("Parse = %#v, %v", got, ok)
 	}
@@ -96,11 +97,11 @@ func TestAppEventOlderChannelParsesAndSaysSoOnce(t *testing.T) {
 	t.Cleanup(func() { clientMessageWarned.Store(false) })
 	logs := captureLogs(t)
 	ev := testEvents(t)
-	got, ok := ev.Parse(clientMessage(t, "quantity_set", map[string]any{"item_id": "li3", "quantity": 5}))
+	got, ok := ev.Parse(context.Background(), clientMessage(t, "quantity_set", map[string]any{"item_id": "li3", "quantity": 5}))
 	if !ok || got != (QuantitySet{ItemID: "li3", Quantity: 5}) {
 		t.Fatalf("Parse = %#v, %v", got, ok)
 	}
-	if _, ok := ev.Parse(clientMessage(t, "quantity_set", map[string]any{"item_id": "li3", "quantity": 6})); !ok {
+	if _, ok := ev.Parse(context.Background(), clientMessage(t, "quantity_set", map[string]any{"item_id": "li3", "quantity": 6})); !ok {
 		t.Fatal("second parse failed")
 	}
 	if n := strings.Count(logs.String(), "sendUIEvent"); n != 1 {
@@ -117,7 +118,7 @@ func TestAppEventAMessageThatWasNeverAnEventIsNotADeprecation(t *testing.T) {
 	clientMessageWarned.Store(false)
 	t.Cleanup(func() { clientMessageWarned.Store(false) })
 	logs := captureLogs(t)
-	if got, ok := testEvents(t).Parse(clientMessage(t, "open_the_pod_bay_doors", map[string]any{})); ok {
+	if got, ok := testEvents(t).Parse(context.Background(), clientMessage(t, "open_the_pod_bay_doors", map[string]any{})); ok {
 		t.Fatalf("Parse = %#v", got)
 	}
 	if strings.Contains(logs.String(), "deprecated") || clientMessageWarned.Load() {
@@ -145,12 +146,12 @@ func TestAppEventNothingAnAppCanSendFails(t *testing.T) {
 		"not JSON":             {Type: wire.RTVITypeUIEvent, Data: wire.JSON(`{`)},
 	}
 	for name, msg := range cases {
-		if got, ok := ev.Parse(msg); ok || got != nil {
+		if got, ok := ev.Parse(context.Background(), msg); ok || got != nil {
 			t.Errorf("%s: Parse = %#v, %v", name, got, ok)
 		}
 	}
 	var nilSet *AppEvents
-	if got, ok := nilSet.Parse(uiEvent(t, "quantity_set", map[string]any{})); ok || got != nil || nilSet.Len() != 0 {
+	if got, ok := nilSet.Parse(context.Background(), uiEvent(t, "quantity_set", map[string]any{})); ok || got != nil || nilSet.Len() != 0 {
 		t.Errorf("nil set: Parse = %#v, %v", got, ok)
 	}
 }
@@ -159,12 +160,12 @@ func TestAppEventNothingAnAppCanSendFails(t *testing.T) {
 // payload that is not an object reads as {}.
 func TestAppEventOptionalFieldsMayBeLeftOut(t *testing.T) {
 	ev := testEvents(t)
-	got, ok := ev.Parse(uiEvent(t, "row_removed", map[string]any{"item_id": "li3"}))
+	got, ok := ev.Parse(context.Background(), uiEvent(t, "row_removed", map[string]any{"item_id": "li3"}))
 	if !ok || !reflect.DeepEqual(got, RowRemoved{ItemID: "li3"}) {
 		t.Fatalf("Parse = %#v, %v", got, ok)
 	}
 	reason := "duplicate"
-	got, ok = ev.Parse(uiEvent(t, "row_removed", map[string]any{"item_id": "li3", "reason": reason}))
+	got, ok = ev.Parse(context.Background(), uiEvent(t, "row_removed", map[string]any{"item_id": "li3", "reason": reason}))
 	if !ok || !reflect.DeepEqual(got, RowRemoved{ItemID: "li3", Reason: &reason}) {
 		t.Fatalf("Parse = %#v, %v", got, ok)
 	}
@@ -175,7 +176,7 @@ func TestAppEventOptionalFieldsMayBeLeftOut(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, ok := pings.Parse(uiEvent(t, "ping", "not an object")); !ok || got != (Ping{}) {
+	if got, ok := pings.Parse(context.Background(), uiEvent(t, "ping", "not an object")); !ok || got != (Ping{}) {
 		t.Fatalf("Parse = %#v, %v", got, ok)
 	}
 }
@@ -186,7 +187,7 @@ func TestAppEventASetReadsOnlyTheEventsItWasHanded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := narrow.Parse(uiEvent(t, "row_removed", map[string]any{"item_id": "li3"})); ok {
+	if _, ok := narrow.Parse(context.Background(), uiEvent(t, "row_removed", map[string]any{"item_id": "li3"})); ok {
 		t.Fatal("parsed an event it was not handed")
 	}
 	if narrow.Len() != 1 {
@@ -220,7 +221,7 @@ func TestAppEventTwoEventsAnsweringToOneNameIsAnError(t *testing.T) {
 
 // Python's alias: the json tag is the one wire name.
 func TestAppEventTheJSONTagIsTheWireKey(t *testing.T) {
-	got, ok := testEvents(t).Parse(uiEvent(t, "confirmed", map[string]any{"totalPaise": 4200}))
+	got, ok := testEvents(t).Parse(context.Background(), uiEvent(t, "confirmed", map[string]any{"totalPaise": 4200}))
 	if !ok || got != (OrderConfirmed{TotalPaise: 4200}) {
 		t.Fatalf("Parse = %#v, %v", got, ok)
 	}
@@ -239,11 +240,39 @@ func TestAppEventEmbeddedFields(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, ok := ev.Parse(uiEvent(t, "item_opened", map[string]any{"item_id": "li3", "tab": "specs"}))
+	got, ok := ev.Parse(context.Background(), uiEvent(t, "item_opened", map[string]any{"item_id": "li3", "tab": "specs"}))
 	if !ok || got != (ItemOpened{Item: Item{ItemID: "li3"}, Tab: "specs"}) {
 		t.Fatalf("Parse = %#v, %v", got, ok)
 	}
-	if _, ok := ev.Parse(uiEvent(t, "item_opened", map[string]any{"tab": "specs"})); ok {
+	if _, ok := ev.Parse(context.Background(), uiEvent(t, "item_opened", map[string]any{"tab": "specs"})); ok {
 		t.Fatal("a promoted required field may not be left out")
+	}
+}
+
+// Every line Parse logs carries the session of the ctx it is given (the
+// hook's), session_id and agent_id both, as Python's parse logs inside the
+// session's session_context.
+func TestAppEventLogLinesCarryTheSession(t *testing.T) {
+	clientMessageWarned.Store(false)
+	t.Cleanup(func() { clientMessageWarned.Store(false) })
+	logs := captureIdentityLogs(t)
+	ctx := WithSession(context.Background(), "sess-1", "agent-1")
+	ev := testEvents(t)
+	ev.Parse(ctx, uiEvent(t, "never_heard_of_it", map[string]any{}))
+	ev.Parse(ctx, clientMessage(t, "never_heard_of_it_either", map[string]any{}))
+	ev.Parse(ctx, uiEvent(t, "quantity_set", map[string]any{"item_id": 3}))
+	ev.Parse(ctx, clientMessage(t, "quantity_set", map[string]any{"item_id": "li3", "quantity": 5}))
+	for _, prefix := range []string{
+		"voqalize: no app event answers to this name", // ui-event: a warning
+		"voqalize: app event did not fit",
+		"'quantity_set' arrived on the deprecated 'client-message' envelope",
+	} {
+		line := logLine(t, logs, prefix)
+		if line["session_id"] != "sess-1" || line["agent_id"] != "agent-1" {
+			t.Errorf("%q: session_id %v, agent_id %v", prefix, line["session_id"], line["agent_id"])
+		}
+	}
+	if n := strings.Count(logs.String(), `"session_id": "sess-1", "agent_id": "agent-1"`); n != 4 {
+		t.Errorf("%d of 4 lines carry the session (the client-message debug line too):\n%s", n, logs)
 	}
 }

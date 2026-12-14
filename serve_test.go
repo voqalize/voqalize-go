@@ -884,3 +884,31 @@ func TestServeHookContextCarriesSession(t *testing.T) {
 	}
 	b.until("the hook", func() bool { return b.has("factory:"+want+":") && b.has("hook:true:"+want+":") })
 }
+
+// The lines the agent logs about a session outside its runner (closed,
+// serialize or send failed) carry the session's id from its context, as
+// the runner's own lines do, not only in the message text.
+func TestServeSessionLinesCarryTheSession(t *testing.T) {
+	logs := captureIdentityLogs(t)
+	b := newBoard(t)
+	fc := newFakeCortex(t, b)
+	run := startAgent(t, fc, recSessions(b, func(_ context.Context, f wire.Frame, a *recAdapter) {
+		if _, ok := f.(*wire.UserMessageFrame); ok {
+			a.em.Send(&wire.RTVIFrame{Type: wire.RTVITypeServerMessage, Data: wire.JSON("{")}) // no JSON: cannot be serialized
+		}
+	}), 0)
+	fc.leg(1)
+	s1 := sidOf("s1")
+	fc.send(s1, &wire.SessionStartFrame{TurnID: 1, SessionID: "s1", WireVersion: wire.WireVersion})
+	fc.send(s1, &wire.UserMessageFrame{TurnID: 2, Text: "hi"})
+	eventually(t, "the serialize failure", func() bool { return strings.Contains(logs.String(), "cortex: serialize failed") })
+	fc.send(s1, &wire.EndFrame{})
+	eventually(t, "the session map empties", func() bool { return run.sessionCount() == 0 })
+	eventually(t, "the closed line", func() bool { return strings.Contains(logs.String(), "cortex: closed session") })
+	want := sidString(s1)
+	for _, prefix := range []string{"cortex: opened session", "cortex: serialize failed for session", "cortex: closed session"} {
+		if line := logLine(t, logs, prefix); line["session_id"] != want {
+			t.Errorf("%q: session_id %v, want %s", prefix, line["session_id"], want)
+		}
+	}
+}
