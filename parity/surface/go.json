@@ -360,6 +360,12 @@
       "signature": "func(ctx context.Context, s *Session, idle UserIdle, out Speaker) error"
     },
     {
+      "id": "voqalize.JSONSchema",
+      "kind": "function",
+      "parent": "voqalize",
+      "signature": "func(v any) (voqalize/wire.JSON, error)"
+    },
+    {
       "id": "voqalize.LogOptions",
       "kind": "struct",
       "parent": "voqalize",

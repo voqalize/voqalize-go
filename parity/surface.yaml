@@ -1044,6 +1044,7 @@ items:
 #   to the interface, or a report rule for go_only types whose members are mapped).
 go_only:
   voqalize.BrainFactory: {reason: "the brain factory's type: a fresh brain per session, given the verified Identity (decision: the factory gets the identity; Python takes a Brain class or zero-argument callable)"}
+  voqalize.JSONSchema: {reason: "the public replacement for model_json_schema() on an Action/AppEvent subclass (Python's cli._declare renders it privately): a Go struct's JSON Schema in pydantic's form, read at run time; descriptions and enum values come from JSONSchemaDescription/JSONSchemaEnum methods and jsonschema tags"}
   voqalize.LogOptions: {reason: "options struct for NewLogHandler (configure_logging's keyword arguments level and json_logs): Go takes an options struct where Python takes keyword arguments"}
   voqalize.ErrUnsupported: {reason: "the sentinel errors.Is matches every *UnsupportedError (Python Unsupported) against (handoff mapping rules)"}
   voqalize.ErrorHandler.OnError: {reason: "the one method of the optional-hook interface; Python's Brain.on_error maps to the interface itself"}

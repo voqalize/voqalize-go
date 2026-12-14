@@ -356,6 +356,27 @@ type field struct {
 
 var fieldCache sync.Map // reflect.Type -> []field
 
+// Field is one field of a struct as encoding/json resolves it.
+type Field struct {
+	Name      string // the JSON key
+	Index     []int  // for reflect's FieldByIndex
+	OmitEmpty bool   // json:",omitempty"
+	OmitZero  bool   // json:",omitzero"
+	Quoted    bool   // json:",string" on a bool, number or string
+}
+
+// Fields is the JSON fields of struct type t in the order encoding/json (and
+// Marshal) writes them: embedded structs flattened, the dominant field per
+// name kept.
+func Fields(t reflect.Type) []Field {
+	fs := cachedFields(t)
+	out := make([]Field, len(fs))
+	for i, f := range fs {
+		out[i] = Field{Name: f.name, Index: slices.Clone(f.index), OmitEmpty: f.omitEmpty, OmitZero: f.omitZero, Quoted: f.quoted}
+	}
+	return out
+}
+
 func cachedFields(t reflect.Type) []field {
 	if f, ok := fieldCache.Load(t); ok {
 		return f.([]field)
