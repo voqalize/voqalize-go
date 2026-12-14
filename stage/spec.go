@@ -157,9 +157,9 @@ type MoveSpec struct {
 
 // Move returns this move as the director runs it.
 func (m MoveSpec) Move() Move {
-	args := make([]string, len(m.Args))
-	for i, a := range m.Args {
-		args[i] = a.Name
+	var args []string // nil when there are none, as the generated code writes it
+	for _, a := range m.Args {
+		args = append(args, a.Name)
 	}
 	return Move{
 		ID:      m.ID,
@@ -167,9 +167,18 @@ func (m MoveSpec) Move() Move {
 		Class:   m.Class,
 		Args:    args,
 		Say:     m.Say,
-		Claims:  slices.Clone(m.Claims),
-		Objects: slices.Clone(m.Objects),
+		Claims:  cloneOrNil(m.Claims),
+		Objects: cloneOrNil(m.Objects),
 	}
+}
+
+// cloneOrNil copies s, giving nil for an empty list, as generated code
+// writes a move with no claims or objects.
+func cloneOrNil(s []string) []string {
+	if len(s) == 0 {
+		return nil
+	}
+	return slices.Clone(s)
 }
 
 // FieldSpec is one field of a slice. A field the brain must never see is
