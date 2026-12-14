@@ -1,5 +1,12 @@
 package voqalize
 
+import (
+	"fmt"
+	"time"
+
+	"github.com/voqalize/voqalize-go/internal/brainjwt"
+)
+
 // BrainAudience is the audience every brain-connection token carries: a wire
 // constant, not a per-agent one. Every brain checks aud against it.
 const BrainAudience = "brain"
@@ -15,8 +22,20 @@ const BrainAudience = "brain"
 // Bearer <jwt>" header value. On failure it returns a nil map and an error
 // wrapping ErrSessionRejected. Deciding whether to serve the claims' agent_id
 // is the caller's (RunSession does it with ExpectAgent).
+//
+// It accepts what the Python SDK's verify_token accepts (PyJWT, no leeway):
+// iat and nbf, when present, must not be in the future, and numbers in the
+// claims are float64. The error reads "voqalize: session rejected:
+// unauthorized session <id>: <reason>".
 func VerifyToken(token, sessionID string, publicKeys []string) (map[string]any, error) {
-	panic("voqalize: not implemented")
+	if publicKeys == nil {
+		publicKeys = PublicKeys()
+	}
+	claims, err := brainjwt.Verify(token, sessionID, publicKeys, time.Now())
+	if err != nil {
+		return nil, fmt.Errorf("%w: unauthorized session %s: %v", ErrSessionRejected, sessionID, err)
+	}
+	return claims, nil
 }
 
 // PublicKeys returns the Voqalize public keys (PEM) the SDK verifies a
