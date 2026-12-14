@@ -303,6 +303,7 @@ items:
   voqalize.sdk.UserMessage.language: {status: pending, phase: 1, go: voqalize.UserMessage.Language}
   voqalize.sdk.UserMessage.text: {status: pending, phase: 1, go: voqalize.UserMessage.Text}
   voqalize.sdk.WireError: {status: pending, phase: 1, go: voqalize.WireError}
+  voqalize.sdk._portable.declare: {status: pending, phase: 4, go: voqalize/voice.NewTool, reason: "builds a Tool from a function; Go cannot read a func signature at runtime, so NewTool takes the name, description and input schema explicitly"}
   voqalize.sdk.configure_logging: {status: pending, phase: 2, go: voqalize.NewLogHandler, reason: "Go way: a slog.Handler rendering the session fields that the app installs (slog.SetDefault); no loguru sink"}
   voqalize.sdk.run_session: {status: pending, phase: 1, go: voqalize.RunSession, reason: "RunSession(ctx, ch Channel, newBrain, opts) (handoff mapping rules)"}
   voqalize.sdk.serve: {status: pending, phase: 2, go: voqalize.Serve, reason: "Serve(ctx, newBrain, ServeOptions{APIKey, CortexURL}) (handoff mapping rules)"}
@@ -712,6 +713,7 @@ items:
   voqalize.sdk.stage.Unkept.sentence: {status: pending, phase: 3, go: voqalize/stage.Unkept.Sentence}
   voqalize.sdk.stage.VERB_REACH: {status: pending, phase: 3, go: voqalize/stage.VerbReach}
   voqalize.sdk.stage.WINDOW: {status: pending, phase: 3, go: voqalize/stage.Window}
+  voqalize.sdk.stage.check.Finding.__str__: {status: pending, phase: 3, go: voqalize/stage.Finding.String, reason: "SDK-written text form of a finding; fmt.Stringer in Go"}
   voqalize.sdk.stage.cueable: {status: pending, phase: 3, go: voqalize/stage.Cueable}
   voqalize.sdk.stage.fold: {status: pending, phase: 3, go: voqalize/stage.Fold}
   voqalize.sdk.stage.landed_ask: {status: pending, phase: 3, go: voqalize/stage.LandedAsk}
@@ -812,6 +814,7 @@ items:
   voqalize.sdk.voice.VoiceCore: {status: pending, phase: 4, go: voqalize/voice.VoiceCore}
   voqalize.sdk.voice.VoiceCore._answer_now_request: {status: pending, phase: 4, go: voqalize/voice.Provider.AnswerNowRequest, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
   voqalize.sdk.voice.VoiceCore._call_name: {status: pending, phase: 4, go: voqalize/voice.Provider.CallName, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
+  voqalize.sdk.voice.VoiceCore._invoke_tool: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.InvokeTool, reason: "helper provider layers call on VoiceCore; exported so voqalize/gemini and voqalize/openai can call it"}
   voqalize.sdk.voice.VoiceCore._model_stream: {status: pending, phase: 4, go: voqalize/voice.Provider.ModelStream, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
   voqalize.sdk.voice.VoiceCore._new_model_turn: {status: pending, phase: 4, go: voqalize/voice.Provider.NewModelTurn, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
   voqalize.sdk.voice.VoiceCore._new_results_turn: {status: pending, phase: 4, go: voqalize/voice.Provider.NewResultsTurn, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
@@ -843,6 +846,12 @@ items:
   voqalize.sdk.voice.VoiceCore.say_line: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.SayLine, reason: "writes the line to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
   voqalize.sdk.voice.VoiceCore.session: {status: not_in_go, reason: "Python-only idiom: Go passes s *Session into every hook (D2), so a brain holds no session property"}
   voqalize.sdk.voice.VoiceCore.tools: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.Tools, reason: "returns []voice.Tool (provider-neutral tool) instead of a list of Python callables"}
+  voqalize.sdk.voice._RETRY_TEXT: {status: pending, phase: 4, go: voqalize/voice.RetryText, reason: "retry note text the provider layers share"}
+  voqalize.sdk.voice._SPOKEN_CALL_HEADS: {status: not_in_go, reason: "private spoken-call detection table; internal to the Go voice implementation"}
+  voqalize.sdk.voice._Unit: {status: not_in_go, reason: "private per-unit speech bookkeeping; internal state of the Go VoiceCore"}
+  voqalize.sdk.voice._looks_like_call: {status: not_in_go, reason: "private spoken-call detector; internal to the Go voice implementation"}
+  voqalize.sdk.voice._needs_result_now: {status: not_in_go, reason: "private twin of needs_result_now (mapped to voice.NeedsResultNow); Go has one function"}
+  voqalize.sdk.voice._require_async: {status: not_in_go, reason: "checks a Python tool is a coroutine function; Go has no sync/async split"}
   voqalize.sdk.voice.needs_result_now: {status: pending, phase: 4, go: voqalize/voice.NeedsResultNow, reason: "decorator becomes a voice.Tool option/wrapper (marks a tool whose result the model must get before speaking)"}
 
   # --- voqalize.sdk.wire (Go package voqalize/wire) ---
