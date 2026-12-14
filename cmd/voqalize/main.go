@@ -1,10 +1,20 @@
-// Command voqalize is the Go SDK's command line. It has two subcommands.
+// Command voqalize is the Go SDK's command line. It has three subcommands.
 //
 // types writes the TypeScript half of your app contract from the Action and
 // AppEvent types of a Go package, the same file Python's `voqalize types`
 // writes for the equivalent Python module, byte for byte:
 //
 //	voqalize types ./brain -o frontend/src/actions.gen.ts
+//
+// stage reads Stage Specs, as Python's `voqalize stage` does: gen writes a
+// spec out as the page's TypeScript (--ts), the page's JSON (--json) and the
+// prompt's cue lines (--prompt), byte for byte Python's, and the brain's
+// moves as Go (--go, --go-package; Python's --py writes Python); check lints
+// specs with Python's findings, output and exit codes; schema prints
+// stage.schema.json:
+//
+//	voqalize stage gen scene.json --go stagegen/moves.go --ts web/scene.gen.ts
+//	voqalize stage check scene.json
 //
 // conformance runs the conformance suite against a running brain and prints
 // a pass/fail report, with the same flags, output and exit code as the Python
@@ -62,7 +72,8 @@
 //   - Descriptions come from doc comments, and gofmt turns a doc comment's
 //     pair of backquotes into a curly quote: write one backquote (`x`)
 //     where a Python docstring writes two.
-//   - There is no --scene yet (it comes with the Stage tools).
+//   - --scene writes the Stage Spec's moves as Go (stage gen --go), where
+//     Python's writes them as Python.
 //
 // An instantiated generic struct is named as pydantic names the Python
 // generic model, by its type arguments' Python names (Box[string] is
@@ -90,20 +101,21 @@ func main() {
 }
 
 // rootUsage and rootHelp are argparse's for Python's `voqalize` parser,
-// with Go's two commands.
-const rootUsage = "usage: voqalize [-h] {types,conformance} ...\n"
+// with Go's three commands.
+const rootUsage = "usage: voqalize [-h] {types,stage,conformance} ...\n"
 
 const rootHelp = rootUsage + `
 Voqalize agent SDK developer tools.
 
 positional arguments:
-  {types,conformance}
-    types              generate TypeScript action and event types from a brain
-                       package
-    conformance        run the conformance suite against a brain
+  {types,stage,conformance}
+    types               generate TypeScript action and event types from a
+                        brain package
+    stage               Stage Spec tools: generate, check, schema
+    conformance         run the conformance suite against a brain
 
 options:
-  -h, --help           show this help message and exit
+  -h, --help            show this help message and exit
 `
 
 // run is the whole command, for tests: it returns the exit code.
@@ -113,7 +125,7 @@ options:
 // root help and exits 0; any other option is unrecognized, reported (after
 // the command's own arguments are parsed, with the command's unrecognized
 // ones) as "voqalize: error: unrecognized arguments: ..." under the root
-// usage, exit 2; no command, or one that is not types or conformance, is a
+// usage, exit 2; no command, or one that is not types, stage or conformance, is a
 // root usage error too.
 func run(args []string, stdout, stderr io.Writer) int {
 	var unknown []string
@@ -150,7 +162,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "stage":
 		return runStage(args[i+1:], unknown, stdout, stderr)
 	default:
-		return rootFail(stderr, fmt.Sprintf("argument command: invalid choice: %s (choose from 'types', 'conformance')", pyRepr(args[i])))
+		return rootFail(stderr, fmt.Sprintf("argument command: invalid choice: %s (choose from 'types', 'stage', 'conformance')", pyRepr(args[i])))
 	}
 }
 

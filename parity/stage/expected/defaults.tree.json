@@ -1,0 +1,78 @@
+{
+  "stage": 1,
+  "id": "defaults",
+  "moves": [
+    {
+      "id": "a.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        {
+          "name": "x"
+        }
+      ],
+      "say": "{show: X}"
+    },
+    {
+      "id": "a.go",
+      "class": "navigate",
+      "claims": [
+        "going"
+      ]
+    },
+    {
+      "id": "b.go",
+      "class": "navigate",
+      "args": [
+        {
+          "name": "n",
+          "type": "integer",
+          "default": 1.0
+        },
+        {
+          "name": "m",
+          "type": "number",
+          "default": 1
+        },
+        {
+          "name": "on",
+          "type": "boolean",
+          "default": 1
+        }
+      ],
+      "objects": [
+        "page"
+      ]
+    }
+  ],
+  "slices": [
+    {
+      "id": "s",
+      "fields": [
+        {
+          "name": "f"
+        },
+        {
+          "name": "g",
+          "type": "array",
+          "items": {}
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "s.x",
+      "slice": "s"
+    }
+  ],
+  "plugins": [
+    {
+      "name": "p",
+      "major": 1,
+      "side": "page",
+      "class": "look",
+      "deadline_ms": 10
+    }
+  ]
+}

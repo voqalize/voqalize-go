@@ -1,0 +1,3 @@
+parity/stage/specs/names.json: 7 moves, 2 cues; a8b72b99978e
+  warning: id: no event changes this slice: it always reads unknown
+0 errors, 1 warning

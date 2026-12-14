@@ -1,0 +1,6 @@
+parity/stage/specs/demo_cannonhome.json: 15 moves, 6 cues; b4e528b6f992
+  warning: filter_listing: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: open_product: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: start_checkout: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: fill_checkout: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+0 errors, 4 warnings

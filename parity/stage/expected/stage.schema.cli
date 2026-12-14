@@ -1,0 +1,3 @@
+$ voqalize stage schema -o parity/stage/expected/stage.schema.json
+[exit 0]
+stage.schema.json → parity/stage/expected/stage.schema.json

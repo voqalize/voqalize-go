@@ -1,0 +1,3 @@
+parity/stage/specs/demo_property.json: 9 moves, 1 cue; 0cb6a031857e
+  warning: visit.fill: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+0 errors, 1 warning

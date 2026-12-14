@@ -1,0 +1,5 @@
+parity/stage/specs/demo_explora.json: 9 moves, 2 cues; a830ff360825
+  warning: explora.navigate: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: explora.twin: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+  warning: explora.send_enquiry: a move that changes the page with no claims or objects: a reply promising it and never sending it goes unnoticed
+0 errors, 3 warnings

@@ -1,0 +1,53 @@
+{
+  "stage": 1,
+  "id": "watch_kit",
+  "slices": [
+    {
+      "id": "view",
+      "fields": [
+        {
+          "name": "thing"
+        },
+        {
+          "name": "label"
+        }
+      ]
+    },
+    {
+      "id": "form",
+      "fields": [
+        {
+          "name": "form"
+        },
+        {
+          "name": "filled",
+          "type": "array"
+        },
+        {
+          "name": "missing",
+          "type": "array"
+        },
+        {
+          "name": "left",
+          "type": "integer"
+        },
+        {
+          "name": "done",
+          "type": "boolean"
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "view.changed",
+      "slice": "view",
+      "op": "set"
+    },
+    {
+      "id": "form.changed",
+      "slice": "form",
+      "op": "set"
+    }
+  ]
+}

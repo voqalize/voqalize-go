@@ -1,0 +1,5 @@
+{filter: Facet | Option} as you name a filter of the listing in front, one per sentence; {filter: Facet | Option, Option} for several options of one filter.
+{sort: price_asc} as you say how the listing is ordered: price_asc, price_desc, relevance or newest.
+{compare: 1 | 3} as you set products of the listing side by side, by their place in it, two to four.
+{variant: Option | Value} as you pick an option of the product in front, such as its size or weight.
+{cart} as you point them to their cart; it opens.

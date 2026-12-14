@@ -1,0 +1,861 @@
+{
+  "$schema": "../../sdk/js/stage/stage.schema.json",
+  "stage": 1,
+  "id": "agroplanet",
+  "languages": [
+    "es",
+    "en"
+  ],
+  "kits": [
+    {
+      "id": "commerce",
+      "major": 1,
+      "moves": [
+        "commerce.filter",
+        "commerce.sort",
+        "commerce.search",
+        "commerce.cart_add",
+        "commerce.cart_update",
+        "commerce.cart_show"
+      ]
+    }
+  ],
+  "moves": [
+    {
+      "id": "page.open",
+      "verb": "page",
+      "class": "navigate",
+      "args": [
+        {
+          "name": "path",
+          "doc": "A path on www.agroplanet.cl: /, /nuestras-tiendas, /politica-despacho, /categoria/<slug>/<code>, /marca/<brand>, /producto/<slug>/<sku>."
+        }
+      ],
+      "say": "{page: /path} at the start of the sentence that takes them there.",
+      "claims": [
+        "te llevo a",
+        "vamos a",
+        "abro la página",
+        "taking you to",
+        "opening the page"
+      ],
+      "objects": [
+        "page",
+        "página"
+      ],
+      "doc": "Open a page of the store, inside the app (no reload)."
+    },
+    {
+      "id": "page.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        {
+          "name": "target",
+          "doc": "A heading, section or card title exactly as the page writes it."
+        },
+        {
+          "name": "path",
+          "optional": true,
+          "doc": "The page it is on, when it is not the one in front; it is opened first."
+        }
+      ],
+      "say": "{show: Heading} as you start talking about a part of the page.",
+      "doc": "Scroll to a heading, section or card on the page in front and ring it."
+    },
+    {
+      "id": "page.faq",
+      "verb": "faq",
+      "class": "look",
+      "args": [
+        {
+          "name": "question",
+          "doc": "The panel's title as the page writes it."
+        },
+        {
+          "name": "path",
+          "optional": true
+        }
+      ],
+      "say": "{faq: Question} as you answer from one of the page's panels.",
+      "doc": "Open one panel of a policy page's accordion (Cambios y devoluciones, Despacho, Garantía) and ring its answer."
+    },
+    {
+      "id": "menu.open",
+      "verb": "menu",
+      "class": "look",
+      "args": [
+        {
+          "name": "category",
+          "doc": "A top category as the menu writes it: Baterías, Rodamientos, Lubricantes Y Fluidos, Repuestos De Tractor…"
+        }
+      ],
+      "say": "{menu: Category} as you walk them through what a top category holds.",
+      "doc": "Open Todas las categorías and hover the category, so its flyout of subcategories shows, and ring it. Closes by itself on the next move."
+    },
+    {
+      "id": "product.tab",
+      "verb": "tab",
+      "class": "look",
+      "args": [
+        {
+          "name": "tab",
+          "enum": [
+            "details",
+            "specs",
+            "photos",
+            "zoom",
+            "price",
+            "docs",
+            "related"
+          ]
+        }
+      ],
+      "say": "{tab: specs} as you talk about the product's specifications; details (Detalle del Producto), photos, zoom (the big photo), price, docs (its Hoja de Seguridad and Ficha Técnica) or related (Complemente su compra) likewise.",
+      "doc": "On the product page in front, scroll to Detalle del Producto or Especificaciones, step through the gallery, open the big photo (the page's own zoom), ring the price and its buttons, ring the data sheets' Descargar rows (never opened: each is a PDF in a new tab), or scroll to the Complemente su compra carousel and ring it. A product without data sheets or related products is refused, saying so."
+    },
+    {
+      "id": "filter_listing",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "category_path",
+          "doc": "/categoria/<slug>/<code> from the category list, or /busqueda/<words> for a search."
+        },
+        {
+          "name": "filters",
+          "type": "array",
+          "optional": true,
+          "doc": "Each \"Facet: Option\" exactly as the listing writes them (\"Marca: LUBRITEK\", \"Viscosidad: 15W40\", \"Precio: $10.000 - $49.999\"); several options of one facet as separate entries. A month's campaign switch (\"Agrofertas Octubre\") is \"Campaña: Agrofertas Octubre\": its toggle is switched on."
+        },
+        {
+          "name": "sort",
+          "enum": [
+            "price_asc",
+            "price_desc",
+            "relevance"
+          ],
+          "optional": true
+        },
+        {
+          "name": "remove",
+          "type": "array",
+          "optional": true,
+          "doc": "Filters to take off, each \"Facet: Option\" as it is on (\"Marca: LUBRITEK\"): its checkbox unticked, in place."
+        },
+        {
+          "name": "clear",
+          "type": "boolean",
+          "optional": true,
+          "doc": "True to take every filter off with the listing's own \"Borrar Filtros\", in place."
+        },
+        {
+          "name": "page",
+          "type": "integer",
+          "optional": true,
+          "doc": "The listing's page to show, 1 for the first, by its own page links (40 products a page; 20 on a brand page)."
+        }
+      ],
+      "claims": [
+        "filtrando por",
+        "filtro por",
+        "filtering by"
+      ],
+      "objects": [
+        "filter",
+        "filtro",
+        "filtros"
+      ],
+      "doc": "Go to the listing at category_path (in the app, if it is not the one in front), take off the filters asked (or Borrar Filtros), then tick each filter with the listing's own checkbox (a campaign with its own switch), one at a time, waiting for the grid to settle; then the sort and the page. A filter already on stays on; only the options named are ticked. Reports listing.shown and listing.filtered."
+    },
+    {
+      "id": "open_product",
+      "class": "navigate",
+      "args": [
+        {
+          "name": "path",
+          "doc": "/producto/<slug>/<sku>."
+        },
+        {
+          "name": "tab",
+          "enum": [
+            "details",
+            "specs",
+            "photos",
+            "zoom",
+            "price",
+            "docs",
+            "related"
+          ],
+          "optional": true
+        }
+      ],
+      "claims": [
+        "abro el producto",
+        "te muestro el",
+        "opening the",
+        "let me open"
+      ],
+      "objects": [
+        "product",
+        "producto"
+      ],
+      "doc": "Open the product at path (in the app), then the section named. Reports product.shown, then product.checked from the store's live read."
+    },
+    {
+      "id": "find_products",
+      "class": "look",
+      "args": [
+        {
+          "name": "query",
+          "optional": true,
+          "doc": "Words to search the catalogue for, in Spanish: \"batería 12v 100ah\", \"cuchilla rotofresa\"."
+        },
+        {
+          "name": "category_code",
+          "optional": true,
+          "doc": "A category code from the category list (AG100, 1000902)."
+        },
+        {
+          "name": "brand",
+          "optional": true
+        },
+        {
+          "name": "sort",
+          "enum": [
+            "price_asc",
+            "price_desc",
+            "relevance"
+          ],
+          "optional": true
+        }
+      ],
+      "doc": "Read the store's own catalogue search in the visitor's browser, without moving the page: up to eight products with their live prices, offers and stock, and how many match. When the words find nothing and the store suggests a spelling, it searches that once instead and says so. Reports products_found."
+    },
+    {
+      "id": "check_prices",
+      "class": "look",
+      "args": [
+        {
+          "name": "paths",
+          "type": "array",
+          "doc": "Up to six /producto/<slug>/<sku> paths."
+        }
+      ],
+      "doc": "Read the live price, the offer the cart applies and the stock of these products in the visitor's browser. Moves nothing. Reports prices_read."
+    },
+    {
+      "id": "check_stock",
+      "class": "look",
+      "args": [
+        {
+          "name": "path",
+          "doc": "/producto/<slug>/<sku>."
+        },
+        {
+          "name": "store",
+          "optional": true,
+          "doc": "A store's name as /nuestras-tiendas writes it, or a city."
+        }
+      ],
+      "doc": "Read the product's stock online and in the stores that report it, in the visitor's browser. Moves nothing. Reports stock_read."
+    },
+    {
+      "id": "check_fit",
+      "class": "look",
+      "args": [
+        {
+          "name": "path",
+          "doc": "/producto/<slug>/<sku>."
+        },
+        {
+          "name": "brand",
+          "optional": true,
+          "doc": "The tractor's make, as said: \"Massey Ferguson\", \"John Deere\"."
+        },
+        {
+          "name": "model",
+          "optional": true,
+          "doc": "Its model, as said: \"290\", \"5403\"."
+        },
+        {
+          "name": "year",
+          "optional": true,
+          "doc": "Its year: \"1985\"."
+        }
+      ],
+      "doc": "Read which tractors the store's catalogue lists the part for (its compatibility records: make, then model, year and engine), in the visitor's browser; with a make, model or year, whether that machine is among them. The product page shows none of it. Moves nothing; rings the product's name when it is in front. Reports fit_read."
+    },
+    {
+      "id": "stores.show",
+      "verb": "store",
+      "class": "look",
+      "args": [
+        {
+          "name": "name",
+          "doc": "A store's name or city as /nuestras-tiendas writes it."
+        }
+      ],
+      "say": "{store: Name} as you talk about one of the stores.",
+      "doc": "On /nuestras-tiendas (opened first if needed), find the store's card, scroll to it and ring it. Reports store_shown."
+    },
+    {
+      "id": "start_quote",
+      "class": "confirmed",
+      "claims": [
+        "te llevo a cotizar",
+        "vamos a cotizar",
+        "taking you to the quote"
+      ],
+      "objects": [
+        "cotización",
+        "quote"
+      ],
+      "doc": "From the cart (/carro, opened first) press Cotizar and stop on the Formulario de cotización (/cotizacion). Agroplanet sells by quote: there is no online payment. Reports quote.changed."
+    },
+    {
+      "id": "fill_quote",
+      "class": "confirmed",
+      "args": [
+        {
+          "name": "name",
+          "optional": true,
+          "doc": "Nombre Completo / Razón Social."
+        },
+        {
+          "name": "phone",
+          "optional": true,
+          "doc": "Teléfono, digits as they said them."
+        },
+        {
+          "name": "email",
+          "optional": true
+        },
+        {
+          "name": "region",
+          "optional": true,
+          "doc": "A Chilean región as the form lists it (Metropolitana, Maule…)."
+        },
+        {
+          "name": "commune",
+          "optional": true,
+          "doc": "A comuna of that región."
+        },
+        {
+          "name": "street",
+          "optional": true
+        },
+        {
+          "name": "number",
+          "optional": true
+        },
+        {
+          "name": "unit",
+          "optional": true,
+          "doc": "Dpto / casa / Oficina."
+        },
+        {
+          "name": "notes",
+          "optional": true,
+          "doc": "Notas sobre tu cotización."
+        }
+      ],
+      "claims": [
+        "lo anoto en el formulario",
+        "completo el formulario",
+        "filling in the form"
+      ],
+      "objects": [
+        "formulario",
+        "form"
+      ],
+      "doc": "On the Formulario de cotización (/cotizacion), type each field given, once the visitor said yes. Never the RUT, never Crear cotización: those are the visitor's. Reports quote.changed."
+    },
+    {
+      "id": "commerce.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "facet",
+          "doc": "The filter as the listing names it: Tamaño, Color."
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "doc": "One option as the listing writes it, or several joined by commas."
+        },
+        {
+          "name": "path",
+          "optional": true,
+          "doc": "The listing's path, when it is not the one in front; it is opened first."
+        }
+      ],
+      "say": "{filter: Facet | Option} as you name a filter of the listing in front, one per sentence; {filter: Facet | Option, Option} for several options of one filter.",
+      "claims": [
+        "filtering by",
+        "filtro por",
+        "filtrando por"
+      ],
+      "objects": [
+        "filter",
+        "filtro"
+      ],
+      "doc": "Apply one filter of the listing in front, one option or several of it, with the listing's own control."
+    },
+    {
+      "id": "commerce.sort",
+      "verb": "sort",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "order",
+          "enum": [
+            "price_asc",
+            "price_desc",
+            "relevance",
+            "newest"
+          ]
+        },
+        {
+          "name": "path",
+          "optional": true,
+          "doc": "The listing's path, when it is not the one in front; it is opened first."
+        }
+      ],
+      "say": "{sort: price_asc} as you say how the listing is ordered: price_asc, price_desc, relevance or newest.",
+      "claims": [
+        "sorting by",
+        "ordenando por",
+        "ordeno por"
+      ],
+      "doc": "Order the listing in front."
+    },
+    {
+      "id": "commerce.search",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "query",
+          "doc": "The words to type, in the store's language."
+        },
+        {
+          "name": "open_index",
+          "type": "integer",
+          "optional": true,
+          "doc": "Open the suggestion at this place, 0 for the first."
+        }
+      ],
+      "claims": [
+        "searching for",
+        "buscando",
+        "busco"
+      ],
+      "objects": [
+        "search",
+        "busqueda"
+      ],
+      "doc": "Type into the store's own search box at a human pace and let its suggestions open; open one when asked."
+    },
+    {
+      "id": "commerce.cart_add",
+      "class": "confirmed",
+      "args": [
+        {
+          "name": "path",
+          "doc": "The item's path; it is opened first when it is not in front."
+        },
+        {
+          "name": "qty",
+          "type": "integer",
+          "default": 1
+        }
+      ],
+      "claims": [
+        "adding * to your cart",
+        "agrego * al carro",
+        "agregando * al carro"
+      ],
+      "objects": [
+        "cart",
+        "carro",
+        "carrito"
+      ],
+      "doc": "Add an item to the cart, once the visitor said yes. Never the checkout."
+    },
+    {
+      "id": "commerce.cart_update",
+      "class": "confirmed",
+      "args": [
+        {
+          "name": "path"
+        },
+        {
+          "name": "qty",
+          "type": "integer",
+          "doc": "0 takes it out."
+        }
+      ],
+      "claims": [
+        "changing * in your cart",
+        "cambio * en el carro"
+      ],
+      "objects": [
+        "cart",
+        "carro",
+        "carrito"
+      ],
+      "doc": "Set how many of a cart line they have, or take it out, once the visitor said yes. Never the checkout."
+    },
+    {
+      "id": "commerce.cart_show",
+      "verb": "cart",
+      "class": "look",
+      "args": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "default": true
+        }
+      ],
+      "say": "{cart} as you point them to their cart; it opens.",
+      "claims": [
+        "opening your cart",
+        "opening the cart",
+        "abro el carro",
+        "abro tu carro",
+        "abro el carrito",
+        "te muestro el carro"
+      ],
+      "doc": "Open the cart's drawer or page, or close it. As a cue, {cart} opens it; closing is a tool's."
+    }
+  ],
+  "slices": [
+    {
+      "id": "product",
+      "fields": [
+        {
+          "name": "path"
+        },
+        {
+          "name": "sku",
+          "optional": true
+        },
+        {
+          "name": "name"
+        },
+        {
+          "name": "brand",
+          "optional": true
+        },
+        {
+          "name": "maker_code",
+          "optional": true,
+          "doc": "Código Fabricante."
+        },
+        {
+          "name": "price",
+          "type": "number",
+          "optional": true,
+          "doc": "The price the page shows, CLP."
+        },
+        {
+          "name": "regular_price",
+          "type": "number",
+          "optional": true,
+          "doc": "The struck price when there is a discount, CLP."
+        },
+        {
+          "name": "discount",
+          "type": "integer",
+          "optional": true,
+          "doc": "Percent off: the struck price's, or the store's offer (offer_price)."
+        },
+        {
+          "name": "offer_price",
+          "type": "number",
+          "optional": true,
+          "doc": "The store's offer price, CLP: the page shows price, the cart's subtotal applies this."
+        },
+        {
+          "name": "price_hidden",
+          "type": "boolean",
+          "optional": true,
+          "doc": "The page says Confirmar precio en tienda instead of a price."
+        },
+        {
+          "name": "stock",
+          "optional": true,
+          "doc": "inStock, lowStock or outOfStock."
+        },
+        {
+          "name": "stock_level",
+          "type": "integer",
+          "optional": true
+        },
+        {
+          "name": "description",
+          "optional": true,
+          "doc": "Detalle del Producto, trimmed."
+        },
+        {
+          "name": "label",
+          "optional": true,
+          "doc": "The badge over the brand, as written (\"Venta en Verde\")."
+        },
+        {
+          "name": "category",
+          "optional": true,
+          "doc": "Its place in the store, the breadcrumb: \"Maquinaria > Tractor para Venta > 25 HP\"."
+        },
+        {
+          "name": "specs",
+          "type": "array",
+          "fields": [
+            {
+              "name": "label"
+            },
+            {
+              "name": "value"
+            }
+          ],
+          "doc": "Especificaciones, in order."
+        },
+        {
+          "name": "equivalents",
+          "type": "array",
+          "fields": [
+            {
+              "name": "label"
+            },
+            {
+              "name": "value"
+            }
+          ],
+          "optional": true,
+          "doc": "Equivalencias: each row (\"Equivalencia OEM\") and its codes, as written."
+        },
+        {
+          "name": "docs",
+          "type": "array",
+          "optional": true,
+          "doc": "Its data sheets by their row's name (\"Hoja de Seguridad\", \"Ficha Técnica\")."
+        },
+        {
+          "name": "related",
+          "type": "array",
+          "fields": [
+            {
+              "name": "name"
+            },
+            {
+              "name": "path"
+            },
+            {
+              "name": "price",
+              "type": "number",
+              "optional": true
+            }
+          ],
+          "optional": true,
+          "doc": "Complemente su compra: the products its carousel shows."
+        },
+        {
+          "name": "source",
+          "enum": [
+            "page",
+            "api"
+          ],
+          "doc": "page: read from the page; api: the store's live read."
+        }
+      ],
+      "doc": "the product page in front: its name, price, stock and specifications"
+    },
+    {
+      "id": "quote",
+      "fields": [
+        {
+          "name": "step",
+          "enum": [
+            "form",
+            "done",
+            "other"
+          ]
+        },
+        {
+          "name": "filled",
+          "type": "array",
+          "optional": true,
+          "doc": "Field names: name, rut, phone, email, region, commune, street, number, unit, notes."
+        },
+        {
+          "name": "missing",
+          "type": "array",
+          "optional": true,
+          "doc": "Required field names still empty."
+        },
+        {
+          "name": "items",
+          "type": "integer",
+          "optional": true,
+          "doc": "Products in the Resumen del Pedido."
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "optional": true,
+          "doc": "The Total the summary shows, CLP."
+        }
+      ],
+      "doc": "the Formulario de cotización: which fields are filled and which are still missing (names only, never the values)"
+    },
+    {
+      "id": "listing",
+      "fields": [
+        {
+          "name": "path"
+        },
+        {
+          "name": "title"
+        },
+        {
+          "name": "count",
+          "type": "integer",
+          "optional": true
+        },
+        {
+          "name": "filters",
+          "type": "array",
+          "fields": [
+            {
+              "name": "facet"
+            },
+            {
+              "name": "on",
+              "type": "array"
+            },
+            {
+              "name": "options",
+              "type": "array"
+            }
+          ]
+        },
+        {
+          "name": "sort",
+          "optional": true
+        },
+        {
+          "name": "items",
+          "type": "array",
+          "fields": [
+            {
+              "name": "path"
+            },
+            {
+              "name": "name"
+            },
+            {
+              "name": "price",
+              "type": "number",
+              "optional": true
+            },
+            {
+              "name": "regular_price",
+              "type": "number",
+              "optional": true,
+              "doc": "The price before a discount."
+            }
+          ]
+        }
+      ],
+      "doc": "the listing in front: its title, how many it shows, the filters on and offered, the order, the first items"
+    },
+    {
+      "id": "cart",
+      "fields": [
+        {
+          "name": "count",
+          "type": "integer"
+        },
+        {
+          "name": "subtotal",
+          "type": "number",
+          "optional": true
+        },
+        {
+          "name": "items",
+          "type": "array",
+          "fields": [
+            {
+              "name": "path"
+            },
+            {
+              "name": "name"
+            },
+            {
+              "name": "qty",
+              "type": "integer"
+            },
+            {
+              "name": "price",
+              "type": "number",
+              "optional": true
+            }
+          ]
+        },
+        {
+          "name": "free_shipping_left",
+          "type": "number",
+          "optional": true,
+          "doc": "What is left to spend for free shipping, when the store says."
+        }
+      ],
+      "doc": "what is in their cart: each line, how many, the subtotal"
+    }
+  ],
+  "events": [
+    {
+      "id": "product.shown",
+      "slice": "product",
+      "op": "set",
+      "note": "{by} opened the product {name}",
+      "doc": "A product page came up, read from the page."
+    },
+    {
+      "id": "product.checked",
+      "slice": "product",
+      "op": "set",
+      "doc": "The store's live read of the product in front: its price and stock now."
+    },
+    {
+      "id": "quote.changed",
+      "slice": "quote",
+      "op": "set",
+      "doc": "The quote form on load and after a change; the brain writes its own line."
+    },
+    {
+      "id": "listing.shown",
+      "slice": "listing",
+      "op": "set",
+      "note": "{by} opened the listing {title}: {count} products"
+    },
+    {
+      "id": "listing.filtered",
+      "slice": "listing",
+      "op": "set",
+      "note": "{by} changed the listing's filters: {count} products"
+    },
+    {
+      "id": "listing.sorted",
+      "slice": "listing",
+      "op": "set",
+      "note": "{by} sorted the listing"
+    },
+    {
+      "id": "cart.changed",
+      "slice": "cart",
+      "op": "set",
+      "note": "{by} changed the cart: {count} items"
+    }
+  ]
+}

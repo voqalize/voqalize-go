@@ -1,0 +1,483 @@
+{
+  "$schema": "../../../../../sdk/js/stage/stage.schema.json",
+  "stage": 1,
+  "id": "fernhollow",
+  "languages": [
+    "en"
+  ],
+  "kits": [
+    {
+      "id": "watch",
+      "major": 1,
+      "events": {
+        "view.changed": {
+          "react": "speak",
+          "ask": "offer to fill it in, one short line"
+        }
+      }
+    }
+  ],
+  "moves": [
+    {
+      "id": "returns.select_item",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "product_id",
+          "doc": "The order line's product id, as start_return gives it."
+        },
+        {
+          "name": "qty",
+          "type": "integer",
+          "default": 1,
+          "doc": "How many to return, 1 up to the number ordered (a numeral, \"1\", is read as 1); 0 takes the item off the return."
+        }
+      ],
+      "objects": [
+        "item",
+        "return"
+      ],
+      "doc": "On an order's return form, tick an item of the order and set how many go back; opens the items step first when the form is on another one. 0 takes the item off. Refused with the order's items when the product is not on it."
+    },
+    {
+      "id": "returns.fill",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "field",
+          "doc": "A field of the return form by its name: reason, condition, resolution, exchange_variant_<product_id>, collection, pickup_window."
+        },
+        {
+          "name": "value",
+          "doc": "One of the field's values as the form names them: doesnt_suit_room, unused_in_packaging, refund, pickup, weekday_morning; for exchange_variant_<product_id> the option value, Walnut."
+        }
+      ],
+      "objects": [
+        "form",
+        "field",
+        "return"
+      ],
+      "doc": "On an order's return form, ring one choice and choose it, as a tap does; the step that holds the field opens first (once the steps before it are complete). Nothing on the form is chosen before the shopper says it. Refused, with the field's values, when the value is not one of them, or naming what an earlier step still needs."
+    },
+    {
+      "id": "returns.open_step",
+      "class": "look",
+      "args": [
+        {
+          "name": "step",
+          "type": "integer",
+          "doc": "A step already reached, 1 to 5: 1 items, 2 reason, 3 resolution, 4 collection, 5 review."
+        }
+      ],
+      "doc": "Open a step of the return form the form has already reached, and ring it."
+    },
+    {
+      "id": "returns.next_step",
+      "class": "reversible",
+      "objects": [
+        "step",
+        "return"
+      ],
+      "doc": "Validate the step in front like the Continue button and move to the next one. Refused, naming the missing fields."
+    },
+    {
+      "id": "orders.open",
+      "class": "look",
+      "args": [
+        {
+          "name": "order_number",
+          "doc": "An order's number, FH-31207."
+        }
+      ],
+      "objects": [
+        "order"
+      ],
+      "doc": "On the orders page, select one order: its status, items and the actions its status allows show, ringed."
+    },
+    {
+      "id": "orders.show_slots",
+      "class": "look",
+      "args": [
+        {
+          "name": "order_number",
+          "doc": "The order's number, FH-31207."
+        }
+      ],
+      "objects": [
+        "delivery",
+        "order"
+      ],
+      "doc": "On a packed order, press Change delivery day: the picker opens with the days it can move to, ringed. Refused when the order cannot move."
+    },
+    {
+      "id": "orders.reschedule",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "order_number",
+          "doc": "The order's number, FH-31207."
+        },
+        {
+          "name": "slot",
+          "doc": "One of the order's authored delivery slots by id, d3-morning."
+        }
+      ],
+      "claims": [
+        "moved your delivery",
+        "moving your delivery"
+      ],
+      "objects": [
+        "delivery",
+        "order"
+      ],
+      "doc": "Open the order's delivery-day picker, ring the day and choose it, as a tap and Save do. Refused when the order cannot move (it is on the way or delivered) or the slot is not one it offers, with the slots it does offer."
+    },
+    {
+      "id": "orders.cancel",
+      "class": "confirmed",
+      "args": [
+        {
+          "name": "order_number",
+          "doc": "The order's number, FH-31207."
+        }
+      ],
+      "claims": [
+        "cancelling your order",
+        "cancelled your order"
+      ],
+      "objects": [
+        "order"
+      ],
+      "doc": "Cancel a packed order, as Cancel order and its confirmation do, once the shopper has said yes. Refused once the order is on the way or delivered."
+    },
+    {
+      "id": "orders.request_earlier",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "order_number",
+          "doc": "The order's number, FH-31188."
+        }
+      ],
+      "objects": [
+        "delivery",
+        "order"
+      ],
+      "doc": "On an order that is on the way, press Request an earlier delivery: a request to the driver, never a promise. Refused when the order is not on the way."
+    },
+    {
+      "id": "orders.start_return",
+      "class": "navigate",
+      "args": [
+        {
+          "name": "order_number",
+          "doc": "The order's number, FH-31042."
+        }
+      ],
+      "objects": [
+        "return",
+        "order"
+      ],
+      "doc": "On a delivered order, press Start a return: that order's return form opens on its first step, nothing chosen. Refused when the order is not delivered yet or is outside the 30-day window."
+    },
+    {
+      "id": "gifts.set",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "recipient",
+          "enum": [
+            "partner",
+            "parent",
+            "sibling",
+            "friend",
+            "host",
+            "colleague"
+          ],
+          "optional": true,
+          "doc": "Who it is for, by the gift edit's id."
+        },
+        {
+          "name": "occasion",
+          "enum": [
+            "housewarming",
+            "birthday",
+            "thank_you",
+            "wedding",
+            "just_because"
+          ],
+          "optional": true,
+          "doc": "The occasion, by the gift edit's id."
+        },
+        {
+          "name": "budget",
+          "type": "integer",
+          "optional": true,
+          "doc": "A budget chip in dollars: 30, 50, 80, 100, 150, 250 or 500; 0 is No limit."
+        }
+      ],
+      "objects": [
+        "gift",
+        "edit"
+      ],
+      "doc": "On the gift edit, ring each control given and set it, one after another, as taps do; the short list shows once who, the occasion and the budget (or No limit) are all set. Refused with the chips when a budget is not one of them."
+    },
+    {
+      "id": "kiosk.start",
+      "class": "reversible",
+      "objects": [
+        "kiosk"
+      ],
+      "doc": "On the showroom kiosk, leave the attract screen for the first question, as a tap on it does."
+    },
+    {
+      "id": "kiosk.answer",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "question",
+          "enum": [
+            "room",
+            "feel",
+            "budget"
+          ],
+          "doc": "A kiosk question by its id."
+        },
+        {
+          "name": "value",
+          "doc": "One of its option values as content/kiosk.json names them: living, warm_wood, 400."
+        }
+      ],
+      "objects": [
+        "kiosk"
+      ],
+      "doc": "On the kiosk, ring an option tile and choose it; after the third answer the three picks and the QR code show. Refused with the options when the value is not one of them."
+    },
+    {
+      "id": "kiosk.restart",
+      "class": "reversible",
+      "objects": [
+        "kiosk"
+      ],
+      "doc": "Clear the kiosk's answers and go back to the attract screen, as Start over does."
+    }
+  ],
+  "slices": [
+    {
+      "id": "returns_form",
+      "fields": [
+        {
+          "name": "order_number",
+          "optional": true,
+          "doc": "The order the return is for, FH-31042."
+        },
+        {
+          "name": "step",
+          "type": "integer",
+          "optional": true,
+          "doc": "The step in front, 1 to 5: 1 items, 2 reason, 3 resolution, 4 collection, 5 review."
+        },
+        {
+          "name": "field",
+          "optional": true,
+          "doc": "The field that just changed, by name."
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "doc": "Its value as the form names it (refund, doesnt_suit_room, a qty), or empty when cleared."
+        },
+        {
+          "name": "filled",
+          "type": "array",
+          "doc": "The names of the fields that hold something."
+        },
+        {
+          "name": "reference",
+          "optional": true,
+          "doc": "The return's reference, once submitted: RT-31042-1."
+        }
+      ],
+      "doc": "an order's return form: the order, the step in front, the field that just changed and its value (choices only, never personal data), and which fields hold something"
+    },
+    {
+      "id": "gift_edit",
+      "fields": [
+        {
+          "name": "recipient",
+          "optional": true
+        },
+        {
+          "name": "occasion",
+          "optional": true
+        },
+        {
+          "name": "budget",
+          "type": "integer",
+          "optional": true
+        }
+      ],
+      "doc": "the gift edit's controls: who it is for, the occasion and the budget chip"
+    },
+    {
+      "id": "orders",
+      "fields": [
+        {
+          "name": "order_number",
+          "optional": true
+        },
+        {
+          "name": "slot",
+          "optional": true
+        },
+        {
+          "name": "status",
+          "optional": true,
+          "doc": "packed, on_the_way, delivered or cancelled"
+        }
+      ],
+      "doc": "the orders page: the order selected, its delivery slot by id, and what was just done to it"
+    },
+    {
+      "id": "kiosk",
+      "fields": [
+        {
+          "name": "screen",
+          "optional": true
+        },
+        {
+          "name": "question",
+          "optional": true
+        },
+        {
+          "name": "value",
+          "optional": true
+        }
+      ],
+      "doc": "the showroom kiosk: the screen it is on (attract, room, feel, budget, picks) and the answer just given"
+    },
+    {
+      "id": "view",
+      "fields": [
+        {
+          "name": "thing"
+        },
+        {
+          "name": "label"
+        }
+      ],
+      "doc": "the part of the page the visitor has stayed on, by its heading"
+    },
+    {
+      "id": "form",
+      "fields": [
+        {
+          "name": "form"
+        },
+        {
+          "name": "filled",
+          "type": "array"
+        },
+        {
+          "name": "missing",
+          "type": "array"
+        },
+        {
+          "name": "left",
+          "type": "integer"
+        },
+        {
+          "name": "done",
+          "type": "boolean"
+        }
+      ],
+      "doc": "the form the visitor is filling in: which fields hold something and which required ones are still empty, by name, never their values"
+    }
+  ],
+  "events": [
+    {
+      "id": "returns.field_filled",
+      "slice": "returns_form",
+      "note": "{by} set {field} to {value} on the return form",
+      "doc": "A field of the return form was chosen, changed or cleared."
+    },
+    {
+      "id": "returns.step_reached",
+      "slice": "returns_form",
+      "note": "{by} is on step {step} of the return form",
+      "doc": "The return form moved to another step."
+    },
+    {
+      "id": "returns.return_submitted",
+      "slice": "returns_form",
+      "note": "{by} submitted the return {reference}",
+      "react": "speak",
+      "ask": "thank them and say what happens next, in one line",
+      "doc": "The shopper pressed Submit return with their own hand. Only they can: there is no move that submits, and the page refuses a press that is not theirs."
+    },
+    {
+      "id": "gifts.changed",
+      "slice": "gift_edit",
+      "note": "{by} set the gift edit to {recipient}, {occasion}, budget {budget} dollars (0 is no limit)",
+      "doc": "A gift-edit control changed."
+    },
+    {
+      "id": "orders.opened",
+      "slice": "orders",
+      "note": "{by} selected order {order_number}",
+      "doc": "An order was selected on the orders page."
+    },
+    {
+      "id": "orders.delivery_changed",
+      "slice": "orders",
+      "note": "{by} moved the delivery of {order_number} to {slot}",
+      "doc": "An order's delivery day was changed and saved."
+    },
+    {
+      "id": "orders.cancelled",
+      "slice": "orders",
+      "note": "{by} cancelled order {order_number}",
+      "doc": "A packed order was cancelled."
+    },
+    {
+      "id": "orders.earlier_requested",
+      "slice": "orders",
+      "note": "{by} asked for an earlier delivery of {order_number}",
+      "doc": "An earlier delivery was requested for an order on the way."
+    },
+    {
+      "id": "orders.return_started",
+      "slice": "returns_form",
+      "note": "{by} started a return for order {order_number}",
+      "doc": "A delivered order's return form was opened."
+    },
+    {
+      "id": "kiosk.screen",
+      "slice": "kiosk",
+      "note": "the kiosk is on {screen}",
+      "doc": "The kiosk moved to another screen: attract, room, feel, budget or picks."
+    },
+    {
+      "id": "kiosk.answered",
+      "slice": "kiosk",
+      "note": "{by} chose {value} for {question} on the kiosk",
+      "doc": "A kiosk question was answered."
+    },
+    {
+      "id": "view.changed",
+      "slice": "view",
+      "op": "set",
+      "note": "{by} is reading {label}",
+      "react": "speak",
+      "ask": "offer to fill it in, one short line",
+      "doc": "The visitor stayed on another part of the page."
+    },
+    {
+      "id": "form.changed",
+      "slice": "form",
+      "op": "set",
+      "note": "{by} is filling in {form}: {left} required fields left",
+      "doc": "The visitor filled or emptied fields of a form, and then paused."
+    }
+  ]
+}

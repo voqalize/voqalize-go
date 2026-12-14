@@ -1,0 +1,3 @@
+{show: Heading} scrolls to it and rings it.
+{pick: Place | Nights} opens the place; {pick : Place} too.
+{sort: price_asc} as you say how the listing is ordered: price_asc, price_desc, relevance or newest.

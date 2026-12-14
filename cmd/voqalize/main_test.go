@@ -253,8 +253,8 @@ func TestRootIsArgparses(t *testing.T) {
 	}{
 		{nil, "the following arguments are required: command"},
 		{[]string{"--bogus"}, "the following arguments are required: command"},
-		{[]string{"nope"}, "argument command: invalid choice: 'nope' (choose from 'types', 'conformance')"},
-		{[]string{"--", "types"}, "argument command: invalid choice: '--' (choose from 'types', 'conformance')"},
+		{[]string{"nope"}, "argument command: invalid choice: 'nope' (choose from 'types', 'stage', 'conformance')"},
+		{[]string{"--", "types"}, "argument command: invalid choice: '--' (choose from 'types', 'stage', 'conformance')"},
 		{[]string{"-h=x"}, "argument -h/--help: ignored explicit argument 'x'"},
 		{[]string{"--help="}, "argument -h/--help: ignored explicit argument ''"},
 		{[]string{"--bogus", "-x", "types", "pkg", "--y", "extra"}, "unrecognized arguments: --bogus -x --y extra"},
@@ -295,6 +295,14 @@ func TestRootAndTypesUsageMatchPython(t *testing.T) {
 		{"types", "--union-name", "X", "--", "a", "b"},
 		{"types", "-o"}, {"types", "--ou"}, {"types", "--union-name"}, {"types", "--help=1"}, {"types", "--he="},
 		{"types", "-h=x"}, {"types", "-hh=x"},
+		{"types", "--scene", "s"}, {"types", "--scene"}, {"types", "--sc", "nofile", "x", "-o", "y"},
+		{"stage"}, {"stage", "x"}, {"stage", "--", "gen"}, {"stage", "--he=x"}, {"stage", "gen"}, {"stage", "-y", "gen"},
+		{"stage", "gen", "s", "--j"}, {"stage", "gen", "--ts", "--", "s"}, {"stage", "gen", "--help=x"},
+		{"stage", "gen", "a", "b"}, {"--x", "stage", "-y", "gen", "nofile", "--zz"}, {"stage", "gen", "-ts", "x", "s"},
+		{"stage", "gen", "s", "--", "x"}, {"stage", "gen", "--", "--", "x"}, {"stage", "gen", "nofile", "--ts", "x"},
+		{"stage", "gen", "--", "--ts"}, {"stage", "check"}, {"stage", "check", "--budget", "x", "s"},
+		{"stage", "check", "--strict=1", "s"}, {"stage", "check", "a", "--budget"}, {"stage", "check", "s", "s", "--strict", "s"},
+		{"stage", "check", "--bu=1_0", "nofile", "--", "--", "b"},
 	} {
 		cmd := exec.Command(py, append([]string{"-I", "-m", "voqalize.sdk.cli"}, args...)...)
 		var pyErr bytes.Buffer

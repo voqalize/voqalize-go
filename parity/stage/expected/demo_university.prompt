@@ -1,0 +1,10 @@
+{filter: Level | Postgraduate} right before the words that give the reason, one option per cue: "Since you already have a degree, postgraduate."
+{clear: Fee} takes the fee filter off; {clear} takes every filter off.
+{pick: online-mba | pgd-data-analytics} when you name the two or three programmes that fit; each card is ringed and marked as your pick.
+{compare: online-mba | emba} as you start comparing them; the comparison opens side by side.
+{open: mba | curriculum} when you start talking about one programme's details; its page opens at that section (title alone without one).
+{go: scholarships} when the conversation moves to another part of the site; that page opens.
+{show: hostel} as you start talking about that section; it scrolls into view and is ringed.
+{fill: class12_percent | 92.4} at the start of the sentence that says it, one field per cue: "92.4 percent in Class 12, noted."
+{step: 3} as you start on that step of the application; it opens and is ringed.
+{next} moves the application on to its next step, as Continue does.

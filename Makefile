@@ -3,6 +3,8 @@
 #   make parity            regenerate go.json, then report: python.json + go.json + surface.yaml + golden
 #                          -> stdout, parity/report.md
 #   make parity-python     regenerate parity/surface/python.json and parity/golden/frames.json
+#   make parity-stage-gen  regenerate parity/stage/expected/ (Python's `voqalize stage` output for every spec of
+#                          parity/stage/specs; the gen fixture set, compared byte for byte by Go's tests)
 #   make parity-go         regenerate parity/surface/go.json
 #   make parity-go-golden  regenerate parity/golden/go-results.json (Go test TestGoldenResults; absent until it exists)
 #   make parity-cases      layer 3: the shared frame-behavior cases (parity/cases) on both SDKs
@@ -25,11 +27,11 @@ PYTHON ?= 3.12
 
 VENV    := parity/.venv
 VENV_PY := $(VENV)/bin/python
-OUTPUTS := parity/surface parity/golden
+OUTPUTS := parity/surface parity/golden parity/stage/expected
 
 REPEAT ?= 1
 
-.PHONY: parity parity-python parity-go parity-go-golden parity-cases parity-cases-pin parity-stage parity-stage-pin parity-calls generate check
+.PHONY: parity parity-python parity-stage-gen parity-go parity-go-golden parity-cases parity-cases-pin parity-stage parity-stage-pin parity-calls generate check
 
 # Depends on parity-go so a local run cannot pass on a stale go.json.
 parity: parity-go
@@ -44,6 +46,11 @@ $(VENV)/.installed: parity/python/requirements.txt parity/PIN
 parity-python: $(VENV)/.installed
 	$(VENV_PY) parity/python/surface.py
 	$(VENV_PY) parity/python/golden.py
+
+# The gen fixture set (doc/phase3-seams.md, section 4): stage_gen.py runs
+# Python's own CLI from the repository root.
+parity-stage-gen: $(VENV)/.installed
+	$(VENV_PY) -I parity/python/stage_gen.py
 
 parity-go:
 	cd parity && $(GO) run ./cmd/gosurface
@@ -94,9 +101,9 @@ parity-calls: $(VENV)/.installed
 generate:
 	./scripts/generate.sh
 
-check: parity-python parity-go parity-go-golden
+check: parity-python parity-stage-gen parity-go parity-go-golden
 	@if [ -n "$$(git status --porcelain --untracked-files=all -- $(OUTPUTS))" ]; then \
-		echo "Generated parity outputs differ from the committed ones. Run 'make parity-python parity-go parity-go-golden' and commit:"; \
+		echo "Generated parity outputs differ from the committed ones. Run 'make parity-python parity-stage-gen parity-go parity-go-golden' and commit:"; \
 		git status --short --untracked-files=all -- $(OUTPUTS); \
 		git --no-pager diff --stat -- $(OUTPUTS); \
 		exit 1; \
