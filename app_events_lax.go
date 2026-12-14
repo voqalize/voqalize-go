@@ -4,9 +4,14 @@ package voqalize
 // validation, which is what the Python SDK's AppEvents.parse applies to the
 // same JSON. The rules are listed on [AppEvents.Parse]; each was checked
 // against the pinned pydantic (2.14, pydantic-core 2.50).
+//
+// The reader works on the value tree internal/pyjson builds, which is what
+// Python's json.loads hands pydantic: NaN, Infinity and -Infinity are numbers,
+// a float literal beyond float64 is already ±Infinity, a repeated key keeps
+// its first position and its last value, and a lone surrogate in a \u escape
+// is kept (as WTF-8).
 
 import (
-	"bytes"
 	"encoding"
 	"encoding/json"
 	"errors"
@@ -18,6 +23,9 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"unicode/utf8"
+
+	"github.com/voqalize/voqalize-go/internal/pyjson"
 )
 
 var (
@@ -26,9 +34,12 @@ var (
 
 	// laxIntText is a string pydantic reads as an int: digits with single
 	// underscores between them, then optionally a point and zeros only.
-	laxIntText = regexp.MustCompile(`^[+-]?[0-9](_?[0-9])*(\.0+)?$`)
-	// laxFloatText is a string (underscores removed) pydantic reads as a
-	// float, as Rust's f64 parser does; laxFloatSpecial its inf and nan.
+	// Leading zeros are pydantic-core's own: it skips zeros and underscores
+	// (any number of them) after a leading 0, so "00__9" is 9 and "0__0" is
+	// 0, but "0__" and "1__9" are refused.
+	laxIntText = regexp.MustCompile(`^[+-]?(0([0_]*0)?|0[0_]*[1-9](_?[0-9])*|[1-9](_?[0-9])*)(\.0+)?$`)
+	// laxFloatText is a string Rust's f64 parser (pydantic's) reads as a
+	// float; laxFloatSpecial its inf and nan.
 	laxFloatText    = regexp.MustCompile(`^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$`)
 	laxFloatSpecial = regexp.MustCompile(`(?i)^([+-]?)(inf|infinity|nan)$`)
 
@@ -38,27 +49,54 @@ var (
 	twoTo63 = math.Ldexp(1, 63)
 )
 
-// fill sets v (a struct) from an object's fields: every key must name a field
-// (exactly, case included), every required field must be present, and each
-// value is read laxly.
-func (sf structFields) fill(fields map[string]json.RawMessage, v reflect.Value) error {
-	for k := range fields {
-		if _, ok := sf.fields[k]; !ok {
-			return fmt.Errorf("%s: extra inputs are not permitted", pyStrRepr(k))
+// laxReader reads one payload. set is the AppEvents doing the reading: a
+// nested struct that is one of its events is read strictly (see strictType).
+type laxReader struct{ set *AppEvents }
+
+// strictType reports whether a nested struct of type t refuses unknown keys,
+// as a nested pydantic model whose class is an AppEvent or an Action (both
+// extra="forbid") does; any other nested model ignores them (pydantic's
+// default, extra="ignore"). Go has no base class to tell, so a struct is an
+// event or an action here when the set was handed it, or when it pins its
+// wire name with an EventName or ActionName method.
+func (r laxReader) strictType(t reflect.Type) bool {
+	if r.set != nil {
+		if _, ok := r.set.byType[t]; ok {
+			return true
+		}
+	}
+	p := reflect.PointerTo(t) // a pointer's method set holds the value's methods too
+	return p.Implements(reflect.TypeFor[appEventNamer]()) || p.Implements(reflect.TypeFor[actionNamer]())
+}
+
+// fill sets v (a struct) from an object's members: every required field must
+// be present, and each value is read laxly. A key that names no field
+// refuses the object when strict, and is ignored otherwise. Keys match
+// exactly, case included.
+func (r laxReader) fill(sf structFields, obj pyjson.Object, v reflect.Value, strict bool) error {
+	present := make(map[string]bool, len(obj))
+	for _, m := range obj {
+		present[m.Key] = true
+		if _, ok := sf.fields[m.Key]; !ok && strict {
+			return fmt.Errorf("%s: extra inputs are not permitted", pyStrRepr(goString(m.Key)))
 		}
 	}
 	for _, k := range sf.required {
-		if _, ok := fields[k]; !ok {
+		if !present[k] {
 			return fmt.Errorf("%s: field required", pyStrRepr(k))
 		}
 	}
-	for k, raw := range fields {
-		f, err := fieldByIndexAlloc(v, sf.fields[k])
+	for _, m := range obj {
+		index, ok := sf.fields[m.Key]
+		if !ok {
+			continue
+		}
+		f, err := fieldByIndexAlloc(v, index)
 		if err != nil {
 			return err
 		}
-		if err := laxValue(raw, f); err != nil {
-			return fmt.Errorf("%s: %w", pyStrRepr(k), err)
+		if err := r.value(m.Value, f); err != nil {
+			return fmt.Errorf("%s: %w", pyStrRepr(m.Key), err)
 		}
 	}
 	return nil
@@ -82,58 +120,89 @@ func fieldByIndexAlloc(v reflect.Value, index []int) (reflect.Value, error) {
 	return v, nil
 }
 
-// jsonToken is the kind of a JSON value by its first byte.
+// jsonToken is the kind of a JSON value, as Python's json.loads reads it.
 type jsonToken int
 
 const (
-	tokOther jsonToken = iota
+	tokOther jsonToken = iota // an array or an object
 	tokNull
 	tokBool
 	tokString
-	tokInt   // a number written without a point or an exponent
-	tokFloat // a number written with one (Python's json reads it as a float)
+	tokInt   // a number written without a point or an exponent (Python's int)
+	tokFloat // any other number, NaN and ±Infinity included (Python's float)
 )
 
-func tokenOf(raw []byte) jsonToken {
-	if len(raw) == 0 {
-		return tokOther
-	}
-	switch c := raw[0]; {
-	case c == 'n':
+func tokenOf(x any) jsonToken {
+	switch n := x.(type) {
+	case nil:
 		return tokNull
-	case c == 't' || c == 'f':
+	case bool:
 		return tokBool
-	case c == '"':
+	case string:
 		return tokString
-	case c == '-' || (c >= '0' && c <= '9'):
-		if bytes.ContainsAny(raw, ".eE") {
-			return tokFloat
+	case pyjson.Number:
+		if n.IsInt() {
+			return tokInt
 		}
-		return tokInt
+		return tokFloat
 	}
 	return tokOther
 }
 
-// laxValue reads raw (one JSON value) into v (settable) as pydantic's lax
-// mode reads it into the equivalent Python type.
-func laxValue(raw json.RawMessage, v reflect.Value) error {
-	raw = bytes.TrimSpace(raw)
+// goString is a tree string as a Go string: a lone surrogate (kept by the
+// tree as WTF-8, as Python keeps it) becomes U+FFFD, as encoding/json makes
+// it.
+func goString(s string) string {
+	if utf8.ValidString(s) {
+		return s
+	}
+	var b strings.Builder
+	for i := 0; i < len(s); {
+		r, n := utf8.DecodeRuneInString(s[i:])
+		if r == utf8.RuneError && n == 1 {
+			b.WriteRune(utf8.RuneError)
+			if s[i] == 0xED && i+2 < len(s) {
+				n = 3 // a WTF-8 surrogate is one code point
+			}
+		} else {
+			b.WriteString(s[i : i+n])
+		}
+		i += n
+	}
+	return b.String()
+}
+
+// value reads x (a tree value) into v (settable) as pydantic's lax mode reads
+// it into the equivalent Python type.
+func (r laxReader) value(x any, v reflect.Value) error {
 	t := v.Type()
-	tok := tokenOf(raw)
+	tok := tokenOf(x)
 	if t.Kind() == reflect.Pointer {
 		if tok == tokNull {
 			v.SetZero()
 			return nil
 		}
 		p := reflect.New(t.Elem())
-		if err := laxValue(raw, p.Elem()); err != nil {
+		if err := r.value(x, p.Elem()); err != nil {
 			return err
 		}
 		v.Set(p)
 		return nil
 	}
+	if t.Kind() == reflect.Interface && t.NumMethod() == 0 {
+		if x == nil {
+			v.SetZero()
+		} else {
+			v.Set(reflect.ValueOf(natives(x)))
+		}
+		return nil
+	}
 	if t.Kind() == reflect.Interface || reflect.PointerTo(t).Implements(jsonUnmarshalerType) ||
 		reflect.PointerTo(t).Implements(textUnmarshalerType) {
+		raw, err := pyjson.Dump(x)
+		if err != nil {
+			return err
+		}
 		return json.Unmarshal(raw, v.Addr().Interface())
 	}
 	if tok == tokNull {
@@ -141,22 +210,19 @@ func laxValue(raw json.RawMessage, v reflect.Value) error {
 	}
 	switch t.Kind() {
 	case reflect.String:
-		if tok != tokString {
+		s, ok := x.(string)
+		if !ok {
 			return errors.New("input should be a valid string")
 		}
-		var s string
-		if err := json.Unmarshal(raw, &s); err != nil {
-			return err
-		}
-		v.SetString(s)
+		v.SetString(goString(s))
 	case reflect.Bool:
-		b, err := laxBool(raw, tok)
+		b, err := laxBool(x)
 		if err != nil {
 			return err
 		}
 		v.SetBool(b)
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-		n, err := laxInt(raw, tok)
+		n, err := laxInt(x)
 		if err != nil {
 			return err
 		}
@@ -165,7 +231,7 @@ func laxValue(raw json.RawMessage, v reflect.Value) error {
 		}
 		v.SetInt(n.Int64())
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
-		n, err := laxInt(raw, tok)
+		n, err := laxInt(x)
 		if err != nil {
 			return err
 		}
@@ -174,7 +240,7 @@ func laxValue(raw json.RawMessage, v reflect.Value) error {
 		}
 		v.SetUint(n.Uint64())
 	case reflect.Float32, reflect.Float64:
-		f, err := laxFloat(raw, tok)
+		f, err := laxFloat(x)
 		if err != nil {
 			return err
 		}
@@ -183,99 +249,125 @@ func laxValue(raw json.RawMessage, v reflect.Value) error {
 		}
 		v.SetFloat(f)
 	case reflect.Slice:
-		if t.Elem().Kind() == reflect.Uint8 && tok == tokString {
-			// Python's bytes field reads a str as its UTF-8 bytes.
-			var s string
-			if err := json.Unmarshal(raw, &s); err != nil {
-				return err
+		if t.Elem().Kind() == reflect.Uint8 {
+			// Python's bytes field reads a str as its UTF-8 bytes (a lone
+			// surrogate has none) and refuses a list.
+			s, ok := x.(string)
+			if !ok {
+				return errors.New("input should be a valid bytes")
+			}
+			if !utf8.ValidString(s) {
+				return errors.New("input should be a valid bytes: a lone surrogate has no UTF-8 bytes")
 			}
 			v.SetBytes([]byte(s))
 			return nil
 		}
-		var items []json.RawMessage
-		if raw[0] != '[' || json.Unmarshal(raw, &items) != nil {
+		items, ok := x.([]any)
+		if !ok {
 			return errors.New("input should be a valid list")
 		}
 		out := reflect.MakeSlice(t, len(items), len(items))
 		for i, item := range items {
-			if err := laxValue(item, out.Index(i)); err != nil {
+			if err := r.value(item, out.Index(i)); err != nil {
 				return fmt.Errorf("%d: %w", i, err)
 			}
 		}
 		v.Set(out)
 	case reflect.Array:
-		var items []json.RawMessage
-		if raw[0] != '[' || json.Unmarshal(raw, &items) != nil {
+		items, ok := x.([]any)
+		if !ok {
 			return errors.New("input should be a valid tuple")
 		}
 		if len(items) != t.Len() {
 			return fmt.Errorf("input should have %d items, not %d", t.Len(), len(items))
 		}
 		for i, item := range items {
-			if err := laxValue(item, v.Index(i)); err != nil {
+			if err := r.value(item, v.Index(i)); err != nil {
 				return fmt.Errorf("%d: %w", i, err)
 			}
 		}
 	case reflect.Map:
-		var items map[string]json.RawMessage
-		if raw[0] != '{' || json.Unmarshal(raw, &items) != nil {
+		obj, ok := x.(pyjson.Object)
+		if !ok {
 			return errors.New("input should be a valid dictionary")
 		}
-		out := reflect.MakeMapWithSize(t, len(items))
-		for k, item := range items {
+		// In source order (each key at its first position): two keys that
+		// read as one (an int key "1" and "01") keep the later one's value,
+		// as the Python dict pydantic builds does.
+		out := reflect.MakeMapWithSize(t, len(obj))
+		for _, m := range obj {
 			key := reflect.New(t.Key()).Elem()
-			if err := laxValue(json.RawMessage(strconv.Quote(k)), key); err != nil {
-				return fmt.Errorf("%s (key): %w", pyStrRepr(k), err)
+			if err := r.value(m.Key, key); err != nil {
+				return fmt.Errorf("%s (key): %w", pyStrRepr(goString(m.Key)), err)
 			}
 			val := reflect.New(t.Elem()).Elem()
-			if err := laxValue(item, val); err != nil {
-				return fmt.Errorf("%s: %w", pyStrRepr(k), err)
+			if err := r.value(m.Value, val); err != nil {
+				return fmt.Errorf("%s: %w", pyStrRepr(goString(m.Key)), err)
 			}
 			out.SetMapIndex(key, val)
 		}
 		v.Set(out)
 	case reflect.Struct:
-		var fields map[string]json.RawMessage
-		if raw[0] != '{' || json.Unmarshal(raw, &fields) != nil {
+		obj, ok := x.(pyjson.Object)
+		if !ok {
 			return errors.New("input should be an object")
 		}
 		sf, ok := nestedStructs.Load(t)
 		if !ok {
 			sf, _ = nestedStructs.LoadOrStore(t, describeStruct(t))
 		}
-		return sf.(structFields).fill(fields, v)
+		return r.fill(sf.(structFields), obj, v, r.strictType(t))
 	default:
 		return fmt.Errorf("an app event field cannot be a %s", t)
 	}
 	return nil
 }
 
-// jsonString is a JSON string token's text.
-func jsonString(raw []byte) (string, error) {
-	var s string
-	err := json.Unmarshal(raw, &s)
-	return s, err
+// natives is a tree value as encoding/json decodes into an any (nil, bool,
+// float64, string, []any, map[string]any), except that NaN and ±Infinity are
+// read too, as Python's Any field holds them.
+func natives(x any) any {
+	switch x := x.(type) {
+	case pyjson.Number:
+		f, _ := x.Float64()
+		return f
+	case string:
+		return goString(x)
+	case []any:
+		out := make([]any, len(x))
+		for i, item := range x {
+			out[i] = natives(item)
+		}
+		return out
+	case pyjson.Object:
+		out := make(map[string]any, len(x))
+		for _, m := range x {
+			out[goString(m.Key)] = natives(m.Value)
+		}
+		return out
+	}
+	return x
 }
 
 // laxInt is pydantic's lax int: an int; a bool (0 or 1); a float with no
 // fraction, strictly between -2⁶³ and 2⁶³; a string of digits (surrounding
 // whitespace ignored, single underscores between digits, optionally ".0…").
-func laxInt(raw []byte, tok jsonToken) (*big.Int, error) {
-	switch tok {
+func laxInt(x any) (*big.Int, error) {
+	switch tokenOf(x) {
 	case tokBool:
-		if string(raw) == "true" {
+		if x.(bool) {
 			return big.NewInt(1), nil
 		}
 		return big.NewInt(0), nil
 	case tokInt:
-		n, ok := new(big.Int).SetString(string(raw), 10)
+		n, ok := new(big.Int).SetString(string(x.(pyjson.Number)), 10)
 		if !ok {
 			return nil, errors.New("input should be a valid integer")
 		}
 		return n, nil
 	case tokFloat:
-		f, err := strconv.ParseFloat(string(raw), 64)
-		if err != nil && !errors.Is(err, strconv.ErrRange) {
+		f, err := x.(pyjson.Number).Float64()
+		if err != nil {
 			return nil, err
 		}
 		switch {
@@ -288,11 +380,7 @@ func laxInt(raw []byte, tok jsonToken) (*big.Int, error) {
 		}
 		return big.NewInt(int64(f)), nil
 	case tokString:
-		s, err := jsonString(raw)
-		if err != nil {
-			return nil, err
-		}
-		s = strings.TrimSpace(s)
+		s := strings.TrimSpace(x.(string))
 		if !laxIntText.MatchString(s) {
 			return nil, errors.New("input should be a valid integer, unable to parse string as an integer")
 		}
@@ -304,69 +392,81 @@ func laxInt(raw []byte, tok jsonToken) (*big.Int, error) {
 }
 
 // laxFloat is pydantic's lax float: a number (an integer too large for a
-// float is refused; a float literal too large is ±Inf, as Python's json reads
-// it); a bool; a string Rust's f64 parser reads once surrounding whitespace is
-// ignored and single underscores (not leading or trailing) are removed, inf,
-// infinity and nan in any case included.
-func laxFloat(raw []byte, tok jsonToken) (float64, error) {
-	switch tok {
+// float is refused; NaN and ±Infinity are read, and so is a float literal
+// beyond float64, which Python's json already read as ±Infinity); a bool; a
+// string (see laxFloatString).
+func laxFloat(x any) (float64, error) {
+	switch tokenOf(x) {
 	case tokBool:
-		if string(raw) == "true" {
+		if x.(bool) {
 			return 1, nil
 		}
 		return 0, nil
-	case tokInt, tokFloat:
-		f, err := strconv.ParseFloat(string(raw), 64)
+	case tokInt:
+		f, err := strconv.ParseFloat(string(x.(pyjson.Number)), 64)
 		if err != nil {
-			if !errors.Is(err, strconv.ErrRange) || tok == tokInt {
-				return 0, errors.New("input should be a valid number")
-			}
+			return 0, errors.New("input should be a valid number")
 		}
-		if tok == tokInt && f == 0 {
+		if f == 0 {
 			return 0, nil // Python's int has no -0
 		}
 		return f, nil
+	case tokFloat:
+		return x.(pyjson.Number).Float64()
 	case tokString:
-		s, err := jsonString(raw)
-		if err != nil {
-			return 0, err
+		if f, ok := laxFloatString(x.(string)); ok {
+			return f, nil
 		}
-		s = strings.TrimSpace(s)
-		bad := errors.New("input should be a valid number, unable to parse string as a number")
-		if strings.HasPrefix(s, "_") || strings.HasSuffix(s, "_") || strings.Contains(s, "__") {
-			return 0, bad
-		}
-		s = strings.ReplaceAll(s, "_", "")
-		if m := laxFloatSpecial.FindStringSubmatch(s); m != nil {
-			if strings.EqualFold(m[2], "nan") {
-				return math.NaN(), nil
-			}
-			if m[1] == "-" {
-				return math.Inf(-1), nil
-			}
-			return math.Inf(1), nil
-		}
-		if !laxFloatText.MatchString(s) {
-			return 0, bad
-		}
-		f, err := strconv.ParseFloat(s, 64)
-		if err != nil && !errors.Is(err, strconv.ErrRange) {
-			return 0, bad
-		}
-		return f, nil
+		return 0, errors.New("input should be a valid number, unable to parse string as a number")
 	}
 	return 0, errors.New("input should be a valid number")
+}
+
+// laxFloatString is pydantic-core's str_as_float: s with surrounding
+// whitespace ignored, read by Rust's f64 parser; failing that, s as it is
+// (whitespace included, so " 1_0" is refused) with its underscores removed,
+// unless one leads, trails or doubles.
+func laxFloatString(s string) (float64, bool) {
+	if f, ok := rustF64(strings.TrimSpace(s)); ok {
+		return f, true
+	}
+	if strings.HasPrefix(s, "_") || strings.HasSuffix(s, "_") || strings.Contains(s, "__") {
+		return 0, false
+	}
+	return rustF64(strings.ReplaceAll(s, "_", ""))
+}
+
+// rustF64 is Rust's str::parse::<f64>: a decimal number, or inf, infinity or
+// nan in any case, each with an optional sign; out of range is ±Inf or 0.
+func rustF64(s string) (float64, bool) {
+	if m := laxFloatSpecial.FindStringSubmatch(s); m != nil {
+		if strings.EqualFold(m[2], "nan") {
+			return math.NaN(), true
+		}
+		if m[1] == "-" {
+			return math.Inf(-1), true
+		}
+		return math.Inf(1), true
+	}
+	if !laxFloatText.MatchString(s) {
+		return 0, false
+	}
+	f, err := strconv.ParseFloat(s, 64)
+	if err != nil && !errors.Is(err, strconv.ErrRange) {
+		return 0, false
+	}
+	return f, true
 }
 
 // laxBool is pydantic's lax bool: a bool; the number 0 or 1 (int or float);
 // a string that is, in any case and without surrounding whitespace, one of
 // 0 off f false n no / 1 on t true y yes.
-func laxBool(raw []byte, tok jsonToken) (bool, error) {
-	switch tok {
+func laxBool(x any) (bool, error) {
+	switch tokenOf(x) {
 	case tokBool:
-		return string(raw) == "true", nil
+		return x.(bool), nil
 	case tokInt:
-		n, ok := new(big.Int).SetString(string(raw), 10)
+		n, ok := new(big.Int).SetString(string(x.(pyjson.Number)), 10)
 		if ok && n.Sign() == 0 {
 			return false, nil
 		}
@@ -374,7 +474,7 @@ func laxBool(raw []byte, tok jsonToken) (bool, error) {
 			return true, nil
 		}
 	case tokFloat:
-		f, err := strconv.ParseFloat(string(raw), 64)
+		f, err := x.(pyjson.Number).Float64()
 		if err == nil && f == 0 {
 			return false, nil
 		}
@@ -382,11 +482,7 @@ func laxBool(raw []byte, tok jsonToken) (bool, error) {
 			return true, nil
 		}
 	case tokString:
-		s, err := jsonString(raw)
-		if err != nil {
-			return false, err
-		}
-		switch strings.ToLower(s) {
+		switch strings.ToLower(x.(string)) {
 		case "0", "off", "f", "false", "n", "no":
 			return false, nil
 		case "1", "on", "t", "true", "y", "yes":

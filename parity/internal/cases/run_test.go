@@ -92,6 +92,28 @@ func TestCaseResults(t *testing.T) {
 			}
 		}
 	}
+	// PARITY_PIN_GO=1 (make parity-cases-pin) pins Go's result of every
+	// go_differs case, and removes the pin of every other case.
+	if os.Getenv("PARITY_PIN_GO") == "1" {
+		dir := filepath.Join(root, "parity", "cases", PinDir)
+		got := map[string]Result{}
+		for _, r := range results.Cases {
+			got[r.Name] = r
+		}
+		for _, c := range all {
+			r, ran := got[c.Name]
+			switch {
+			case c.GoDiffers != "" && ran:
+				if err := r.WritePin(dir); err != nil {
+					t.Fatal(err)
+				}
+			case c.GoDiffers == "":
+				if err := os.Remove(filepath.Join(dir, c.Name+".json")); err != nil && !os.IsNotExist(err) {
+					t.Fatal(err)
+				}
+			}
+		}
+	}
 	if os.Getenv("PARITY_WRITE_RESULTS") == "1" {
 		if err := results.Write(filepath.Join(root, "parity", "cases", "results", "go.json")); err != nil {
 			t.Fatal(err)

@@ -318,7 +318,7 @@ func (s *Session) reportStep(step TurnStep, turnID *uint64) error {
 			return fmt.Errorf("report_step: turn %d began too long ago to place the step; give its start_ms.", turn)
 		}
 		// Python: max(0, round(elapsed in ms) - duration_ms).
-		start = max(0, now.Sub(began).Round(time.Millisecond)-step.Duration.Truncate(time.Millisecond))
+		start = max(0, roundMs(now.Sub(began))-step.Duration.Truncate(time.Millisecond))
 	}
 	c.emit(&wire.TurnStepFrame{
 		TurnID:      turn,
