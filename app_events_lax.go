@@ -23,6 +23,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 
 	"github.com/voqalize/voqalize-go/internal/pyjson"
@@ -94,6 +95,12 @@ func (r laxReader) fill(sf structFields, obj pyjson.Object, v reflect.Value, str
 		f, err := fieldByIndexAlloc(v, index)
 		if err != nil {
 			return err
+		}
+		if pyjson.IsMillis(v.Type().FieldByIndex(index)) {
+			if err := millis(m.Value, f); err != nil {
+				return fmt.Errorf("%s: %w", pyStrRepr(m.Key), err)
+			}
+			continue
 		}
 		if err := r.value(m.Value, f); err != nil {
 			return fmt.Errorf("%s: %w", pyStrRepr(m.Key), err)
@@ -195,6 +202,16 @@ func (r laxReader) value(x any, v reflect.Value) error {
 		} else {
 			v.Set(reflect.ValueOf(natives(x)))
 		}
+		return nil
+	}
+	if pyjson.IsRaw(t) {
+		// JSON text (wire.JSON): the value as Python's json.dumps writes it,
+		// NaN and Infinity included, which encoding/json would refuse.
+		raw, err := pyjson.Dump(x)
+		if err != nil {
+			return err
+		}
+		v.SetBytes(raw)
 		return nil
 	}
 	if t.Kind() == reflect.Interface || reflect.PointerTo(t).Implements(jsonUnmarshalerType) ||
@@ -320,6 +337,38 @@ func (r laxReader) value(x any, v reflect.Value) error {
 	default:
 		return fmt.Errorf("an app event field cannot be a %s", t)
 	}
+	return nil
+}
+
+// millis reads a time.Duration field tagged unit:"ms" (or a pointer to
+// one): the wire's whole milliseconds, read by Python's lax int rules (null
+// for a pointer is nil), times time.Millisecond. A count of milliseconds a
+// Duration cannot hold is refused.
+func millis(x any, v reflect.Value) error {
+	if v.Kind() == reflect.Pointer {
+		if tokenOf(x) == tokNull {
+			v.SetZero()
+			return nil
+		}
+		p := reflect.New(v.Type().Elem())
+		if err := millis(x, p.Elem()); err != nil {
+			return err
+		}
+		v.Set(p)
+		return nil
+	}
+	if tokenOf(x) == tokNull {
+		return errors.New("input should be a valid integer, not null")
+	}
+	n, err := laxInt(x)
+	if err != nil {
+		return err
+	}
+	const most = math.MaxInt64 / int64(time.Millisecond)
+	if !n.IsInt64() || n.Int64() > most || n.Int64() < -most {
+		return fmt.Errorf("%s ms is out of range for a time.Duration", n)
+	}
+	v.SetInt(n.Int64() * int64(time.Millisecond))
 	return nil
 }
 

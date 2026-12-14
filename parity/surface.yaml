@@ -508,7 +508,7 @@ items:
   voqalize.sdk.stage.LANDING_FLOOR_MS: {status: differs, go: voqalize/stage.LandingFloor, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
   voqalize.sdk.stage.LANDING_LINE_KEEP_S: {status: differs, go: voqalize/stage.LandingLineKeep, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
   voqalize.sdk.stage.Landing: {status: same, go: voqalize/stage.Landing}
-  voqalize.sdk.stage.Landing.args: {status: differs, go: voqalize/stage.Landing.Args, reason: "a plain map, nil for a cue (Python: a read-only mapping, or None)"}
+  voqalize.sdk.stage.Landing.args: {status: differs, go: voqalize/stage.Landing.Args, reason: "a ToolArgs copy in the tool's order, nil for a cue (Python: a read-only mapping, or None)"}
   voqalize.sdk.stage.Landing.call_ref: {status: same, go: voqalize/stage.Landing.CallRef}
   voqalize.sdk.stage.Landing.cue_args: {status: same, go: voqalize/stage.Landing.CueArgs}
   voqalize.sdk.stage.Landing.event: {status: same, go: voqalize/stage.Landing.Event}
@@ -636,7 +636,7 @@ items:
   voqalize.sdk.stage.Stage.queued: {status: differs, go: voqalize/stage.Stage.Queued, reason: "a method returning \"\" for Python's None (nothing queued)"}
   voqalize.sdk.stage.Stage.reaction: {status: differs, go: voqalize/stage.Stage.Reaction, reason: "a method returning \"\" for Python's None (nothing to speak up about)"}
   voqalize.sdk.stage.Stage.running: {status: same, go: voqalize/stage.Stage.Running}
-  voqalize.sdk.stage.Stage.send: {status: differs, go: voqalize/stage.Stage.Send, reason: "args map[string]ArgValue; when and queue in SendOptions (NoQueue is queue=False); returns (\"\" when queued, error): *Refused, ErrUnknownMove, a bad ArgValue or Dispatch's error"}
+  voqalize.sdk.stage.Stage.send: {status: differs, go: voqalize/stage.Stage.Send, reason: "args a ToolArgs (the tool's order); when and queue in SendOptions (NoQueue is queue=False); returns (\"\" when queued, error): *Refused, ErrUnknownMove, a bad when or ArgValue (after minting, as Python fails building the StageMove) or Dispatch's error"}
   voqalize.sdk.stage.Stage.shown: {status: same, go: voqalize/stage.Stage.Shown}
   voqalize.sdk.stage.Stage.take_lines: {status: same, go: voqalize/stage.Stage.TakeLines}
   voqalize.sdk.stage.Stage.take_reaction: {status: differs, go: voqalize/stage.Stage.TakeReaction, reason: "a method returning \"\" for Python's None (nothing to speak up about)"}
@@ -664,7 +664,7 @@ items:
   voqalize.sdk.stage.StageHello.title: {status: same, go: voqalize/stage.StageHello.Title}
   voqalize.sdk.stage.StageHello.url: {status: same, go: voqalize/stage.StageHello.URL}
   voqalize.sdk.stage.StageMove: {status: same, go: voqalize/stage.StageMove}
-  voqalize.sdk.stage.StageMove.args: {status: differs, go: voqalize/stage.StageMove.Args, reason: "map[string]ArgValue, written with its keys sorted (a Go map has no order); Python writes them in the order given"}
+  voqalize.sdk.stage.StageMove.args: {status: differs, go: voqalize/stage.StageMove.Args, reason: "a ToolArgs (ordered name/value pairs, as Go's map has no order), written in the order given as Python's dict is: the same payload bytes"}
   voqalize.sdk.stage.StageMove.call_ref: {status: same, go: voqalize/stage.StageMove.CallRef}
   voqalize.sdk.stage.StageMove.move: {status: same, go: voqalize/stage.StageMove.Move}
   voqalize.sdk.stage.StageMove.to_payload: {status: differs, go: voqalize.ActionPayload, reason: "one API for all actions: voqalize.ActionPayload(a) builds the payload of any Action (wire name from the type name or ActionName()); Go's ActionPayload exists from phase 1, StageMove arrives in phase 3"}
@@ -1140,6 +1140,8 @@ go_only:
   voqalize/stage.StageOptions: {reason: "options struct for NewStage: Go takes an options struct where Python takes keyword arguments"}
   voqalize/stage.StageProgress.EventName: {reason: "pins the event's wire name to stage_progress (Python: the name= class keyword)"}
   voqalize/stage.StageResult.EventName: {reason: "pins the event's wire name to stage_result (Python: the name= class keyword)"}
+  voqalize/stage.ToolArg: {reason: "one name/value pair of ToolArgs (Python's dict item)"}
+  voqalize/stage.ToolArgs: {reason: "a tool move's arguments as ordered pairs, since a Go map has no order and Python's dict keeps the tool's: Send takes it, StageMove and Landing carry it; Get, and MarshalJSON/UnmarshalJSON keeping the order"}
   voqalize/stage.WatchOptions: {reason: "options struct for Stage.Watch (poll_s, sleep): Go takes an options struct where Python takes keyword arguments"}
   "cli:voqalize stage gen --go-package": {reason: "the generated Go file's package (default: the spec's id); Python's generated module needs none"}
   voqalize/wire.AuthRejected.Error: {reason: "Go's error method; Python's exception message has no item of its own"}

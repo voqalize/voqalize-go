@@ -3,7 +3,11 @@ package stage
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"maps"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -145,7 +149,11 @@ type Refused struct {
 // Error is Python's message: "<move> is already <why>", then " (<call_ref>)"
 // when there is one.
 func (e *Refused) Error() string {
-	panic("voqalize: not implemented")
+	msg := e.Move + " is already " + e.Why
+	if e.CallRef != "" {
+		msg += " (" + e.CallRef + ")"
+	}
+	return msg
 }
 
 // Running is one move still waiting for its result, for the brain to
@@ -176,9 +184,8 @@ type Landing struct {
 	Result *StageResult
 	// Event is the site event, or nil.
 	Event any
-	// Args are a tool move's arguments, as sent; nil for a cue. Do not
-	// change them.
-	Args map[string]ArgValue
+	// Args are a tool move's arguments, as sent (a copy); nil for a cue.
+	Args ToolArgs
 	// CueArgs are a cue's arguments, as resolved and sent to the page.
 	CueArgs []string
 }
@@ -187,7 +194,8 @@ type Landing struct {
 // most one more sentence, never the line again. Provider-neutral text for
 // the brain's own note.
 func LandedAsk(line string) string {
-	panic("voqalize: not implemented")
+	return `You have just said: "` + line + `". Never say that again. Add at most one short sentence ` +
+		"about what is now on their screen, in the language you speak, or say nothing."
 }
 
 // Unkept is a promise a turn made and did not keep: it said Phrase in
@@ -248,14 +256,45 @@ type StageOptions struct {
 // A Stage is safe for concurrent use: a turn's goroutine, OnRTVI's and a
 // Watch may call it at once. Its callbacks (Dispatch, Resolve, Backstop,
 // OnDrop, OnProgress, OnUnkept, OnLanded, Fits) run synchronously on the
-// calling goroutine while the Stage is locked, in Python's order: they must
-// not call the Stage.
+// calling goroutine, in Python's order, with the Stage unlocked: a callback
+// may call the Stage back, as Python's may (OnLanded may read Running, OnDrop
+// may Send), and sees it as Python's would at that point. While a callback
+// runs, another goroutine's call may change the Stage too; a move that
+// another call settled meanwhile is not settled twice (a result whose move
+// expired while OnLanded ran comes back Late, as it would after Expire).
 type Stage struct {
 	mu       sync.Mutex
 	dispatch func(voqalize.Action) error
 	moves    *MoveSet
 	opts     StageOptions
-	// The rest of the director's state is DI's (doc/phase3-seams.md).
+
+	timeouts map[MoveClass]time.Duration
+	// reaction is an act of the visitor's the agent may speak up about
+	// ("" for none); reactedAt when it last did (reacted false: never,
+	// Python's -inf).
+	reaction  string
+	reactedAt time.Time
+	reacted   bool
+	// lines are landing lines not said yet.
+	lines []landingLine
+	n     int
+	// flights are the moves in flight, by call_ref, flightOrder their
+	// call_refs in the order they were sent (Python's dict order).
+	flights     map[string]*flight
+	flightOrder []string
+	refs        map[string]Move
+	// finished are the moves answered or expired lately, finishedOrder
+	// their call_refs in the order they finished.
+	finished      map[string]*finished
+	finishedOrder []string
+	running       string
+	queued        *queuedMove
+	hello         *StageHello
+	// This turn: what it said, the moves it sent or saw answered, and the
+	// first words after each cue the model wrote.
+	turnSaid []string
+	turnSent map[string]bool
+	turnCued [][]string
 }
 
 // NewStage returns a director that sends actions with dispatch (a session's
@@ -263,22 +302,49 @@ type Stage struct {
 // moves is an empty set. The Stage reads moves; do not add to it while the
 // Stage runs.
 func NewStage(dispatch func(voqalize.Action) error, moves *MoveSet, opts StageOptions) *Stage {
-	panic("voqalize: not implemented")
+	if moves == nil {
+		moves = &MoveSet{}
+	}
+	s := &Stage{
+		dispatch: dispatch,
+		moves:    moves,
+		opts:     opts,
+		timeouts: map[MoveClass]time.Duration{},
+		flights:  map[string]*flight{},
+		refs:     map[string]Move{},
+		finished: map[string]*finished{},
+		turnSent: map[string]bool{},
+	}
+	for cls, d := range ResultTimeouts {
+		if opts.ResultTimeout != 0 {
+			d = opts.ResultTimeout
+		}
+		s.timeouts[cls] = d
+	}
+	for cls, d := range opts.ResultTimeouts {
+		s.timeouts[cls] = d
+	}
+	return s
 }
 
 // Moves returns the moves the director knows.
 func (s *Stage) Moves() *MoveSet {
-	panic("voqalize: not implemented")
+	return s.moves
 }
 
 // Mirror returns the director's mirror, or nil when it keeps none.
 func (s *Stage) Mirror() *Mirror {
-	panic("voqalize: not implemented")
+	return s.opts.Mirror
 }
 
 // Hello returns the last page that said hello, and true; false before any.
 func (s *Stage) Hello() (StageHello, bool) {
-	panic("voqalize: not implemented")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.hello == nil {
+		return StageHello{}, false
+	}
+	return *s.hello, true
 }
 
 // ─── Speaking up about what the visitor did ──────────────────────────────
@@ -290,20 +356,31 @@ func (s *Stage) Hello() (StageHello, bool) {
 // then takes it ([Stage.TakeReaction]) and lets the model say a sentence or
 // two.
 func (s *Stage) Reaction() string {
-	panic("voqalize: not implemented")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.reactionL()
 }
 
 // TakeReaction is Reaction, taken: it is not offered again, and the next
 // waits out the gap.
 func (s *Stage) TakeReaction() string {
-	panic("voqalize: not implemented")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ask := s.reactionL()
+	if ask != "" {
+		s.reaction = ""
+		s.reactedAt, s.reacted = s.now(), true
+	}
+	return ask
 }
 
 // VisitorSpoke tells the director the visitor said something: what they did
 // before it is in the context as its line, and their words come first;
 // nothing is spoken up about it.
 func (s *Stage) VisitorSpoke() {
-	panic("voqalize: not implemented")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.reaction = ""
 }
 
 // ─── turns ───────────────────────────────────────────────────────────────
@@ -312,7 +389,9 @@ func (s *Stage) VisitorSpoke() {
 // Optional — EndTurn starts the next turn too — for a brain whose turn was
 // cut off before it could end it.
 func (s *Stage) BeginTurn() {
-	panic("voqalize: not implemented")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.beginTurnL()
 }
 
 // EndTurn ends the turn, after its tool calls have run: every move the turn
@@ -329,7 +408,51 @@ func (s *Stage) BeginTurn() {
 // too, by a cue the model wrote in its sentence: "{show: Rooms} I'll show
 // you the rooms" promised the ring it made.
 func (s *Stage) EndTurn() []Unkept {
-	panic("voqalize: not implemented")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	said := strings.Join(s.turnSaid, "")
+	kept := maps.Clone(s.turnSent)
+	for _, f := range s.flights {
+		kept[f.move.ID] = true
+	}
+	if s.queued != nil {
+		kept[s.queued.move.ID] = true
+	}
+	var out []Unkept
+	told := map[string]bool{}
+	for _, sentence := range Sentences(said) {
+		if strings.HasSuffix(sentence, "?") || strings.HasSuffix(sentence, "\uff1f") {
+			continue
+		}
+		cued := s.cuedInL(sentence)
+		type hit struct {
+			move   Move
+			phrase string
+		}
+		var hits []hit
+		for m := range s.moves.All() {
+			phrase, written, ok := claimOf(m, sentence)
+			if ok && (written || !cued) {
+				hits = append(hits, hit{m, phrase})
+			}
+		}
+		if len(hits) == 0 || slices.ContainsFunc(hits, func(h hit) bool { return kept[h.move.ID] }) {
+			continue
+		}
+		move, phrase := hits[0].move, hits[0].phrase
+		if told[move.ID] {
+			continue
+		}
+		told[move.ID] = true
+		s.logf(slog.LevelInfo, "stage: unkept %s: the turn said %s and never sent it, in %s",
+			move.ID, pyRepr(phrase), pyRepr(sentence))
+		if s.opts.OnUnkept != nil {
+			s.unlocked(func() { s.opts.OnUnkept(move, phrase, sentence) })
+		}
+		out = append(out, Unkept{Move: move, Phrase: phrase, Sentence: sentence})
+	}
+	s.beginTurnL()
+	return out
 }
 
 // ─── cues ────────────────────────────────────────────────────────────────
@@ -346,12 +469,12 @@ func (s *Stage) EndTurn() []Unkept {
 // that is all cue sends nothing. A Dispatch error is returned by the call
 // that sent the cue; an error from out is returned as it is.
 func (s *Stage) Cued(out voqalize.Speaker) voqalize.Speaker {
-	panic("voqalize: not implemented")
+	return &cuedSpeaker{s: s, out: out}
 }
 
 // Timeout returns how long the page has to answer a move of class cls.
 func (s *Stage) Timeout(cls MoveClass) time.Duration {
-	panic("voqalize: not implemented")
+	return s.timeouts[cls]
 }
 
 // Cue resolves one cue and sends it: its call_ref, or "" when it was dropped
@@ -361,7 +484,9 @@ func (s *Stage) Timeout(cls MoveClass) time.Duration {
 // — stays as the model wrote it. The error is Dispatch's; the move is then
 // in flight all the same, as in Python.
 func (s *Stage) Cue(raw RawCue) (string, error) {
-	panic("voqalize: not implemented")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.cueL(raw)
 }
 
 // ─── tool moves ──────────────────────────────────────────────────────────
@@ -392,29 +517,86 @@ type SendOptions struct {
 // serial move is still running, in which case it is queued and sent once
 // that one lands. A newer queued move replaces an older one. It returns a
 // *[Refused] for exactly the move already running or queued, an error
-// wrapping [ErrUnknownMove] for a move id the brain does not know, an error
-// for an argument that is not an [ArgValue] (before anything is sent; Python
-// fails building the StageMove), and Dispatch's error.
-func (s *Stage) Send(move string, args map[string]ArgValue, opts SendOptions) (string, error) {
-	panic("voqalize: not implemented")
+// wrapping [ErrUnknownMove] for a move id the brain does not know, and
+// Dispatch's error.
+//
+// args are the tool's arguments in the tool's order, which is the order the
+// page gets them in; a name given twice counts once (its first place, its
+// last value). A When other than "now" or "quiet", or an argument that is not
+// an [ArgValue], fails as Python's StageMove fails: when the move is built to
+// be sent, after it was given its call_ref and put in flight (so call_refs
+// count as Python's do, and the move expires unknown in its time). A queued
+// move is built when it is sent, from Handle or Expire: its error is then
+// logged.
+func (s *Stage) Send(move string, args ToolArgs, opts SendOptions) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	m, ok := s.moves.Get(move)
+	if !ok {
+		return "", fmt.Errorf("%w %s", ErrUnknownMove, pyRepr(move))
+	}
+	// Asked for, this turn: sent, queued, or already on its way.
+	s.turnSent[m.ID] = true
+	payload := args.dict()
+	when := opts.When
+	if when == "" {
+		when = "now"
+	}
+	if opts.NoQueue || !Policies[m.Class].Serial {
+		return s.sendL(m, payload, when)
+	}
+	running := s.liveRunningL()
+	if running != nil && running.move.ID == m.ID && argsEqual(running.args, payload) {
+		return "", &Refused{Move: m.ID, CallRef: running.callRef, Why: "running"}
+	}
+	q := s.queued
+	if q != nil && q.move.ID == m.ID && argsEqual(q.args, payload) {
+		return "", &Refused{Move: m.ID, Why: "queued"}
+	}
+	if running == nil {
+		if q != nil {
+			s.logf(slog.LevelInfo, "stage: %s replaces %s, queued behind a move that timed out", m.ID, q.move.ID)
+		}
+		s.queued = nil
+		return s.sendL(m, payload, when)
+	}
+	if q != nil {
+		s.logf(slog.LevelInfo, "stage: %s replaces %s in the queue", m.ID, q.move.ID)
+	}
+	s.logf(slog.LevelInfo, "stage: %s queued behind %s (%s)", m.ID, running.move.ID, running.callRef)
+	s.queued = &queuedMove{move: m, args: payload, when: when}
+	return "", nil
 }
 
 // Busy returns the id of the serial move in flight, within its time; ""
 // for none.
 func (s *Stage) Busy() string {
-	panic("voqalize: not implemented")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if f := s.liveRunningL(); f != nil {
+		return f.move.ID
+	}
+	return ""
 }
 
 // Queued returns the id of the move waiting for Busy to land; "" for none.
 func (s *Stage) Queued() string {
-	panic("voqalize: not implemented")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.queued != nil {
+		return s.queued.move.ID
+	}
+	return ""
 }
 
 // MoveOf returns the move a call_ref was minted for, and true. A result
 // names it too ([StageResult.Move]), also for a move finished on another
 // page.
 func (s *Stage) MoveOf(callRef string) (Move, bool) {
-	panic("voqalize: not implemented")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	m, ok := s.refs[callRef]
+	return m, ok
 }
 
 // ─── answers ─────────────────────────────────────────────────────────────
@@ -443,14 +625,58 @@ func (s *Stage) MoveOf(callRef string) (Move, bool) {
 //     not declare.
 //   - for a StageHello (kept for [Stage.Hello]), or anything else, nil.
 func (s *Stage) Handle(ev voqalize.AppEvent) any {
-	panic("voqalize: not implemented")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch e := ev.(type) {
+	case StageEvent:
+		return s.foldL(e)
+	case *StageEvent:
+		if e != nil {
+			return s.foldL(*e)
+		}
+	case StageHello:
+		s.helloL(e)
+	case *StageHello:
+		if e != nil {
+			s.helloL(*e)
+		}
+	case StageProgress:
+		return s.progressL(e)
+	case *StageProgress:
+		if e != nil {
+			return s.progressL(*e)
+		}
+	case StageResult:
+		return s.resultL(e)
+	case *StageResult:
+		if e != nil {
+			return s.resultL(*e)
+		}
+	}
+	return nil
 }
 
 // Expire returns every move whose answer is overdue, as an unknown result,
 // oldest first. Call it often — Watch does — or at the start of each turn: a
 // move is reported no later than the gap between calls.
 func (s *Stage) Expire() []StageResult {
-	panic("voqalize: not implemented")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := s.now()
+	var due []*flight
+	for _, f := range s.flightsL() {
+		if !f.deadline.After(now) {
+			due = append(due, f)
+		}
+	}
+	out := []StageResult{}
+	for _, f := range due {
+		if s.flights[f.callRef] != f {
+			continue // settled while a callback ran
+		}
+		out = append(out, s.expireL(f, "the page did not answer in time", "never answered"))
+	}
+	return out
 }
 
 // Abandon tells the director the app's own action runner stopped waiting
@@ -462,13 +688,32 @@ func (s *Stage) Expire() []StageResult {
 // this move: every other one keeps its time. false when callRef is not in
 // flight — unknown, answered, or already expired.
 func (s *Stage) Abandon(callRef, detail string) (StageResult, bool) {
-	panic("voqalize: not implemented")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	f, ok := s.flights[callRef]
+	if !ok {
+		s.logf(slog.LevelInfo, "stage: abandon %s: not in flight; nothing to do", callRef)
+		return StageResult{}, false
+	}
+	if detail == "" {
+		detail = "the app stopped waiting for it"
+	}
+	return s.expireL(f, detail, "abandoned"), true
 }
 
 // NextDeadline returns when, on the director's clock, the next move falls
 // due for Expire, and true; false with nothing in flight.
 func (s *Stage) NextDeadline() (time.Time, bool) {
-	panic("voqalize: not implemented")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var due time.Time
+	found := false
+	for _, f := range s.flightsL() {
+		if !found || f.deadline.Before(due) {
+			due, found = f.deadline, true
+		}
+	}
+	return due, found
 }
 
 // WatchOptions are Watch's optional parts (Python's keyword arguments). The
@@ -487,14 +732,45 @@ type WatchOptions struct {
 // session (go st.Watch(ctx, ...)); nothing is reported more than Poll late.
 // It returns ctx's error, or the first error onExpired returns.
 func (s *Stage) Watch(ctx context.Context, onExpired func(StageResult) error, opts WatchOptions) error {
-	panic("voqalize: not implemented")
+	poll := opts.Poll
+	if poll == 0 {
+		poll = watchPoll
+	}
+	sleep := opts.Sleep
+	if sleep == nil {
+		sleep = realSleep
+	}
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		wait := poll
+		if due, ok := s.NextDeadline(); ok {
+			wait = min(poll, max(0, due.Sub(s.now())))
+		}
+		if err := sleep(ctx, wait); err != nil {
+			return err
+		}
+		for _, r := range s.Expire() {
+			if err := onExpired(r); err != nil {
+				return err
+			}
+		}
+	}
 }
 
 // Running returns every move still waiting for its result, oldest first,
 // with the phase the page last reported: what the brain can describe ("still
 // loading the rooms page").
 func (s *Stage) Running() []Running {
-	panic("voqalize: not implemented")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := s.now()
+	out := []Running{}
+	for _, f := range s.bySentL() {
+		out = append(out, Running{Move: f.move, CallRef: f.callRef, Phase: f.phase, Elapsed: now.Sub(f.sentAt), Shown: f.shown})
+	}
+	return out
 }
 
 // Holding returns the confirmed and reversible moves running longer than
@@ -503,7 +779,21 @@ func (s *Stage) Running() []Running {
 // slow move is not heard as a failed one. A move whose effect the page
 // already showed is not slow: never one.
 func (s *Stage) Holding(after time.Duration) []Running {
-	panic("voqalize: not implemented")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := s.now()
+	out := []Running{}
+	for _, f := range s.bySentL() {
+		if f.held || f.shown || (f.move.Class != MoveClassConfirmed && f.move.Class != MoveClassReversible) {
+			continue
+		}
+		if now.Sub(f.sentAt) < after {
+			continue
+		}
+		f.held = true
+		out = append(out, Running{Move: f.move, CallRef: f.callRef, Phase: f.phase, Elapsed: now.Sub(f.sentAt)})
+	}
+	return out
 }
 
 // ─── landings ────────────────────────────────────────────────────────────
@@ -533,23 +823,86 @@ type LandedOptions struct {
 // running here: the page may answer a moment before the event that shows
 // it.
 func (s *Stage) Landed(moves []string, opts LandedOptions) string {
-	panic("voqalize: not implemented")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ids := map[string]bool{}
+	for _, id := range moves {
+		ids[id] = true
+	}
+	now := s.now()
+	candidates := s.flightsL()
+	for _, ref := range s.finishedOrder {
+		d := s.finished[ref]
+		if d.flight != nil && d.applied && now.Sub(d.at) <= LandedAfterResult {
+			candidates = append(candidates, d.flight)
+		}
+	}
+	var found *flight
+	for _, f := range candidates {
+		if !ids[f.move.ID] || f.shown {
+			continue
+		}
+		if opts.CallRef != "" && f.callRef != opts.CallRef {
+			continue
+		}
+		if opts.Fits != nil {
+			landing := s.landingL(f, now, nil, opts.Event)
+			fits := false
+			s.unlocked(func() { fits = opts.Fits(landing) })
+			if !fits {
+				continue
+			}
+		}
+		// The newest; of two sent at once, the first (Python's max).
+		if found == nil || f.sentAt.After(found.sentAt) {
+			found = f
+		}
+	}
+	if found == nil {
+		return ""
+	}
+	line := s.showL(found, nil, opts.Event)
+	if done, ok := s.finished[found.callRef]; ok {
+		done.shown = true
+	}
+	return line
 }
 
 // Shown reports whether the page showed what callRef's move did before (or
 // with) its result: a later applied adds nothing for the voice.
 func (s *Stage) Shown(callRef string) bool {
-	panic("voqalize: not implemented")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if f, ok := s.flights[callRef]; ok {
+		return f.shown
+	}
+	done, ok := s.finished[callRef]
+	return ok && done.shown
 }
 
 // TakeLines returns the landing lines waiting to be said, oldest first, and
 // forgets them: say them in the next floor, with no model request before
 // them. One older than [LandingLineKeep] is let go unsaid.
 func (s *Stage) TakeLines() []string {
-	panic("voqalize: not implemented")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cut := s.now().Add(-LandingLineKeep)
+	lines := []string{}
+	for _, l := range s.lines {
+		if !l.at.Before(cut) {
+			lines = append(lines, l.line)
+		}
+	}
+	if len(lines) < len(s.lines) {
+		s.logf(slog.LevelInfo, "stage: %d landing line(s) too old to say", len(s.lines)-len(lines))
+	}
+	s.lines = nil
+	return lines
 }
 
 // LinesWaiting reports whether a landing line is waiting for TakeLines.
 func (s *Stage) LinesWaiting() bool {
-	panic("voqalize: not implemented")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.lines) > 0
 }

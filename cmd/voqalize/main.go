@@ -46,7 +46,9 @@
 //     ActionName/EventName returns, else the type name in snake_case
 //     (OpenURL is open_url), as Python names a class.
 //   - time.Duration is a number (integer nanoseconds, as encoding/json
-//     writes it), where Python's timedelta is a string.
+//     writes it), where Python's timedelta is a string; a Duration field
+//     tagged unit:"ms" is a number of whole milliseconds on the wire (the
+//     SDK reads and writes it so), as the Stage messages' timings are.
 //   - Two structs of one name in different packages are an error ("two
 //     types are named ..."), where pydantic qualifies the names with their
 //     modules. Rename one.

@@ -2861,7 +2861,7 @@
       "id": "voqalize/stage.Landing.Args",
       "kind": "field",
       "parent": "voqalize/stage.Landing",
-      "signature": "map[string]ArgValue"
+      "signature": "ToolArgs"
     },
     {
       "id": "voqalize/stage.Landing.CallRef",
@@ -4006,7 +4006,7 @@
       "id": "voqalize/stage.Stage.Send",
       "kind": "method",
       "parent": "voqalize/stage.Stage",
-      "signature": "(*Stage) func(move string, args map[string]ArgValue, opts SendOptions) (string, error)"
+      "signature": "(*Stage) func(move string, args ToolArgs, opts SendOptions) (string, error)"
     },
     {
       "id": "voqalize/stage.Stage.Shown",
@@ -4199,7 +4199,7 @@
       "id": "voqalize/stage.StageMove.Args",
       "kind": "field",
       "parent": "voqalize/stage.StageMove",
-      "signature": "map[string]ArgValue"
+      "signature": "ToolArgs"
     },
     {
       "id": "voqalize/stage.StageMove.CallRef",
@@ -4536,6 +4536,48 @@
       "kind": "function",
       "parent": "voqalize/stage",
       "signature": "func(text string) []string"
+    },
+    {
+      "id": "voqalize/stage.ToolArg",
+      "kind": "struct",
+      "parent": "voqalize/stage",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/stage.ToolArg.Name",
+      "kind": "field",
+      "parent": "voqalize/stage.ToolArg",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/stage.ToolArg.Value",
+      "kind": "field",
+      "parent": "voqalize/stage.ToolArg",
+      "signature": "ArgValue"
+    },
+    {
+      "id": "voqalize/stage.ToolArgs",
+      "kind": "type",
+      "parent": "voqalize/stage",
+      "signature": "[]ToolArg"
+    },
+    {
+      "id": "voqalize/stage.ToolArgs.Get",
+      "kind": "method",
+      "parent": "voqalize/stage.ToolArgs",
+      "signature": "(ToolArgs) func(name string) (ArgValue, bool)"
+    },
+    {
+      "id": "voqalize/stage.ToolArgs.MarshalJSON",
+      "kind": "method",
+      "parent": "voqalize/stage.ToolArgs",
+      "signature": "(ToolArgs) func() ([]byte, error)"
+    },
+    {
+      "id": "voqalize/stage.ToolArgs.UnmarshalJSON",
+      "kind": "method",
+      "parent": "voqalize/stage.ToolArgs",
+      "signature": "(*ToolArgs) func(data []byte) error"
     },
     {
       "id": "voqalize/stage.Unkept",
