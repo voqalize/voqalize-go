@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/voqalize/voqalize-go"
+	"github.com/voqalize/voqalize-go/internal/pyjson"
 )
 
 // The director's state and the steps its methods share. A method whose name
@@ -539,14 +540,43 @@ func (s *Stage) landingL(f *flight, now time.Time, result *StageResult, event an
 	}
 }
 
-// typeName is Python's type(event).__name__, as near as Go has it.
+// typeName is Python's type(event).__name__ for a site event: a Go value of
+// a JSON-like kind is named as the Python value it stands for (dict, list,
+// str, int, float, bool, NoneType); any other named type by its own name, as
+// Python names a class.
 func typeName(v any) string {
-	if v == nil {
+	switch x := v.(type) {
+	case nil:
 		return "NoneType"
+	case pyjson.Object:
+		return "dict"
+	case pyjson.Number:
+		if x.IsInt() {
+			return "int"
+		}
+		return "float"
 	}
 	t := reflect.TypeOf(v)
-	for t.Kind() == reflect.Pointer && t.Name() == "" {
+	for t.Kind() == reflect.Pointer {
+		if t.Elem().Kind() == reflect.Struct && t.Elem().Name() != "" {
+			return t.Elem().Name()
+		}
 		t = t.Elem()
+	}
+	switch t.Kind() {
+	case reflect.Map:
+		return "dict"
+	case reflect.Slice, reflect.Array:
+		return "list"
+	case reflect.String:
+		return "str"
+	case reflect.Bool:
+		return "bool"
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		return "int"
+	case reflect.Float32, reflect.Float64:
+		return "float"
 	}
 	if t.Name() != "" {
 		return t.Name()
