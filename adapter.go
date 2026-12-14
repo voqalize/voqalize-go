@@ -133,7 +133,7 @@ func (sp *speaker) closeUnitLocked() {
 func (sp *speaker) failLocked(err error) {
 	sp.closeUnitLocked()
 	sp.err = err
-	slog.Error("voqalize: turn broke the speech bracket rules",
+	slog.ErrorContext(sp.t.ctx, "voqalize: turn broke the speech bracket rules",
 		"session_id", sp.c.id, "turn_id", sp.t.id, "err", err)
 }
 
@@ -252,8 +252,8 @@ func (a *brainAdapter) HandleFrame(ctx context.Context, f wire.Frame) {
 		// inside OnFinalize answers from memory instead of waiting on itself.
 		fin := c.settleUnit(int64(f.SpeechID), f.HeardText)
 		if h, ok := a.brain.(Finalizer); ok {
-			if err := call(func() error { return h.OnFinalize(ctx, c.base, fin) }); err != nil {
-				slog.Error("voqalize: OnFinalize failed", "session_id", c.id, "speech_id", fin.SpeechID, "err", err)
+			if err := call(ctx, func() error { return h.OnFinalize(ctx, c.base, fin) }); err != nil {
+				slog.ErrorContext(ctx, "voqalize: OnFinalize failed", "session_id", c.id, "speech_id", fin.SpeechID, "err", err)
 			}
 		}
 	case *wire.RTVIFrame:
@@ -267,8 +267,8 @@ func (a *brainAdapter) HandleFrame(ctx context.Context, f wire.Frame) {
 	case *wire.ErrorFrame:
 		if h, ok := a.brain.(ErrorHandler); ok {
 			e := Error{Code: f.Code, Message: f.Message, Fatal: f.Fatal}
-			if err := call(func() error { return h.OnError(ctx, c.base, e) }); err != nil {
-				slog.Error("voqalize: OnError failed", "session_id", c.id, "err", err)
+			if err := call(ctx, func() error { return h.OnError(ctx, c.base, e) }); err != nil {
+				slog.ErrorContext(ctx, "voqalize: OnError failed", "session_id", c.id, "err", err)
 			}
 		}
 	}
@@ -306,8 +306,8 @@ func (a *brainAdapter) Close(ctx context.Context) {
 		return
 	}
 	if h, ok := a.brain.(SessionEnder); ok {
-		if err := call(func() error { return h.OnSessionEnd(ctx, c.base) }); err != nil {
-			slog.Error("voqalize: OnSessionEnd failed", "session_id", c.id, "err", err)
+		if err := call(ctx, func() error { return h.OnSessionEnd(ctx, c.base) }); err != nil {
+			slog.ErrorContext(ctx, "voqalize: OnSessionEnd failed", "session_id", c.id, "err", err)
 		}
 	}
 }
@@ -315,7 +315,7 @@ func (a *brainAdapter) Close(ctx context.Context) {
 // ─── Session start, then the opening line ─────────────────────────────────────
 
 func (a *brainAdapter) start(ctx context.Context, f *wire.SessionStartFrame) {
-	c := newSessionCore(a.em, a.clk, f, a.agentID)
+	c := newSessionCore(ctx, a.em, a.clk, f, a.agentID)
 	c.beganTurn(f.TurnID)
 	a.mu.Lock()
 	a.core = c
@@ -325,14 +325,14 @@ func (a *brainAdapter) start(ctx context.Context, f *wire.SessionStartFrame) {
 		return
 	}
 	if h, ok := a.brain.(SessionStarter); ok {
-		if err := call(func() error { return h.OnSessionStart(ctx, c.base) }); err != nil {
+		if err := call(ctx, func() error { return h.OnSessionStart(ctx, c.base) }); err != nil {
 			a.abort(c, "on_session_start", err)
 			return
 		}
 	}
 	var opening string
 	if h, ok := a.brain.(Greeter); ok {
-		err := call(func() error {
+		err := call(ctx, func() error {
 			var err error
 			opening, err = h.Greet(ctx, c.base)
 			return err
@@ -352,7 +352,7 @@ func (a *brainAdapter) start(ctx context.Context, f *wire.SessionStartFrame) {
 // refuseVersion refuses a session whose wire version is not this SDK's, in
 // either direction: a fatal ErrorFrame, then End.
 func (a *brainAdapter) refuseVersion(c *sessionCore, spoken uint32) {
-	slog.Error("voqalize: refusing session: wire version mismatch",
+	slog.ErrorContext(c.logCtx, "voqalize: refusing session: wire version mismatch",
 		"session_id", c.id, "voqalize_wire", spoken, "sdk_wire", wire.WireVersion)
 	c.emit(&wire.ErrorFrame{
 		Code: wire.ErrorCodeWireVersion,
@@ -366,7 +366,7 @@ func (a *brainAdapter) refuseVersion(c *sessionCore, spoken uint32) {
 // abort fails a session that could not be opened, rather than run it broken:
 // a fatal ErrorFrame naming the hook, then End.
 func (a *brainAdapter) abort(c *sessionCore, hook string, err error) {
-	slog.Error("voqalize: hook failed; ending the session", "hook", hook, "session_id", c.id, "err", err)
+	slog.ErrorContext(c.logCtx, "voqalize: hook failed; ending the session", "hook", hook, "session_id", c.id, "err", err)
 	c.emit(&wire.ErrorFrame{Code: wire.ErrorCodeInternal, Message: hook + " failed: " + err.Error(), Fatal: true})
 	c.end(hook + "_failed")
 }
@@ -430,11 +430,11 @@ func (a *brainAdapter) spawnTurn(ctx context.Context, c *sessionCore, turnID uin
 		sp := &speaker{t: t, c: c}
 		var err error
 		if tctx.Err() == nil {
-			err = call(func() error { return hook(tctx, c.view(turnID), sp) })
+			err = call(tctx, func() error { return hook(tctx, c.view(turnID), sp) })
 		}
 		if err != nil && tctx.Err() == nil {
 			// The session goes on; a unit left open is closed below.
-			slog.Error("voqalize: turn failed", "session_id", c.id, "turn_id", turnID, "err", err)
+			slog.ErrorContext(tctx, "voqalize: turn failed", "session_id", c.id, "turn_id", turnID, "err", err)
 		}
 		sp.finish()
 		a.mu.Lock()
@@ -524,8 +524,8 @@ func (a *brainAdapter) drainRTVI() {
 		a.ambient[id] = cancel
 		a.mu.Unlock()
 
-		if err := call(func() error { return rc.fn(actx) }); err != nil && actx.Err() == nil {
-			slog.Error("voqalize: OnRTVI failed", append(rc.attrs, "err", err)...)
+		if err := call(actx, func() error { return rc.fn(actx) }); err != nil && actx.Err() == nil {
+			slog.ErrorContext(actx, "voqalize: OnRTVI failed", append(rc.attrs, "err", err)...)
 		}
 		a.mu.Lock()
 		delete(a.ambient, id)
@@ -537,12 +537,13 @@ func (a *brainAdapter) drainRTVI() {
 // call runs a brain hook, turning a panic into an error, as Python turns an
 // exception in a callback into a logged failure rather than a dead process.
 // The stack is logged here, where it is still the panic's; the error carries
-// only the panic value's text.
-func call(fn func() error) (err error) {
+// only the panic value's text. ctx is the hook's: the line carries the
+// session's identity, as every line inside Python's session_context does.
+func call(ctx context.Context, fn func() error) (err error) {
 	defer func() {
 		if p := recover(); p != nil {
 			stack := debug.Stack()
-			slog.Error("voqalize: brain hook panicked", "panic", p, "stack", string(stack))
+			slog.ErrorContext(ctx, "voqalize: brain hook panicked", "panic", p, "stack", string(stack))
 			err = &hookPanic{value: p, stack: stack}
 		}
 	}()

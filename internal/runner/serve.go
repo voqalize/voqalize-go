@@ -77,6 +77,9 @@ var errPeerClosed = errors.New("voqalize: connection closed")
 // are still written before Serve returns, as Python's writer keeps draining
 // until the socket closes; a send that fails stops the writer.
 func Serve(ctx context.Context, conn FrameConn, f Factory, opts Options) error {
+	if opts.LogContext == nil {
+		opts.LogContext = ctx
+	}
 	r := New(f, opts)
 	sctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)

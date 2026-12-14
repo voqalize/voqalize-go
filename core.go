@@ -52,6 +52,10 @@ type finalWait struct {
 // Session): it emits to the wire and owns the in-flight machinery whose
 // lifetime is exactly the socket.
 type sessionCore struct {
+	// logCtx is the session's context, kept only for the SDK's own lines
+	// logged outside a hook: it carries the call's identity (WithSession), so
+	// they are tagged as every line inside Python's session_context is.
+	logCtx  context.Context
 	em      runner.Emitter
 	clk     clock.Clock
 	id      string
@@ -85,8 +89,9 @@ type sessionCore struct {
 	turnBeganSeen []uint64
 }
 
-func newSessionCore(em runner.Emitter, clk clock.Clock, f *wire.SessionStartFrame, agentID string) *sessionCore {
+func newSessionCore(ctx context.Context, em runner.Emitter, clk clock.Clock, f *wire.SessionStartFrame, agentID string) *sessionCore {
 	c := &sessionCore{
+		logCtx:      context.WithoutCancel(ctx),
 		em:          em,
 		clk:         clk,
 		id:          f.SessionID,
@@ -194,7 +199,7 @@ func (c *sessionCore) end(reason string) {
 	}
 	c.ended = true
 	c.mu.Unlock()
-	slog.Info("voqalize: session ending", "session_id", c.id, "reason", reason)
+	slog.InfoContext(c.logCtx, "voqalize: session ending", "session_id", c.id, "reason", reason)
 	c.emit(&wire.EndFrame{})
 }
 
@@ -388,7 +393,7 @@ func (c *sessionCore) settleRequest(f *wire.ResponseFrame) {
 	delete(c.awaiting, f.RequestID)
 	c.mu.Unlock()
 	if !ok {
-		slog.Warn("voqalize: answer to a request arrived with nobody waiting",
+		slog.WarnContext(c.logCtx, "voqalize: answer to a request arrived with nobody waiting",
 			"session_id", c.id, "request_id", f.RequestID)
 		return
 	}

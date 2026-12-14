@@ -87,6 +87,10 @@ type Factory func(e Emitter) Adapter
 type Options struct {
 	BulkMax     int // DefaultBulkMax when 0
 	PriorityMax int // DefaultPriorityMax when 0
+	// LogContext is the context the runner's own lines are logged with
+	// outside Run's ctx (a lane overflow): the session's, so they carry its
+	// identity. context.Background when nil; Serve sets it to its ctx.
+	LogContext context.Context
 }
 
 // lowWatermarkFrac is where a congestion episode ends: the lane has drained to
@@ -150,6 +154,7 @@ func (l *lanes) depth() int { return len(l.priority) + len(l.bulk) }
 // implements Emitter for its adapter.
 type Runner struct {
 	adapter Adapter
+	logCtx  context.Context // Options.LogContext
 
 	mu           sync.Mutex
 	in           lanes
@@ -181,7 +186,12 @@ func New(f Factory, opts Options) *Runner {
 	if priorityMax <= 0 {
 		priorityMax = DefaultPriorityMax
 	}
+	logCtx := opts.LogContext
+	if logCtx == nil {
+		logCtx = context.Background()
+	}
 	r := &Runner{
+		logCtx:       logCtx,
 		in:           lanes{priorityMax: priorityMax, bulkMax: bulkMax, label: "inbound"},
 		out:          lanes{priorityMax: priorityMax, bulkMax: bulkMax, label: "outbound"},
 		lowWatermark: max(1, int(float64(bulkMax)*lowWatermarkFrac)),
@@ -252,7 +262,7 @@ func (r *Runner) Send(f wire.Frame) {
 // (outbound); a Go runner cannot panic out of a goroutine it does not own, so
 // it logs and ends the session.
 func (r *Runner) failLocked(err error) {
-	slog.Error("voqalize: session failed", "err", err)
+	slog.ErrorContext(r.logCtx, "voqalize: session failed", "err", err)
 	if r.failure == nil {
 		r.failure = err
 		close(r.failed)

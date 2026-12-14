@@ -708,3 +708,54 @@ func TestLogLinesCarryTheSessionContext(t *testing.T) {
 		}
 	}
 }
+
+// A lane overflow is logged with Options.LogContext (the session's), so the
+// line carries the session's identity like every other line of the session.
+func TestLaneOverflowIsLoggedWithTheSessionsContext(t *testing.T) {
+	type key struct{}
+	h := &ctxCapture{}
+	prev := slog.Default()
+	slog.SetDefault(slog.New(h))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	ctx := context.WithValue(context.Background(), key{}, "the session")
+	r, _ := build(Options{PriorityMax: 2, LogContext: ctx}, nil)
+	for range 3 {
+		r.Enqueue(&wire.InterruptionFrame{})
+	}
+	_ = r.Run(context.Background())
+	got := h.valuesOf("voqalize: session failed", key{})
+	if len(got) != 1 || got[0] != "the session" {
+		t.Fatalf("session failed lines logged with %v, want the session's context", got)
+	}
+}
+
+// ctxCapture keeps each line's message and ctx.
+type ctxCapture struct {
+	mu    sync.Mutex
+	msgs  []string
+	ctxes []context.Context
+}
+
+func (h *ctxCapture) Enabled(context.Context, slog.Level) bool { return true }
+func (h *ctxCapture) WithAttrs([]slog.Attr) slog.Handler       { return h }
+func (h *ctxCapture) WithGroup(string) slog.Handler            { return h }
+func (h *ctxCapture) Handle(ctx context.Context, r slog.Record) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.msgs = append(h.msgs, r.Message)
+	h.ctxes = append(h.ctxes, ctx)
+	return nil
+}
+
+func (h *ctxCapture) valuesOf(msg string, key any) []any {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	var out []any
+	for i, m := range h.msgs {
+		if m == msg {
+			out = append(out, h.ctxes[i].Value(key))
+		}
+	}
+	return out
+}

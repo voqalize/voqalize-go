@@ -271,7 +271,7 @@ func (a *cortexAgent) open(ctx context.Context, sid [16]byte) (*cortexSession, e
 		return nil, err
 	}
 	sctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
-	s := &cortexSession{sid: sid, r: runner.New(factory, runner.Options{BulkMax: a.bulkMax}), cancel: cancel, logCtx: sctx}
+	s := &cortexSession{sid: sid, r: runner.New(factory, runner.Options{BulkMax: a.bulkMax, LogContext: sctx}), cancel: cancel, logCtx: sctx}
 	a.mu.Lock()
 	a.sessions[sid] = s
 	a.mu.Unlock()
