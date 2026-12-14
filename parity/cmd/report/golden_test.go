@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -147,6 +148,39 @@ func TestGolden(t *testing.T) {
 			name:   "hex not hex",
 			mutate: func(in *Inputs) { setResult(in, "error_internal", func(gr *GoResult) { gr.Hex = ptr("0g") }) },
 			want:   []want{{ClassGoldenSchema, "error_internal", "hex is not valid hex"}},
+		},
+		{
+			name:   "hex in uppercase",
+			mutate: func(in *Inputs) { setResult(in, "error_internal", func(gr *GoResult) { gr.Hex = ptr("0A04") }) },
+			want:   []want{{ClassGoldenSchema, "error_internal", "hex is not valid hex: uppercase digit 'A' at offset 1"}},
+		},
+		{
+			name:   "frames.json hex in uppercase",
+			mutate: func(in *Inputs) { setCase(in, "error_internal", func(c *GoldenCase) { c.Hex = "0A04" }) },
+			want:   []want{{ClassGoldenSchema, "error_internal", "frames.json: hex is not valid hex: uppercase digit"}},
+			check: func(t *testing.T, r *Result) {
+				if r.GoldenKindCounts[GoldenRoundTrip][GoldenPending] != 1 {
+					t.Errorf("a case with bad hex is not compared: %v", r.GoldenKindCounts)
+				}
+			},
+		},
+		{
+			name: "unknown and repeated keys in a result",
+			mutate: func(in *Inputs) {
+				setResult(in, "error_internal", func(gr *GoResult) {
+					gr.Hex = ptr("ffff") // would differ, but the case is not compared
+					gr.Schema = []string{`unknown key "encode"`, `repeated key "hex"`}
+				})
+			},
+			want: []want{
+				{ClassGoldenSchema, "error_internal", `go-results.json: repeated key "hex"`},
+				{ClassGoldenSchema, "error_internal", `go-results.json: unknown key "encode"`},
+			},
+		},
+		{
+			name:   "unknown top-level key",
+			mutate: func(in *Inputs) { in.GoResults.Schema = []string{`unknown key "verdicts"`} },
+			want:   []want{{ClassGoldenSchema, "", `go-results.json: unknown key "verdicts"`}},
 		},
 		{
 			name: "hex on a decode-only case",
@@ -409,6 +443,7 @@ func TestCaseKeys(t *testing.T) {
 		{"round trip without decoded", GoldenCase{}, []string{"needs decoded"}},
 		{"round trip decoded null", GoldenCase{Decoded: raw(`null`)}, []string{"needs decoded"}},
 		{"bad hex", GoldenCase{Decoded: obj, Hex: "abc"}, []string{"hex is not valid hex"}},
+		{"uppercase hex", GoldenCase{Decoded: obj, Hex: "0aBc"}, []string{"hex is not valid hex: uppercase digit 'B'"}},
 		{"decode_only expect", GoldenCase{DecodeOnly: true, Expect: obj}, nil},
 		{"decode_only expect_error", GoldenCase{DecodeOnly: true, ExpectError: name}, nil},
 		{"decode_only with decoded", GoldenCase{DecodeOnly: true, Expect: obj, Decoded: obj}, []string{"decoded is only allowed on a round-trip case"}},
@@ -474,11 +509,39 @@ func TestGoldenJSONKeys(t *testing.T) {
 	if b.Hex != nil || b.Decoded != nil || b.Error != nil || b.DecodedLenient != nil || b.ErrorLenient != nil {
 		t.Errorf("absent keys are not nil: %+v", b)
 	}
-	for _, old := range []string{`"encode":"same"`, `"decode":"same"`, `"detail":"x"`} {
-		os.WriteFile(r, []byte(`{"cases":[{"name":"a",`+old+`}]}`), 0o644)
-		if _, err := loadGoResults(r); err == nil || !strings.Contains(err.Error(), "unknown field") {
-			t.Errorf("old verdict key %s: err = %v", old, err)
+	if len(res.Schema) != 0 || len(a.Schema) != 0 || len(b.Schema) != 0 {
+		t.Errorf("schema problems on a valid file: %q %q %q", res.Schema, a.Schema, b.Schema)
+	}
+	// An unknown or repeated key is a golden schema error, not a load
+	// failure: the file loads, and the report says what is wrong.
+	for _, tc := range []struct{ key, want string }{
+		{`"encode":"same"`, `unknown key "encode"`},
+		{`"decode":"same"`, `unknown key "decode"`},
+		{`"detail":"x"`, `unknown key "detail"`},
+		{`"hex":"0a","hex":"0b"`, `repeated key "hex"`},
+	} {
+		os.WriteFile(r, []byte(`{"cases":[{"name":"a",`+tc.key+`}]}`), 0o644)
+		res, err := loadGoResults(r)
+		if err != nil {
+			t.Errorf("%s: err = %v", tc.key, err)
+			continue
 		}
+		if got := res.Cases[0].Schema; len(got) != 1 || got[0] != tc.want {
+			t.Errorf("%s: schema = %q, want [%q]", tc.key, got, tc.want)
+		}
+	}
+	os.WriteFile(r, []byte(`{"cases":[],"verdict":1,"cases":[]}`), 0o644)
+	res, err = loadGoResults(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{`unknown key "verdict"`, `repeated key "cases"`}; !slices.Equal(res.Schema, want) {
+		t.Errorf("top-level schema = %q, want %q", res.Schema, want)
+	}
+	// A wrong type still makes the file unreadable.
+	os.WriteFile(r, []byte(`{"cases":[{"name":1}]}`), 0o644)
+	if _, err := loadGoResults(r); err == nil {
+		t.Error("a wrong type loaded")
 	}
 }
 

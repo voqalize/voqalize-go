@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/hex"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -131,6 +132,9 @@ func analyzeGolden(in *Inputs, r *Result, add addFunc) {
 		}
 	} else {
 		r.GoResultsFound = true
+		for _, m := range in.GoResults.Schema {
+			add(2, ClassGoldenSchema, "", "go-results.json: %s", m)
+		}
 		for i, gr := range in.GoResults.Cases {
 			if gr.Name == "" {
 				add(2, ClassGoldenSchema, "", "go-results.json: case %d has an empty name", i)
@@ -150,6 +154,7 @@ func analyzeGolden(in *Inputs, r *Result, add addFunc) {
 				continue
 			}
 			got, schema, present := parseGot(gr, c, notInGo(gr.Name, PartEncode), notInGo(gr.Name, PartDecode))
+			schema = append(slices.Clone(gr.Schema), schema...)
 			for _, m := range schema {
 				add(2, ClassGoldenSchema, gr.Name, "go-results.json: %s", m)
 			}
@@ -231,6 +236,16 @@ func analyzeGolden(in *Inputs, r *Result, add addFunc) {
 	}
 }
 
+// decodeHex decodes lowercase hex, the only form the bench writes: an
+// uppercase digit is an error, so two spellings of the same bytes cannot both
+// be committed.
+func decodeHex(s string) ([]byte, error) {
+	if i := strings.IndexAny(s, "ABCDEF"); i >= 0 {
+		return nil, fmt.Errorf("uppercase digit %q at offset %d (hex must be lowercase)", s[i], i)
+	}
+	return hex.DecodeString(s)
+}
+
 // validateCaseKeys checks the decoded and decode-only keys of a golden case.
 func validateCaseKeys(c GoldenCase) []string {
 	var msgs []string
@@ -240,7 +255,7 @@ func validateCaseKeys(c GoldenCase) []string {
 		"expect_lenient":       c.ExpectLenient != nil,
 		"expect_lenient_error": c.ExpectLenientError != nil,
 	}
-	if _, err := hex.DecodeString(c.Hex); err != nil {
+	if _, err := decodeHex(c.Hex); err != nil {
 		msgs = append(msgs, fmt.Sprintf("hex is not valid hex: %v", err))
 	}
 	if !c.DecodeOnly {
@@ -285,7 +300,7 @@ func validateCaseKeys(c GoldenCase) []string {
 // that does not parse strictly (a duplicate key).
 func parseWant(c GoldenCase) (*goldenWant, error) {
 	w := &goldenWant{decodeOnly: c.DecodeOnly}
-	w.hex, _ = hex.DecodeString(c.Hex)
+	w.hex, _ = decodeHex(c.Hex)
 	var err error
 	strict := c.Decoded
 	if c.DecodeOnly {
@@ -334,7 +349,7 @@ func parseGot(gr GoResult, c GoldenCase, encNotInGo, decNotInGo bool) (got *gold
 	case gr.Hex == nil:
 		schema = append(schema, "a round-trip case needs hex (Go's encoding of fields)")
 	default:
-		b, err := hex.DecodeString(*gr.Hex)
+		b, err := decodeHex(*gr.Hex)
 		if err != nil {
 			schema = append(schema, fmt.Sprintf("hex is not valid hex: %v", err))
 		}

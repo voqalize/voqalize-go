@@ -60,8 +60,65 @@ func TestKindCompatible(t *testing.T) {
 		{"cli_flag", g("function", "func()"), false},
 	}
 	for _, tc := range cases {
-		if got := kindCompatible(tc.py, tc.go_); got != tc.ok {
+		if got := kindCompatible(tc.py, tc.go_, nil); got != tc.ok {
 			t.Errorf("kindCompatible(%s, %s %q) = %v, want %v", tc.py, tc.go_.Kind, tc.go_.Signature, got, tc.ok)
+		}
+	}
+}
+
+// A named func type of the module (type Fn func(), generic or not, and
+// aliases of it) is func-typed in both directions: a method may map to a
+// field of that type, and a class may not map to a variable of it.
+func TestKindCompatibleNamedFunc(t *testing.T) {
+	str := func(s string) *string { return &s }
+	items := []SurfaceItem{
+		{ID: "voqalize", Kind: "module"},
+		{ID: "voqalize.Fn", Kind: "type", Parent: str("voqalize"), Signature: "func(ctx context.Context) error"},
+		{ID: "voqalize.Gen", Kind: "type", Parent: str("voqalize"), Signature: "[T any] func(T) error"},
+		{ID: "voqalize.Alias", Kind: "type", Parent: str("voqalize"), Signature: "= Fn"},
+		{ID: "voqalize.AliasAlias", Kind: "type", Parent: str("voqalize"), Signature: "= Alias"},
+		{ID: "voqalize.Lit", Kind: "type", Parent: str("voqalize"), Signature: "= func()"},
+		{ID: "voqalize.Name", Kind: "type", Parent: str("voqalize"), Signature: "string"},
+		{ID: "voqalize.AliasName", Kind: "type", Parent: str("voqalize"), Signature: "= Name"},
+		{ID: "voqalize.S", Kind: "struct", Parent: str("voqalize"), Signature: "struct"},
+		{ID: "voqalize/wire", Kind: "module"},
+		{ID: "voqalize/wire.Fn", Kind: "type", Parent: str("voqalize/wire"), Signature: "func()"},
+		{ID: "voqalize/wire.T", Kind: "struct", Parent: str("voqalize/wire"), Signature: "struct"},
+	}
+	goItems := map[string]SurfaceItem{}
+	for _, it := range items {
+		goItems[it.ID] = it
+	}
+	in := func(parent, kind, sig string) SurfaceItem {
+		return SurfaceItem{ID: parent + ".X", Kind: kind, Parent: str(parent), Signature: sig}
+	}
+	cases := []struct {
+		name string
+		py   string
+		go_  SurfaceItem
+		ok   bool
+	}{
+		{"method to field of a named func type", "method", in("voqalize.S", "field", "Fn"), true},
+		{"method to field of a generic named func type", "method", in("voqalize.S", "field", "Gen[int]"), true},
+		{"method to field of an alias of it", "method", in("voqalize.S", "field", "Alias"), true},
+		{"method to field of an alias of an alias", "method", in("voqalize.S", "field", "AliasAlias"), true},
+		{"method to field of an alias of a func literal", "method", in("voqalize.S", "field", "Lit"), true},
+		{"method to embedded named func", "method", in("voqalize.S", "field", "embedded Fn"), true},
+		{"method to field naming it from another package", "method", in("voqalize/wire.T", "field", "voqalize.Fn"), true},
+		{"unqualified name resolves in its own package", "method", in("voqalize/wire.T", "field", "Fn"), true},
+		{"method to field of a named non-func type", "method", in("voqalize.S", "field", "Name"), false},
+		{"method to field of an alias of a non-func", "method", in("voqalize.S", "field", "AliasName"), false},
+		{"method to field of a pointer to a named func", "method", in("voqalize.S", "field", "*Fn"), false},
+		{"method to field of a slice of a named func", "method", in("voqalize.S", "field", "[]Fn"), false},
+		{"method to field of another module's func type", "method", in("voqalize.S", "field", "net/http.HandlerFunc"), false},
+		{"class to variable of a named func type", "class", in("voqalize", "attribute", "Fn"), false},
+		{"class to variable of an alias of it", "class", in("voqalize", "attribute", "Alias"), false},
+		{"class to variable of a named non-func type", "class", in("voqalize", "attribute", "Name"), true},
+		{"function to variable of a named func type", "function", in("voqalize", "attribute", "Fn"), false},
+	}
+	for _, tc := range cases {
+		if got := kindCompatible(tc.py, tc.go_, goItems); got != tc.ok {
+			t.Errorf("%s: kindCompatible(%s, %s %q) = %v, want %v", tc.name, tc.py, tc.go_.Kind, tc.go_.Signature, got, tc.ok)
 		}
 	}
 }

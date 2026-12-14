@@ -246,7 +246,7 @@ language. Names start `decode_`; `direction` is the way such a frame travels
 - Report rules: a decode-only case has exactly one of `expect`/`expect_error`
   and at most one of `expect_lenient`/`expect_lenient_error`, and no
   `decoded`; a case without `decode_only` has none of the four and has
-  `decoded` (a JSON object). `expect` is a JSON object; `expect_lenient`
+  `decoded` (a JSON object). `hex` is lowercase. `expect` is a JSON object; `expect_lenient`
   is a JSON object or `null`; error names are non-blank. Breaking these rules
   is a **golden schema** error. These keys, and no others, are added; the
   report decodes strictly.
@@ -282,10 +282,12 @@ decide same or differs: the report compares. The file is optional unless
   `frames.json` entry has `expect_lenient` or `expect_lenient_error`, and
   there exactly one is present: `decoded_lenient` is Go's lenient decode
   (`null` = skipped the envelope), `error_lenient` its error text.
-- No other keys (strict decoding; the old `encode`/`decode`/`detail`
-  verdict keys are unknown keys). Error texts are non-blank. JSON objects
-  may not repeat a key. Breaking any of these is a **golden schema** error,
-  and the case is then not compared (nor reported missing).
+- No other keys (the old `encode`/`decode`/`detail` verdict keys are
+  unknown keys). Error texts are non-blank. JSON objects may not repeat a
+  key. Breaking any of these is a **golden schema** error, and the case is
+  then not compared (nor reported missing). An unknown or repeated key is
+  reported, not a load failure, so the report is still written; a value of
+  the wrong type still makes the file unreadable.
 - Sorted by `name` (unsorted is an error), deterministic, 2-space indent,
   trailing newline.
 
@@ -424,6 +426,11 @@ golden:
   | `cli_command` | `cli_command` |
   | `cli_flag` | `cli_flag` |
 
+  A Go item "whose type is a func" has a func type literal, or a named
+  func type of this module (`type Fn func()`, generic or not) or an alias
+  of one (`type A = Fn`), resolved through `go.json`; a pointer to a func,
+  or another module's func type, is not.
+
 ## Report (`make parity`, `parity/cmd/report`)
 
 ```
@@ -477,7 +484,7 @@ Errors (each fails the run):
     `frames.json`.
   - **golden schema**: in `frames.json`, empty/missing `cases`,
     duplicate/empty names, bad `direction`, empty `frame` (round-trip cases),
-    unsorted cases, `hex` that is not hex, a round-trip case without
+    unsorted cases, `hex` that is not lowercase hex, a round-trip case without
     `decoded` (a JSON object) or a decode-only case with it, decode-only keys
     breaking their rules, or a JSON object with a repeated key; in
     `go-results.json`, any break of the rules in "Go golden results";

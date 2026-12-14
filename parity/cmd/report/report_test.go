@@ -595,6 +595,44 @@ func TestRunErrorsExit1AndStillWritesReport(t *testing.T) {
 	}
 }
 
+// An unknown key in go-results.json is a golden schema error: the run fails
+// but still writes the report, naming the key.
+func TestRunUnknownGoResultKeyStillWritesReport(t *testing.T) {
+	dir := t.TempDir()
+	for _, f := range []string{"python.json", "go.json", "frames.json", "surface.yaml"} {
+		b, err := os.ReadFile(filepath.Join(cleanDir, f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		os.WriteFile(filepath.Join(dir, f), b, 0o644)
+	}
+	b, err := os.ReadFile(filepath.Join(cleanDir, "go-results.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	withKey := strings.Replace(string(b), `"name": "error_internal",`, `"name": "error_internal", "encode": "same",`, 1)
+	if withKey == string(b) {
+		t.Fatal("fixture has no error_internal result to add a key to")
+	}
+	os.WriteFile(filepath.Join(dir, "go-results.json"), []byte(withKey), 0o644)
+	p := cleanPaths(dir)
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"-python", p.Python, "-go", p.Go, "-surface", p.Surface,
+		"-golden", p.Golden, "-go-results", p.GoResults, "-out", filepath.Join(dir, "report.md")}, &stdout, &stderr)
+	if code != 1 {
+		t.Fatalf("exit %d, want 1; stderr: %s", code, stderr.String())
+	}
+	md, err := os.ReadFile(filepath.Join(dir, "report.md"))
+	if err != nil {
+		t.Fatalf("report not written: %v", err)
+	}
+	for _, want := range []string{"Result: FAIL (1 error)", `go-results.json: unknown key "encode"`} {
+		if !strings.Contains(string(md), want) {
+			t.Errorf("report.md lacks %q:\n%s", want, md)
+		}
+	}
+}
+
 func TestRunMissingInputs(t *testing.T) {
 	dir := t.TempDir()
 	var stdout, stderr bytes.Buffer

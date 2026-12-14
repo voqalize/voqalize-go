@@ -227,7 +227,7 @@ func analyze(in *Inputs) *Result {
 			}
 			if pit, ok := py[id]; ok && inGo {
 				g := goItems[e.Go]
-				switch compat := kindCompatible(pit.Kind, g); {
+				switch compat := kindCompatible(pit.Kind, g, goItems); {
 				case !compat && e.KindOK == "":
 					add(1, ClassKindMismatch, id, "python kind %s cannot map to go kind %s (%s); fix the go target, or add kind_ok: \"<why>\"", pit.Kind, g.Kind, e.Go)
 				case compat && e.KindOK != "":
@@ -426,10 +426,11 @@ var kindGroups = func() map[string][]string {
 // same/differs against Go item g (parity/CONTRACT.md, "Kind
 // compatibility"). A class may map to a Go variable but not to one holding
 // a function (a constructor: list it under go_only); a method or function
-// may map to a func-typed field or a method-set interface.
-func kindCompatible(pyKind string, g SurfaceItem) bool {
-	sig := strings.TrimPrefix(g.Signature, "embedded ")
-	isFunc := strings.HasPrefix(sig, "func(") || strings.HasPrefix(sig, "func[")
+// may map to a func-typed field or a method-set interface. "Func-typed"
+// includes a named func type of the module (type Fn func(), and aliases of
+// it), looked up in goItems.
+func kindCompatible(pyKind string, g SurfaceItem, goItems map[string]SurfaceItem) bool {
+	isFunc := funcTyped(g, goItems)
 	for _, k := range kindGroups[pyKind] {
 		switch k {
 		case "attribute-not-func":
@@ -453,6 +454,67 @@ func kindCompatible(pyKind string, g SurfaceItem) bool {
 		}
 	}
 	return false
+}
+
+// funcTyped reports whether Go item it (a field, variable or constant) has
+// a func type: a func type literal, or a type of this module whose
+// definition is one (type Fn func(), type Fn[T any] func(T)), directly or
+// through aliases (type A = Fn). Types are named as gosurface writes them:
+// unqualified in their own package, else by package id ("voqalize.Fn").
+// A pointer to a func, or a type of another module, is not func-typed.
+func funcTyped(it SurfaceItem, goItems map[string]SurfaceItem) bool {
+	sig := strings.TrimPrefix(it.Signature, "embedded ")
+	pkg := goPackageOf(it, goItems)
+	for range 64 { // alias chains are short, and a cycle does not type-check
+		if strings.HasPrefix(sig, "func(") || strings.HasPrefix(sig, "func[") {
+			return true
+		}
+		name := sig
+		if i := strings.IndexByte(name, '['); i >= 0 { // type arguments
+			name = name[:i]
+		}
+		if name == "" || strings.ContainsAny(name, " *()") {
+			return false
+		}
+		id := name
+		if !strings.Contains(name, ".") {
+			id = pkg + "." + name
+		}
+		def, ok := goItems[id]
+		if !ok || def.Kind != "type" {
+			return false
+		}
+		sig = def.Signature
+		if strings.HasPrefix(sig, "[") { // type parameters
+			end := strings.Index(sig, "] ")
+			if end < 0 {
+				return false
+			}
+			sig = sig[end+2:]
+		}
+		sig = strings.TrimPrefix(sig, "= ")
+		pkg = goPackageOf(def, goItems)
+	}
+	return false
+}
+
+// goPackageOf returns the id of the package (kind module) Go item it
+// belongs to, following its parents through goItems; "" when there is none.
+func goPackageOf(it SurfaceItem, goItems map[string]SurfaceItem) string {
+	for range 64 {
+		if it.Kind == "module" {
+			return it.ID
+		}
+		if it.Parent == nil {
+			return ""
+		}
+		parent, ok := goItems[*it.Parent]
+		if !ok {
+			return ""
+		}
+		it = parent
+	}
+	return ""
 }
 
 // notInGoAncestor walks id's parent chain in python.json and returns the
