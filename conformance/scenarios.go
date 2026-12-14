@@ -2,7 +2,11 @@ package conformance
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"time"
+
+	"github.com/voqalize/voqalize-go/internal/clock"
 )
 
 // Scenario is one named wire exercise. It passes when Run returns nil; a
@@ -35,16 +39,30 @@ type ScenarioContext struct {
 	AgentID string
 	// DefaultTimeout is each driver's DefaultTimeout (5 s).
 	DefaultTimeout time.Duration
+
+	// Test seams: how a connection is made, the codec and the clock.
+	dial  func(brainURL, sessionID, token string) payloadConn
+	codec frameCodec
+	clk   clock.Clock
+
+	drivers []*VoqalizeDriver
 }
 
 // NewScenarioContext returns a context for brainURL with the defaults above.
 func NewScenarioContext(brainURL string, privateKeyPEM []byte) *ScenarioContext {
-	panic("voqalize: not implemented")
+	return &ScenarioContext{
+		BrainURL:       brainURL,
+		PrivateKeyPEM:  privateKeyPEM,
+		AgentID:        "agent_conformance",
+		DefaultTimeout: defaultTimeout,
+	}
 }
 
 // NewSessionID returns a fresh session id, "conf-" and 12 hex digits.
 func (c *ScenarioContext) NewSessionID() string {
-	panic("voqalize: not implemented")
+	var b [6]byte
+	_, _ = rand.Read(b[:])
+	return "conf-" + hex.EncodeToString(b[:])
 }
 
 // ConnectOptions configures ScenarioContext.Connect; zero values are the
@@ -62,10 +80,59 @@ type ConnectOptions struct {
 
 // Connect opens (dials) a driver against the brain; Close closes it.
 func (c *ScenarioContext) Connect(ctx context.Context, opts ConnectOptions) (*VoqalizeDriver, error) {
-	panic("voqalize: not implemented")
+	sid := opts.SessionID
+	if sid == "" {
+		sid = c.NewSessionID()
+	}
+	clk := c.clk
+	if clk == nil {
+		clk = clock.Real
+	}
+	var token string
+	switch opts.Auth {
+	case "", "valid":
+		key := opts.SignWith
+		if key == nil {
+			key = c.PrivateKeyPEM
+		}
+		if key != nil {
+			t, err := mint(key, sid, c.AgentID, 60*time.Second, clk)
+			if err != nil {
+				return nil, err
+			}
+			token = t
+		}
+	case "none":
+	default:
+		token = opts.Auth
+	}
+	var conn payloadConn
+	if c.dial != nil {
+		conn = c.dial(c.BrainURL, sid, token)
+	} else {
+		conn = NewDirectConnection(c.BrainURL, sid, token)
+	}
+	codec := c.codec
+	if codec == nil {
+		codec = wireCodec{}
+	}
+	d := newDriver(conn, codec, clk, sid)
+	d.DefaultTimeout = c.DefaultTimeout
+	if d.DefaultTimeout == 0 {
+		d.DefaultTimeout = defaultTimeout
+	}
+	if err := d.Open(ctx); err != nil {
+		return nil, err
+	}
+	c.drivers = append(c.drivers, d)
+	return d, nil
 }
 
 // Close closes every driver Connect opened.
 func (c *ScenarioContext) Close() error {
-	panic("voqalize: not implemented")
+	for _, d := range c.drivers {
+		_ = d.Close()
+	}
+	c.drivers = nil
+	return nil
 }
