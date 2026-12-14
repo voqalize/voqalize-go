@@ -176,8 +176,12 @@ type brainAdapter struct {
 	turns     map[*turn]struct{}
 	ambient   map[uint64]context.CancelFunc
 	ambientID uint64
-	closed    bool
-	wg        sync.WaitGroup
+	// App messages waiting for OnRTVI, in arrival order, and whether the
+	// goroutine draining them is running (see queueRTVI).
+	rtviQueue    []rtviCall
+	rtviDraining bool
+	closed       bool
+	wg           sync.WaitGroup
 }
 
 var _ runner.Adapter = (*brainAdapter)(nil)
@@ -245,8 +249,10 @@ func (a *brainAdapter) HandleFrame(ctx context.Context, f wire.Frame) {
 	case *wire.RTVIFrame:
 		if h, ok := a.brain.(RTVIHandler); ok {
 			msg := RTVIMessage{Type: f.Type, Data: f.Data, ID: f.ID}
-			a.spawnAmbient(ctx, func(ctx context.Context) error { return h.OnRTVI(ctx, c.base, msg) },
-				"OnRTVI", "type", string(f.Type))
+			a.queueRTVI(ctx, rtviCall{
+				fn:    func(ctx context.Context) error { return h.OnRTVI(ctx, c.base, msg) },
+				attrs: []any{"session_id", c.id, "type", string(f.Type)},
+			})
 		}
 	case *wire.ErrorFrame:
 		if h, ok := a.brain.(ErrorHandler); ok {
@@ -417,31 +423,76 @@ func (a *brainAdapter) raiseWatermark(throughTurn uint64) {
 	}
 }
 
-// spawnAmbient runs floor-free work (OnRTVI) on a goroutine of its own,
-// cancelled only at teardown.
-func (a *brainAdapter) spawnAmbient(ctx context.Context, fn func(context.Context) error, what string, attrs ...any) {
+// ─── App messages ─────────────────────────────────────────────────────────────
+
+// rtviCall is one app message bound to OnRTVI, waiting its turn.
+type rtviCall struct {
+	ctx   context.Context
+	fn    func(context.Context) error
+	attrs []any // for the failure log
+}
+
+// queueRTVI hands an app message to OnRTVI off the consumer, in arrival order.
+//
+// Python starts one asyncio task per message (brain.py _deliver_rtvi →
+// spawn), and the loop starts tasks first in, first out, so each on_rtvi
+// begins, and does what it does before its first await, in the order the
+// messages arrived. A goroutine per message promises no such thing: a
+// state-dump request could overtake the tap before it. Go has no "first
+// await" to hand off at, so the faithful equivalent is one call at a time,
+// in order, on a goroutine of the session's own (started on demand, gone
+// when the queue is empty): the consumer never waits on it, and turns run
+// beside it. The difference from Python: an OnRTVI that blocks holds back
+// the app messages behind it (Python's would interleave at its awaits).
+func (a *brainAdapter) queueRTVI(ctx context.Context, rc rtviCall) {
 	a.mu.Lock()
+	defer a.mu.Unlock()
 	if a.closed {
-		a.mu.Unlock()
 		return
 	}
-	actx, cancel := context.WithCancel(ctx)
-	a.ambientID++
-	id := a.ambientID
-	a.ambient[id] = cancel
+	rc.ctx = ctx
+	a.rtviQueue = append(a.rtviQueue, rc)
+	if a.rtviDraining {
+		return
+	}
+	a.rtviDraining = true
 	a.wg.Add(1)
-	a.mu.Unlock()
+	go a.drainRTVI()
+}
 
-	go func() {
-		defer a.wg.Done()
-		if err := call(func() error { return fn(actx) }); err != nil && actx.Err() == nil {
-			slog.Error("voqalize: "+what+" failed", append(attrs, "err", err)...)
+// drainRTVI calls OnRTVI for each queued message, one at a time, until the
+// queue is empty or the session is going down. Teardown cancels the running
+// call; the messages behind it never reach the brain, as Python's close
+// cancels tasks that have not started.
+func (a *brainAdapter) drainRTVI() {
+	defer a.wg.Done()
+	for {
+		a.mu.Lock()
+		// The session's context ends just before Close runs; either way the
+		// session is going down and nothing queued starts.
+		if a.closed || len(a.rtviQueue) == 0 || a.rtviQueue[0].ctx.Err() != nil {
+			a.rtviQueue = nil
+			a.rtviDraining = false
+			a.mu.Unlock()
+			return
+		}
+		rc := a.rtviQueue[0]
+		a.rtviQueue[0] = rtviCall{}
+		a.rtviQueue = a.rtviQueue[1:]
+		actx, cancel := context.WithCancel(rc.ctx)
+		a.ambientID++
+		id := a.ambientID
+		a.ambient[id] = cancel
+		a.mu.Unlock()
+
+		if err := call(func() error { return rc.fn(actx) }); err != nil && actx.Err() == nil {
+			slog.Error("voqalize: OnRTVI failed", append(rc.attrs, "err", err)...)
 		}
 		a.mu.Lock()
 		delete(a.ambient, id)
 		a.mu.Unlock()
 		cancel()
-	}()
+	}
 }
 
 // call runs a brain hook, turning a panic into an error, as Python turns an

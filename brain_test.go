@@ -9,9 +9,11 @@ package voqalize
 import (
 	"context"
 	"errors"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/voqalize/voqalize-go/wire"
 )
@@ -344,6 +346,132 @@ func TestOnRTVIRunsOffTheConsumer(t *testing.T) {
 	v.says("x")
 	v.until("the reply", func() bool { return has[*wire.SpeechEndFrame](v.log) })
 	close(release)
+}
+
+func TestOnRTVIRunsInArrivalOrder(t *testing.T) {
+	// Python starts one task per app message, first in, first out, so each
+	// on_rtvi begins in arrival order. A hook that fails or panics does not
+	// break the order of the ones behind it.
+	const n = 100
+	var (
+		mu  sync.Mutex
+		got []string
+	)
+	done := make(chan struct{})
+	v := newVoq(t)
+	errc := v.open(&fnBrain{onRTVI: func(_ context.Context, _ *Session, msg RTVIMessage) error {
+		mu.Lock()
+		got = append(got, string(msg.Data))
+		k := len(got)
+		mu.Unlock()
+		if k == n {
+			close(done)
+		}
+		switch k % 7 {
+		case 3:
+			return errors.New("rtvi")
+		case 5:
+			panic("rtvi")
+		}
+		return nil
+	}})
+	for i := range n {
+		v.send(&wire.RTVIFrame{Type: wire.RTVITypeClientMessage, Data: wire.JSON(strconv.Itoa(i))})
+	}
+	select {
+	case <-done:
+	case <-time.After(failsafe):
+		t.Fatal("timed out waiting for the app messages")
+	}
+	v.send(&wire.EndFrame{})
+	if err := <-errc; err != nil {
+		t.Fatal(err)
+	}
+	for i, d := range got {
+		if d != strconv.Itoa(i) {
+			t.Fatalf("OnRTVI call %d got message %s; order: %v", i, d, got)
+		}
+	}
+}
+
+func TestABlockedOnRTVIHoldsBackOnlyTheAppMessagesBehindIt(t *testing.T) {
+	release := make(chan struct{})
+	entered := make(chan string, 2)
+	v := newVoq(t)
+	v.open(&fnBrain{
+		onRTVI: func(ctx context.Context, _ *Session, msg RTVIMessage) error {
+			entered <- string(msg.Data)
+			if string(msg.Data) == `"slow"` {
+				select {
+				case <-release:
+				case <-ctx.Done():
+				}
+			}
+			return nil
+		},
+		onMessage: func(_ context.Context, _ *Session, _ UserMessage, out Speaker) error { return say(out, "ok") },
+	})
+	v.send(&wire.RTVIFrame{Type: wire.RTVITypeClientMessage, Data: wire.JSON(`"slow"`)})
+	v.send(&wire.RTVIFrame{Type: wire.RTVITypeClientMessage, Data: wire.JSON(`"next"`)})
+	if first := <-entered; first != `"slow"` {
+		t.Fatalf("first OnRTVI got %s", first)
+	}
+	// Turns go on while the hook is blocked...
+	v.says("x")
+	v.until("the reply", func() bool { return has[*wire.SpeechEndFrame](v.log) })
+	v.says("y")
+	v.until("the second reply", func() bool { return count[*wire.SpeechEndFrame](v.log) == 2 })
+	// ...and the message behind it waits its turn.
+	select {
+	case d := <-entered:
+		t.Fatalf("OnRTVI for %s began before the one ahead of it returned", d)
+	default:
+	}
+	close(release)
+	if second := <-entered; second != `"next"` {
+		t.Fatalf("second OnRTVI got %s", second)
+	}
+}
+
+func TestTeardownCancelsTheRunningOnRTVIAndDropsTheQueue(t *testing.T) {
+	// Python's close cancels every ambient task: the running one at its
+	// await, the ones not started before they begin. OnSessionEnd comes after
+	// the running hook returned.
+	var (
+		mu    sync.Mutex
+		order []string
+	)
+	note := func(s string) {
+		mu.Lock()
+		order = append(order, s)
+		mu.Unlock()
+	}
+	entered := make(chan struct{})
+	v := newVoq(t)
+	errc := v.open(&fnBrain{
+		onRTVI: func(ctx context.Context, _ *Session, msg RTVIMessage) error {
+			note("rtvi " + string(msg.Data))
+			if string(msg.Data) == `"slow"` {
+				close(entered)
+				<-ctx.Done()
+				note("rtvi cancelled")
+			}
+			return nil
+		},
+		onEnd: func(context.Context, *Session) error { note("end"); return nil },
+	})
+	v.send(&wire.RTVIFrame{Type: wire.RTVITypeClientMessage, Data: wire.JSON(`"slow"`)})
+	v.send(&wire.RTVIFrame{Type: wire.RTVITypeClientMessage, Data: wire.JSON(`"queued"`)})
+	<-entered
+	v.send(&wire.EndFrame{})
+	if err := <-errc; err != nil {
+		t.Fatal(err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if got := strings.Join(order, ","); got != `rtvi "slow",rtvi cancelled,end` {
+		t.Fatalf("order = %s", got)
+	}
 }
 
 // ─── A speaking hook that never speaks ───────────────────────────────────────
