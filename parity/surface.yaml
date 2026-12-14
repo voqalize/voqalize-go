@@ -1009,16 +1009,16 @@ items:
   voqalize.sdk.wire.transport._Connection: {status: not_in_go, reason: "private base of Wire and MultiplexedWire; its methods are listed (and mapped) on both"}
 
   # --- CLI (Go: one binary, cmd/voqalize; conformance is `voqalize conformance`) ---
-  "cli:python -m voqalize.conformance": {status: pending, phase: 1, go: "cli:voqalize conformance", reason: "Go ships one binary, cmd/voqalize; the conformance CLI is its conformance subcommand"}
-  "cli:python -m voqalize.conformance --brain-url": {status: pending, phase: 1, go: "cli:voqalize conformance --brain-url"}
-  "cli:python -m voqalize.conformance --no-auth": {status: pending, phase: 1, go: "cli:voqalize conformance --no-auth"}
-  "cli:python -m voqalize.conformance --no-reference": {status: pending, phase: 1, go: "cli:voqalize conformance --no-reference"}
-  "cli:python -m voqalize.conformance --only": {status: pending, phase: 1, go: "cli:voqalize conformance --only"}
-  "cli:python -m voqalize.conformance --private-key": {status: pending, phase: 1, go: "cli:voqalize conformance --private-key"}
-  "cli:python -m voqalize.conformance --reference": {status: pending, phase: 1, go: "cli:voqalize conformance --reference"}
-  "cli:python -m voqalize.conformance --self-test": {status: pending, phase: 1, go: "cli:voqalize conformance --self-test"}
-  "cli:python -m voqalize.conformance --timeout": {status: pending, phase: 1, go: "cli:voqalize conformance --timeout"}
-  "cli:voqalize": {status: pending, phase: 1, go: "cli:voqalize"}
+  "cli:python -m voqalize.conformance": {status: differs, go: "cli:voqalize conformance", reason: "Go ships one binary, cmd/voqalize; the conformance CLI is its conformance subcommand"}
+  "cli:python -m voqalize.conformance --brain-url": {status: same, go: "cli:voqalize conformance --brain-url"}
+  "cli:python -m voqalize.conformance --no-auth": {status: same, go: "cli:voqalize conformance --no-auth"}
+  "cli:python -m voqalize.conformance --no-reference": {status: same, go: "cli:voqalize conformance --no-reference"}
+  "cli:python -m voqalize.conformance --only": {status: same, go: "cli:voqalize conformance --only"}
+  "cli:python -m voqalize.conformance --private-key": {status: same, go: "cli:voqalize conformance --private-key"}
+  "cli:python -m voqalize.conformance --reference": {status: same, go: "cli:voqalize conformance --reference"}
+  "cli:python -m voqalize.conformance --self-test": {status: same, go: "cli:voqalize conformance --self-test"}
+  "cli:python -m voqalize.conformance --timeout": {status: same, go: "cli:voqalize conformance --timeout"}
+  "cli:voqalize": {status: same, go: "cli:voqalize"}
   "cli:voqalize stage": {status: pending, phase: 3, go: "cli:voqalize stage"}
   "cli:voqalize stage check": {status: pending, phase: 3, go: "cli:voqalize stage check"}
   "cli:voqalize stage check --budget": {status: pending, phase: 3, go: "cli:voqalize stage check --budget"}

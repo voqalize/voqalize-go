@@ -143,6 +143,56 @@ walked is listed as kind `module`).
   metavar/type/default, value = first sentence of the help text), found by
   walking the argparse parsers.
 
+  Go's side: `gosurface` reads `cmd/voqalize` statically (`go/ast`, every
+  non-test `.go` file, build constraints ignored; no such directory, no
+  CLI items). The root command is `cli:voqalize` (value: first sentence of
+  the package doc). Each `flag.NewFlagSet("voqalize <sub> ...", ...)`, name
+  a string literal, is a command `cli:voqalize <sub> ...` whose parent is
+  the name without its last word (intermediate commands with no FlagSet of
+  their own are listed too) and whose value is the first sentence of the
+  doc comment of the function creating it. **A CLI flag must be declared
+  as `fs.<Type>Var(&v, "name", <default>, "usage")` or `fs.<Type>("name",
+  <default>, "usage")` with literal args in `cmd/voqalize`**, where `fs`
+  is a variable assigned `flag.NewFlagSet(...)` in the same function (or
+  at package level), `<Type>` is `Bool String Int Int64 Uint Uint64
+  Float64 Duration`, name and usage are string literals (or `+` of them)
+  and the default is a literal (string, number, `true`/`false`, optionally
+  negated). It is listed as `cli:<command> --<longest name>`, signature
+  `names=<-x,--name> type=<Go type> default=<literal>` (strings re-quoted,
+  a float always with a decimal: `names=--timeout type=float64
+  default=5.0`), value the first sentence of the usage as `flag` prints it
+  (first pair of backquotes removed). Flags of one FlagSet sharing a `&v`
+  are one flag with several names (they must agree on type and default).
+  `gosurface` fails, naming file and line, on any flag it cannot read that
+  way: `Var`/`Func`/`BoolFunc`/`TextVar`, a non-literal argument, a flag on
+  `flag.CommandLine` (package-level `flag.<Type>`), a flag-defining call on
+  a receiver that is not such a FlagSet variable, two FlagSets for one
+  command, a flag declared twice.
+
+  Report rule (**cli flag differs**, layer 1): a `same` entry whose Python
+  and Go items are both `cli_flag` must have equal names (dashes stripped,
+  as a set) and equal type and default after normalisation; a signature
+  that does not normalise is the same error. `differs` is not checked.
+  Normalised form `<type>[ = <default>]`, default omitted when it is the
+  zero/unset value of a `str` or `bool`:
+
+  | Python (`surface.py`) | Go (`gosurface`) | normalised |
+  |---|---|---|
+  | `names=--x` (store, no type), `default=None`/`''`/absent | `type=string default=""` | `str` |
+  | `default='AppEvent'` | `type=string default="AppEvent"` | `str = "AppEvent"` |
+  | `action=storetrue nargs=0` (default `False`) | `type=bool default=false` | `bool` |
+  | `action=storetrue nargs=0 default=True`, `action=storefalse nargs=0` | `type=bool default=true` | `bool = true` |
+  | `type=int default=800` | `type=int`/`int64 default=800` | `int = 800` |
+  | `type=int` with no default (`None`) | (none: Go has no unset int) | `int = None` |
+  | — | `type=uint`/`uint64` | `uint = <n>` |
+  | `type=float default=5.0` (or `5`) | `type=float64 default=5.0` | `float = 5.0` |
+  | — | `type=time.Duration default=<n>` | `duration = <n>` |
+
+  `metavar` is ignored (help display only). A Python `nargs` (other than
+  `store_true`'s 0), `choices`, `required`, any other action (`count`,
+  `append`, ...), another type, or no names (a positional) does not
+  normalise: such a flag can only be `differs`.
+
 How Python items read:
 
 - Hermetic: `surface.py` and `golden.py` delete every `VOQAL*` environment

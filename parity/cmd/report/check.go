@@ -57,6 +57,7 @@ const (
 	ClassKindMismatch    = "kind mismatch"
 	ClassExemptPresent   = "exempt but present"
 	ClassGoldenStaleKey  = "stale golden key"
+	ClassCLIFlag         = "cli flag differs"
 )
 
 var validKinds = map[string]bool{
@@ -236,6 +237,13 @@ func analyze(in *Inputs) *Result {
 			}
 			if e.Status == StatusSame {
 				sameOf[e.Go] = append(sameOf[e.Go], id)
+				// A same CLI flag must agree on type, default and names
+				// after normalisation (parity/CONTRACT.md, "CLI").
+				if pit, ok := py[id]; ok && inGo && pit.Kind == "cli_flag" && goItems[e.Go].Kind == "cli_flag" {
+					if why := compareCLIFlag(pit.Signature, goItems[e.Go].Signature); why != "" {
+						add(1, ClassCLIFlag, id, "status same but %s (go %s); fix the Go flag or mark differs with a reason", why, e.Go)
+					}
+				}
 			}
 		case StatusPending:
 			if inGo {

@@ -3,6 +3,75 @@
   "source": "github.com/voqalize/voqalize-go@dev",
   "items": [
     {
+      "id": "cli:voqalize",
+      "kind": "cli_command",
+      "parent": null,
+      "signature": "",
+      "value": "Command voqalize is the Go SDK's command line."
+    },
+    {
+      "id": "cli:voqalize conformance",
+      "kind": "cli_command",
+      "parent": "cli:voqalize",
+      "signature": ""
+    },
+    {
+      "id": "cli:voqalize conformance --brain-url",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize conformance",
+      "signature": "names=--brain-url type=string default=\"\"",
+      "value": "ws://host:port base URL of the brain under test"
+    },
+    {
+      "id": "cli:voqalize conformance --no-auth",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize conformance",
+      "signature": "names=--no-auth type=bool default=false",
+      "value": "send no Authorization header (brain must run allow_unverified)"
+    },
+    {
+      "id": "cli:voqalize conformance --no-reference",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize conformance",
+      "signature": "names=--no-reference type=bool default=false",
+      "value": "force-skip the scenarios that need the reference command grammar (by default the suite probes for it and skips them itself)"
+    },
+    {
+      "id": "cli:voqalize conformance --only",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize conformance",
+      "signature": "names=--only type=string default=\"\"",
+      "value": "comma-separated scenario names to run"
+    },
+    {
+      "id": "cli:voqalize conformance --private-key",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize conformance",
+      "signature": "names=--private-key type=string default=\"\"",
+      "value": "PEM file to sign the token Voqalize presents to the brain"
+    },
+    {
+      "id": "cli:voqalize conformance --reference",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize conformance",
+      "signature": "names=--reference type=bool default=false",
+      "value": "force-run them even if the probe says the brain doesn't speak the grammar"
+    },
+    {
+      "id": "cli:voqalize conformance --self-test",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize conformance",
+      "signature": "names=--self-test type=bool default=false",
+      "value": "host the bundled reference brain and run the full catalog against it"
+    },
+    {
+      "id": "cli:voqalize conformance --timeout",
+      "kind": "cli_flag",
+      "parent": "cli:voqalize conformance",
+      "signature": "names=--timeout type=float64 default=5.0",
+      "value": "per-wait timeout (s)"
+    },
+    {
       "id": "voqalize",
       "kind": "module",
       "parent": null,
