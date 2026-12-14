@@ -993,8 +993,8 @@ step's log grouped by stream so the file is the same on every run). The
 report holds Go's result to the pin by the comparison rule below; any
 difference from the pin is an error (**case differs from its pin**), so a
 regression in a step the accepted difference does not touch (a Cancel losing
-its lane priority inside `lane_cancel_overtakes_queued`, whose difference is
-only when the session returns) fails the bench.
+its lane priority in `lane_cancel_overtakes_queued_finalize`, whose accepted
+difference is only when the session returns) fails the bench.
 
 `make parity-cases-pin` rewrites the pins from the current Go build (the Go
 test `TestCaseResults` with `PARITY_PIN_GO=1`) and removes the pin of any
