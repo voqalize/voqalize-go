@@ -217,8 +217,9 @@ func TestEndToEndPythonKitAgainstGoBrain(t *testing.T) {
 	if err := os.WriteFile(keyFile, kp.PrivatePEM, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	out, err := exec.Command(py, "-I", "-m", "voqalize.conformance", "--brain-url", srv.URL(), "--private-key", keyFile).Output()
-	if err != nil {
+	cmd := exec.Command(py, "-I", "-m", "voqalize.conformance", "--brain-url", srv.URL(), "--private-key", keyFile)
+	out, err := cmd.Output()
+	if err != nil && cmd.ProcessState.ExitCode() != 1 {
 		t.Fatalf("python kit: %v\n%s", err, out)
 	}
 	goReport := RunSuite(t.Context(), srv.URL(), SuiteOptions{PrivateKeyPEM: kp.PrivatePEM})
@@ -226,5 +227,11 @@ func TestEndToEndPythonKitAgainstGoBrain(t *testing.T) {
 	goText := msRE.ReplaceAllString(goReport.Summary()+"\n", "(N ms)")
 	if pyText != goText {
 		t.Fatalf("Python kit:\n%s\nGo kit:\n%s", pyText, goText)
+	}
+	if pyOK := cmd.ProcessState.ExitCode() == 0; pyOK != goReport.OK() {
+		t.Fatalf("Python kit exit %d, Go report OK %v", cmd.ProcessState.ExitCode(), goReport.OK())
+	}
+	if !goReport.OK() {
+		t.Fatalf("both kits: the Go reference brain is not conformant\n%s", goReport.Summary())
 	}
 }
