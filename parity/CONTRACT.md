@@ -15,6 +15,7 @@ release the bench compares against is pinned in `parity/PIN`
 | `parity/surface.yaml` | people (and the bump PR) | yes |
 | `parity/golden/go-results.json` | Go test `TestGoldenResults` (`make parity-go-golden`, from phase 1) | yes, once it exists |
 | `parity/cases/*.json` | people (`cases_runner.py --record` fills `expect`) | yes |
+| `parity/cases/go_differs/*.json` | Go test `TestCaseResults` with `PARITY_PIN_GO=1` (`make parity-cases-pin`), run deliberately | yes |
 | `parity/cases/results/python.json` | `parity/python/cases_runner.py --write` (`make parity-cases`) | no (CI artifact) |
 | `parity/cases/results/go.json` | Go test `TestCaseResults` (`make parity-cases`) | no (CI artifact) |
 | `parity/calls/results.json`, `parity/calls/traces/` | `parity/cmd/calls` (`make parity-calls`) | no (CI artifact) |
@@ -577,6 +578,12 @@ Errors (each fails the run):
     `go_differs`.
   - **go_differs but same**: Go matches a case marked `go_differs` (remove
     the mark).
+  - **case differs from its pin**: a `go_differs` case whose Go result is
+    not its pinned Go result (`parity/cases/go_differs/<name>.json`) by the
+    comparison rule: a new difference hiding inside an accepted one.
+  - **go_differs without pin**: a `go_differs` case that Go runs and that
+    differs, with no pinned Go result.
+  - **stale pin**: a pin that names no case, or a case without `go_differs`.
   - **missing case result**: a results file exists but has no result for a
     case (for Go: one the Go brain can run).
   - **stale case result**: a result names no case.
@@ -613,7 +620,7 @@ Output:
   exempted parts with their reasons (and, for an exempt `differs` part that
   differs, the detail).
 - Layer 3: how many cases Python matches; per Go result (`same`,
-  `differs`, `exempt`: differs under `go_differs`, `pending`: the Go brain
+  `differs`, `exempt`: differs under `go_differs` exactly as pinned, `pending`: the Go brain
   cannot run it yet, `not run`: no Go results) a count; one row per case
   (case, invariant, phase, Python `pass`/`FAIL`/`not run`, Go result); then
   each `exempt` case with its reason and the differences.
@@ -888,8 +895,9 @@ the cancelling does is not recorded).
 - `inbound_queue_size`: `inbound_queue_maxsize` / `InboundQueueSize`
   (absent: the default). In Python it bounds both directions' bulk lanes.
 - `go_differs`: Go's difference on this case is known; the report lists it
-  with this reason and does not count it as an error. Write "Open finding"
-  in the reason until the owner accepts the difference.
+  with this reason and does not count it as an error, as long as Go's result
+  is exactly its pin (below). Write "Open finding" in the reason until the
+  owner accepts the difference.
 - `ended`: how `run_session` / `RunSession` ended: `ok` (default: returned
   normally), `error` (raised / returned an error), `hung`.
 - `expect` of each step: `frames` (what the brain wrote, in order, each the
@@ -975,6 +983,24 @@ brains exactly as the table says (with the error kinds), add it to
 one result per case run, sorted by name, one step result per step. No other
 keys. Not committed: `make parity-cases` writes both (`make check` runs it
 when `parity/.venv` exists) and CI uploads them.
+
+### Accepted differences are pinned (`parity/cases/go_differs/`)
+
+A `go_differs` mark exempts one known difference, not the whole case. Each
+such case has a committed pin, `parity/cases/go_differs/<name>.json`: Go's
+result for it, in the results format (`{"name", "steps", "ended"}`, each
+step's log grouped by stream so the file is the same on every run). The
+report holds Go's result to the pin by the comparison rule below; any
+difference from the pin is an error (**case differs from its pin**), so a
+regression in a step the accepted difference does not touch (a Cancel losing
+its lane priority inside `lane_cancel_overtakes_queued`, whose difference is
+only when the session returns) fails the bench.
+
+`make parity-cases-pin` rewrites the pins from the current Go build (the Go
+test `TestCaseResults` with `PARITY_PIN_GO=1`) and removes the pin of any
+case without `go_differs`. Run it only on purpose: after adding or changing a
+`go_differs` case, or when the accepted difference itself changes, and
+review the pin's diff like an `expect`.
 
 ### Comparison
 

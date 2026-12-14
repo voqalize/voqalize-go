@@ -37,7 +37,9 @@ type Case struct {
 	// RunOptions.InboundQueueSize; 0 = the default.
 	InboundQueueSize int `json:"inbound_queue_size,omitempty"`
 	// GoDiffers accepts a difference: Go's result is still compared, and a
-	// difference is listed with this reason, not counted as an error.
+	// difference is listed with this reason, not counted as an error, as long
+	// as Go's result is exactly the pinned one (go_differs/<name>.json, see
+	// LoadPins): an accepted difference is pinned, so a new one is an error.
 	GoDiffers string          `json:"go_differs,omitempty"`
 	Brain     scripted.Script `json:"brain"`
 	Steps     []Step          `json:"steps"`
@@ -267,6 +269,81 @@ func LoadResults(path string) (*Results, error) {
 	return &r, nil
 }
 
+// PinDir is the directory, under the case directory, that holds the pinned
+// Go result of each go_differs case: go_differs/<name>.json, one Result.
+// They are committed, and rewritten only deliberately (make
+// parity-cases-pin), after a person has read the new difference.
+const PinDir = "go_differs"
+
+// LoadPins reads every <dir>/*.json as a pinned Result keyed by its name (the
+// file name); an absent dir is no pins. Unknown keys are an error.
+func LoadPins(dir string) (map[string]Result, error) {
+	paths, err := filepath.Glob(filepath.Join(dir, "*.json"))
+	if err != nil {
+		return nil, err
+	}
+	sort.Strings(paths)
+	pins := map[string]Result{}
+	for _, p := range paths {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return nil, err
+		}
+		var r Result
+		dec := json.NewDecoder(bytes.NewReader(b))
+		dec.DisallowUnknownFields()
+		dec.UseNumber()
+		if err := dec.Decode(&r); err != nil {
+			return nil, fmt.Errorf("%s: %w", p, err)
+		}
+		if want := strings.TrimSuffix(filepath.Base(p), ".json"); r.Name != want {
+			return nil, fmt.Errorf("%s: name %q is not the file name", p, r.Name)
+		}
+		pins[r.Name] = r
+	}
+	return pins, nil
+}
+
+// WritePin writes r as the pinned Go result <dir>/<name>.json (2-space
+// indent). Each step's log is grouped by stream (each stream's order kept),
+// since how streams interleave is scheduling, so the file is the same on
+// every run.
+func (r Result) WritePin(dir string) error {
+	r.Steps = slices.Clone(r.Steps)
+	for i := range r.Steps {
+		log := slices.Clone(r.Steps[i].Log)
+		slices.SortStableFunc(log, func(a, b string) int { return strings.Compare(streamOf(a), streamOf(b)) })
+		r.Steps[i].Log = log
+	}
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(r); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, r.Name+".json"), b.Bytes(), 0o644)
+}
+
+// ComparePinned holds got to a go_differs case's pinned Go result by the same
+// rule as Compare (frames, each log stream, returned, ending), and returns
+// every difference.
+func ComparePinned(c Case, pin Result, got Result) []string {
+	if len(pin.Steps) != len(c.Steps) {
+		return []string{fmt.Sprintf("the pin has %d step results for %d steps: re-pin", len(pin.Steps), len(c.Steps))}
+	}
+	pinned := c
+	pinned.Steps = slices.Clone(c.Steps)
+	for i := range pinned.Steps {
+		pinned.Steps[i].Expect = pin.Steps[i]
+	}
+	pinned.Ended = pin.Ended
+	return Compare(pinned, got)
+}
+
 // Write writes results deterministically (sorted by name, 2-space indent).
 func (r *Results) Write(path string) error {
 	sort.Slice(r.Cases, func(i, j int) bool { return r.Cases[i].Name < r.Cases[j].Name })
@@ -316,15 +393,20 @@ func Compare(c Case, got Result) []string {
 func Streams(log []string) map[string][]string {
 	out := map[string][]string{}
 	for _, e := range log {
-		stream := ""
-		if strings.HasPrefix(e, "[") {
-			if i := strings.Index(e, "]"); i > 0 {
-				stream = e[1:i]
-			}
-		}
+		stream := streamOf(e)
 		out[stream] = append(out[stream], e)
 	}
 	return out
+}
+
+// streamOf is a log entry's stream: its "[...]" prefix, "" when it has none.
+func streamOf(e string) string {
+	if strings.HasPrefix(e, "[") {
+		if i := strings.Index(e, "]"); i > 0 {
+			return e[1:i]
+		}
+	}
+	return ""
 }
 
 func equalJSON(a, b []any) bool {

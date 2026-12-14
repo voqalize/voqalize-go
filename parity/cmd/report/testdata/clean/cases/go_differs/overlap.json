@@ -1,0 +1,23 @@
+{
+  "name": "overlap",
+  "steps": [
+    {
+      "frames": [
+        {
+          "end": {}
+        }
+      ],
+      "log": [
+        "[session_start] called init={} capabilities=[]",
+        "[greet] called"
+      ]
+    },
+    {
+      "frames": [],
+      "log": [
+        "[session_end] called"
+      ]
+    }
+  ],
+  "ended": "ok"
+}

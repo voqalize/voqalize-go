@@ -78,6 +78,43 @@ func TestCasesErrors(t *testing.T) {
 				c["steps"] = py["steps"]
 			})
 		}, ClassCaseSameExempt, "overlap"},
+		{"go_differs without pin", func(t *testing.T, dir string, _ Paths) {
+			if err := os.Remove(filepath.Join(dir, "cases", "go_differs", "overlap.json")); err != nil {
+				t.Fatal(err)
+			}
+		}, ClassCasePinMissing, "overlap"},
+		{"go_differs case differs from its pin", func(t *testing.T, _ string, p Paths) {
+			// A new difference inside an accepted one: Go's frames change in
+			// a step the pin recorded.
+			editJSON(t, p.CasesGo, func(m map[string]any) {
+				caseResult(m, "overlap")["steps"].([]any)[0].(map[string]any)["frames"] = []any{map[string]any{"end": map[string]any{}}, map[string]any{"end": map[string]any{}}}
+			})
+		}, ClassCasePinDiffers, "overlap"},
+		{"go_differs case ends otherwise than its pin", func(t *testing.T, _ string, p Paths) {
+			editJSON(t, p.CasesGo, func(m map[string]any) { caseResult(m, "overlap")["ended"] = "hung" })
+		}, ClassCasePinDiffers, "overlap"},
+		{"pin of a case without go_differs", func(t *testing.T, dir string, _ Paths) {
+			editJSON(t, filepath.Join(dir, "cases", "go_differs", "overlap.json"), func(m map[string]any) {
+				m["name"] = "inv_brackets_balance"
+			})
+			if err := os.Rename(filepath.Join(dir, "cases", "go_differs", "overlap.json"),
+				filepath.Join(dir, "cases", "go_differs", "inv_brackets_balance.json")); err != nil {
+				t.Fatal(err)
+			}
+			// Pin overlap again, so the only error is the stale pin.
+			editJSON(t, filepath.Join(dir, "cases", "results", "go.json"), func(m map[string]any) {
+				b, _ := json.MarshalIndent(caseResult(m, "overlap"), "", "  ")
+				if err := os.WriteFile(filepath.Join(dir, "cases", "go_differs", "overlap.json"), b, 0o644); err != nil {
+					t.Fatal(err)
+				}
+			})
+		}, ClassCasePinStale, "inv_brackets_balance"},
+		{"pin of no case", func(t *testing.T, dir string, _ Paths) {
+			b := []byte(`{"name": "gone", "steps": [], "ended": "ok"}`)
+			if err := os.WriteFile(filepath.Join(dir, "cases", "go_differs", "gone.json"), b, 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}, ClassCasePinStale, "gone"},
 		{"missing go result", func(t *testing.T, _ string, p Paths) {
 			editJSON(t, p.CasesGo, func(m map[string]any) {
 				m["cases"] = slices.DeleteFunc(resultCases(m), func(c any) bool { return c.(map[string]any)["name"] == "inv_watermark_one_way" })

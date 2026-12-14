@@ -8,6 +8,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path/filepath"
 
 	"gopkg.in/yaml.v3"
 
@@ -206,6 +207,9 @@ type Inputs struct {
 	Cases []cases.Case
 	// CasesPython and CasesGo are the runners' results; nil when absent.
 	CasesPython, CasesGo *cases.Results
+	// CasesPins are the pinned Go results of go_differs cases
+	// (parity/cases/go_differs/<name>.json), by case name.
+	CasesPins map[string]cases.Result
 	// Calls is parity/calls/results.json (layer 4); nil when absent.
 	Calls *calltrace.Results
 }
@@ -244,6 +248,9 @@ func loadInputs(p Paths) (*Inputs, error) {
 			return nil, err
 		}
 		if in.CasesGo, err = cases.LoadResults(p.CasesGo); err != nil {
+			return nil, err
+		}
+		if in.CasesPins, err = cases.LoadPins(filepath.Join(p.Cases, cases.PinDir)); err != nil {
 			return nil, err
 		}
 	}

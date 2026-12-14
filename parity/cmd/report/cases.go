@@ -17,6 +17,9 @@ const (
 	ClassCaseSameExempt   = "go_differs but same"
 	ClassCaseSource       = "case source"
 	ClassCaseInvariantGap = "invariant without case"
+	ClassCasePinDiffers   = "case differs from its pin"
+	ClassCasePinMissing   = "go_differs without pin"
+	ClassCasePinStale     = "stale pin"
 )
 
 // Layer 3 per-case results.
@@ -42,7 +45,9 @@ type CaseRow struct {
 // analyzeCases compares both runners' results with each case's expect
 // (parity/CONTRACT.md, "Layer 3: frame behavior"). Python must match (it is
 // the reference: a mismatch means the case or the pin is wrong); Go matching
-// is "same", else "differs" (an error) unless the case says go_differs.
+// is "same", else "differs" (an error) unless the case says go_differs and
+// Go's result is exactly the one pinned for it (parity/cases/go_differs/):
+// an accepted difference is pinned, so it cannot hide a new one.
 func analyzeCases(in *Inputs, r *Result, add addFunc) {
 	if in.Cases == nil {
 		return
@@ -54,10 +59,25 @@ func analyzeCases(in *Inputs, r *Result, add addFunc) {
 
 	covered := map[string]bool{}
 	names := map[string]bool{}
+	differs := map[string]bool{}
 	for _, c := range in.Cases {
 		names[c.Name] = true
+		differs[c.Name] = c.GoDiffers != ""
 		if c.Invariant != "" {
 			covered[c.Invariant] = true
+		}
+	}
+	pinNames := make([]string, 0, len(in.CasesPins))
+	for name := range in.CasesPins {
+		pinNames = append(pinNames, name)
+	}
+	slices.Sort(pinNames)
+	for _, name := range pinNames {
+		switch {
+		case !names[name]:
+			add(3, ClassCasePinStale, name, "parity/cases/%s/%s.json names no case: remove it", cases.PinDir, name)
+		case !differs[name]:
+			add(3, ClassCasePinStale, name, "the case has no go_differs, so its Go result must match Python: remove parity/cases/%s/%s.json", cases.PinDir, name)
 		}
 	}
 	for _, inv := range cases.Invariants {
@@ -119,6 +139,19 @@ func analyzeCases(in *Inputs, r *Result, add addFunc) {
 				case len(diffs) == 0:
 					row.Go = CaseSame
 				case c.GoDiffers != "":
+					// An accepted difference is pinned: Go must still do
+					// exactly what it did when the difference was accepted.
+					pin, pinned := in.CasesPins[c.Name]
+					if !pinned {
+						row.Go = CaseDiffers
+						add(3, ClassCasePinMissing, c.Name, "no pinned Go result (parity/cases/%s/%s.json): read the difference, then `make parity-cases-pin`", cases.PinDir, c.Name)
+						break
+					}
+					if pd := cases.ComparePinned(c, pin, res); len(pd) > 0 {
+						row.Go = CaseDiffers
+						add(3, ClassCasePinDiffers, c.Name, "Go no longer does what the accepted difference pinned: %s", oneLine(strings.Join(pd, "; ")))
+						break
+					}
 					row.Go = CaseExempt
 					r.CaseNotes = append(r.CaseNotes, fmt.Sprintf("`%s`: %s. %s", c.Name, c.GoDiffers, oneLine(strings.Join(diffs, "; "))))
 				default:

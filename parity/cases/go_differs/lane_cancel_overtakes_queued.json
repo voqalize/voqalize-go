@@ -1,0 +1,45 @@
+{
+  "name": "lane_cancel_overtakes_queued",
+  "steps": [
+    {
+      "frames": [
+        {
+          "speech_start": {
+            "speech_id": "1",
+            "turn_id": "1"
+          }
+        },
+        {
+          "speech_chunk": {
+            "speech_id": "1",
+            "text": "Hello"
+          }
+        },
+        {
+          "speech_end": {
+            "speech_id": "1"
+          }
+        }
+      ],
+      "log": [
+        "[greet] called",
+        "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]"
+      ]
+    },
+    {
+      "log": [
+        "[finalize 1] called heard=\"Hello\" generated=\"Hello\" interrupted=false"
+      ]
+    },
+    {},
+    {},
+    {
+      "log": [
+        "[session_end] called"
+      ],
+      "returned": true
+    },
+    {}
+  ],
+  "ended": "ok"
+}

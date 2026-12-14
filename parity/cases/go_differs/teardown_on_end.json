@@ -1,0 +1,46 @@
+{
+  "name": "teardown_on_end",
+  "steps": [
+    {
+      "log": [
+        "[greet] called",
+        "[session_start] called init={} capabilities=[\"late\",\"redial\",\"speech_cancel\",\"string_config\",\"turn_steps\"]"
+      ]
+    },
+    {
+      "frames": [
+        {
+          "speech_start": {
+            "speech_id": "1",
+            "turn_id": "2"
+          }
+        },
+        {
+          "speech_chunk": {
+            "speech_id": "1",
+            "text": "partial"
+          }
+        }
+      ],
+      "log": [
+        "[message long] called language=\"\"",
+        "[message long] start -> 1"
+      ]
+    },
+    {
+      "log": [
+        "[rtvi s] called type=client-message data={\"t\":\"slow\"}"
+      ]
+    },
+    {
+      "log": [
+        "[message long] cut",
+        "[rtvi s] cut",
+        "[session_end] called"
+      ],
+      "returned": true
+    },
+    {}
+  ],
+  "ended": "ok"
+}
