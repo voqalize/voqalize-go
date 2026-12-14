@@ -30,6 +30,7 @@ import ast
 import collections.abc
 import functools
 import dataclasses
+import hashlib
 import enum
 import importlib
 import importlib.metadata
@@ -638,6 +639,23 @@ PROTOCOL_DUNDERS = frozenset({
     "__enter__", "__exit__", "__aenter__", "__aexit__",
 })
 
+# Text conversions an SDK class writes itself (`str(err)` is API: a message
+# format). Listed only when written in SDK source, not when dataclass or
+# pydantic generated them.
+TEXT_DUNDERS = frozenset({"__str__", "__repr__"})
+
+
+def written_in_sdk(fn: Any) -> bool:
+    """A function the SDK's own source defines (not one dataclasses or
+    pydantic generated with the class's module as its globals)."""
+    if not (inspect.isfunction(fn) and is_sdk(fn)):
+        return False
+    # dataclasses wraps the __repr__ it generates in a wrapper of its own
+    # (reprlib.recursive_repr), so the code object, not __module__, says where
+    # a function was written.
+    root = Path(importlib.import_module("voqalize").__path__[0]).resolve()
+    return Path(fn.__code__.co_filename).resolve().is_relative_to(root)
+
 # Provider-layer hooks: `_`-prefixed methods a provider layer implements, which
 # the owner made Go API (exported methods of a provider interface). They are
 # the methods a base class defines after a marker comment. sdk/voice.py:620-636
@@ -665,6 +683,50 @@ def provider_hooks(module: str, name: str) -> tuple[str, ...]:
     if not hooks:
         fail(f"{module}.{name}: no provider hooks after the marker")
     return tuple(hooks)
+
+
+@functools.cache
+def provider_helpers(module: str, name: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """What provider layers use of the layer base beyond its hooks: (the
+    `_`-prefixed methods of the base its subclasses call on `self`, the
+    `_`-prefixed names they import from the base's module). A provider layer is
+    an SDK module defining a subclass of the base (sdk/gemini.py,
+    sdk/_portable.py: `self._invoke_tool(...)`, `from .voice import _RETRY_TEXT`)."""
+    base = getattr(importlib.import_module(module), name)
+    hooks = set(provider_hooks(module, name))
+    methods: set[str] = set()
+    names: set[str] = set()
+    for mod_name in sorted(m for m in sys.modules if m.startswith("voqalize.") and m != module):
+        mod = sys.modules[mod_name]
+        layers = [
+            c for c in vars(mod).values()
+            if isinstance(c, type) and c is not base and issubclass(c, base) and c.__module__ == mod_name
+        ]
+        if not layers:
+            continue
+        tree = ast.parse(inspect.getsource(mod))
+        package = mod_name.rpartition(".")[0] if not hasattr(mod, "__path__") else mod_name
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom):
+                source = node.module or ""
+                if node.level:
+                    source = ".".join(package.split(".")[: len(package.split(".")) - node.level + 1] + ([source] if source else []))
+                if source == module:
+                    names.update(a.name for a in node.names if a.name.startswith("_") and not a.name.startswith("__"))
+        for cls in layers:
+            for node in ast.walk(ast.parse(textwrap.dedent(inspect.getsource(cls)))):
+                if (
+                    isinstance(node, ast.Attribute)
+                    and isinstance(node.value, ast.Name)
+                    and node.value.id == "self"
+                    and node.attr.startswith("_")
+                    and not node.attr.startswith("__")
+                    and node.attr not in hooks
+                ):
+                    owner = next((c for c in cls.__mro__ if node.attr in c.__dict__), None)
+                    if owner is base:
+                        methods.add(node.attr)
+    return tuple(sorted(methods)), tuple(sorted(names))
 
 
 def model_config_text(cls: type) -> str:
@@ -723,12 +785,29 @@ def subclass_keywords(cls: type) -> str:
     return f"subclass(*, {', '.join(out)})"
 
 
+def base_text(base: Any) -> str:
+    """A base as written: `Brain`, `Generic[M, R]`, `VoiceCore[Content, Part]`."""
+    if isinstance(base, type) and not isinstance(base, types.GenericAlias):
+        return base.__qualname__
+    origin = typing.get_origin(base)
+    args = typing.get_args(base)
+    if origin is None or not args:
+        return strip_qualifiers(ADDRESS.sub("", repr(base)))
+    SEEN_ANNOTATIONS.append(base)
+    name = origin.__qualname__ if isinstance(origin, type) else repr(origin)
+    parts = [
+        a.__name__ if isinstance(a, typing.TypeVar | typing.ParamSpec | typing.TypeVarTuple) else render_type(a)
+        for a in args
+    ]
+    return strip_qualifiers(f"{name}[{', '.join(parts)}]")
+
+
 def add_class(surface: Surface, cid: str, cls: type) -> None:
     if is_pydantic_model(cls):
         cls.model_rebuild()  # resolve forward refs (KitUse.events -> Reaction)
     SEEN_ANNOTATIONS.extend(cls.__bases__)
     SEEN_ANNOTATIONS.extend(cls.__dict__.get("__orig_bases__", ()))
-    bases = [b.__qualname__ for b in cls.__bases__ if b is not object]
+    bases = [base_text(b) for b in cls.__dict__.get("__orig_bases__", cls.__bases__) if b is not object]
     kind = class_kind(cls)
     head = kind if kind in ("enum", "exception", "interface") else "class"
     if dataclasses.is_dataclass(cls):
@@ -784,7 +863,10 @@ def add_class(surface: Surface, cid: str, cls: type) -> None:
             if name in seen:
                 continue
             if name.startswith("_"):
-                if not (name in PROTOCOL_DUNDERS and inspect.isfunction(raw) and is_sdk(raw)):
+                if not (
+                    (name in PROTOCOL_DUNDERS and inspect.isfunction(raw) and is_sdk(raw))
+                    or (name in TEXT_DUNDERS and written_in_sdk(raw))
+                ):
                     continue
             if issubclass(cls, enum.Enum) and name in cls.__members__:
                 continue
@@ -830,6 +912,13 @@ def add_class(surface: Surface, cid: str, cls: type) -> None:
                 continue
             fn = owner.__dict__[hook]
             member(hook, "method", function_prefix(fn) + signature_text(fn))
+        # Helpers the layers call on the base: listed on the base only.
+        if cls is base:
+            for helper in provider_helpers(mod, base_name)[0]:
+                fn = base.__dict__[helper]
+                if not inspect.isfunction(fn):
+                    fail(f"{mod}.{base_name}.{helper}: provider helper is not a method")
+                member(helper, "method", function_prefix(fn) + signature_text(fn))
 
     # Instance attributes bound in __init__.
     if not dataclasses.is_dataclass(cls) and not is_pydantic_model(cls):
@@ -871,18 +960,23 @@ def env_default(module: types.ModuleType, name: str) -> tuple[str, Any] | None:
 
 
 def catalog_value(catalog: Any) -> str:
-    """conformance.CATALOG: each scenario's name and tags, in catalog order."""
+    """conformance.CATALOG: each scenario's name, tags and whether it needs a
+    reference brain, in catalog order."""
     return json.dumps(
-        [{"name": s.name, "tags": sorted(s.tags)} for s in catalog], ensure_ascii=False, sort_keys=True
+        [{"name": s.name, "requires_reference": s.requires_reference, "tags": sorted(s.tags)} for s in catalog],
+        ensure_ascii=False,
+        sort_keys=True,
     )
 
 
 def kits_value(kits_dir: Any) -> str:
-    """stage.KITS_DIR: the kits shipped there, by id, with their versions (not the path)."""
+    """stage.KITS_DIR: the kits shipped there, by id, with their version and the
+    sha256 of the kit file's bytes (not the path), so any edit to a kit shows."""
     kits = {}
     for path in sorted(Path(kits_dir).glob("*.json")):
-        doc = json.loads(path.read_text(encoding="utf-8"))
-        kits[doc["id"]] = doc["version"]
+        data = path.read_bytes()
+        doc = json.loads(data.decode("utf-8"))
+        kits[doc["id"]] = {"sha256": hashlib.sha256(data).hexdigest(), "version": doc["version"]}
     return json.dumps(kits, ensure_ascii=False, sort_keys=True)
 
 
@@ -899,8 +993,9 @@ def object_value(eid: str, obj: Any) -> str | None:
     from voqalize.sdk.app_events import AppEvents
 
     if isinstance(obj, AppEvents):
-        # The vocabulary: wire name -> event class, as `parse` dispatches.
-        return json.dumps({e.__voqal_event__: e.__qualname__ for e in obj}, sort_keys=True)
+        # The vocabulary: wire name -> event class, as `parse` dispatches, in
+        # registration order (the order iteration gives).
+        return json.dumps({e.__voqal_event__: e.__qualname__ for e in obj})
     return value_text(obj)
 
 
@@ -1057,10 +1152,20 @@ def alias_homes() -> dict[tuple[str, int], str]:
     return homes
 
 
-def ensure_module(surface: Surface, mod: str, added: list[str]) -> None:
-    if mod not in surface.items:
-        surface.add(mod, "module", None)
-        added.append(mod)
+def ensure_module(surface: Surface, mod: str, added: list[str], canonical_of: dict[int, str] | None = None) -> None:
+    """List a module the walk reached, with the functions its `__all__`
+    exports (`_portable.declare`) unless they are listed elsewhere already."""
+    if mod in surface.items:
+        return
+    surface.add(mod, "module", None)
+    added.append(mod)
+    module = sys.modules[mod]
+    listed = {id(o) for o in surface.objects.values()}
+    for name in sorted(getattr(module, "__all__", ())):
+        obj = getattr(module, name)
+        if inspect.isfunction(obj) and id(obj) not in listed:
+            add_export(surface, f"{mod}.{name}", mod, name, obj, canonical_of or {})
+            added.append(f"{mod}.{name}")
 
 
 def reachable(surface: Surface, canonical_of: dict[int, str], listed_aliases: set[tuple[str, int]]) -> list[str]:
@@ -1103,7 +1208,7 @@ def reachable(surface: Surface, canonical_of: dict[int, str], listed_aliases: se
                 iid = f"{obj.__module__}.{obj.__name__}"
             parent = iid.rpartition(".")[0]
             if parent == obj.__module__:
-                ensure_module(surface, parent, added)
+                ensure_module(surface, parent, added, canonical_of)
             elif parent not in surface.items:
                 fail(f"reachable {iid}: enclosing {parent} is not listed")
             if iid in surface.items and iid not in surface.objects:
@@ -1122,7 +1227,7 @@ def reachable(surface: Surface, canonical_of: dict[int, str], listed_aliases: se
                 continue
             listed_aliases.add((name, id(target)))
             iid = f"{home}.{name}"
-            ensure_module(surface, home, added)
+            ensure_module(surface, home, added, canonical_of)
             surface.add(iid, "type", home, "= " + annotation_text(target, (vars(sys.modules[home]), {})))
             added.append(iid)
             progress = True
@@ -1270,6 +1375,17 @@ def build() -> dict[str, Any]:
         if mod_name not in surface.items or not hasattr(sys.modules[mod_name], name):
             fail(f"DOCUMENTED {did}: no such module-level name")
         add_export(surface, did, mod_name, name, getattr(sys.modules[mod_name], name), canonical_of)
+
+    # Module-level names of a provider layer's base module that the layers
+    # import (`from .voice import _RETRY_TEXT`), under that module.
+    for (mod_name, base_name) in sorted(PROVIDER_LAYERS):
+        for name in provider_helpers(mod_name, base_name)[1]:
+            hid = f"{mod_name}.{name}"
+            if hid in surface.items:
+                continue
+            add_export(surface, hid, mod_name, name, getattr(sys.modules[mod_name], name), canonical_of)
+            if is_typing_construct(getattr(sys.modules[mod_name], name)):
+                listed_aliases.add((name, id(getattr(sys.modules[mod_name], name))))
 
     REACHED.extend(reachable(surface, canonical_of, listed_aliases))
 

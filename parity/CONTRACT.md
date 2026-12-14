@@ -93,7 +93,9 @@ walked is listed as kind `module`).
   alias value, or the type of a listed constant. It is a fixed-point walk:
   listing a class lists its members, which can reach more. Such an item's id is
   its defining module plus qualified name (`voqalize.sdk.stage.spec.Reaction`);
-  its module is listed as kind `module` when it was not already. A plain
+  its module is listed as kind `module` when it was not already, together with
+  the functions that module's `__all__` exports and no other path lists
+  (`voqalize.sdk._portable.declare`). A plain
   module-level alias (`Scalar = Literal[...]`) is found from the annotation
   source, since the runtime annotation holds only its expansion. `surface.py`
   prints what the walk added.
@@ -104,10 +106,21 @@ walked is listed as kind `module`).
   - container and operator protocols an SDK class defines (`__getitem__`,
     `__contains__`, `__iter__`, `__len__`, `__add__`, `__call__`, context
     managers, ...; the set is `PROTOCOL_DUNDERS`), listed as kind `method`;
+  - `__str__` and `__repr__` written in the SDK's own source (not those
+    `dataclass` or pydantic generate), listed as kind `method`
+    (`stage.check.Finding.__str__`);
   - provider-layer hooks: the `_`-prefixed methods `VoiceCore` defines under
     its "The provider layer" comment (sdk/voice.py), which a provider layer
     implements. All of them are listed under `VoiceCore`; under a subclass,
-    those it or an SDK base below `VoiceCore` overrides.
+    those it or an SDK base below `VoiceCore` overrides;
+  - provider-layer helpers: what a provider layer (an SDK module defining a
+    `VoiceCore` subclass: sdk/gemini.py, sdk/_portable.py) uses of
+    sdk/voice.py beyond the hooks. The `_`-prefixed `VoiceCore` methods its
+    subclasses call on `self` are listed under `VoiceCore` only, kind `method`
+    (`VoiceCore._invoke_tool`); the `_`-prefixed names it imports from
+    `voqalize.sdk.voice` are listed under that module by their own kind
+    (`voice._RETRY_TEXT` constant, `voice._require_async` function,
+    `voice._Unit` class with its members).
 - Exceptions: kind `exception`.
 - CLI: the `voqalize` console script and `python -m voqalize.conformance`:
   every subcommand (`cli_command`) and flag (`cli_flag`, signature =
@@ -126,6 +139,9 @@ How Python items read:
   one held as an object is rendered from the object.
 - Field constraints follow the type in brackets, sorted by name, strings as
   JSON strings: `str [pattern="^[a-z][a-z0-9_]*$"]`, `int [ge=1, le=100] = 20`.
+- A class's signature names its bases as written, generic arguments included:
+  `class(Brain, Generic[M, R]) (...)`, `class(VoiceCore[Content,
+  GenerateContentConfig]) (...)`.
 - A class's `value` is `; `-separated: first its wire name when it is an
   `Action` (`action=stage_cue`) or `AppEvent` (`event=stage_result`), then its
   pydantic `model_config` settings that change behaviour, in this order when
@@ -137,9 +153,11 @@ How Python items read:
 - Constant values: JSON when plain data; an `AppEvents` instance is
   `{"<wire name>": "<class>"}`; a pydantic instance is
   `Class(field=value, ...)` over the fields that were set only;
-  `conformance.CATALOG` is `[{"name", "tags"}]` in catalog order;
-  `stage.KITS_DIR` is `{"<kit id>": "<version>"}` of the kits shipped there.
-  A path is never a value.
+  `conformance.CATALOG` is `[{"name", "requires_reference", "tags"}]` in
+  catalog order; `stage.KITS_DIR` is `{"<kit id>": {"sha256": "<hex of the kit
+  file's bytes>", "version": "<version>"}}` of the kits shipped there. An
+  `AppEvents` value (`StageEvents`) keeps registration order, the order
+  iterating it gives (not sorted). A path is never a value.
 
 ## Golden frames (`parity/golden/frames.json`)
 
@@ -153,6 +171,15 @@ How Python items read:
 - `name` unique; `direction` is `to_brain` or `from_brain`; `frame` is the
   frame class name; `fields` are the constructor args as JSON; `hex` is the
   bytes from Python's `WireSerializer`.
+- `decoded` (every round-trip case, never a decode-only one): what strict
+  `WireSerializer.deserialize(hex)` returns, in the `expect` convention below
+  (every field of the frame; enum members, `Voice` and `Language` included,
+  as their plain value: `"hi"`, never `{"enum": ...}`). `fields` stays the
+  constructor args. Computed by running the SDK; `golden.py` fails unless
+  `decoded`, built back into a frame, re-encodes to `hex`. The one exception
+  it allows: a `Language` member on `tts` decodes to its plain tag, which
+  encodes to `tts.language_tag`; such a case must re-encode to `hex` once
+  that value is the member again.
 - Cases cover at least every frame type the SDK's serializer handles, plus edge
   cases (empty/None fields, unicode, every Config section alone and together,
   every RTVIType, every ErrorCode, every Language on `tts` and `stt`,
@@ -165,8 +192,12 @@ How Python items read:
 What a newer Voqalize may send that no frame encodes to: unknown bodies and
 fields, enum numbers this build does not know, zero values, JSON text the SDK
 reads (`""`, `NaN`/`Infinity`, duplicate or combining-sequence keys, not an
-object, invalid), invalid UTF-8, truncated bytes. Names start `decode_`;
-`direction` is `to_brain`.
+object, invalid), invalid UTF-8, truncated bytes; and what an older brain may
+send in a Request: no op, the deprecated catalog enums (`tts.voice` by its
+`OMNIVOICE` number, `tts.language`/`stt.language` numbers, known and
+unknown) and the deprecated `stt.language_tag`, with and without a tts
+language. Names start `decode_`; `direction` is the way such a frame travels
+(`from_brain` for a Request, else `to_brain`).
 
 ```json
 {"name": "decode_unknown_body", "direction": "to_brain", "frame": "Envelope",
@@ -183,9 +214,11 @@ object, invalid), invalid UTF-8, truncated bytes. Names start `decode_`;
   name, unknown fields not shown; `{}` when protobuf cannot parse them).
 - Exactly one of:
   - `expect`: what strict `WireSerializer.deserialize` returns, every field of
-    the frame, in the `fields` convention (enum fields hold the value,
-    `capabilities` a sorted list, `init`/`data` as decoded with their key
-    order). A non-finite float, which JSON cannot hold, is
+    the frame (nested config sections too, all their fields), as JSON: enum
+    members as their plain value (`Voice`/`Language` too, `"hi"`),
+    `capabilities` a sorted list, tuples as lists, `init`/`data` as decoded
+    with their key order, `TurnStepFrame.counts` (a protobuf map) with its
+    keys sorted by code point. A non-finite float, which JSON cannot hold, is
     `{"nonfinite": "NaN" | "Infinity" | "-Infinity"}`.
   - `expect_error`: the class name of the exception `deserialize` raises.
 - When lenient `deserialize_message` behaves differently, exactly one of:
@@ -195,8 +228,9 @@ object, invalid), invalid UTF-8, truncated bytes. Names start `decode_`;
   When neither is present, lenient decoding equals strict.
 - Every `expect*` value is computed by running the SDK, never written by hand.
 - Report rules: a decode-only case has exactly one of `expect`/`expect_error`
-  and at most one of `expect_lenient`/`expect_lenient_error`; a case without
-  `decode_only` has none of the four. `expect` is a JSON object; `expect_lenient`
+  and at most one of `expect_lenient`/`expect_lenient_error`, and no
+  `decoded`; a case without `decode_only` has none of the four and has
+  `decoded` (a JSON object). `expect` is a JSON object; `expect_lenient`
   is a JSON object or `null`; error names are non-blank. Breaking these rules
   is a **golden schema** error. These keys, and no others, are added; the
   report decodes strictly.
