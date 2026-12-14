@@ -240,3 +240,76 @@ func lastLine(s string) string {
 	lines := strings.Split(strings.TrimRight(s, "\n"), "\n")
 	return lines[len(lines)-1]
 }
+
+func TestRootIsArgparses(t *testing.T) {
+	for _, h := range []string{"-h", "--help", "--he", "-hx", "-hh"} {
+		if code, out, errOut := runCLI(h, "types"); code != 0 || out != rootHelp || errOut != "" {
+			t.Errorf("%s: exit %d, stdout %q, stderr %q", h, code, out, errOut)
+		}
+	}
+	for _, tc := range []struct {
+		args []string
+		msg  string
+	}{
+		{nil, "the following arguments are required: command"},
+		{[]string{"--bogus"}, "the following arguments are required: command"},
+		{[]string{"nope"}, "argument command: invalid choice: 'nope' (choose from 'types', 'conformance')"},
+		{[]string{"--", "types"}, "argument command: invalid choice: '--' (choose from 'types', 'conformance')"},
+		{[]string{"-h=x"}, "argument -h/--help: ignored explicit argument 'x'"},
+		{[]string{"--help="}, "argument -h/--help: ignored explicit argument ''"},
+		{[]string{"--bogus", "-x", "types", "pkg", "--y", "extra"}, "unrecognized arguments: --bogus -x --y extra"},
+		{[]string{"--bogus", "conformance", "--self-test"}, "unrecognized arguments: --bogus"},
+	} {
+		code, out, errOut := runCLI(tc.args...)
+		if want := rootUsage + "voqalize: error: " + tc.msg + "\n"; code != 2 || out != "" || errOut != want {
+			t.Errorf("%q: exit %d, stdout %q, stderr %q, want %q", tc.args, code, out, errOut, want)
+		}
+	}
+}
+
+// TestRootAndTypesUsageMatchPython runs Python's `voqalize` (PARITY_PYTHON)
+// on the same arguments and compares the exit code, whose usage heads the
+// error (the root's or the types command's) and the error line. The
+// commands differ (Python has stage, Go conformance), so no case names an
+// invalid command.
+func TestRootAndTypesUsageMatchPython(t *testing.T) {
+	py := os.Getenv("PARITY_PYTHON")
+	if py == "" {
+		t.Skip("PARITY_PYTHON not set: not running the Python CLI")
+	}
+	if py == "1" || !filepath.IsAbs(py) {
+		root, _ := filepath.Abs(filepath.Join("..", ".."))
+		if py == "1" {
+			py = filepath.Join("parity", ".venv", "bin", "python")
+		}
+		py = filepath.Join(root, py)
+	}
+	usageOf := func(s string) string {
+		head, _, _ := strings.Cut(s, " [-h]")
+		return head
+	}
+	for _, args := range [][]string{
+		{}, {"--bogus"}, {"-h=x"}, {"--help="}, {"--he=1"},
+		{"--bogus", "-x", "types", "a", "--y", "extra"},
+		{"types", "a", "b", "--x", "c"}, {"types", "--x", "a", "b"}, {"types", "-x", "a"},
+		{"types", "--union-name", "X", "--", "a", "b"},
+		{"types", "-o"}, {"types", "--ou"}, {"types", "--union-name"}, {"types", "--help=1"}, {"types", "--he="},
+		{"types", "-h=x"}, {"types", "-hh=x"},
+	} {
+		cmd := exec.Command(py, append([]string{"-I", "-m", "voqalize.sdk.cli"}, args...)...)
+		var pyErr bytes.Buffer
+		cmd.Stderr = &pyErr
+		_ = cmd.Run()
+		pyCode := cmd.ProcessState.ExitCode()
+		code, _, errOut := runCLI(args...)
+		if code != pyCode {
+			t.Errorf("%q: exit %d, Python %d", args, code, pyCode)
+		}
+		if usageOf(errOut) != usageOf(pyErr.String()) {
+			t.Errorf("%q: usage %q, Python %q", args, usageOf(errOut), usageOf(pyErr.String()))
+		}
+		if lastLine(errOut) != lastLine(pyErr.String()) {
+			t.Errorf("%q: %q, Python %q", args, lastLine(errOut), lastLine(pyErr.String()))
+		}
+	}
+}
