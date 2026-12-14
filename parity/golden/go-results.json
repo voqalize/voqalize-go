@@ -2198,7 +2198,7 @@
     },
     {
       "name": "decode_truncated",
-      "error": "wire: envelope parse failed: proto:\u00a0cannot parse invalid wire-format data"
+      "error": "wire: envelope parse failed: proto: cannot parse invalid wire-format data"
     },
     {
       "name": "decode_unknown_body",

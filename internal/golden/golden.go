@@ -184,7 +184,7 @@ func result(c goldenCase, encExempt, decExempt bool) (pyjson.Object, error) {
 	}
 	f, err := ser.Deserialize(data)
 	if err != nil {
-		out = append(out, pyjson.Member{Key: "error", Value: err.Error()})
+		out = append(out, pyjson.Member{Key: "error", Value: stableErrorText(err)})
 	} else {
 		r, err := render(f)
 		if err != nil {
@@ -196,7 +196,7 @@ func result(c goldenCase, encExempt, decExempt bool) (pyjson.Object, error) {
 		f, err := ser.DeserializeMessage(data)
 		switch {
 		case err != nil:
-			out = append(out, pyjson.Member{Key: "error_lenient", Value: err.Error()})
+			out = append(out, pyjson.Member{Key: "error_lenient", Value: stableErrorText(err)})
 		case f == nil:
 			out = append(out, pyjson.Member{Key: "decoded_lenient", Value: nil})
 		default:
@@ -745,4 +745,13 @@ func renderConfig(c wire.Config) pyjson.Object {
 		{Key: "redial", Value: redial},
 		{Key: "late", Value: late},
 	}
+}
+
+// stableErrorText is err's text with protobuf-go's deliberately unstable
+// separator made stable. protobuf-go writes "proto:" followed by either a
+// space or a no-break space, chosen per binary, so that nobody matches its
+// error text; the report only compares whether decoding failed, but the
+// committed results file must come out the same on every machine.
+func stableErrorText(err error) string {
+	return strings.ReplaceAll(err.Error(), "proto:\u00a0", "proto: ")
 }
