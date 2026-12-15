@@ -1,0 +1,44 @@
+{
+  "name": "a_bom_ahead_of_the_arguments_is_answered",
+  "about": "OpenAI arguments that start with a byte order mark: the call is answered with json.loads's error, and the turn (show is not awaited) ends.",
+  "clause": "2",
+  "engines": [
+    "openai"
+  ],
+  "hops": [
+    [
+      {
+        "call": "show",
+        "raw_args": "﻿{\"name\": \"meals\"}"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Sorry."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "show me meals"
+    }
+  ],
+  "assert": [
+    {
+      "check": "tools",
+      "equals": []
+    },
+    {
+      "check": "requests",
+      "equals": 1
+    },
+    {
+      "check": "result_has",
+      "all": [
+        "Unexpected UTF-8 BOM"
+      ]
+    }
+  ]
+}
