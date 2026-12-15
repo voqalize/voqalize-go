@@ -5,6 +5,7 @@
     "dispatch_error",
     "policy"
   ],
+  "go_differs": "Accepted difference: a queued move whose dispatch fails is logged at ERROR and the landed result is returned; Python raises out of handle and loses that result",
   "moves": [
     {
       "id": "core.show",

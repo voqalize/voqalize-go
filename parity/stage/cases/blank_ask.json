@@ -5,6 +5,7 @@
     "react",
     "notes"
   ],
+  "go_differs": "Accepted difference: a blank ask reads as none in Go (null); Python returns an empty string",
   "spec": {
     "stage": 1,
     "id": "shop",

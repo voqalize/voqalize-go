@@ -4,6 +4,7 @@
   "topics": [
     "watch"
   ],
+  "go_differs": "Accepted difference: Poll 0 means the 250 ms default in Go; Python's 0 is a busy loop",
   "moves": [
     {
       "id": "core.show",

@@ -5,6 +5,7 @@
     "result_timeouts",
     "watch"
   ],
+  "go_differs": "Accepted difference: ResultTimeout 0 means the default in Go (documented; use ResultTimeouts for zero); Python's 0 is a zero timeout",
   "moves": [
     {
       "id": "core.show",

@@ -5,6 +5,7 @@
     "landing",
     "abandon"
   ],
+  "go_differs": "Accepted difference: a result settled while OnLanded ran comes back late; Python crashes with KeyError",
   "moves": [
     {
       "id": "core.show",

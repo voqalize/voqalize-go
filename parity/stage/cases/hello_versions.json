@@ -4,6 +4,7 @@
   "topics": [
     "hello"
   ],
+  "go_differs": "Accepted difference: a hello contract beyond int64 is refused by Go (documented); Python takes any integer",
   "moves": [
     {
       "id": "core.show",

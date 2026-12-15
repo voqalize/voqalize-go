@@ -5,6 +5,7 @@
     "notes",
     "mirror"
   ],
+  "go_differs": "Accepted difference: a note template Python's format_map raises on is logged and the note left out (documented); Python raises out of handle",
   "spec": {
     "stage": 1,
     "id": "shop",

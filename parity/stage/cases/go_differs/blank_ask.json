@@ -1,0 +1,19 @@
+{
+  "name": "blank_ask",
+  "steps": [
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": \"[]\", \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "INFO stage: form.blank by visitor -> form v1"
+      ]
+    },
+    {
+      "events": [
+        "return null"
+      ]
+    }
+  ]
+}

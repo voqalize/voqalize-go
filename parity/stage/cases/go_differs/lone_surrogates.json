@@ -1,0 +1,52 @@
+{
+  "name": "lone_surrogates",
+  "steps": [
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": \"[A\\ufffdb \\u2192 1 by 'The visitor' 'a\\\\ufffdb' a{ x }]\", \"changed\": true, \"ask\": \"Say    a\\ufffdb    1*******\"}}"
+      ],
+      "log": [
+        "INFO stage: form.changed by visitor -> form v1",
+        "INFO stage: form.changed by the visitor; the agent may speak: 'Say    a�b    1*******'"
+      ]
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"cart\", \"form\"], \"version\": 1, \"value\": \"{\\\"label\\\": \\\"a\\\\ufffdb\\\", \\\"n\\\": 1}\", \"read\": \"The form, as the page last reported it (version 1):\\nlabel: a\\ufffdb\\nn: 1\"}"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_hello",
+        "return null"
+      ],
+      "log": [
+        "INFO stage: hello from r� at u�"
+      ]
+    },
+    {
+      "events": [
+        "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.show\", \"args\": {\"target\": \"t\\ufffd\\ufffd\\ufffd\"}, \"when\": \"now\"}",
+        "return \"c1\""
+      ],
+      "log": [
+        "INFO stage: c1 move core.show {'target': 't���'} (now)"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_result",
+        "return {\"result\": {\"call_ref\": \"c1\", \"move\": \"core.show\", \"outcome\": \"applied\", \"detail\": \"d\\ufffd\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}"
+      ],
+      "log": [
+        "INFO stage: c1 core.show -> applied: d� [0 ms acting; sent to answered 0 ms]"
+      ]
+    },
+    {
+      "events": [
+        "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": false, \"hello\": {\"runtime\": \"r\\ufffd\", \"contract\": 1, \"url\": \"u\\ufffd\", \"title\": \"\"}, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "name": "hello_versions",
+  "steps": [
+    {
+      "events": [
+        "parsed stage_hello",
+        "return null"
+      ],
+      "log": [
+        "WARNING stage: the page runs contract 2 (Ünï 1.0 😀), this brain 1"
+      ]
+    },
+    {
+      "events": [
+        "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": false, \"hello\": {\"runtime\": \"\\u00dcn\\u00ef 1.0 \\ud83d\\ude00\", \"contract\": 2, \"url\": \"https://\\u00fc.test/\\u00e4?q=1\", \"title\": \"\"}, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_hello",
+        "return null"
+      ],
+      "log": [
+        "WARNING stage: the page runs contract 0 (r), this brain 1"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_hello",
+        "return null"
+      ],
+      "log": [
+        "WARNING stage: the page runs contract -1 (r), this brain 1"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_hello",
+        "return null"
+      ],
+      "log": [
+        "INFO stage: hello from r at "
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_hello",
+        "return null"
+      ],
+      "log": [
+        "INFO stage: hello from r at "
+      ]
+    },
+    {
+      "events": [
+        "parsed none"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_hello",
+        "return null"
+      ],
+      "log": [
+        "INFO stage: hello from r at "
+      ]
+    },
+    {
+      "events": [
+        "parsed none"
+      ]
+    },
+    {
+      "events": [
+        "parsed none"
+      ]
+    },
+    {
+      "events": [
+        "parsed none"
+      ]
+    },
+    {
+      "events": [
+        "parsed none"
+      ]
+    },
+    {
+      "events": [
+        "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": false, \"hello\": {\"runtime\": \"r\", \"contract\": 1, \"url\": \"\", \"title\": \"\"}, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+      ]
+    }
+  ]
+}

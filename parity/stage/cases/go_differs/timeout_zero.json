@@ -1,0 +1,38 @@
+{
+  "name": "timeout_zero",
+  "steps": [
+    {
+      "events": [
+        "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.show\", \"args\": {\"t\": \"a\"}, \"when\": \"now\"}",
+        "return \"c1\""
+      ],
+      "log": [
+        "INFO stage: c1 move core.show {'t': 'a'} (now)"
+      ]
+    },
+    {
+      "events": [
+        "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": 10000, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+      ]
+    },
+    {
+      "events": [
+        "return []"
+      ]
+    },
+    {
+      "events": [
+        "dispatch stage_cue {\"call_ref\": \"c2\", \"move\": \"core.show\", \"verb\": \"show\", \"args\": [], \"at\": \"x\", \"before\": 0, \"unit\": 0}",
+        "return \"c2\""
+      ],
+      "log": [
+        "INFO stage: c2 cue {show} as core.show [] at 'x' before 0 in ''"
+      ]
+    },
+    {
+      "events": [
+        "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": 10000, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+      ]
+    }
+  ]
+}
