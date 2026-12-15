@@ -5033,6 +5033,36 @@
       "signature": ""
     },
     {
+      "id": "voqalize/voice.ArgumentsError",
+      "kind": "exception",
+      "parent": "voqalize/voice",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/voice.ArgumentsError.Err",
+      "kind": "field",
+      "parent": "voqalize/voice.ArgumentsError",
+      "signature": "error"
+    },
+    {
+      "id": "voqalize/voice.ArgumentsError.Error",
+      "kind": "method",
+      "parent": "voqalize/voice.ArgumentsError",
+      "signature": "(*ArgumentsError) func() string"
+    },
+    {
+      "id": "voqalize/voice.ArgumentsError.Type",
+      "kind": "field",
+      "parent": "voqalize/voice.ArgumentsError",
+      "signature": "reflect.Type"
+    },
+    {
+      "id": "voqalize/voice.ArgumentsError.Unwrap",
+      "kind": "method",
+      "parent": "voqalize/voice.ArgumentsError",
+      "signature": "(*ArgumentsError) func() error"
+    },
+    {
       "id": "voqalize/voice.ChoiceAuto",
       "kind": "constant",
       "parent": "voqalize/voice",

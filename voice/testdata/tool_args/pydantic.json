@@ -1,0 +1,3937 @@
+[
+ {
+  "model": "TStr",
+  "args": "{\"v\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": 0}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": -3}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": 1.0}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": 1.5}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": 2.0}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": 1e3}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": 1e20}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": -0.0}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": 9223372036854775807}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": 9223372036854775808}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": NaN}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": -Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": \"1\"}",
+  "ok": true,
+  "value": "{\"v\": \"1\"}"
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": \"2\"}",
+  "ok": true,
+  "value": "{\"v\": \"2\"}"
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": \" 2 \"}",
+  "ok": true,
+  "value": "{\"v\": \" 2 \"}"
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": \"1.0\"}",
+  "ok": true,
+  "value": "{\"v\": \"1.0\"}"
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": \"1.5\"}",
+  "ok": true,
+  "value": "{\"v\": \"1.5\"}"
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": \"1_000\"}",
+  "ok": true,
+  "value": "{\"v\": \"1_000\"}"
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": \"1e3\"}",
+  "ok": true,
+  "value": "{\"v\": \"1e3\"}"
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": \"abc\"}",
+  "ok": true,
+  "value": "{\"v\": \"abc\"}"
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": \"\"}",
+  "ok": true,
+  "value": "{\"v\": \"\"}"
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": \"inf\"}",
+  "ok": true,
+  "value": "{\"v\": \"inf\"}"
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": \"nan\"}",
+  "ok": true,
+  "value": "{\"v\": \"nan\"}"
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": true}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": false}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": \"true\"}",
+  "ok": true,
+  "value": "{\"v\": \"true\"}"
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": \"yes\"}",
+  "ok": true,
+  "value": "{\"v\": \"yes\"}"
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": \"off\"}",
+  "ok": true,
+  "value": "{\"v\": \"off\"}"
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": \"0\"}",
+  "ok": true,
+  "value": "{\"v\": \"0\"}"
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": null}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": []}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": [1, \"2\", 3.0]}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": [1, \"x\"]}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": {}}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": {\"x\": 1}}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": {\"x\": \"1\", \"y\": 2}}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": {\"a\": \"3\", \"b\": true}}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": \"soft\"}",
+  "ok": true,
+  "value": "{\"v\": \"soft\"}"
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": \"Soft\"}",
+  "ok": true,
+  "value": "{\"v\": \"Soft\"}"
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": \"firm\"}",
+  "ok": true,
+  "value": "{\"v\": \"firm\"}"
+ },
+ {
+  "model": "TStr",
+  "args": "{}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"V\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": 1, \"extra\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"item_id\": \"sku-1\", \"quantity\": \"3\"}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"item_id\": 7, \"quantity\": 3}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2.5}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2, \"note\": \"x\"}",
+  "ok": false
+ },
+ {
+  "model": "TStr",
+  "args": "{\"v\": 1, \"v\": \"2\"}",
+  "ok": true,
+  "value": "{\"v\": \"2\"}"
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": 1}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": 0}",
+  "ok": true,
+  "value": "{\"v\": 0}"
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": -3}",
+  "ok": true,
+  "value": "{\"v\": -3}"
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": 1.0}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": 1.5}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": 2.0}",
+  "ok": true,
+  "value": "{\"v\": 2}"
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": 1e3}",
+  "ok": true,
+  "value": "{\"v\": 1000}"
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": 1e20}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": -0.0}",
+  "ok": true,
+  "value": "{\"v\": 0}"
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": 9223372036854775807}",
+  "ok": true,
+  "value": "{\"v\": 9223372036854775807}"
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": 9223372036854775808}",
+  "ok": true,
+  "value": "{\"v\": 9223372036854775808}"
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": NaN}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": -Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": \"1\"}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": \"2\"}",
+  "ok": true,
+  "value": "{\"v\": 2}"
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": \" 2 \"}",
+  "ok": true,
+  "value": "{\"v\": 2}"
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": \"1.0\"}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": \"1.5\"}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": \"1_000\"}",
+  "ok": true,
+  "value": "{\"v\": 1000}"
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": \"1e3\"}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": \"abc\"}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": \"\"}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": \"inf\"}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": \"nan\"}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": true}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": false}",
+  "ok": true,
+  "value": "{\"v\": 0}"
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": \"true\"}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": \"yes\"}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": \"off\"}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": \"0\"}",
+  "ok": true,
+  "value": "{\"v\": 0}"
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": null}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": []}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": [1, \"2\", 3.0]}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": [1, \"x\"]}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": {}}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": {\"x\": 1}}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": {\"x\": \"1\", \"y\": 2}}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": {\"a\": \"3\", \"b\": true}}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": \"soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": \"Soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": \"firm\"}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"V\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": 1, \"extra\": 1}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TInt",
+  "args": "{\"item_id\": \"sku-1\", \"quantity\": \"3\"}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"item_id\": 7, \"quantity\": 3}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2.5}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2, \"note\": \"x\"}",
+  "ok": false
+ },
+ {
+  "model": "TInt",
+  "args": "{\"v\": 1, \"v\": \"2\"}",
+  "ok": true,
+  "value": "{\"v\": 2}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": 1}",
+  "ok": true,
+  "value": "{\"v\": 1.0}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": 0}",
+  "ok": true,
+  "value": "{\"v\": 0.0}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": -3}",
+  "ok": true,
+  "value": "{\"v\": -3.0}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": 1.0}",
+  "ok": true,
+  "value": "{\"v\": 1.0}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": 1.5}",
+  "ok": true,
+  "value": "{\"v\": 1.5}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": 2.0}",
+  "ok": true,
+  "value": "{\"v\": 2.0}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": 1e3}",
+  "ok": true,
+  "value": "{\"v\": 1000.0}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": 1e20}",
+  "ok": true,
+  "value": "{\"v\": 1e+20}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": -0.0}",
+  "ok": true,
+  "value": "{\"v\": -0.0}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": 9223372036854775807}",
+  "ok": true,
+  "value": "{\"v\": 9.223372036854776e+18}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": 9223372036854775808}",
+  "ok": true,
+  "value": "{\"v\": 9.223372036854776e+18}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": NaN}",
+  "ok": true,
+  "value": "{\"v\": NaN}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": Infinity}",
+  "ok": true,
+  "value": "{\"v\": Infinity}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": -Infinity}",
+  "ok": true,
+  "value": "{\"v\": -Infinity}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": \"1\"}",
+  "ok": true,
+  "value": "{\"v\": 1.0}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": \"2\"}",
+  "ok": true,
+  "value": "{\"v\": 2.0}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": \" 2 \"}",
+  "ok": true,
+  "value": "{\"v\": 2.0}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": \"1.0\"}",
+  "ok": true,
+  "value": "{\"v\": 1.0}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": \"1.5\"}",
+  "ok": true,
+  "value": "{\"v\": 1.5}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": \"1_000\"}",
+  "ok": true,
+  "value": "{\"v\": 1000.0}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": \"1e3\"}",
+  "ok": true,
+  "value": "{\"v\": 1000.0}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": \"abc\"}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": \"\"}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": \"inf\"}",
+  "ok": true,
+  "value": "{\"v\": Infinity}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": \"nan\"}",
+  "ok": true,
+  "value": "{\"v\": NaN}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": true}",
+  "ok": true,
+  "value": "{\"v\": 1.0}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": false}",
+  "ok": true,
+  "value": "{\"v\": 0.0}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": \"true\"}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": \"yes\"}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": \"off\"}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": \"0\"}",
+  "ok": true,
+  "value": "{\"v\": 0.0}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": null}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": []}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": [1, \"2\", 3.0]}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": [1, \"x\"]}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": {}}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": {\"x\": 1}}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": {\"x\": \"1\", \"y\": 2}}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": {\"a\": \"3\", \"b\": true}}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": \"soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": \"Soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": \"firm\"}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"V\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": 1, \"extra\": 1}",
+  "ok": true,
+  "value": "{\"v\": 1.0}"
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"item_id\": \"sku-1\", \"quantity\": \"3\"}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"item_id\": 7, \"quantity\": 3}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2.5}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2, \"note\": \"x\"}",
+  "ok": false
+ },
+ {
+  "model": "TFloat",
+  "args": "{\"v\": 1, \"v\": \"2\"}",
+  "ok": true,
+  "value": "{\"v\": 2.0}"
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": 1}",
+  "ok": true,
+  "value": "{\"v\": true}"
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": 0}",
+  "ok": true,
+  "value": "{\"v\": false}"
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": -3}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": 1.0}",
+  "ok": true,
+  "value": "{\"v\": true}"
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": 1.5}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": 2.0}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": 1e3}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": 1e20}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": -0.0}",
+  "ok": true,
+  "value": "{\"v\": false}"
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": 9223372036854775807}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": 9223372036854775808}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": NaN}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": -Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": \"1\"}",
+  "ok": true,
+  "value": "{\"v\": true}"
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": \"2\"}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": \" 2 \"}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": \"1.0\"}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": \"1.5\"}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": \"1_000\"}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": \"1e3\"}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": \"abc\"}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": \"\"}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": \"inf\"}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": \"nan\"}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": true}",
+  "ok": true,
+  "value": "{\"v\": true}"
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": false}",
+  "ok": true,
+  "value": "{\"v\": false}"
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": \"true\"}",
+  "ok": true,
+  "value": "{\"v\": true}"
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": \"yes\"}",
+  "ok": true,
+  "value": "{\"v\": true}"
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": \"off\"}",
+  "ok": true,
+  "value": "{\"v\": false}"
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": \"0\"}",
+  "ok": true,
+  "value": "{\"v\": false}"
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": null}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": []}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": [1, \"2\", 3.0]}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": [1, \"x\"]}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": {}}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": {\"x\": 1}}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": {\"x\": \"1\", \"y\": 2}}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": {\"a\": \"3\", \"b\": true}}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": \"soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": \"Soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": \"firm\"}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"V\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": 1, \"extra\": 1}",
+  "ok": true,
+  "value": "{\"v\": true}"
+ },
+ {
+  "model": "TBool",
+  "args": "{\"item_id\": \"sku-1\", \"quantity\": \"3\"}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"item_id\": 7, \"quantity\": 3}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2.5}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2, \"note\": \"x\"}",
+  "ok": false
+ },
+ {
+  "model": "TBool",
+  "args": "{\"v\": 1, \"v\": \"2\"}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": 1}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": 0}",
+  "ok": true,
+  "value": "{\"v\": 0}"
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": -3}",
+  "ok": true,
+  "value": "{\"v\": -3}"
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": 1.0}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": 1.5}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": 2.0}",
+  "ok": true,
+  "value": "{\"v\": 2}"
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": 1e3}",
+  "ok": true,
+  "value": "{\"v\": 1000}"
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": 1e20}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": -0.0}",
+  "ok": true,
+  "value": "{\"v\": 0}"
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": 9223372036854775807}",
+  "ok": true,
+  "value": "{\"v\": 9223372036854775807}"
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": 9223372036854775808}",
+  "ok": true,
+  "value": "{\"v\": 9223372036854775808}"
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": NaN}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": -Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": \"1\"}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": \"2\"}",
+  "ok": true,
+  "value": "{\"v\": 2}"
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": \" 2 \"}",
+  "ok": true,
+  "value": "{\"v\": 2}"
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": \"1.0\"}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": \"1.5\"}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": \"1_000\"}",
+  "ok": true,
+  "value": "{\"v\": 1000}"
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": \"1e3\"}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": \"abc\"}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": \"\"}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": \"inf\"}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": \"nan\"}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": true}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": false}",
+  "ok": true,
+  "value": "{\"v\": 0}"
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": \"true\"}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": \"yes\"}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": \"off\"}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": \"0\"}",
+  "ok": true,
+  "value": "{\"v\": 0}"
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": null}",
+  "ok": true,
+  "value": "{\"v\": null}"
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": []}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": [1, \"2\", 3.0]}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": [1, \"x\"]}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": {}}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": {\"x\": 1}}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": {\"x\": \"1\", \"y\": 2}}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": {\"a\": \"3\", \"b\": true}}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": \"soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": \"Soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": \"firm\"}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"V\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": 1, \"extra\": 1}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"item_id\": \"sku-1\", \"quantity\": \"3\"}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"item_id\": 7, \"quantity\": 3}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2.5}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2, \"note\": \"x\"}",
+  "ok": false
+ },
+ {
+  "model": "TOpt",
+  "args": "{\"v\": 1, \"v\": \"2\"}",
+  "ok": true,
+  "value": "{\"v\": 2}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": 1}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": 0}",
+  "ok": true,
+  "value": "{}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": -3}",
+  "ok": true,
+  "value": "{\"v\": -3}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": 1.0}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": 1.5}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": 2.0}",
+  "ok": true,
+  "value": "{\"v\": 2}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": 1e3}",
+  "ok": true,
+  "value": "{\"v\": 1000}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": 1e20}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": -0.0}",
+  "ok": true,
+  "value": "{}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": 9223372036854775807}",
+  "ok": true,
+  "value": "{\"v\": 9223372036854775807}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": 9223372036854775808}",
+  "ok": true,
+  "value": "{\"v\": 9223372036854775808}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": NaN}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": -Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": \"1\"}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": \"2\"}",
+  "ok": true,
+  "value": "{\"v\": 2}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": \" 2 \"}",
+  "ok": true,
+  "value": "{\"v\": 2}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": \"1.0\"}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": \"1.5\"}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": \"1_000\"}",
+  "ok": true,
+  "value": "{\"v\": 1000}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": \"1e3\"}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": \"abc\"}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": \"\"}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": \"inf\"}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": \"nan\"}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": true}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": false}",
+  "ok": true,
+  "value": "{}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": \"true\"}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": \"yes\"}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": \"off\"}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": \"0\"}",
+  "ok": true,
+  "value": "{}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": null}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": []}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": [1, \"2\", 3.0]}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": [1, \"x\"]}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": {}}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": {\"x\": 1}}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": {\"x\": \"1\", \"y\": 2}}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": {\"a\": \"3\", \"b\": true}}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": \"soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": \"Soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": \"firm\"}",
+  "ok": false
+ },
+ {
+  "model": "TDef",
+  "args": "{}",
+  "ok": true,
+  "value": "{}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"V\": 1}",
+  "ok": true,
+  "value": "{}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": 1, \"extra\": 1}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"item_id\": \"sku-1\", \"quantity\": \"3\"}",
+  "ok": true,
+  "value": "{}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"item_id\": 7, \"quantity\": 3}",
+  "ok": true,
+  "value": "{}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2.5}",
+  "ok": true,
+  "value": "{}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2, \"note\": \"x\"}",
+  "ok": true,
+  "value": "{}"
+ },
+ {
+  "model": "TDef",
+  "args": "{\"v\": 1, \"v\": \"2\"}",
+  "ok": true,
+  "value": "{\"v\": 2}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": 0}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": -3}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": 1.0}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": 1.5}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": 2.0}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": 1e3}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": 1e20}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": -0.0}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": 9223372036854775807}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": 9223372036854775808}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": NaN}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": -Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": \"1\"}",
+  "ok": true,
+  "value": "{\"v\": \"1\"}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": \"2\"}",
+  "ok": true,
+  "value": "{\"v\": \"2\"}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": \" 2 \"}",
+  "ok": true,
+  "value": "{\"v\": \" 2 \"}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": \"1.0\"}",
+  "ok": true,
+  "value": "{\"v\": \"1.0\"}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": \"1.5\"}",
+  "ok": true,
+  "value": "{\"v\": \"1.5\"}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": \"1_000\"}",
+  "ok": true,
+  "value": "{\"v\": \"1_000\"}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": \"1e3\"}",
+  "ok": true,
+  "value": "{\"v\": \"1e3\"}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": \"abc\"}",
+  "ok": true,
+  "value": "{\"v\": \"abc\"}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": \"\"}",
+  "ok": true,
+  "value": "{\"v\": \"\"}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": \"inf\"}",
+  "ok": true,
+  "value": "{\"v\": \"inf\"}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": \"nan\"}",
+  "ok": true,
+  "value": "{\"v\": \"nan\"}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": true}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": false}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": \"true\"}",
+  "ok": true,
+  "value": "{\"v\": \"true\"}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": \"yes\"}",
+  "ok": true,
+  "value": "{\"v\": \"yes\"}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": \"off\"}",
+  "ok": true,
+  "value": "{\"v\": \"off\"}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": \"0\"}",
+  "ok": true,
+  "value": "{\"v\": \"0\"}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": null}",
+  "ok": true,
+  "value": "{}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": []}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": [1, \"2\", 3.0]}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": [1, \"x\"]}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": {}}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": {\"x\": 1}}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": {\"x\": \"1\", \"y\": 2}}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": {\"a\": \"3\", \"b\": true}}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": \"soft\"}",
+  "ok": true,
+  "value": "{\"v\": \"soft\"}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": \"Soft\"}",
+  "ok": true,
+  "value": "{\"v\": \"Soft\"}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": \"firm\"}",
+  "ok": true,
+  "value": "{\"v\": \"firm\"}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{}",
+  "ok": true,
+  "value": "{}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"V\": 1}",
+  "ok": true,
+  "value": "{}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": 1, \"extra\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"item_id\": \"sku-1\", \"quantity\": \"3\"}",
+  "ok": true,
+  "value": "{}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"item_id\": 7, \"quantity\": 3}",
+  "ok": true,
+  "value": "{}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2.5}",
+  "ok": true,
+  "value": "{}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2, \"note\": \"x\"}",
+  "ok": true,
+  "value": "{}"
+ },
+ {
+  "model": "TDefNone",
+  "args": "{\"v\": 1, \"v\": \"2\"}",
+  "ok": true,
+  "value": "{\"v\": \"2\"}"
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": 0}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": -3}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": 1.0}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": 1.5}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": 2.0}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": 1e3}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": 1e20}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": -0.0}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": 9223372036854775807}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": 9223372036854775808}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": NaN}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": -Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": \"1\"}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": \"2\"}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": \" 2 \"}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": \"1.0\"}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": \"1.5\"}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": \"1_000\"}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": \"1e3\"}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": \"abc\"}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": \"\"}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": \"inf\"}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": \"nan\"}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": true}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": false}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": \"true\"}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": \"yes\"}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": \"off\"}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": \"0\"}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": null}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": []}",
+  "ok": true,
+  "value": "{\"v\": []}"
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": [1, \"2\", 3.0]}",
+  "ok": true,
+  "value": "{\"v\": [1, 2, 3]}"
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": [1, \"x\"]}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": {}}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": {\"x\": 1}}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": {\"x\": \"1\", \"y\": 2}}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": {\"a\": \"3\", \"b\": true}}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": \"soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": \"Soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": \"firm\"}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"V\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": 1, \"extra\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"item_id\": \"sku-1\", \"quantity\": \"3\"}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"item_id\": 7, \"quantity\": 3}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2.5}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2, \"note\": \"x\"}",
+  "ok": false
+ },
+ {
+  "model": "TList",
+  "args": "{\"v\": 1, \"v\": \"2\"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": 0}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": -3}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": 1.0}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": 1.5}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": 2.0}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": 1e3}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": 1e20}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": -0.0}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": 9223372036854775807}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": 9223372036854775808}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": NaN}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": -Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": \"1\"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": \"2\"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": \" 2 \"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": \"1.0\"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": \"1.5\"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": \"1_000\"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": \"1e3\"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": \"abc\"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": \"\"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": \"inf\"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": \"nan\"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": true}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": false}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": \"true\"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": \"yes\"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": \"off\"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": \"0\"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": null}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": []}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": [1, \"2\", 3.0]}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": [1, \"x\"]}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": {}}",
+  "ok": true,
+  "value": "{\"v\": {}}"
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": {\"x\": 1}}",
+  "ok": true,
+  "value": "{\"v\": {\"x\": 1}}"
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": {\"x\": \"1\", \"y\": 2}}",
+  "ok": true,
+  "value": "{\"v\": {\"x\": 1, \"y\": 2}}"
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": {\"a\": \"3\", \"b\": true}}",
+  "ok": true,
+  "value": "{\"v\": {\"a\": 3, \"b\": 1}}"
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": \"soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": \"Soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": \"firm\"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"V\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": 1, \"extra\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"item_id\": \"sku-1\", \"quantity\": \"3\"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"item_id\": 7, \"quantity\": 3}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2.5}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2, \"note\": \"x\"}",
+  "ok": false
+ },
+ {
+  "model": "TDict",
+  "args": "{\"v\": 1, \"v\": \"2\"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": 0}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": -3}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": 1.0}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": 1.5}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": 2.0}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": 1e3}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": 1e20}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": -0.0}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": 9223372036854775807}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": 9223372036854775808}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": NaN}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": -Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": \"1\"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": \"2\"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": \" 2 \"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": \"1.0\"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": \"1.5\"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": \"1_000\"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": \"1e3\"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": \"abc\"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": \"\"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": \"inf\"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": \"nan\"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": true}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": false}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": \"true\"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": \"yes\"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": \"off\"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": \"0\"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": null}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": []}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": [1, \"2\", 3.0]}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": [1, \"x\"]}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": {}}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": {\"x\": 1}}",
+  "ok": true,
+  "value": "{\"v\": {\"x\": 1}}"
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": {\"x\": \"1\", \"y\": 2}}",
+  "ok": true,
+  "value": "{\"v\": {\"x\": 1}}"
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": {\"a\": \"3\", \"b\": true}}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": \"soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": \"Soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": \"firm\"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"V\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": 1, \"extra\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"item_id\": \"sku-1\", \"quantity\": \"3\"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"item_id\": 7, \"quantity\": 3}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2.5}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2, \"note\": \"x\"}",
+  "ok": false
+ },
+ {
+  "model": "TNested",
+  "args": "{\"v\": 1, \"v\": \"2\"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": 0}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": -3}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": 1.0}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": 1.5}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": 2.0}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": 1e3}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": 1e20}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": -0.0}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": 9223372036854775807}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": 9223372036854775808}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": NaN}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": -Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": \"1\"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": \"2\"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": \" 2 \"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": \"1.0\"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": \"1.5\"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": \"1_000\"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": \"1e3\"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": \"abc\"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": \"\"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": \"inf\"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": \"nan\"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": true}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": false}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": \"true\"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": \"yes\"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": \"off\"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": \"0\"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": null}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": []}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": [1, \"2\", 3.0]}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": [1, \"x\"]}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": {}}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": {\"x\": 1}}",
+  "ok": true,
+  "value": "{\"v\": {\"x\": 1}}"
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": {\"x\": \"1\", \"y\": 2}}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": {\"a\": \"3\", \"b\": true}}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": \"soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": \"Soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": \"firm\"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"V\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": 1, \"extra\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"item_id\": \"sku-1\", \"quantity\": \"3\"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"item_id\": 7, \"quantity\": 3}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2.5}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2, \"note\": \"x\"}",
+  "ok": false
+ },
+ {
+  "model": "TNestedA",
+  "args": "{\"v\": 1, \"v\": \"2\"}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": 0}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": -3}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": 1.0}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": 1.5}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": 2.0}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": 1e3}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": 1e20}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": -0.0}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": 9223372036854775807}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": 9223372036854775808}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": NaN}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": -Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": \"1\"}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": \"2\"}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": \" 2 \"}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": \"1.0\"}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": \"1.5\"}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": \"1_000\"}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": \"1e3\"}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": \"abc\"}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": \"\"}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": \"inf\"}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": \"nan\"}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": true}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": false}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": \"true\"}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": \"yes\"}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": \"off\"}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": \"0\"}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": null}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": []}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": [1, \"2\", 3.0]}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": [1, \"x\"]}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": {}}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": {\"x\": 1}}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": {\"x\": \"1\", \"y\": 2}}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": {\"a\": \"3\", \"b\": true}}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": \"soft\"}",
+  "ok": true,
+  "value": "{\"v\": \"soft\"}"
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": \"Soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": \"firm\"}",
+  "ok": true,
+  "value": "{\"v\": \"firm\"}"
+ },
+ {
+  "model": "TLit",
+  "args": "{}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"V\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": 1, \"extra\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"item_id\": \"sku-1\", \"quantity\": \"3\"}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"item_id\": 7, \"quantity\": 3}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2.5}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2, \"note\": \"x\"}",
+  "ok": false
+ },
+ {
+  "model": "TLit",
+  "args": "{\"v\": 1, \"v\": \"2\"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": 1}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": 0}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": -3}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": 1.0}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": 1.5}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": 2.0}",
+  "ok": true,
+  "value": "{\"v\": 2}"
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": 1e3}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": 1e20}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": -0.0}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": 9223372036854775807}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": 9223372036854775808}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": NaN}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": -Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": \"1\"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": \"2\"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": \" 2 \"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": \"1.0\"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": \"1.5\"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": \"1_000\"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": \"1e3\"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": \"abc\"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": \"\"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": \"inf\"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": \"nan\"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": true}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": false}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": \"true\"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": \"yes\"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": \"off\"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": \"0\"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": null}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": []}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": [1, \"2\", 3.0]}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": [1, \"x\"]}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": {}}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": {\"x\": 1}}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": {\"x\": \"1\", \"y\": 2}}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": {\"a\": \"3\", \"b\": true}}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": \"soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": \"Soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": \"firm\"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"V\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": 1, \"extra\": 1}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"item_id\": \"sku-1\", \"quantity\": \"3\"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"item_id\": 7, \"quantity\": 3}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2.5}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2, \"note\": \"x\"}",
+  "ok": false
+ },
+ {
+  "model": "TLitInt",
+  "args": "{\"v\": 1, \"v\": \"2\"}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": 0}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": -3}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": 1.0}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": 1.5}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": 2.0}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": 1e3}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": 1e20}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": -0.0}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": 9223372036854775807}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": 9223372036854775808}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": NaN}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": -Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": \"1\"}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": \"2\"}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": \" 2 \"}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": \"1.0\"}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": \"1.5\"}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": \"1_000\"}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": \"1e3\"}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": \"abc\"}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": \"\"}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": \"inf\"}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": \"nan\"}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": true}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": false}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": \"true\"}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": \"yes\"}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": \"off\"}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": \"0\"}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": null}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": []}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": [1, \"2\", 3.0]}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": [1, \"x\"]}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": {}}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": {\"x\": 1}}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": {\"x\": \"1\", \"y\": 2}}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": {\"a\": \"3\", \"b\": true}}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": \"soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": \"Soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": \"firm\"}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"V\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": 1, \"extra\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"item_id\": \"sku-1\", \"quantity\": \"3\"}",
+  "ok": true,
+  "value": "{\"item_id\": \"sku-1\", \"quantity\": 3}"
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"item_id\": 7, \"quantity\": 3}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2.5}",
+  "ok": false
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2, \"note\": \"x\"}",
+  "ok": true,
+  "value": "{\"item_id\": \"a\", \"quantity\": 2}"
+ },
+ {
+  "model": "TTwo",
+  "args": "{\"v\": 1, \"v\": \"2\"}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": 1}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": 0}",
+  "ok": true,
+  "value": "{\"v\": 0}"
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": -3}",
+  "ok": true,
+  "value": "{\"v\": -3}"
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": 1.0}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": 1.5}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": 2.0}",
+  "ok": true,
+  "value": "{\"v\": 2}"
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": 1e3}",
+  "ok": true,
+  "value": "{\"v\": 1000}"
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": 1e20}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": -0.0}",
+  "ok": true,
+  "value": "{\"v\": 0}"
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": 9223372036854775807}",
+  "ok": true,
+  "value": "{\"v\": 9223372036854775807}"
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": 9223372036854775808}",
+  "ok": true,
+  "value": "{\"v\": 9223372036854775808}"
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": NaN}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": -Infinity}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": \"1\"}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": \"2\"}",
+  "ok": true,
+  "value": "{\"v\": 2}"
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": \" 2 \"}",
+  "ok": true,
+  "value": "{\"v\": 2}"
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": \"1.0\"}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": \"1.5\"}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": \"1_000\"}",
+  "ok": true,
+  "value": "{\"v\": 1000}"
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": \"1e3\"}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": \"abc\"}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": \"\"}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": \"inf\"}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": \"nan\"}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": true}",
+  "ok": true,
+  "value": "{\"v\": 1}"
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": false}",
+  "ok": true,
+  "value": "{\"v\": 0}"
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": \"true\"}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": \"yes\"}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": \"off\"}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": \"0\"}",
+  "ok": true,
+  "value": "{\"v\": 0}"
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": null}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": []}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": [1, \"2\", 3.0]}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": [1, \"x\"]}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": {}}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": {\"x\": 1}}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": {\"x\": \"1\", \"y\": 2}}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": {\"a\": \"3\", \"b\": true}}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": \"soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": \"Soft\"}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": \"firm\"}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"V\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": 1, \"extra\": 1}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"item_id\": \"sku-1\", \"quantity\": \"3\"}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"item_id\": 7, \"quantity\": 3}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2.5}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"item_id\": \"a\", \"quantity\": 2, \"note\": \"x\"}",
+  "ok": false
+ },
+ {
+  "model": "TAct",
+  "args": "{\"v\": 1, \"v\": \"2\"}",
+  "ok": true,
+  "value": "{\"v\": 2}"
+ }
+]

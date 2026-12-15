@@ -2,16 +2,14 @@ package voice
 
 import (
 	"bytes"
-	"encoding"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"reflect"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/voqalize/voqalize-go"
+	"github.com/voqalize/voqalize-go/internal/laxhook"
 	"github.com/voqalize/voqalize-go/internal/pyjson"
 	"github.com/voqalize/voqalize-go/wire"
 )
@@ -151,162 +149,32 @@ func (in *inliner) inline(node any) (any, error) {
 
 // ─── Arguments ───────────────────────────────────────────────────────────────
 
-var (
-	rawMessageType      = reflect.TypeFor[json.RawMessage]()
-	wireJSONType        = reflect.TypeFor[wire.JSON]()
-	timeType            = reflect.TypeFor[time.Time]()
-	jsonUnmarshalerType = reflect.TypeFor[json.Unmarshaler]()
-	textUnmarshalerType = reflect.TypeFor[encoding.TextUnmarshaler]()
-	enumType            = reflect.TypeFor[interface{ JSONSchemaEnum() []any }]()
-)
-
 // decodeArguments reads a call's arguments (a JSON object; nil or empty is
-// {}) into ptr as pydantic validates a model: a required field (no
-// omitempty, no omitzero) must be present, null only where the field takes
-// it (a pointer or an interface), a value of an enum type one of its
-// JSONSchemaEnum values; a key that names no field is ignored (keys match
-// exactly, case included, as pydantic's do). Then encoding/json reads the
-// cleaned object, refusing a value of the wrong JSON type.
+// {}) into ptr as pydantic's model_validate reads the dict json.loads makes
+// of them: pydantic's lax mode, by the root package's reader (the rules
+// voqalize.AppEvents.Parse lists: "2" is 2, 2.0 is 2, "true" is true, …), a
+// required field (no omitempty, no omitzero) present, a value of a type with
+// a JSONSchemaEnum method one of its values (Python's Literal), keys matched
+// exactly (case included), an unknown key ignored (a plain BaseModel; an
+// Action or AppEvent argument type refuses it, extra="forbid"). A refusal is
+// an *ArgumentsError.
 func decodeArguments(raw json.RawMessage, ptr any) error {
 	if len(bytes.TrimSpace(raw)) == 0 {
 		raw = json.RawMessage("{}")
 	}
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.UseNumber()
-	var tree any
-	if err := dec.Decode(&tree); err != nil {
-		return fmt.Errorf("arguments are not JSON: %w", err)
-	}
-	if _, ok := tree.(map[string]any); !ok {
-		return fmt.Errorf("arguments must be a JSON object, got %s", raw)
-	}
 	t := reflect.TypeOf(ptr).Elem()
-	cleaned, err := clean(tree, t, typeName(t))
-	if err != nil {
-		return err
+	for t.Kind() == reflect.Pointer {
+		t = t.Elem()
 	}
-	b, err := json.Marshal(cleaned)
+	tree, err := pyjson.Parse(raw)
 	if err != nil {
-		return err
+		return &ArgumentsError{Type: t, Err: fmt.Errorf("arguments are not JSON: %w", err), notObject: true}
 	}
-	if err := json.Unmarshal(b, ptr); err != nil {
-		var te *json.UnmarshalTypeError
-		if errors.As(err, &te) {
-			return fmt.Errorf("%s: %s is not valid here, want %s", fieldPath(typeName(t), te.Field), te.Value, te.Type)
-		}
-		return err
+	if _, ok := tree.(pyjson.Object); !ok {
+		return &ArgumentsError{Type: t, Err: fmt.Errorf("arguments must be a JSON object, got %s", raw), notObject: true}
+	}
+	if err := laxhook.Decode(raw, ptr); err != nil {
+		return &ArgumentsError{Type: t, Err: err}
 	}
 	return nil
-}
-
-func typeName(t reflect.Type) string {
-	for t.Kind() == reflect.Pointer {
-		t = t.Elem()
-	}
-	if t.Name() != "" {
-		return t.Name()
-	}
-	return "arguments"
-}
-
-func fieldPath(top, field string) string {
-	if field == "" {
-		return top
-	}
-	return top + "." + field
-}
-
-// clean checks v (a decoded JSON value) against t and returns it with every
-// key that names no field left out.
-func clean(v any, t reflect.Type, loc string) (any, error) {
-	for t.Kind() == reflect.Pointer {
-		if v == nil {
-			return nil, nil
-		}
-		t = t.Elem()
-	}
-	if v == nil {
-		if t.Kind() == reflect.Interface || t == rawMessageType || t == wireJSONType {
-			return nil, nil
-		}
-		return nil, fmt.Errorf("%s: null is not valid here, want %s", loc, t)
-	}
-	p := reflect.PointerTo(t)
-	if p.Implements(enumType) {
-		values := reflect.New(t).Interface().(interface{ JSONSchemaEnum() []any }).JSONSchemaEnum()
-		got, _ := json.Marshal(v)
-		for _, want := range values {
-			if w, err := json.Marshal(want); err == nil && bytes.Equal(w, got) {
-				return v, nil
-			}
-		}
-		var ws []string
-		for _, want := range values {
-			w, _ := json.Marshal(want)
-			ws = append(ws, string(w))
-		}
-		return nil, fmt.Errorf("%s: %s is not one of %s", loc, got, strings.Join(ws, ", "))
-	}
-	if t == timeType || p.Implements(jsonUnmarshalerType) || p.Implements(textUnmarshalerType) {
-		return v, nil
-	}
-	switch t.Kind() {
-	case reflect.Struct:
-		obj, ok := v.(map[string]any)
-		if !ok {
-			return v, nil // encoding/json names the wrong type
-		}
-		out := map[string]any{}
-		for _, f := range pyjson.Fields(t) {
-			val, present := obj[f.Name]
-			if !present {
-				if !f.OmitEmpty && !f.OmitZero {
-					return nil, fmt.Errorf("%s.%s: field required", loc, f.Name)
-				}
-				continue
-			}
-			if f.Quoted {
-				out[f.Name] = val
-				continue
-			}
-			c, err := clean(val, t.FieldByIndex(f.Index).Type, loc+"."+f.Name)
-			if err != nil {
-				return nil, err
-			}
-			out[f.Name] = c
-		}
-		return out, nil
-	case reflect.Slice, reflect.Array:
-		if t.Elem().Kind() == reflect.Uint8 {
-			return v, nil
-		}
-		arr, ok := v.([]any)
-		if !ok {
-			return v, nil
-		}
-		out := make([]any, len(arr))
-		for i, e := range arr {
-			c, err := clean(e, t.Elem(), fmt.Sprintf("%s.%d", loc, i))
-			if err != nil {
-				return nil, err
-			}
-			out[i] = c
-		}
-		return out, nil
-	case reflect.Map:
-		obj, ok := v.(map[string]any)
-		if !ok {
-			return v, nil
-		}
-		out := make(map[string]any, len(obj))
-		for k, e := range obj {
-			c, err := clean(e, t.Elem(), loc+"."+k)
-			if err != nil {
-				return nil, err
-			}
-			out[k] = c
-		}
-		return out, nil
-	}
-	return v, nil
 }

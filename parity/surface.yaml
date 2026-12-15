@@ -1159,6 +1159,7 @@ go_only:
   voqalize/wire.UnsupportedFrameError.Error: {reason: "Go's error method; Python's exception message has no item of its own"}
   # voqalize/voice, voqalize/gemini, voqalize/openai (phase 4)
   voqalize/voice.Provider: {reason: "the provider layer as an interface: Python's VoiceCore._* hooks, which a layer overrides, are its methods (each mapped to its Python hook; a go_only interface, parity/CONTRACT.md); an unexported type of each layer implements it"}
+  voqalize/voice.ArgumentsError: {reason: "the typed error for a call's arguments refused by the tool's argument type before it ran (Python raises pydantic's ValidationError from Tool.call); a layer tells it from the tool's own failure with errors.As (google-genai's UnknownFunctionCallArgumentError vs FunctionInvocationError)"}
   voqalize/voice.New: {reason: "VoiceCore's constructor over a Provider (Python: a layer's super().__init__(model=..., max_tool_hops=..., report_steps=...))"}
   voqalize/voice.Options: {reason: "options struct for voice.New (VoiceCore's model, max_tool_hops, report_steps and the layer's provider attribute and tools property): Go takes an options struct where Python takes keyword arguments"}
   voqalize/voice.SayLineOptions: {reason: "options struct for SayLine (remember): Go takes an options struct where Python takes keyword arguments"}

@@ -3,6 +3,7 @@ package voice
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 
@@ -101,19 +102,22 @@ func TestArgumentsAreValidatedBeforeTheCall(t *testing.T) {
 	for _, args := range []string{
 		`{"level": 1, "tone": "loud"}`, // outside the enum
 		`{"tone": "soft"}`,             // a required field missing
-		`{"level": "2"}`,               // the wrong JSON type (pydantic would coerce)
+		`{"level": "two"}`,             // no lax rule reads it as an int
 		`{"level": null}`,              // null where the field takes none
 		`[1]`,                          // not an object
 		`{"Level": 1}`,                 // keys match exactly, case included
 	} {
-		if _, err := tool.Call(context.Background(), nil, json.RawMessage(args)); err == nil {
-			t.Errorf("%s: no error", args)
+		_, err := tool.Call(context.Background(), nil, json.RawMessage(args))
+		var ae *ArgumentsError
+		if !errors.As(err, &ae) {
+			t.Errorf("%s: %v is not an *ArgumentsError", args, err)
 		}
 	}
 	if calls != 0 {
 		t.Fatal("ran on refused arguments")
 	}
-	for _, args := range []string{`{"level": 1}`, `{"level": 2, "tone": "firm", "extra": true}`} {
+	// pydantic's lax mode: "2" and 2.0 read as 2.
+	for _, args := range []string{`{"level": 1}`, `{"level": 2, "tone": "firm", "extra": true}`, `{"level": "2"}`, `{"level": 2.0}`} {
 		if _, err := tool.Call(context.Background(), nil, json.RawMessage(args)); err != nil {
 			t.Errorf("%s: %v", args, err)
 		}
