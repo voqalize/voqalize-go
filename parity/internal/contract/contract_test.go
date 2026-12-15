@@ -87,6 +87,16 @@ func TestScriptSchema(t *testing.T) {
 		{"bad check", `"assert": [{"check": "vibes"}]`, "check"},
 		{"short reason", `"clause": "1", "go_differs": {"gemini": "no"}`, "shorter"},
 		{"sync without python only", `"clause": "1", "brain": {"sync_tool": true}`, "sync_tool"},
+		{"gemini finish on openai", `"hops": [{"items": [], "finish": "MAX_TOKENS"}]`, "gemini only"},
+		{"gemini finish", `"hops": [{"items": [], "finish": "MAX_TOKENS"}], "engines": ["gemini"]`, ""},
+		{"incomplete on gemini", `"hops": [{"items": [], "finish": "incomplete"}]`, "openai only"},
+		{"chunk on openai", `"hops": [[{"chunk": [{"say": ["a"]}, {"call": "ping"}]}]]`, "gemini only"},
+		{"bad chunk part", `"hops": [[{"chunk": [{"wait": "g"}]}]], "engines": ["gemini"]`, "part 1"},
+		{"bad signature", `"hops": [[{"say": ["a"], "signature": "%%"}]]`, "signature"},
+		{"signature alone", `"hops": [[{"wait": "g", "signature": "YQ=="}]]`, "signature goes on"},
+		{"bad respond_with", `"clause": "1", "brain": {"respond_with": "only:"}`, "respond_with"},
+		{"zero advance", `"steps": [{"advance": 0}]`, "positive"},
+		{"two step actions, new keys", `"steps": [{"set_system": "x", "append_note": "y"}]`, "exactly one"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := ok

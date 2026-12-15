@@ -1,0 +1,56 @@
+{
+  "name": "a_leaked_call_ends_the_speech_where_it_begins",
+  "about": "A call written as text mid-speech, the response still streaming after it: the unit ends at the cut, before the rest of the response arrives.",
+  "clause": "1",
+  "hops": [
+    [
+      {
+        "say": [
+          "Opening it now. ",
+          "default_api:show(name='glucose')"
+        ]
+      },
+      {
+        "wait": "g"
+      },
+      {
+        "say": [
+          " and more."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Done."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "open": "g"
+    }
+  ],
+  "assert": [
+    {
+      "check": "shape",
+      "step": 1,
+      "equals": [
+        "[",
+        "Opening it now. ",
+        "]"
+      ]
+    },
+    {
+      "check": "units_balance"
+    },
+    {
+      "check": "retry_note",
+      "request": 2
+    }
+  ]
+}

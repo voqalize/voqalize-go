@@ -1286,11 +1286,19 @@ The nine clauses (`test_brain_contract.py`'s docstring), and `steps`:
 - `parity/contract/<name>.json`: one script per file (below). The 21 tests
   are the scripts whose `test` names them; the rest go beyond the suite
   where a clause was thin (several calls in one hop after speech, the
-  answer-now request at `max_tool_hops`, `max_tool_hops=0`, a call written
-  as text before and after speech began, a malformed reply, a stream that
-  never finishes, a barge-in mid-unit, an empty reply, an unknown tool,
-  arguments the schema refuses, usage counts and tool steps, report steps
-  off, reasoning parts carried back).
+  answer-now request at `max_tool_hops`, `max_tool_hops=0`, the default
+  `max_tool_hops`, a call written as text before and after speech began
+  (in its own chunk or the speech's, twice in a row, after a malformed
+  reply), a malformed reply, a stream that never finishes, fails, raises
+  mid-speech, ends `response.incomplete` or `MAX_TOKENS`, barge-ins at
+  every point of a turn (mid-unit, on a held opening, before a call runs,
+  while an awaited or unawaited tool runs, during a follow-up), several
+  parts in one Gemini chunk, an empty reply, an unknown tool, arguments
+  the schema refuses or that are not an object, tool results of every
+  JSON shape (large numbers, NaN and infinities, nested unicode, null),
+  usage counts and tool steps, report steps off, reasoning parts and
+  Gemini thought signatures carried back, `respond_with`, `say_line`,
+  notes and the system instruction changed between and inside turns).
 - Python runner `parity/python/contract_runner.py` (`--write`, `--script
   NAME`, `--engine E`, `--show`): each script on each engine is one
   `run_session(channel, brain=..., session_id="s", allow_unverified=True)`
@@ -1331,6 +1339,12 @@ The three tools, in both runners (`engines.py`'s):
 | `show` "Put a section of the screen in front of the caller." | `_Section` "Which part of the screen to show.": `name`, one of `glucose`, `meals`, "Section to show." (Go: struct `_Section`, enum type `Name`, so titles match) | no | `"shown"` |
 | `ping` "Say hello to nothing in particular." | none | yes | `"pong"` |
 | `boom` "Fail." | none | yes | raises / returns the error `kaboom` |
+| `slow` "Take a while." (only with `gated_tools`) | none | no | waits for the gate `tool` (or the turn's cancellation), then `"done"` |
+| `lag` "Take a while, then answer." (only with `gated_tools`) | none | yes | waits for the gate `tool` (or the turn's cancellation), then `"late"` |
+
+`show` returns the script's `show_returns` instead of `"shown"` when it has
+one (Go: as `any`, so the declaration's result type stays the string's), and
+appends `note_in_show` as a note while it runs when the script has one.
 
 Each records `<name> <args as compact sorted JSON> session=<true|false>`
 (whether the session was reachable from inside the tool).
@@ -1365,16 +1379,48 @@ Each records `<name> <args as compact sorted JSON> session=<true|false>`
 - `brain`: `max_tool_hops` (absent: the default; 0 is Python's 0, Go's
   negative `MaxToolHops`), `no_report_steps` (Python `report_steps=False`,
   Go `NoReportSteps`), `greet` (what `greet` returns), `reasoning` (OpenAI
-  only), `sync_tool` (a brain whose one tool is synchronous; Python only).
+  only), `sync_tool` (a brain whose one tool is synchronous; Python only),
+  and:
+  - `respond_with`: `none`, `auto` or `only:<tool>`; each user turn then
+    appends the user's text as a note and answers with
+    `respond_with(tools=ToolChoice.NONE | AUTO | only(<tool>))` (Go
+    `RespondWith` with `ToolChoiceNone`, `ToolChoiceAuto`,
+    `ToolChoiceOnly`).
+  - `say_line`: `{"line", "remember"?}`; each user turn then appends the
+    user's text as a note, speaks the line with `say_line(line,
+    remember=…)` (Go `SayLine`), then responds (`respond`, or as
+    `respond_with` says).
+  - `show_returns`: what `show` returns, any JSON. `{"$float": "nan" |
+    "inf" | "-inf"}` stands for that float (JSON has none). A number with
+    a fraction or an exponent is a float on both sides (Go: `float64`); an
+    integer stays as written (Go: `json.Number`, so integers beyond 2^53
+    and int64 survive).
+  - `note_in_show`: a note `show` appends while it runs.
+  - `gated_tools`: adds `slow` and `lag` (the tools table).
 - A **hop** is one model response, used by the next request of the session
   (hops run out: the empty reply). Either a list of items, or `{"items",
-  "usage"?, "finish"?}`; `finish` is `stop` (default), `malformed` (Gemini
-  `MALFORMED_FUNCTION_CALL`) or `none` (the stream ends with no finishing
-  event); `usage` is `{"input", "cached_input", "output", "reasoning"}` in
-  the voice core's names, reported on the finishing event (Gemini
-  `usage_metadata`: prompt, cached content, candidates, thoughts; OpenAI
+  "usage"?, "finish"?}`; `finish` is one of:
+  - `stop` (default);
+  - `malformed` (Gemini `MALFORMED_FUNCTION_CALL`);
+  - `none` (the stream ends with no finishing event);
+  - `failed` (OpenAI `response.failed` with error `server_error`; Gemini:
+    the stream raises `stream broke` after the items);
+  - `error` (OpenAI an `error` event, `rate_limit_exceeded`; Gemini: as
+    `failed`);
+  - `incomplete` (OpenAI `response.incomplete`; the script must run on
+    OpenAI only);
+  - any other value in capitals: a raw Gemini finish reason (`MAX_TOKENS`,
+    `SAFETY`, …) on the finishing chunk; the script must run on Gemini
+    only.
+
+  `usage` is `{"input", "cached_input", "output", "reasoning"}` in the
+  voice core's names, reported on the finishing event (Gemini
+  `usage_metadata`: prompt, cached content, candidates, thoughts, a zero
+  count left out, as the API's proto3 JSON leaves it out and as Go's genai,
+  whose counts are plain `int32`, cannot tell it from absent; OpenAI
   `usage`: `input_tokens`, `cached_tokens`, `output_tokens` = output +
-  reasoning, `reasoning_tokens`). Items, exactly one key each:
+  reasoning, `reasoning_tokens`, zeros included). Items, exactly one key
+  each (`signature` aside):
   - `{"say": [chunks]}`: each chunk its own stream event (Gemini: a chunk
     with one text part, an empty chunk none; OpenAI:
     `response.output_text.delta`).
@@ -1390,10 +1436,18 @@ Each records `<name> <args as compact sorted JSON> session=<true|false>`
     OpenAI a `reasoning` output item with this `encrypted_content`).
   - `{"wait": gate}`: the stream stops here until a step opens the gate (or
     the turn is cancelled).
+  - `{"raise": message}`: the stream raises here (Python `RuntimeError`,
+    Go the iterator's / decoder's error); nothing after it is streamed.
+  - `{"chunk": [items]}` (Gemini only): `say`, `call` and `thought` items
+    as the parts of one stream chunk, each string of a `say` one text part,
+    the j-th item's call with id `call_<i>_<j>_<name>`.
+  - `"signature": base64` beside a `say`, `call` or `thought`: the Gemini
+    `thought_signature` of the item's first part (OpenAI ignores it).
   When a request may not call a tool (Gemini tool config mode `NONE`, OpenAI
   `tool_choice` `"none"`), the fake drops the hop's calls, as `engines.py`
   does: the model answers instead. OpenAI's stream starts with
-  `response.created` and ends with `response.completed`.
+  `response.created` and ends with `response.completed` (or as `finish`
+  says).
 - A **step**, exactly one key (and an optional `note`). Before the first,
   each runner sends `session_start` (session `s`, turn 1, wire version 3,
   capabilities speech_cancel, string_config, turn_steps, redial, late) and
@@ -1406,6 +1460,13 @@ Each records `<name> <args as compact sorted JSON> session=<true|false>`
     current turn), `{"declare": true}` (declare the tools as the layer
     does — Gemini `_ready`, OpenAI `_portable.declare` — and record what it
     raised; Python only).
+  - `{"set_system": text}`: set the brain's system instruction (Python
+    `brain.system_instruction = text`, Go `SetSystemInstruction`).
+  - `{"append_note": text}`: append a note to the brain's context
+    (`append_note` / `AppendNote`).
+  - `{"advance": seconds}` (positive): move the clock, firing each timer at
+    its own time and settling after each (layer 3's `advance_ms`; Go
+    sleeps inside the bubble).
   `engines.py`'s direct `speak` and `silent_call` are hops here: a unit
   spoken is a `say` hop answered by a `finalize` step; a silent call is a
   `call` hop of an awaited tool, so the turn asks again.
@@ -1524,6 +1585,19 @@ paths, so one does not hide the next). A `go_differs` engine's Go run is pinned 
 `parity/contract/go_differs/<name>.<engine>.json` (`make
 parity-contract-pin`, run deliberately after reading the difference) and
 held to the pin by the same rule.
+
+### Turns one at a time
+
+A script never sends a user message while the previous turn may still run
+(a `wait` gate not yet opened, a gated tool still waiting) unless an
+`interrupt` ended that turn first. Python runs a session's turns one after
+another; Go runs a turn that starts while another is still there side by
+side, so the order of the two turns' frames, tool invocations and requests
+is not fixed in Go's run (an accepted difference, not something a script
+compares). Go's runner enforces the rule: it counts the turns inside
+`OnUserMessage` and fails the script (`TestContractResults`) when one starts
+while another is still there. A scenario that needs two turns at once would
+compare each turn's records as a multiset; no committed script needs that.
 
 `a_sync_tool_is_refused` is `python_only`: Go has no synchronous/asynchronous
 split (every `voice.Tool`'s `Fn` runs in the turn's goroutine and takes its

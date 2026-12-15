@@ -1,0 +1,43 @@
+{
+  "name": "a_stream_failing_after_speech_closes_the_unit",
+  "about": "The model stream fails after speech began (Gemini: the stream raises; OpenAI: response.failed): what reaches Voqalize, and what the context keeps.",
+  "clause": "1",
+  "hops": [
+    {
+      "items": [
+        {
+          "say": [
+            "Let me "
+          ]
+        }
+      ],
+      "finish": "failed"
+    },
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "Let me"
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

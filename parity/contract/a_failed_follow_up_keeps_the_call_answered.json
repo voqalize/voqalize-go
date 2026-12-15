@@ -1,0 +1,41 @@
+{
+  "name": "a_failed_follow_up_keeps_the_call_answered",
+  "about": "The follow-up request of an awaited tool fails: the call and its result stay answered in the context.",
+  "clause": "2",
+  "hops": [
+    [
+      {
+        "say": [
+          "Checking."
+        ]
+      },
+      {
+        "call": "ping"
+      }
+    ],
+    {
+      "items": [],
+      "finish": "failed"
+    },
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

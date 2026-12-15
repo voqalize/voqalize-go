@@ -1,0 +1,62 @@
+{
+  "name": "a_finalize_during_a_follow_up_shows_in_the_next_request",
+  "about": "A finalize for the first unit lands while the follow-up request is still streaming: the edit shows in the next turn's request.",
+  "clause": "9",
+  "hops": [
+    [
+      {
+        "say": [
+          "One."
+        ]
+      },
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "wait": "g"
+      },
+      {
+        "say": [
+          "Two."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "On"
+      }
+    },
+    {
+      "open": "g"
+    },
+    {
+      "finalize": {
+        "unit": 2,
+        "heard": "Two."
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

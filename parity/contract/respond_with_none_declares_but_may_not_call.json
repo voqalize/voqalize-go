@@ -1,0 +1,40 @@
+{
+  "name": "respond_with_none_declares_but_may_not_call",
+  "about": "respond_with(tools=NONE): every request declares the tools and may call none, so the model speaks.",
+  "clause": "4",
+  "brain": {
+    "respond_with": "none"
+  },
+  "hops": [
+    [
+      {
+        "say": [
+          "A."
+        ]
+      },
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "B."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

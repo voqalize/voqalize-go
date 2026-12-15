@@ -1,0 +1,37 @@
+{
+  "name": "a_note_between_turns_is_a_user_turn",
+  "about": "A note appended between turns is a user turn of its own in the next request.",
+  "clause": "9",
+  "hops": [
+    [
+      {
+        "say": [
+          "Hi."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Bye."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "append_note": "(They opened meals.)"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

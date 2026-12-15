@@ -1,0 +1,60 @@
+{
+  "name": "a_tool_result_with_special_floats",
+  "about": "A tool returning NaN, infinities, a negative zero and floats pydantic writes in exponent or long form (keys in sorted order, so only the numbers can differ): the result the model reads back.",
+  "clause": "2",
+  "brain": {
+    "show_returns": {
+      "big": 1e+21,
+      "inf": {
+        "$float": "inf"
+      },
+      "list": [
+        2.5,
+        {
+          "$float": "nan"
+        }
+      ],
+      "nan": {
+        "$float": "nan"
+      },
+      "ninf": {
+        "$float": "-inf"
+      },
+      "nz": -0.0,
+      "sum": 0.30000000000000004,
+      "third": 0.1,
+      "tiny": 1.5e-07,
+      "whole": 3.0
+    }
+  },
+  "hops": [
+    [
+      {
+        "call": "show",
+        "args": {
+          "name": "glucose"
+        }
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "unanswered"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "name": "a_barge_in_before_a_call_runs_drops_the_call",
+  "about": "A barge-in lands after speech and before a call later in the same response: the call never runs and never enters the context.",
+  "clause": "2",
+  "hops": [
+    [
+      {
+        "say": [
+          "Opening "
+        ]
+      },
+      {
+        "wait": "g"
+      },
+      {
+        "call": "show",
+        "args": {
+          "name": "glucose"
+        }
+      },
+      {
+        "say": [
+          "done."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "interrupt": true
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "Opening"
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "said",
+      "equals": [
+        "Opening",
+        "Ok."
+      ]
+    },
+    {
+      "check": "tools",
+      "equals": []
+    }
+  ]
+}

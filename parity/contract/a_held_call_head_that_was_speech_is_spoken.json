@@ -1,0 +1,33 @@
+{
+  "name": "a_held_call_head_that_was_speech_is_spoken",
+  "about": "A chunk ends on a possible call head (\"default\") that the next chunk shows was speech: the held tail is spoken with it.",
+  "clause": "1",
+  "hops": [
+    [
+      {
+        "say": [
+          "Use the default",
+          " settings, ",
+          "`",
+          "code` words."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "Use the default settings, `code` words."
+      }
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

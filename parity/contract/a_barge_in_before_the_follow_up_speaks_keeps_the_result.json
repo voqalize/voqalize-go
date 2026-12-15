@@ -1,0 +1,45 @@
+{
+  "name": "a_barge_in_before_the_follow_up_speaks_keeps_the_result",
+  "about": "A barge-in after an awaited tool ran and before its follow-up produced anything: the call and its result stay, nothing is spoken.",
+  "clause": "2",
+  "hops": [
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "wait": "g"
+      },
+      {
+        "say": [
+          "pong it is"
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "interrupt": true
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

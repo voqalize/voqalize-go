@@ -1,0 +1,36 @@
+{
+  "name": "a_failed_call_shows_whole_numbers_as_written",
+  "about": "A failing tool called with whole numbers, a float and nested values among its arguments (keys in sorted order): the error the model reads names the arguments as the model sent them (Gemini: 2 stays 2, not 2.0).",
+  "clause": "3",
+  "hops": [
+    [
+      {
+        "call": "boom",
+        "raw_args": "{\"big\": 10000000000, \"n\": 2, \"neg\": -3, \"nested\": {\"k\": [1, 2.0]}, \"x\": 1.5}"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Sorry."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "unanswered"
+    },
+    {
+      "check": "result_has",
+      "all": [
+        "kaboom"
+      ]
+    }
+  ]
+}

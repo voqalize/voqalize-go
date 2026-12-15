@@ -1,0 +1,69 @@
+{
+  "name": "a_cut_greeting_then_a_barge_in_mid_turn",
+  "about": "A greeting finalized cut off, then a turn barged in mid-unit: the greeting is the model's cut words and the turn's unit keeps what was heard.",
+  "clause": "8",
+  "brain": {
+    "greet": "Hi there, how can I help?"
+  },
+  "hops": [
+    [
+      {
+        "say": [
+          "Sure, "
+        ]
+      },
+      {
+        "wait": "g"
+      },
+      {
+        "say": [
+          "anything else?"
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "Hi"
+      }
+    },
+    {
+      "user": "hello"
+    },
+    {
+      "interrupt": true
+    },
+    {
+      "finalize": {
+        "unit": 2,
+        "heard": "Sure,"
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "said",
+      "equals": [
+        "Hi",
+        "Sure,",
+        "Ok."
+      ]
+    },
+    {
+      "check": "tools",
+      "equals": []
+    }
+  ]
+}

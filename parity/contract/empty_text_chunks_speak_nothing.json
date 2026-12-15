@@ -1,0 +1,34 @@
+{
+  "name": "empty_text_chunks_speak_nothing",
+  "about": "Empty text chunks around real ones speak nothing of their own.",
+  "clause": "1",
+  "hops": [
+    [
+      {
+        "say": [
+          "",
+          "Hello",
+          "",
+          " there",
+          ""
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "Hello there"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

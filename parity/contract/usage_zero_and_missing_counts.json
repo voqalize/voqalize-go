@@ -1,0 +1,40 @@
+{
+  "name": "usage_zero_and_missing_counts",
+  "about": "Usage counts reported as zero or left out. OpenAI: a zero is a count, a missing count is not reported. Gemini: the API never sends a zero count (proto3 JSON omits it), so a zero reads as left out.",
+  "clause": "steps",
+  "hops": [
+    {
+      "items": [
+        {
+          "call": "ping"
+        }
+      ],
+      "usage": {
+        "input": 0,
+        "output": 4
+      }
+    },
+    {
+      "items": [
+        {
+          "say": [
+            "Pong."
+          ]
+        }
+      ],
+      "usage": {
+        "output": 2
+      }
+    }
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import base64
 import copy
 import json
 import sys
@@ -47,6 +48,7 @@ from cases_runner import (  # noqa: E402
     _CLOSE,
     MemChannel,
     VirtualLoop,
+    advance,
     encode,
     finish,
     quiet,
@@ -89,6 +91,9 @@ class _Section(BaseModel):
     name: Literal["glucose", "meals"] = Field(description="Section to show.")
 
 
+_UNSET = object()
+
+
 class Tools:
     """engines.py's three tools, recording each invocation with its arguments
     and whether the session was reachable from inside it."""
@@ -97,6 +102,38 @@ class Tools:
         super().__init__(*args, **kwargs)
         self.invoked: list[str] = []
         self.read_tools = 0
+        # The script's brain options.
+        self.show_returns: Any = _UNSET
+        self.note_in_show: str | None = None
+        self.respond_with_opt: str | None = None
+        self.say_line_opt: dict[str, Any] | None = None
+        self.gated = False
+        self.gates: Gates | None = None
+
+    def on_user_message(self, session: Any, msg: Any) -> Any:
+        if self.respond_with_opt is None and self.say_line_opt is None:
+            return super().on_user_message(session, msg)  # type: ignore[misc]
+        return self._scripted_turn(session, msg)
+
+    async def _scripted_turn(self, session: Any, msg: Any) -> Any:
+        from voqalize.sdk.voice import ToolChoice
+        self.append_note(msg.text)  # type: ignore[attr-defined]
+        if self.say_line_opt is not None:
+            async for e in self.say_line(self.say_line_opt["line"], remember=self.say_line_opt.get("remember", False)):  # type: ignore[attr-defined]
+                yield e
+        rw = self.respond_with_opt
+        if rw is None:
+            gen = self.respond(session)  # type: ignore[attr-defined]
+        else:
+            if rw == "none":
+                choice = ToolChoice.NONE
+            elif rw.startswith("only:"):
+                choice = ToolChoice.only(rw[5:])
+            else:
+                choice = ToolChoice.AUTO
+            gen = self.respond_with(session, tools=choice)  # type: ignore[attr-defined]
+        async for e in gen:
+            yield e
 
     def _note(self, name: str, args: dict[str, Any]) -> None:
         try:
@@ -108,11 +145,17 @@ class Tools:
     @property
     def tools(self) -> list[Any]:
         self.read_tools += 1
+        if self.gated:
+            return [self.show, self.ping, self.boom, self.slow, self.lag]
         return [self.show, self.ping, self.boom]
 
     async def show(self, args: _Section) -> str:
         """Put a section of the screen in front of the caller."""
         self._note("show", args.model_dump())
+        if self.note_in_show is not None:
+            self.append_note(self.note_in_show)  # type: ignore[attr-defined]
+        if self.show_returns is not _UNSET:
+            return self.show_returns
         return "shown"
 
     @needs_result_now
@@ -127,6 +170,21 @@ class Tools:
         self._note("boom", {})
         raise ValueError("kaboom")
 
+    async def slow(self) -> str:
+        """Take a while."""
+        self._note("slow", {})
+        assert self.gates is not None
+        await self.gates.get("tool").wait()
+        return "done"
+
+    @needs_result_now
+    async def lag(self) -> str:
+        """Take a while, then answer."""
+        self._note("lag", {})
+        assert self.gates is not None
+        await self.gates.get("tool").wait()
+        return "late"
+
 
 class SyncTools(Tools):
     """test_a_sync_tool_is_refused's brain: one tool that is not a coroutine."""
@@ -139,6 +197,18 @@ class SyncTools(Tools):
     def blocking(self) -> str:
         """Not a coroutine."""
         return "ok"
+
+
+def special_floats(v: Any) -> Any:
+    """show_returns' {"$float": "nan" | "inf" | "-inf"} is that float (JSON
+    has none)."""
+    if isinstance(v, dict):
+        if set(v) == {"$float"}:
+            return float(v["$float"])
+        return {k: special_floats(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [special_floats(x) for x in v]
+    return v
 
 
 def _compact(v: Any) -> str:
@@ -265,39 +335,56 @@ class _GeminiModels:
                 if "wait" in item:
                     await gates.get(item["wait"]).wait()
                     continue
-                for part in _gemini_parts(i, item):
+                if "raise" in item:
+                    raise RuntimeError(item["raise"])
+                if "chunk" in item:
+                    parts = [p for j, sub in enumerate(item["chunk"]) for p in _gemini_parts(f"call_{i}_{j}", sub)]
+                    yield _gemini_chunk(parts)
+                    continue
+                for part in _gemini_parts(f"call_{i}", item):
                     yield _gemini_chunk([part])
+            if hop["finish"] in ("failed", "error"):
+                raise RuntimeError("stream broke")
             if hop["finish"] != "none":
                 yield _gemini_chunk([], finish=hop["finish"], usage=hop.get("usage"))
 
         return gen()
 
 
-def _gemini_parts(i: int, item: dict[str, Any]) -> list[types.Part]:
+def _gemini_parts(prefix: str, item: dict[str, Any]) -> list[types.Part]:
+    """An item's parts, a call's id ``<prefix>_<name>``."""
     if "say" in item:
-        return [types.Part(text=c) for c in item["say"] if c]
-    if "thought" in item:
-        return [types.Part(text=item["thought"], thought=True)]
-    return [
-        types.Part(
-            function_call=types.FunctionCall(id=f"call_{i}_{item['call']}", name=item["call"], args=gemini_args(item))
-        )
-    ]
+        parts = [types.Part(text=c) for c in item["say"] if c]
+    elif "thought" in item:
+        parts = [types.Part(text=item["thought"], thought=True)]
+    else:
+        parts = [
+            types.Part(
+                function_call=types.FunctionCall(id=f"{prefix}_{item['call']}", name=item["call"], args=gemini_args(item))
+            )
+        ]
+    if "signature" in item and parts:
+        parts[0].thought_signature = base64.b64decode(item["signature"])
+    return parts
 
 
 def _gemini_chunk(parts: list[types.Part], *, finish: str | None = None, usage: Any = None) -> types.GenerateContentResponse:
-    reason = None
+    reason: Any = None
     if finish == "stop":
         reason = types.FinishReason.STOP
     elif finish == "malformed":
         reason = types.FinishReason.MALFORMED_FUNCTION_CALL
+    elif finish and finish.isupper():
+        reason = finish  # a raw Gemini finish reason, set below as it is
     meta = None
     if usage:
+        # The API omits a zero count (proto3 JSON), so google-genai reads None
+        # (and Go's genai, whose counts are plain int32, reads 0 as absent).
         meta = types.GenerateContentResponseUsageMetadata(
-            prompt_token_count=usage.get("input"),
-            cached_content_token_count=usage.get("cached_input"),
-            candidates_token_count=usage.get("output"),
-            thoughts_token_count=usage.get("reasoning"),
+            prompt_token_count=usage.get("input") or None,
+            cached_content_token_count=usage.get("cached_input") or None,
+            candidates_token_count=usage.get("output") or None,
+            thoughts_token_count=usage.get("reasoning") or None,
         )
     return types.GenerateContentResponse(
         candidates=[types.Candidate(content=types.Content(role="model", parts=parts), finish_reason=reason)],
@@ -360,6 +447,8 @@ def openai_events(hop: dict[str, Any], gates: Gates) -> list[Any]:
     for i, item in enumerate(hop["items"]):
         if "wait" in item:
             events.append(("wait", item["wait"]))
+        elif "raise" in item:
+            events.append(("raise", item["raise"]))
         elif "say" in item:
             for c in item["say"]:
                 ev(
@@ -401,9 +490,20 @@ def openai_events(hop: dict[str, Any], gates: Gates) -> list[Any]:
                     },
                 }
             )
+    if hop["finish"] == "failed":
+        ev({"type": "response.failed", "response": {"id": "resp_1", "object": "response", "status": "failed", "output": [],
+            "error": {"code": "server_error", "message": "The model is down — sorry"}}})
+        return events
+    if hop["finish"] == "error":
+        ev({"type": "error", "code": "rate_limit_exceeded", "message": "Slow down — please", "param": None})
+        return events
     if hop["finish"] != "none":
         usage = hop.get("usage")
         body: dict[str, Any] = {"id": "resp_1", "object": "response", "status": "completed", "output": []}
+        typ = "response.completed"
+        if hop["finish"] == "incomplete":
+            typ = "response.incomplete"
+            body["status"] = "incomplete"
         if usage:
             body["usage"] = {
                 "input_tokens": usage.get("input", 0),
@@ -412,7 +512,7 @@ def openai_events(hop: dict[str, Any], gates: Gates) -> list[Any]:
                 "output_tokens_details": {"reasoning_tokens": usage.get("reasoning", 0)},
                 "total_tokens": usage.get("input", 0) + usage.get("output", 0) + usage.get("reasoning", 0),
             }
-        ev({"type": "response.completed", "response": body})
+        ev({"type": typ, "response": body})
     return events
 
 
@@ -437,6 +537,8 @@ class _Responses:
         async def gen() -> Any:
             for e in events:
                 if isinstance(e, tuple):
+                    if e[0] == "raise":
+                        raise RuntimeError(e[1])
                     await gates.get(e[1]).wait()
                     continue
                 yield construct_type(type_=ResponseStreamEvent, value=copy.deepcopy(e))  # type: ignore[arg-type]
@@ -530,6 +632,17 @@ async def run_script(script: dict[str, Any], engine: str) -> dict[str, Any]:
     brain, client = build(engine, script, gates)
     if "greet" in script.get("brain", {}):
         brain.greeting = script["brain"]["greet"]
+    bo = script.get("brain", {})
+    if "show_returns" in bo:
+        brain.show_returns = special_floats(copy.deepcopy(bo["show_returns"]))
+    if "note_in_show" in bo:
+        brain.note_in_show = bo["note_in_show"]
+    if "respond_with" in bo:
+        brain.respond_with_opt = bo["respond_with"]
+    if "say_line" in bo:
+        brain.say_line_opt = bo["say_line"]
+    brain.gated = bool(bo.get("gated_tools"))
+    brain.gates = gates
     context = gemini_context if engine == "gemini" else openai_context
     channel = MemChannel()
     task = asyncio.create_task(
@@ -558,6 +671,12 @@ async def run_script(script: dict[str, Any], engine: str) -> dict[str, Any]:
             channel.inbox.put_nowait(encode({"finalize": {"speech_id": sid, "heard_text": fin.get("heard", "")}}))
         elif "open" in step:
             gates.open(step["open"])
+        elif "set_system" in step:
+            brain.system_instruction = step["set_system"]
+        elif "append_note" in step:
+            brain.append_note(step["append_note"])
+        elif "advance" in step:
+            await advance(step["advance"])
         elif "interrupt" in step:
             channel.inbox.put_nowait(encode({"interruption": {"through_turn": turn}}))
         elif "declare" in step:

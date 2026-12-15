@@ -1,0 +1,55 @@
+{
+  "name": "reasoning_left_last_is_not_sent_back",
+  "about": "OpenAI reasoning goes back only ahead of something the model produced: a reasoning-only reply, and a reply whose speech nobody heard, leave their reasoning out of the next request.",
+  "clause": "9",
+  "brain": {
+    "reasoning": "low"
+  },
+  "hops": [
+    [
+      {
+        "thought": "enc-only"
+      }
+    ],
+    [
+      {
+        "thought": "enc-then-speech"
+      },
+      {
+        "say": [
+          "Hello there."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "user": "hi"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": ""
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "requests",
+      "equals": 3
+    }
+  ]
+}

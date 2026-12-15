@@ -1,0 +1,67 @@
+{
+  "name": "a_barge_in_after_an_unawaited_tool_keeps_the_call",
+  "about": "A barge-in after speech and an unawaited tool in the same response, while it is still streaming: the call and result stay, the text is cut to what was heard.",
+  "clause": "8",
+  "hops": [
+    [
+      {
+        "say": [
+          "Opening."
+        ]
+      },
+      {
+        "call": "show",
+        "args": {
+          "name": "meals"
+        }
+      },
+      {
+        "wait": "g"
+      },
+      {
+        "say": [
+          " More words."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "interrupt": true
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "Open"
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "said",
+      "equals": [
+        "Open",
+        "Ok."
+      ]
+    },
+    {
+      "check": "tools",
+      "equals": [
+        "show {\"name\":\"meals\"}"
+      ]
+    }
+  ]
+}

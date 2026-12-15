@@ -1,0 +1,53 @@
+{
+  "name": "a_system_instruction_set_mid_turn",
+  "about": "The system instruction set while a turn streams, before its follow-up request: what the follow-up carries.",
+  "clause": "9",
+  "hops": [
+    [
+      {
+        "say": [
+          "Checking."
+        ]
+      },
+      {
+        "wait": "g"
+      },
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Pong."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "set_system": "be kind"
+    },
+    {
+      "open": "g"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

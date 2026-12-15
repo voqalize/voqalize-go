@@ -1,0 +1,32 @@
+{
+  "name": "an_unfinished_stream_after_a_call_still_follows_up",
+  "about": "A response that calls an awaited tool and never finishes: the tool's result still goes back with a follow-up.",
+  "clause": "4",
+  "hops": [
+    {
+      "items": [
+        {
+          "call": "ping"
+        }
+      ],
+      "finish": "none"
+    },
+    [
+      {
+        "say": [
+          "Pong."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

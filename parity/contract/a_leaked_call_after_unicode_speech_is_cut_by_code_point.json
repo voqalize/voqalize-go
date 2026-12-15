@@ -1,0 +1,48 @@
+{
+  "name": "a_leaked_call_after_unicode_speech_is_cut_by_code_point",
+  "about": "Devanagari and astral characters before a call written as text, split across chunks: cut by code point where the call begins.",
+  "clause": "1",
+  "hops": [
+    [
+      {
+        "say": [
+          "नमस्ते 👋🏽, ",
+          "{\"na",
+          "me\": \"ping\"}"
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "ठीक है।"
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "नमस्ते 👋🏽,"
+      }
+    },
+    {
+      "finalize": {
+        "unit": 2,
+        "heard": "ठीक है।"
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

@@ -17,17 +17,20 @@ package contract
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"iter"
 	"log/slog"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -184,6 +187,12 @@ type recorder struct {
 	mu      sync.Mutex
 	invoked []string
 	reads   int
+	// The script's brain options.
+	showReturns json.RawMessage
+	noteInShow  string
+	appendNote  func(string)
+	gated       bool
+	gates       *gates
 }
 
 func (r *recorder) note(name string, args any, s *voqalize.Session) {
@@ -197,12 +206,8 @@ func (r *recorder) tools() []voice.Tool {
 	r.mu.Lock()
 	r.reads++
 	r.mu.Unlock()
-	return []voice.Tool{
-		voice.NewTool("show", "Put a section of the screen in front of the caller.",
-			func(ctx context.Context, s *voqalize.Session, args _Section) (string, error) {
-				r.note("show", args, s)
-				return "shown", nil
-			}),
+	out := []voice.Tool{
+		r.showTool(),
 		voice.NeedsResultNow(voice.NewTool("ping", "Say hello to nothing in particular.",
 			func(ctx context.Context, s *voqalize.Session, args struct{}) (string, error) {
 				r.note("ping", args, s)
@@ -214,6 +219,102 @@ func (r *recorder) tools() []voice.Tool {
 				return "", errors.New("kaboom")
 			})),
 	}
+	if r.gated {
+		out = append(out, r.gatedTools()...)
+	}
+	return out
+}
+
+// gatedTools are slow and lag: each waits for the gate "tool", or for the
+// turn's cancellation.
+func (r *recorder) gatedTools() []voice.Tool {
+	wait := func(ctx context.Context, result string) (string, error) {
+		select {
+		case <-r.gates.get("tool"):
+			return result, nil
+		case <-ctx.Done():
+			return "", ctx.Err()
+		}
+	}
+	return []voice.Tool{
+		voice.NewTool("slow", "Take a while.",
+			func(ctx context.Context, s *voqalize.Session, args struct{}) (string, error) {
+				r.note("slow", args, s)
+				return wait(ctx, "done")
+			}),
+		voice.NeedsResultNow(voice.NewTool("lag", "Take a while, then answer.",
+			func(ctx context.Context, s *voqalize.Session, args struct{}) (string, error) {
+				r.note("lag", args, s)
+				return wait(ctx, "late")
+			})),
+	}
+}
+
+func (r *recorder) showTool() voice.Tool {
+	if r.showReturns == nil {
+		return voice.NewTool("show", "Put a section of the screen in front of the caller.",
+			func(ctx context.Context, s *voqalize.Session, args _Section) (string, error) {
+				r.note("show", args, s)
+				if r.noteInShow != "" {
+					r.appendNote(r.noteInShow)
+				}
+				return "shown", nil
+			})
+	}
+	t := voice.NewTool("show", "Put a section of the screen in front of the caller.",
+		func(ctx context.Context, s *voqalize.Session, args _Section) (any, error) {
+			r.note("show", args, s)
+			if r.noteInShow != "" {
+				r.appendNote(r.noteInShow)
+			}
+			var v any
+			dec := json.NewDecoder(bytes.NewReader(r.showReturns))
+			dec.UseNumber()
+			_ = dec.Decode(&v)
+			return specialFloats(v), nil
+		})
+	// Python's show stays annotated -> str: keep the declaration's result type.
+	t.Result = ""
+	return t
+}
+
+// specialFloats turns show_returns' {"$float": "nan" | "inf" | "-inf"} into
+// that float64 (JSON has none), and every number Python reads as a float
+// into a float64.
+func specialFloats(v any) any {
+	switch x := v.(type) {
+	case map[string]any:
+		if f, ok := x["$float"].(string); ok && len(x) == 1 {
+			switch f {
+			case "nan":
+				return math.NaN()
+			case "inf":
+				return math.Inf(1)
+			case "-inf":
+				return math.Inf(-1)
+			}
+		}
+		out := map[string]any{}
+		for k, e := range x {
+			out[k] = specialFloats(e)
+		}
+		return out
+	case []any:
+		out := make([]any, len(x))
+		for i, e := range x {
+			out[i] = specialFloats(e)
+		}
+		return out
+	case json.Number:
+		// A number with a fraction or an exponent is a float in Python: a
+		// float64 here. An integer stays as written (beyond int64 too).
+		if strings.ContainsAny(string(x), ".eE") {
+			if f, err := x.Float64(); err == nil {
+				return f
+			}
+		}
+	}
+	return v
 }
 
 func (r *recorder) since(invoked, reads int) ([]string, int) {
@@ -411,34 +512,56 @@ func (m *geminiModels) GenerateContentStream(ctx context.Context, model string, 
 				}
 				continue
 			}
-			for _, p := range geminiParts(i, it) {
+			if it.Raise != nil {
+				yield(nil, errors.New(*it.Raise))
+				return
+			}
+			if it.Chunk != nil {
+				var parts []*genai.Part
+				for j, in := range it.Chunk {
+					parts = append(parts, geminiParts(fmt.Sprintf("call_%d_%d_%s", i, j, in.Call), in)...)
+				}
+				if !yield(geminiChunk(parts, "", nil), nil) {
+					return
+				}
+				continue
+			}
+			for _, p := range geminiParts(fmt.Sprintf("call_%d_%s", i, it.Call), it) {
 				if !yield(geminiChunk([]*genai.Part{p}, "", nil), nil) {
 					return
 				}
 			}
 		}
-		if hop.Finish != "none" {
+		switch hop.Finish {
+		case "none":
+		case "failed", "error":
+			yield(nil, errors.New("stream broke"))
+		default:
 			yield(geminiChunk(nil, hop.Finish, hop.Usage), nil)
 		}
 	}
 }
 
-func geminiParts(i int, it Item) []*genai.Part {
+// geminiParts are an item's parts, a call's with this id.
+func geminiParts(id string, it Item) []*genai.Part {
+	var out []*genai.Part
 	switch {
 	case it.Say != nil:
-		var out []*genai.Part
 		for _, c := range it.Say {
 			if c != "" {
 				out = append(out, &genai.Part{Text: c})
 			}
 		}
-		return out
 	case it.Thought != nil:
-		return []*genai.Part{{Text: *it.Thought, Thought: true}}
+		out = []*genai.Part{{Text: *it.Thought, Thought: true}}
+	default:
+		out = []*genai.Part{{FunctionCall: &genai.FunctionCall{ID: id, Name: it.Call, Args: geminiArgs(it)}}}
 	}
-	return []*genai.Part{{FunctionCall: &genai.FunctionCall{
-		ID: fmt.Sprintf("call_%d_%s", i, it.Call), Name: it.Call, Args: geminiArgs(it),
-	}}}
+	if it.Signature != "" && len(out) > 0 {
+		sig, _ := base64.StdEncoding.DecodeString(it.Signature)
+		out[0].ThoughtSignature = sig
+	}
+	return out
 }
 
 // geminiArgs: Gemini declares a tool's one argument model as "args", so the
@@ -464,6 +587,10 @@ func geminiChunk(parts []*genai.Part, finish string, u *Usage) *genai.GenerateCo
 		c.FinishReason = genai.FinishReasonStop
 	case "malformed":
 		c.FinishReason = genai.FinishReasonMalformedFunctionCall
+	default:
+		if geminiReason(finish) {
+			c.FinishReason = genai.FinishReason(finish)
+		}
 	}
 	r := &genai.GenerateContentResponse{Candidates: []*genai.Candidate{c}}
 	if u != nil {
@@ -482,6 +609,62 @@ func geminiChunk(parts []*genai.Part, finish string, u *Usage) *genai.GenerateCo
 type geminiCoach struct {
 	*gemini.GeminiBrain
 	greeting string
+	turn     turnOpts
+}
+
+type turnOpts struct {
+	respondWith string
+	sayLine     *SayLine
+	// turns counts the turns in OnUserMessage; sideBySide is set when one
+	// starts while another is still there (CONTRACT.md: no script may).
+	turns      *atomic.Int32
+	sideBySide *atomic.Bool
+}
+
+func (o turnOpts) choice() voice.ToolChoice {
+	switch {
+	case o.respondWith == "none":
+		return voice.ToolChoiceNone
+	case strings.HasPrefix(o.respondWith, "only:"):
+		return voice.ToolChoiceOnly(strings.TrimPrefix(o.respondWith, "only:"))
+	}
+	return voice.ToolChoiceAuto
+}
+
+type turner interface {
+	AppendNote(string)
+	SayLine(voqalize.Speaker, string, voice.SayLineOptions) error
+	Respond(context.Context, *voqalize.Session, voqalize.Speaker) error
+	RespondWith(context.Context, *voqalize.Session, voqalize.Speaker, voice.ToolChoice) error
+	OnUserMessage(context.Context, *voqalize.Session, voqalize.UserMessage, voqalize.Speaker) error
+}
+
+func (o turnOpts) onUserMessage(b turner, ctx context.Context, s *voqalize.Session, msg voqalize.UserMessage, out voqalize.Speaker) error {
+	if o.turns.Add(1) > 1 {
+		o.sideBySide.Store(true)
+	}
+	defer o.turns.Add(-1)
+	if o.respondWith == "" && o.sayLine == nil {
+		return b.OnUserMessage(ctx, s, msg, out)
+	}
+	b.AppendNote(msg.Text)
+	if o.sayLine != nil {
+		if err := b.SayLine(out, o.sayLine.Line, voice.SayLineOptions{Remember: o.sayLine.Remember}); err != nil {
+			return err
+		}
+	}
+	if o.respondWith != "" {
+		return b.RespondWith(ctx, s, out, o.choice())
+	}
+	return b.Respond(ctx, s, out)
+}
+
+func (b *geminiCoach) OnUserMessage(ctx context.Context, s *voqalize.Session, msg voqalize.UserMessage, out voqalize.Speaker) error {
+	return b.turn.onUserMessage(b.GeminiBrain, ctx, s, msg, out)
+}
+
+func (b *openaiCoach) OnUserMessage(ctx context.Context, s *voqalize.Session, msg voqalize.UserMessage, out voqalize.Speaker) error {
+	return b.turn.onUserMessage(b.OpenAIBrain, ctx, s, msg, out)
 }
 
 func (b *geminiCoach) Greet(ctx context.Context, s *voqalize.Session) (string, error) {
@@ -492,9 +675,10 @@ func (b *geminiCoach) Greet(ctx context.Context, s *voqalize.Session) (string, e
 
 // openaiEvent is one scripted stream event, or a gate to wait on.
 type openaiEvent struct {
-	typ  string
-	data []byte
-	wait string
+	typ   string
+	data  []byte
+	wait  string
+	raise string
 }
 
 // openaiEvents is a hop as the Responses API streams it, the same JSON
@@ -514,6 +698,8 @@ func openaiEvents(hop Hop) []openaiEvent {
 		switch {
 		case it.Wait != "":
 			out = append(out, openaiEvent{wait: it.Wait})
+		case it.Raise != nil:
+			out = append(out, openaiEvent{raise: *it.Raise})
 		case it.Say != nil:
 			for _, c := range it.Say {
 				ev(map[string]any{"type": "response.output_text.delta", "item_id": fmt.Sprintf("msg_%d", i),
@@ -529,8 +715,22 @@ func openaiEvents(hop Hop) []openaiEvent {
 				"name": it.Call, "arguments": openaiArguments(it), "status": "completed"}})
 		}
 	}
+	switch hop.Finish {
+	case "failed":
+		ev(map[string]any{"type": "response.failed", "response": map[string]any{"id": "resp_1", "object": "response", "status": "failed", "output": []any{},
+			"error": map[string]any{"code": "server_error", "message": "The model is down — sorry"}}})
+		return out
+	case "error":
+		ev(map[string]any{"type": "error", "code": "rate_limit_exceeded", "message": "Slow down — please", "param": nil})
+		return out
+	}
 	if hop.Finish != "none" {
 		body := map[string]any{"id": "resp_1", "object": "response", "status": "completed", "output": []any{}}
+		typ := "response.completed"
+		if hop.Finish == "incomplete" {
+			typ = "response.incomplete"
+			body["status"] = "incomplete"
+		}
 		if u := hop.Usage; u != nil {
 			body["usage"] = map[string]any{
 				"input_tokens":          u.Input,
@@ -540,7 +740,7 @@ func openaiEvents(hop Hop) []openaiEvent {
 				"total_tokens":          u.Input + u.Output + u.Reasoning,
 			}
 		}
-		ev(map[string]any{"type": "response.completed", "response": body})
+		ev(map[string]any{"type": typ, "response": body})
 	}
 	return out
 }
@@ -577,6 +777,10 @@ func (d *decoder) Next() bool {
 	for len(d.events) > 0 {
 		e := d.events[0]
 		d.events = d.events[1:]
+		if e.raise != "" {
+			d.err = errors.New(e.raise)
+			return false
+		}
 		if e.wait != "" {
 			select {
 			case <-d.gates.get(e.wait):
@@ -628,6 +832,7 @@ func (f *responsesFake) NewStreaming(ctx context.Context, body responses.Respons
 type openaiCoach struct {
 	*openai.OpenAIBrain
 	greeting string
+	turn     turnOpts
 }
 
 func (b *openaiCoach) Greet(ctx context.Context, s *voqalize.Session) (string, error) {
@@ -739,7 +944,9 @@ func (p *panicLog) take() []string {
 
 func runScript(t *testing.T, s Script, engine string) (res Run, pending string) {
 	g := &gates{}
-	rec := &recorder{}
+	rec := &recorder{showReturns: s.Brain.ShowReturns, noteInShow: s.Brain.NoteInShow, gated: s.Brain.GatedTools, gates: g}
+	topts := turnOpts{respondWith: s.Brain.RespondWith, sayLine: s.Brain.SayLine, turns: &atomic.Int32{}, sideBySide: &atomic.Bool{}}
+	var setSystem func(string)
 	log := &requestLog{}
 	plog := &panicLog{}
 	saved := slog.Default()
@@ -766,13 +973,15 @@ func runScript(t *testing.T, s Script, engine string) (res Run, pending string) 
 			b := gemini.New(&geminiModels{hops: hops, gates: g, log: log}, gemini.Options{
 				SystemInstruction: system, MaxToolHops: maxHops, NoReportSteps: s.Brain.NoReportSteps, Tools: rec.tools,
 			})
-			brain, core = &geminiCoach{GeminiBrain: b, greeting: greeting}, b
+			brain, core = &geminiCoach{GeminiBrain: b, greeting: greeting, turn: topts}, b
+			rec.appendNote, setSystem = b.AppendNote, b.SetSystemInstruction
 		default:
 			b := openai.New(&responsesFake{hops: hops, gates: g, log: log}, openai.Options{
 				SystemInstruction: system, Model: openaiModel, Reasoning: shared.ReasoningEffort(s.Brain.Reasoning),
 				MaxToolHops: maxHops, NoReportSteps: s.Brain.NoReportSteps, Tools: rec.tools,
 			})
-			brain, core = &openaiCoach{OpenAIBrain: b, greeting: greeting}, b
+			brain, core = &openaiCoach{OpenAIBrain: b, greeting: greeting, turn: topts}, b
+			rec.appendNote, setSystem = b.AppendNote, b.SetSystemInstruction
 		}
 	}
 	if p := catch(build); p != "" {
@@ -819,6 +1028,12 @@ func runScript(t *testing.T, s Script, engine string) (res Run, pending string) 
 			ch.inbox <- encode(t, map[string]any{"finalize": map[string]any{"speech_id": id, "heard_text": st.Finalize.Heard}})
 		case st.Open != "":
 			g.open(st.Open)
+		case st.SetSystem != nil:
+			setSystem(*st.SetSystem)
+		case st.AppendNote != nil:
+			rec.appendNote(*st.AppendNote)
+		case st.Advance != nil:
+			time.Sleep(time.Duration(*st.Advance * float64(time.Second)))
 		case st.Interrupt:
 			ch.inbox <- encode(t, map[string]any{"interruption": map[string]any{"through_turn": turn}})
 		default:
@@ -861,6 +1076,10 @@ func runScript(t *testing.T, s Script, engine string) (res Run, pending string) 
 			}
 		}
 		res.Steps = append(res.Steps, step)
+	}
+	if topts.sideBySide.Load() {
+		t.Errorf("%s.%s: a user message started a turn while the last one still ran: Go runs the two side by side, "+
+			"so the run's order is not fixed (CONTRACT.md, \"Layer 5\": end the turn first)", s.Name, engine)
 	}
 	ch.inbox <- nil
 	select {

@@ -1,0 +1,69 @@
+{
+  "name": "a_thought_signature_goes_back_with_its_part",
+  "about": "Gemini parts carrying thought signatures (a thought, speech, a call): each signature goes back on its part in the next requests.",
+  "clause": "9",
+  "engines": [
+    "gemini"
+  ],
+  "hops": [
+    [
+      {
+        "thought": "planning",
+        "signature": "c2lnLXRob3VnaHQ="
+      },
+      {
+        "say": [
+          "Checking."
+        ],
+        "signature": "c2lnLXNwZWVjaA=="
+      },
+      {
+        "call": "ping",
+        "signature": "c2lnLWNhbGw="
+      }
+    ],
+    [
+      {
+        "say": [
+          "Pong."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "Checking."
+      }
+    },
+    {
+      "finalize": {
+        "unit": 2,
+        "heard": "Pong."
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "requests",
+      "equals": 3
+    },
+    {
+      "check": "unanswered"
+    }
+  ]
+}

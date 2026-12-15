@@ -1,0 +1,37 @@
+{
+  "name": "respond_with_auto_is_respond",
+  "about": "respond_with(tools=AUTO) is respond.",
+  "clause": "4",
+  "brain": {
+    "respond_with": "auto"
+  },
+  "hops": [
+    [
+      {
+        "say": [
+          "A."
+        ]
+      },
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "B."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

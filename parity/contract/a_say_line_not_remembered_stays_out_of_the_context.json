@@ -1,0 +1,51 @@
+{
+  "name": "a_say_line_not_remembered_stays_out_of_the_context",
+  "about": "say_line without remember: its own unit, finalized first, never in the context.",
+  "clause": "8",
+  "brain": {
+    "say_line": {
+      "line": "One moment."
+    }
+  },
+  "hops": [
+    [
+      {
+        "say": [
+          "Hi."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Bye."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "One moment."
+      }
+    },
+    {
+      "finalize": {
+        "unit": 2,
+        "heard": "Hi."
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

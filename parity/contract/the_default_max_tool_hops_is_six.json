@@ -1,0 +1,69 @@
+{
+  "name": "the_default_max_tool_hops_is_six",
+  "about": "No max_tool_hops: a model that only calls an awaited tool gets six follow-ups, the sixth may not call, so the turn ends after seven requests.",
+  "clause": "4",
+  "hops": [
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Done."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "requests",
+      "equals": 7
+    },
+    {
+      "check": "answer_now",
+      "request": 7
+    }
+  ]
+}

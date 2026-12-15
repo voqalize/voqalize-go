@@ -1,0 +1,45 @@
+{
+  "name": "a_barge_in_on_a_held_opening_speaks_nothing",
+  "about": "A barge-in while the unit's opening is still held as a possible call: nothing is spoken and the held text leaves the context.",
+  "clause": "1",
+  "hops": [
+    [
+      {
+        "say": [
+          "{"
+        ]
+      },
+      {
+        "wait": "g"
+      },
+      {
+        "say": [
+          "\"name\": \"ping\"}"
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "interrupt": true
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

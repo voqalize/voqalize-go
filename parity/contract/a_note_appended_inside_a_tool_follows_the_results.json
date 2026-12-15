@@ -1,0 +1,53 @@
+{
+  "name": "a_note_appended_inside_a_tool_follows_the_results",
+  "about": "A tool that appends a note while it runs: the note lands after the call's results, and a later call of the same response joins those results.",
+  "clause": "2",
+  "brain": {
+    "note_in_show": "(The glucose chart is on screen.)"
+  },
+  "hops": [
+    [
+      {
+        "say": [
+          "Opening."
+        ]
+      },
+      {
+        "call": "show",
+        "args": {
+          "name": "glucose"
+        }
+      },
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Done."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

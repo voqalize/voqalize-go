@@ -1,0 +1,31 @@
+{
+  "name": "a_stream_error_before_speech_opens_no_unit",
+  "about": "The model stream fails before anything was said (Gemini: the stream raises; OpenAI: an error event): no unit, and the next turn still runs.",
+  "clause": "1",
+  "hops": [
+    {
+      "items": [],
+      "finish": "error"
+    },
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

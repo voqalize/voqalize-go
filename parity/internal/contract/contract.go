@@ -12,6 +12,7 @@ package contract
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -91,11 +92,30 @@ type BrainOpts struct {
 	Reasoning string `json:"reasoning,omitempty"`
 	// SyncTool gives the brain one synchronous tool (Python only).
 	SyncTool bool `json:"sync_tool,omitempty"`
+	// RespondWith: each user turn appends the user's text as a note and
+	// answers with respond_with(tools=...): "none", "auto" or "only:<name>".
+	RespondWith string `json:"respond_with,omitempty"`
+	// SayLine: each user turn appends the user's text as a note and first
+	// speaks this line with say_line, then responds.
+	SayLine *SayLine `json:"say_line,omitempty"`
+	// ShowReturns: what the show tool returns, as JSON.
+	ShowReturns json.RawMessage `json:"show_returns,omitempty"`
+	// NoteInShow: the show tool appends this note while it runs.
+	NoteInShow string `json:"note_in_show,omitempty"`
+	// GatedTools adds two tools that wait for the gate "tool" (or the turn's
+	// cancellation): slow (not awaited, returns "done") and lag (needs its
+	// result now, returns "late").
+	GatedTools bool `json:"gated_tools,omitempty"`
+}
+
+// SayLine is a say_line before each turn's model reply.
+type SayLine struct {
+	Line     string `json:"line"`
+	Remember bool   `json:"remember,omitempty"`
 }
 
 // Hop is one scripted model response: items in stream order, the usage the
-// API reports on its last event, and how it ends ("stop", "malformed": Gemini
-// MALFORMED_FUNCTION_CALL, "none": no finishing event at all). In a script a
+// API reports on its last event, and how it ends (Finishes). In a script a
 // hop is either a list of items (finish "stop", no usage) or an object.
 type Hop struct {
 	Items  []Item `json:"items"`
@@ -137,8 +157,8 @@ func (h Hop) NoCalls() Hop {
 
 // Item is one piece of a hop: exactly one of Say (chunks, each its own
 // stream event), Call (a function call: the tool's own arguments, or
-// RawArgs as the exact JSON text), Thought (a reasoning part) and Wait (the
-// stream stops until a step opens this gate).
+// RawArgs as the exact JSON text), Thought (a reasoning part), Wait (the
+// stream stops until a step opens this gate), Raise and Chunk.
 type Item struct {
 	Say     []string        `json:"say,omitempty"`
 	Call    string          `json:"call,omitempty"`
@@ -146,6 +166,26 @@ type Item struct {
 	RawArgs *string         `json:"raw_args,omitempty"`
 	Thought *string         `json:"thought,omitempty"`
 	Wait    string          `json:"wait,omitempty"`
+	// Raise: the stream fails here with this message.
+	Raise *string `json:"raise,omitempty"`
+	// Chunk: these say, call and thought items as the parts of one stream
+	// chunk (Gemini only), a say's every string one text part.
+	Chunk []Item `json:"chunk,omitempty"`
+	// Signature (base64): the Gemini thought signature on the item's first
+	// part (OpenAI ignores it).
+	Signature string `json:"signature,omitempty"`
+}
+
+// Finishes are how a hop may end: "stop"; "malformed" (Gemini
+// MALFORMED_FUNCTION_CALL); "none" (no finishing event); "failed" (OpenAI
+// response.failed; Gemini: the stream raises after the items); "error"
+// (OpenAI an error event; Gemini: the stream raises); "incomplete" (OpenAI
+// response.incomplete, OpenAI only). Any other value in capitals is a raw
+// Gemini finish reason (MAX_TOKENS, SAFETY, …; Gemini only).
+var Finishes = []string{"stop", "malformed", "none", "failed", "error", "incomplete"}
+
+func geminiReason(f string) bool {
+	return f != "" && strings.ToUpper(f) == f && strings.Trim(f, "ABCDEFGHIJKLMNOPQRSTUVWXYZ_") == ""
 }
 
 // Usage is what a hop's API reports, in the voice core's names.
@@ -156,9 +196,10 @@ type Usage struct {
 	Reasoning   int64 `json:"reasoning,omitempty"`
 }
 
-// Step is one thing Voqalize does: exactly one of User (a user message, the
-// next turn id), Finalize, Open (a gate), Interrupt (an Interruption through
-// the current turn) and Declare (declare the tools, Python only).
+// Step is one thing Voqalize (or the brain's owner) does: exactly one of User
+// (a user message, the next turn id), Finalize, Open (a gate), Interrupt (an
+// Interruption through the current turn), Declare (declare the tools, Python
+// only), SetSystem, AppendNote and Advance.
 type Step struct {
 	User      *string   `json:"user,omitempty"`
 	Finalize  *Finalize `json:"finalize,omitempty"`
@@ -166,6 +207,12 @@ type Step struct {
 	Interrupt bool      `json:"interrupt,omitempty"`
 	Declare   bool      `json:"declare,omitempty"`
 	Note      string    `json:"note,omitempty"`
+	// SetSystem sets the brain's system instruction.
+	SetSystem *string `json:"set_system,omitempty"`
+	// AppendNote appends a note (a user turn) to the brain's context.
+	AppendNote *string `json:"append_note,omitempty"`
+	// Advance moves the clock this many seconds, firing each timer due.
+	Advance *float64 `json:"advance,omitempty"`
 }
 
 // Finalize is a Finalize frame for the Unit-th unit the session started
@@ -327,9 +374,21 @@ func (s Script) Check() error {
 	if s.Brain.SyncTool && s.PythonOnly == "" {
 		return fmt.Errorf("sync_tool needs python_only")
 	}
+	if rw := s.Brain.RespondWith; rw != "" && rw != "none" && rw != "auto" && (!strings.HasPrefix(rw, "only:") || rw == "only:") {
+		return fmt.Errorf("respond_with %q is not none, auto or only:<name>", rw)
+	}
 	for i, h := range s.Hops {
-		if !slices.Contains([]string{"stop", "malformed", "none"}, h.Finish) {
-			return fmt.Errorf("hop %d: finish %q is not stop, malformed or none", i+1, h.Finish)
+		switch {
+		case geminiReason(h.Finish):
+			if slices.Contains(s.EnginesOf(), "openai") {
+				return fmt.Errorf("hop %d: finish %q is a Gemini finish reason: the script must run on gemini only", i+1, h.Finish)
+			}
+		case h.Finish == "incomplete":
+			if slices.Contains(s.EnginesOf(), "gemini") {
+				return fmt.Errorf("hop %d: finish incomplete is OpenAI's: the script must run on openai only", i+1)
+			}
+		case !slices.Contains(Finishes, h.Finish):
+			return fmt.Errorf("hop %d: finish %q is not one of %v or a Gemini finish reason", i+1, h.Finish, Finishes)
 		}
 		for j, it := range h.Items {
 			n := 0
@@ -345,8 +404,38 @@ func (s Script) Check() error {
 			if it.Wait != "" {
 				n++
 			}
+			if it.Raise != nil {
+				n++
+			}
+			if it.Chunk != nil {
+				n++
+			}
 			if n != 1 {
-				return fmt.Errorf("hop %d item %d: exactly one of say, call, thought, wait", i+1, j+1)
+				return fmt.Errorf("hop %d item %d: exactly one of say, call, thought, wait, raise, chunk", i+1, j+1)
+			}
+			if it.Signature != "" {
+				if it.Say == nil && it.Call == "" && it.Thought == nil {
+					return fmt.Errorf("hop %d item %d: a signature goes on a say, call or thought", i+1, j+1)
+				}
+				if _, err := base64.StdEncoding.DecodeString(it.Signature); err != nil {
+					return fmt.Errorf("hop %d item %d: signature: %v", i+1, j+1, err)
+				}
+			}
+			if it.Chunk != nil {
+				if slices.Contains(s.EnginesOf(), "openai") {
+					return fmt.Errorf("hop %d item %d: chunk is Gemini's: the script must run on gemini only", i+1, j+1)
+				}
+				for k, in := range it.Chunk {
+					kinds := 0
+					for _, set := range []bool{in.Say != nil, in.Call != "", in.Thought != nil} {
+						if set {
+							kinds++
+						}
+					}
+					if kinds != 1 || in.Wait != "" || in.Raise != nil || in.Chunk != nil || in.Signature != "" {
+						return fmt.Errorf("hop %d item %d part %d: exactly one of say, call, thought", i+1, j+1, k+1)
+					}
+				}
 			}
 			if (len(it.Args) > 0 || it.RawArgs != nil) && it.Call == "" {
 				return fmt.Errorf("hop %d item %d: args without a call", i+1, j+1)
@@ -361,16 +450,19 @@ func (s Script) Check() error {
 	}
 	for i, st := range s.Steps {
 		n := 0
-		for _, set := range []bool{st.User != nil, st.Finalize != nil, st.Open != "", st.Interrupt, st.Declare} {
+		for _, set := range []bool{st.User != nil, st.Finalize != nil, st.Open != "", st.Interrupt, st.Declare, st.SetSystem != nil, st.AppendNote != nil, st.Advance != nil} {
 			if set {
 				n++
 			}
 		}
 		if n != 1 {
-			return fmt.Errorf("step %d: exactly one of user, finalize, open, interrupt, declare", i+1)
+			return fmt.Errorf("step %d: exactly one of user, finalize, open, interrupt, declare, set_system, append_note, advance", i+1)
 		}
 		if f := st.Finalize; f != nil && (f.Unit > 0) == (f.SpeechID != nil) {
 			return fmt.Errorf("step %d: a finalize names exactly one of unit and speech_id", i+1)
+		}
+		if st.Advance != nil && *st.Advance <= 0 {
+			return fmt.Errorf("step %d: advance must be positive", i+1)
 		}
 		if st.Declare && s.PythonOnly == "" {
 			return fmt.Errorf("step %d: declare is Python only (python_only)", i+1)
