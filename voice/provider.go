@@ -25,9 +25,10 @@ import (
 // would make == panic.
 //
 // The core calls a Provider from its hooks' goroutines (see
-// [voqalize.Brain]), one call at a time for the context methods (with the
-// core's lock held: they must not call back into the core), and ModelStream
-// and Run without it.
+// [voqalize.Brain]), one call at a time for the context methods and
+// ModelStream (with the core's lock held: they must not call back into the
+// core), and Run without it. ModelStream is called under the lock but its
+// stream is read without it: see ModelStream for what that asks of it.
 type Provider[M comparable, R any] interface {
 	// NewUserTurn returns a user turn holding text.
 	NewUserTurn(text string) M
@@ -77,5 +78,13 @@ type Provider[M comparable, R any] interface {
 	// history, plus the retry note on a retry); the provider must not keep
 	// or change it. An error ends the stream and fails the turn (Python
 	// raises). It stops when ctx is done.
+	//
+	// The core calls ModelStream with its lock held and ranges over the
+	// returned stream after releasing it, while heard truth may rewrite the
+	// context's turns and parts in place. So ModelStream must copy
+	// everything it sends (the turns, their parts, anything of request it
+	// reads) synchronously, before it returns; only the request itself and
+	// the reading of its response may happen lazily, as the stream is
+	// ranged over.
 	ModelStream(ctx context.Context, contents []M, request R) iter.Seq2[ModelChunk, error]
 }

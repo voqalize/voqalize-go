@@ -54,17 +54,13 @@ func (g *gatedModels) GenerateContentStream(ctx context.Context, model string, c
 // streaming. The request must carry what the context said when it was made,
 // and under -race nothing the stream reads may be what the finalize writes.
 //
-// It needs the voice core to call Provider.ModelStream (which copies the
-// contents before it returns) inside the locked section where it clones the
-// history (voice/turn.go, respondTurn's loop), so the copy is ordered before
-// any finalize. Until the core does, -race reports this race (SetPartText /
-// SetTurnParts in reconcile against copyContents), so the test runs only
-// with VOQALIZE_GM_FINALIZE_RACE=1.
+// The voice core calls Provider.ModelStream (which copies the contents
+// before it returns) inside the locked section where it clones the history
+// (voice/turn.go, respondTurn's loop), so the copy is ordered before any
+// finalize; a core that called it after unlocking makes -race report
+// SetPartText / SetTurnParts in reconcile against copyContents.
 func TestAFinalizeWhileARequestStreams(t *testing.T) {
 	needCore(t)
-	if os.Getenv("VOQALIZE_GM_FINALIZE_RACE") == "" {
-		t.Skip("needs the core to call ModelStream under its lock (voice/turn.go); set VOQALIZE_GM_FINALIZE_RACE=1 to run")
-	}
 	models := &gatedModels{
 		scriptedModels: newModels(
 			[]*genai.GenerateContentResponse{

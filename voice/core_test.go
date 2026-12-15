@@ -448,3 +448,43 @@ func TestVoiceHook(t *testing.T) {
 	}
 	equal(t, "ran", r.coach.Ran(), []string{"show:glucose"})
 }
+
+// ModelStream is called with the core's lock held, so the copy a provider
+// takes of the contents is ordered before any in-place edit a finalize
+// makes; its stream is read after the lock is released (a tool may call
+// back into the core, a finalize may land).
+func TestModelStreamIsCalledUnderTheLock(t *testing.T) {
+	r := newRig(text("Hello."))
+	p := &lockProbe{fakeProvider: r.core.provider.(*fakeProvider), core: r.core}
+	r.core.provider = p
+	r.turn(t)
+	equal(t, "held at the call", p.heldAtCall, []bool{true})
+	equal(t, "held while read", p.heldWhileRead, []bool{false})
+}
+
+type lockProbe struct {
+	*fakeProvider
+	core                      *VoiceCore[*fTurn, *fRequest]
+	heldAtCall, heldWhileRead []bool
+}
+
+func (p *lockProbe) held() bool {
+	if p.core.mu.TryLock() {
+		p.core.mu.Unlock()
+		return false
+	}
+	return true
+}
+
+func (p *lockProbe) ModelStream(ctx context.Context, contents []*fTurn, r *fRequest) iter.Seq2[ModelChunk, error] {
+	p.heldAtCall = append(p.heldAtCall, p.held())
+	inner := p.fakeProvider.ModelStream(ctx, contents, r)
+	return func(yield func(ModelChunk, error) bool) {
+		p.heldWhileRead = append(p.heldWhileRead, p.held())
+		for c, err := range inner {
+			if !yield(c, err) {
+				return
+			}
+		}
+	}
+}

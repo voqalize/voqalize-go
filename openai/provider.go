@@ -63,8 +63,9 @@ type provider struct {
 
 	// edits orders the context's in-place edits (SetTurnParts, SetPartText,
 	// which the core makes under its own lock, as heard truth lands) against
-	// ModelStream reading the context to build a request, which the core
-	// calls without its lock: a request sees each edit whole or not at all.
+	// ModelStream reading the context to build a request. The core already
+	// calls ModelStream under its lock (voice.Provider); this layer lock is a
+	// second guard, always taken inside the core's, so it cannot deadlock.
 	edits sync.Mutex
 }
 

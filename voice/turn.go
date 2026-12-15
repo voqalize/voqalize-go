@@ -72,6 +72,19 @@ func (c *VoiceCore[M, R]) respondTurn(ctx context.Context, s *voqalize.Session, 
 	}
 
 	for {
+		tally.hops++
+		answerNow := followups == maxHops
+		if answerNow {
+			// The budget is spent: this request may not call a tool, so the
+			// turn still ends in something the user hears.
+			slog.Default().WarnContext(ctx, fmt.Sprintf(
+				"turn: model=%s reached max_tool_hops=%d; the last request may not call a tool",
+				c.opts.Model, maxHops))
+		}
+		// The request is made under the lock that guards the history: the
+		// provider copies what it sends inside ModelStream (see Provider), so
+		// the copy is ordered before any edit a finalize makes while the
+		// stream is read.
 		c.mu.Lock()
 		contents := slices.Clone(c.history)
 		if note {
@@ -79,19 +92,12 @@ func (c *VoiceCore[M, R]) respondTurn(ctx context.Context, s *voqalize.Session, 
 			contents = append(contents, p.RetryNoteTurn())
 			note = false
 		}
-		c.mu.Unlock()
-		tally.hops++
 		request := config
-		if followups == maxHops {
-			// The budget is spent: this request may not call a tool, so the
-			// turn still ends in something the user hears.
-			slog.Default().WarnContext(ctx, fmt.Sprintf(
-				"turn: model=%s reached max_tool_hops=%d; the last request may not call a tool",
-				c.opts.Model, maxHops))
-			c.mu.Lock()
+		if answerNow {
 			request = p.AnswerNowRequest(config)
-			c.mu.Unlock()
 		}
+		stream := p.ModelStream(ctx, contents, request)
+		c.mu.Unlock()
 		// The response called a tool the model needs the result of now.
 		awaited := false
 		// The response tried to call a tool, nothing ran, and nothing real was
@@ -112,7 +118,7 @@ func (c *VoiceCore[M, R]) respondTurn(ctx context.Context, s *voqalize.Session, 
 				}
 				c.report(ctx, s, "model", c.opts.Model, c.opts.ProviderName, hopStarted, hopFirst, usage.Counts())
 			}()
-			for chunk, err := range p.ModelStream(ctx, contents, request) {
+			for chunk, err := range stream {
 				if err != nil {
 					return err
 				}
