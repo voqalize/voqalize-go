@@ -95,7 +95,7 @@
       "context": [
         "user: hello",
         "call: show{\"name\": \"sleep\"}",
-        "result: show -> _Section.name: \"sleep\" is not one of \"glucose\", \"meals\""
+        "result: show -> _Section: 'name': input should be 'glucose' or 'meals'"
       ],
       "tools_read": 1
     }

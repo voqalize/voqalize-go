@@ -97,7 +97,7 @@
       "context": [
         "user: hello",
         "call: show{\"args\": {\"name\": \"sleep\"}}",
-        "result: show -> Failed to parse parameter args for function show from function call part because function call argument value {'name': 'sleep'} is not compatible with parameter annotation <class 'github.com/voqalize/voqalize-go/parity/internal/contract._Section'>, due to error _Section.name: \"sleep\" is not one of \"glucose\", \"meals\""
+        "result: show -> Failed to parse parameter args for function show from function call part because function call argument value {'name': 'sleep'} is not compatible with parameter annotation <class 'github.com/voqalize/voqalize-go/parity/internal/contract._Section'>, due to error _Section: 'name': input should be 'glucose' or 'meals'"
       ],
       "tools_read": 1
     }
