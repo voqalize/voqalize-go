@@ -2,6 +2,10 @@
   "name": "refused_arguments_are_answered",
   "about": "Arguments the tool's schema refuses never reach the tool: the call is answered with the validation error.",
   "clause": "3",
+  "go_differs": {
+    "gemini": "Open finding: the error the model reads is the argument decoder's own text, and Python's is pydantic's ValidationError text (Gemini: inside google-genai's 'Failed to parse parameter args' wrapper), which Go cannot reproduce word for word; the call is answered with an error on both.",
+    "openai": "Open finding: the error the model reads is the argument decoder's own text, and Python's is pydantic's ValidationError text (Gemini: inside google-genai's 'Failed to parse parameter args' wrapper), which Go cannot reproduce word for word; the call is answered with an error on both."
+  },
   "hops": [
     [
       {

@@ -569,8 +569,9 @@ func compact(b json.RawMessage) []byte {
 	return buf.Bytes()
 }
 
-// JSONDiff says where two JSON values first differ ("" when equal): objects
-// by key, arrays in order, numbers by value.
+// JSONDiff says where two JSON values differ ("" when equal): objects by
+// key, arrays in order, numbers by value. It names up to maxPaths paths, so
+// one difference does not hide the next.
 func JSONDiff(want, got json.RawMessage) string {
 	w, err1 := decode(want)
 	g, err2 := decode(got)
@@ -580,8 +581,15 @@ func JSONDiff(want, got json.RawMessage) string {
 		}
 		return fmt.Sprintf("want %s, got %s", short(want), short(got))
 	}
-	return valueDiff("$", w, g)
+	var paths []string
+	valueDiff("$", w, g, &paths)
+	if len(paths) > maxPaths {
+		paths = append(paths[:maxPaths], fmt.Sprintf("(%d more)", len(paths)-maxPaths))
+	}
+	return strings.Join(paths, "; ")
 }
+
+const maxPaths = 4
 
 func decode(b json.RawMessage) (any, error) {
 	dec := json.NewDecoder(bytes.NewReader(b))
@@ -591,12 +599,14 @@ func decode(b json.RawMessage) (any, error) {
 	return v, err
 }
 
-func valueDiff(path string, w, g any) string {
+func valueDiff(path string, w, g any, out *[]string) {
+	add := func(format string, args ...any) { *out = append(*out, fmt.Sprintf(format, args...)) }
 	switch wv := w.(type) {
 	case map[string]any:
 		gv, ok := g.(map[string]any)
 		if !ok {
-			return fmt.Sprintf("%s: want %s, got %s", path, render(w), render(g))
+			add("%s: want %s, got %s", path, render(w), render(g))
+			return
 		}
 		keys := map[string]bool{}
 		for k := range wv {
@@ -615,44 +625,38 @@ func valueDiff(path string, w, g any) string {
 			b, inG := gv[k]
 			switch {
 			case !inW:
-				return fmt.Sprintf("%s.%s: want (absent), got %s", path, k, render(b))
+				add("%s.%s: want (absent), got %s", path, k, render(b))
 			case !inG:
-				return fmt.Sprintf("%s.%s: want %s, got (absent)", path, k, render(a))
-			}
-			if d := valueDiff(path+"."+k, a, b); d != "" {
-				return d
+				add("%s.%s: want %s, got (absent)", path, k, render(a))
+			default:
+				valueDiff(path+"."+k, a, b, out)
 			}
 		}
-		return ""
 	case []any:
 		gv, ok := g.([]any)
 		if !ok {
-			return fmt.Sprintf("%s: want %s, got %s", path, render(w), render(g))
+			add("%s: want %s, got %s", path, render(w), render(g))
+			return
 		}
 		for i := 0; i < len(wv) || i < len(gv); i++ {
 			p := fmt.Sprintf("%s[%d]", path, i)
 			switch {
 			case i >= len(wv):
-				return fmt.Sprintf("%s: want (absent), got %s", p, render(gv[i]))
+				add("%s: want (absent), got %s", p, render(gv[i]))
 			case i >= len(gv):
-				return fmt.Sprintf("%s: want %s, got (absent)", p, render(wv[i]))
-			}
-			if d := valueDiff(p, wv[i], gv[i]); d != "" {
-				return d
+				add("%s: want %s, got (absent)", p, render(wv[i]))
+			default:
+				valueDiff(p, wv[i], gv[i], out)
 			}
 		}
-		return ""
 	case json.Number:
-		gv, ok := g.(json.Number)
-		if ok && numEqual(wv, gv) {
-			return ""
+		if gv, ok := g.(json.Number); !ok || !numEqual(wv, gv) {
+			add("%s: want %s, got %s", path, render(w), render(g))
 		}
-		return fmt.Sprintf("%s: want %s, got %s", path, render(w), render(g))
 	default:
-		if w == g {
-			return ""
+		if w != g {
+			add("%s: want %s, got %s", path, render(w), render(g))
 		}
-		return fmt.Sprintf("%s: want %s, got %s", path, render(w), render(g))
 	}
 }
 

@@ -1519,7 +1519,8 @@ matches Python's when, step by step, the frames are equal and in order (JSON
 equality), the tool invocations are equal and in order, the requests are
 equal and in order (JSON equality: objects by key, numbers by value), the
 context lines are equal, `tools_read`, `raised` and `panics` are equal; and
-`ended` is equal. A `go_differs` engine's Go run is pinned in
+`ended` is equal (a difference in a JSON value names up to four differing
+paths, so one does not hide the next). A `go_differs` engine's Go run is pinned in
 `parity/contract/go_differs/<name>.<engine>.json` (`make
 parity-contract-pin`, run deliberately after reading the difference) and
 held to the pin by the same rule.

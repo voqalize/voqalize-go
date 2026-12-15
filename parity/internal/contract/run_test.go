@@ -279,7 +279,7 @@ func (l *requestLog) add(v any) {
 func (l *requestLog) since(n int) []json.RawMessage {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return slices.Clone(l.list[n:])
+	return append([]json.RawMessage{}, l.list[n:]...)
 }
 
 func (l *requestLog) len() int {
