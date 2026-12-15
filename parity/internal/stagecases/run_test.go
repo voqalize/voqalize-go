@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math/big"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -128,6 +129,29 @@ type run struct {
 	log        []string
 	dispatches int
 	mark       int
+	// reenter is options.reenter: per callback, the steps its next calls run.
+	reenter map[string][]json.RawMessage
+}
+
+// nested runs the next step options.reenter scripts for callback cb, from
+// inside the callback (the Stage called back while it is in a call).
+func (r *run) nested(cb string) {
+	q := r.reenter[cb]
+	if len(q) == 0 {
+		return
+	}
+	raw := q[0]
+	r.reenter[cb] = q[1:]
+	if string(raw) == "null" {
+		return
+	}
+	var s Step
+	mustJSON(raw, &s)
+	r.events = append(r.events, "nested "+s.Key)
+	out := r.act(s)
+	if _, ok := out.(nothing); !ok {
+		r.events = append(r.events, "nested return "+dump(out))
+	}
 }
 
 // nothing marks a step that returns nothing (no "return" event).
@@ -136,7 +160,12 @@ type nothing struct{}
 // runCase runs c; pending is non-empty when a Stage body it needs is still a
 // stub.
 func runCase(c Case) (res Result, pending string) {
-	r := &run{c: c, clock: clock.NewFake(start)}
+	r := &run{c: c, clock: clock.NewFake(start), reenter: map[string][]json.RawMessage{}}
+	if c.Opts != nil {
+		for k, v := range c.Opts.Reenter {
+			r.reenter[k] = slices.Clone(v)
+		}
+	}
 	logger := slog.New(&recorder{r: r})
 	slog.SetDefault(logger)
 	res = Result{Name: c.Name, Steps: []StepResult{}}
@@ -202,10 +231,14 @@ func (r *run) build(logger *slog.Logger) {
 		}
 	}
 	opts := stage.StageOptions{
-		OnDrop:     r.onDrop,
-		OnProgress: func(p stage.StageProgress) { r.events = append(r.events, "on_progress "+dump(rProgress(p))) },
+		OnDrop: r.onDrop,
+		OnProgress: func(p stage.StageProgress) {
+			r.events = append(r.events, "on_progress "+dump(rProgress(p)))
+			r.nested("on_progress")
+		},
 		OnUnkept: func(m stage.Move, phrase, sentence string) {
 			r.events = append(r.events, "on_unkept "+dump(obj("move", m.ID, "phrase", phrase, "sentence", sentence)))
+			r.nested("on_unkept")
 		},
 		Mirror: mirror,
 		Clock:  r.clock.Now,
@@ -248,6 +281,7 @@ func (r *run) dispatch(a voqalize.Action) error {
 	} else {
 		r.events = append(r.events, fmt.Sprintf("dispatch %s %s", name, payload))
 	}
+	r.nested("dispatch")
 	if r.c.Opts != nil && slices.Contains(r.c.Opts.DispatchFails, r.dispatches) {
 		return errors.New("dispatch failed")
 	}
@@ -286,6 +320,7 @@ func (r *run) resolve(m stage.Move, args []string) ([]string, bool) {
 		shown = strs(out)
 	}
 	r.events = append(r.events, fmt.Sprintf("resolve %s -> %s", dump(obj("move", m.ID, "args", strs(args))), dump(shown)))
+	r.nested("resolve")
 	return out, ok
 }
 
@@ -325,11 +360,13 @@ func (r *run) backstop(sentence string, index int, placed []stage.PlacedCue) []s
 	}
 	r.events = append(r.events, fmt.Sprintf("backstop %s -> %s",
 		dump(obj("sentence", sentence, "index", index, "placed", pl)), dump(added)))
+	r.nested("backstop")
 	return got
 }
 
 func (r *run) onDrop(raw stage.RawCue, why stage.Dropped) {
 	r.events = append(r.events, "on_drop "+dump(obj("cue", rRaw(raw), "why", string(why))))
+	r.nested("on_drop")
 }
 
 func (r *run) onLanded(l stage.Landing) string {
@@ -339,6 +376,7 @@ func (r *run) onLanded(l stage.Landing) string {
 		shown = *line
 	}
 	r.events = append(r.events, fmt.Sprintf("on_landed %s -> %s", dump(rLanding(l)), dump(shown)))
+	r.nested("on_landed")
 	if line == nil {
 		return ""
 	}
@@ -354,7 +392,13 @@ func (r *run) act(s Step) any {
 		r.turn(s.Value)
 		return nothing{}
 	case "page":
-		msg := voqalize.RTVIMessage{Type: wire.RTVITypeUIEvent, Data: wire.JSON(s.Value)}
+		data := wire.JSON(s.Value)
+		if strings.HasPrefix(string(s.Value), `"`) { // the data's JSON text
+			var text string
+			mustJSON(s.Value, &text)
+			data = wire.JSON(text)
+		}
+		msg := voqalize.RTVIMessage{Type: wire.RTVITypeUIEvent, Data: data}
 		def := slog.Default()
 		slog.SetDefault(slog.New(slog.NewTextHandler(io.Discard, nil))) // Parse's own logs are layer 2's
 		ev, ok := stage.StagePageEvents.Parse(context.Background(), msg)
@@ -369,6 +413,11 @@ func (r *run) act(s Step) any {
 		var ms int64
 		mustJSON(s.Value, &ms)
 		r.clock.Advance(time.Duration(ms) * time.Millisecond)
+		return nothing{}
+	case "advance_us":
+		var us int64
+		mustJSON(s.Value, &us)
+		r.clock.Advance(time.Duration(us) * time.Microsecond)
 		return nothing{}
 	case "send":
 		var v struct {
@@ -430,6 +479,7 @@ func (r *run) act(s Step) any {
 			opts.Fits = func(l stage.Landing) bool {
 				ok := slices.Contains(refs, l.CallRef)
 				r.events = append(r.events, fmt.Sprintf("fits %s -> %s", dump(rLanding(l)), dump(ok)))
+				r.nested("fits")
 				return ok
 			}
 		}
@@ -484,14 +534,14 @@ func (r *run) act(s Step) any {
 	case "state":
 		var due, hello any
 		if t, ok := st.NextDeadline(); ok {
-			due = t.Sub(start).Milliseconds()
+			due = wholeMs(t.Sub(start))
 		}
 		if h, ok := st.Hello(); ok {
 			hello = obj("runtime", h.Runtime, "contract", h.Contract, "url", h.URL, "title", h.Title)
 		}
 		timeouts := pyjson.Object{}
 		for _, c := range classes {
-			timeouts = append(timeouts, pyjson.Member{Key: string(c), Value: st.Timeout(c).Milliseconds()})
+			timeouts = append(timeouts, pyjson.Member{Key: string(c), Value: wholeMs(st.Timeout(c))})
 		}
 		return obj("busy", orNull(st.Busy()), "queued", orNull(st.Queued()), "next_deadline_ms", due,
 			"lines_waiting", st.LinesWaiting(), "hello", hello, "timeouts_ms", timeouts)
@@ -528,6 +578,16 @@ func (r *run) act(s Step) any {
 		var line string
 		mustJSON(s.Value, &line)
 		return stage.LandedAsk(line)
+	case "match_label":
+		var v struct {
+			Want    string   `json:"want"`
+			Options []string `json:"options"`
+		}
+		mustJSON(s.Value, &v)
+		if got, ok := stage.MatchLabel(v.Want, v.Options); ok {
+			return got
+		}
+		return nil
 	}
 	panic("unknown step " + s.Key)
 }
@@ -588,7 +648,7 @@ func (r *run) watch(value json.RawMessage) {
 			return errStop
 		}
 		left--
-		r.events = append(r.events, fmt.Sprintf("sleep %d", d.Milliseconds()))
+		r.events = append(r.events, fmt.Sprintf("sleep %d", wholeMs(d)))
 		r.clock.Advance(d)
 		return nil
 	}}
@@ -597,6 +657,7 @@ func (r *run) watch(value json.RawMessage) {
 	}
 	err := r.st.Watch(context.Background(), func(x stage.StageResult) error {
 		r.events = append(r.events, "expired "+dump(rResult(x)))
+		r.nested("on_expired")
 		return nil
 	}, opts)
 	if !errors.Is(err, errStop) {
@@ -667,11 +728,17 @@ func orNull(s string) any {
 	return s
 }
 
+// wholeMs is a duration in whole ms, rounded as the Python runner's ms()
+// rounds (to the nearest; a duration on the 125 ms grid is exact either way,
+// and an advance_us case keeps clear of a half-ms tie, where Python's float
+// clock may round either way).
+func wholeMs(d time.Duration) int64 { return d.Round(time.Millisecond).Milliseconds() }
+
 func msPtr(d *time.Duration) any {
 	if d == nil {
 		return nil
 	}
-	return d.Milliseconds()
+	return wholeMs(*d)
 }
 
 func rResult(x stage.StageResult) pyjson.Object {
@@ -687,13 +754,13 @@ func rResult(x stage.StageResult) pyjson.Object {
 		refused = append(refused, obj("arg", f.Arg, "why", f.Why, "options", strs(f.Options)))
 	}
 	return obj("call_ref", x.CallRef, "move", x.Move, "outcome", string(x.Outcome), "detail", detail,
-		"refused", refused, "moved", x.Moved, "ms", x.Took.Milliseconds(), "fired", fired,
+		"refused", refused, "moved", x.Moved, "ms", wholeMs(x.Took), "fired", fired,
 		"received_ms", msPtr(x.ResultAfter), "queued_ms", msPtr(x.QueuedAfter), "fired_ms", msPtr(x.FiredAfter),
 		"ringed_ms", msPtr(x.RingedAfter), "lag_ms", msPtr(x.Lag), "late", x.Late)
 }
 
 func rProgress(p stage.StageProgress) pyjson.Object {
-	return obj("call_ref", p.CallRef, "move", p.Move, "phase", string(p.Phase), "ms", p.Elapsed.Milliseconds())
+	return obj("call_ref", p.CallRef, "move", p.Move, "phase", string(p.Phase), "ms", wholeMs(p.Elapsed))
 }
 
 func rFolded(f stage.Folded) pyjson.Object {
@@ -722,7 +789,7 @@ func rLanding(l stage.Landing) pyjson.Object {
 		}
 		args = o
 	}
-	return obj("move", l.Move.ID, "call_ref", l.CallRef, "elapsed_ms", l.Elapsed.Milliseconds(),
+	return obj("move", l.Move.ID, "call_ref", l.CallRef, "elapsed_ms", wholeMs(l.Elapsed),
 		"result", result, "event", l.Event, "args", args, "cue_args", strs(l.CueArgs))
 }
 
@@ -730,7 +797,7 @@ func rRunning(rs []stage.Running) []any {
 	out := []any{}
 	for _, x := range rs {
 		out = append(out, obj("move", x.Move.ID, "call_ref", x.CallRef, "phase", orNull(string(x.Phase)),
-			"elapsed_ms", x.Elapsed.Milliseconds(), "shown", x.Shown))
+			"elapsed_ms", wholeMs(x.Elapsed), "shown", x.Shown))
 	}
 	return out
 }
@@ -831,14 +898,29 @@ func argPairs(v reflect.Value) ([]pyjson.Member, bool) {
 }
 
 // argValues reads a send step's args, in order, as ArgValues: an integer as
-// int64, a float as float64, a list as []string.
+// int64 (above int64 as uint64; above that as a *big.Int, which is no
+// ArgValue, so Send's error is the finding), a float as float64, a list as
+// []string. Args given as [name, value] pairs are passed as they are, a
+// repeated name included (Python builds dict(pairs)).
 func argValues(raw json.RawMessage) pyjson.Object {
 	if len(raw) == 0 || string(raw) == "null" {
 		return nil
 	}
-	o, ok := tree(raw).(pyjson.Object)
-	if !ok {
-		panic("send args are not an object")
+	var o pyjson.Object
+	switch t := tree(raw).(type) {
+	case pyjson.Object:
+		o = t
+	case []any:
+		o = pyjson.Object{}
+		for _, p := range t {
+			pair, ok := p.([]any)
+			if !ok || len(pair) != 2 {
+				panic("send args pairs are [name, value]")
+			}
+			o = append(o, pyjson.Member{Key: pair[0].(string), Value: pair[1]})
+		}
+	default:
+		panic("send args are an object or [name, value] pairs")
 	}
 	out := pyjson.Object{}
 	add := func(k string, v any) { out = append(out, pyjson.Member{Key: k, Value: v}) }
@@ -846,11 +928,15 @@ func argValues(raw json.RawMessage) pyjson.Object {
 		switch v := m.Value.(type) {
 		case pyjson.Number:
 			if v.IsInt() {
-				n, err := strconv.ParseInt(string(v), 10, 64)
-				if err != nil {
-					panic(err)
+				if n, err := strconv.ParseInt(string(v), 10, 64); err == nil {
+					add(m.Key, n)
+				} else if u, err := strconv.ParseUint(string(v), 10, 64); err == nil {
+					add(m.Key, u)
+				} else if b, ok := new(big.Int).SetString(string(v), 10); ok {
+					add(m.Key, b)
+				} else {
+					panic(fmt.Sprintf("send arg %s: %s is no integer", m.Key, v))
 				}
-				add(m.Key, n)
 			} else {
 				f, err := v.Float64()
 				if err != nil {

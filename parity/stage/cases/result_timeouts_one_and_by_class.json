@@ -1,0 +1,124 @@
+{
+  "name": "result_timeouts_one_and_by_class",
+  "about": "Both a one-number timeout and a by-class map (Go: ResultTimeout and ResultTimeouts; Python: the mapping they make): the map wins for its classes, the number holds for the rest.",
+  "topics": [
+    "result_timeouts"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product"
+      ]
+    }
+  ],
+  "options": {
+    "result_timeout_ms": 5000,
+    "result_timeouts_ms": {
+      "look": 7000
+    }
+  },
+  "steps": [
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 7000, \"navigate\": 5000, \"reversible\": 5000, \"confirmed\": 5000}}"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "a"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.show\", \"args\": {\"target\": \"a\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.show {'target': 'a'} (now)"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": 7000, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 7000, \"navigate\": 5000, \"reversible\": 5000, \"confirmed\": 5000}}"
+        ]
+      }
+    },
+    {
+      "advance_ms": 5000,
+      "expect": {}
+    },
+    {
+      "expire": true,
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    },
+    {
+      "advance_ms": 2000,
+      "expect": {}
+    },
+    {
+      "expire": true,
+      "expect": {
+        "events": [
+          "return [{\"call_ref\": \"c1\", \"move\": \"core.show\", \"outcome\": \"unknown\", \"detail\": \"the page did not answer in time\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}]"
+        ],
+        "log": [
+          "WARNING stage: c1 core.show never answered (last phase none); unknown"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "cart.add",
+        "args": {
+          "product": "p"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c2\", \"move\": \"cart.add\", \"args\": {\"product\": \"p\"}, \"when\": \"now\"}",
+          "return \"c2\""
+        ],
+        "log": [
+          "INFO stage: c2 move cart.add {'product': 'p'} (now)"
+        ]
+      }
+    },
+    {
+      "advance_ms": 5000,
+      "expect": {}
+    },
+    {
+      "expire": true,
+      "expect": {
+        "events": [
+          "return [{\"call_ref\": \"c2\", \"move\": \"cart.add\", \"outcome\": \"unknown\", \"detail\": \"the page did not answer in time\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}]"
+        ],
+        "log": [
+          "WARNING stage: c2 cart.add never answered (last phase none); unknown"
+        ]
+      }
+    }
+  ]
+}

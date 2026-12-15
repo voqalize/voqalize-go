@@ -1,0 +1,338 @@
+{
+  "name": "progress_after_result",
+  "about": "Progress after the final result is nothing; progress after a moved interim result gives it its time again; progress for a cue extends only past its own deadline; phases are kept for running and expire.",
+  "topics": [
+    "progress",
+    "result_timeouts"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ],
+      "objects": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "go",
+      "class": "navigate",
+      "args": [
+        "path"
+      ],
+      "claims": [
+        "taking you there"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ],
+      "objects": [
+        "beds"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ],
+      "claims": [
+        "adding it to your cart"
+      ]
+    },
+    {
+      "id": "form.fill",
+      "verb": "fill",
+      "class": "reversible",
+      "args": [
+        "field",
+        "value"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "send": {
+        "move": "core.page",
+        "args": {
+          "path": "/a"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.page\", \"args\": {\"path\": \"/a\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.page {'path': '/a'} (now)"
+        ]
+      }
+    },
+    {
+      "advance_ms": 10000,
+      "expect": {}
+    },
+    {
+      "page": {
+        "event": "stage_progress",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.page",
+          "phase": "loading",
+          "ms": 9999
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_progress",
+          "on_progress {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"loading\", \"ms\": 9999}",
+          "return {\"progress\": {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"loading\", \"ms\": 9999}}"
+        ],
+        "log": [
+          "INFO stage: c1 core.page loading at 9999 ms on the page"
+        ]
+      }
+    },
+    {
+      "running": true,
+      "expect": {
+        "events": [
+          "return [{\"move\": \"core.page\", \"call_ref\": \"c1\", \"phase\": \"loading\", \"elapsed_ms\": 10000, \"shown\": false}]"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.page",
+          "outcome": "applied",
+          "moved": true
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return {\"result\": {\"call_ref\": \"c1\", \"move\": \"core.page\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": true, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}"
+        ],
+        "log": [
+          "INFO stage: c1 core.page moved on to another page"
+        ]
+      }
+    },
+    {
+      "advance_ms": 20000,
+      "expect": {}
+    },
+    {
+      "page": {
+        "event": "stage_progress",
+        "payload": {
+          "call_ref": "c1",
+          "move": "whatever",
+          "phase": "acting",
+          "ms": 1
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_progress",
+          "on_progress {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"acting\", \"ms\": 1}",
+          "return {\"progress\": {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"acting\", \"ms\": 1}}"
+        ],
+        "log": [
+          "INFO stage: c1 core.page acting at 1 ms on the page"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": \"core.page\", \"queued\": null, \"next_deadline_ms\": 55000, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "advance_ms": 24875,
+      "expect": {}
+    },
+    {
+      "expire": true,
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.page",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return {\"result\": {\"call_ref\": \"c1\", \"move\": \"core.page\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}"
+        ],
+        "log": [
+          "INFO stage: c1 core.page -> applied [0 ms acting; sent to answered 54875 ms]"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_progress",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.page",
+          "phase": "confirming",
+          "ms": 0
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_progress",
+          "return null"
+        ],
+        "log": [
+          "DEBUG stage: progress for c1 (confirming) not running"
+        ]
+      }
+    },
+    {
+      "cue": {
+        "verb": "show",
+        "args": [
+          "x"
+        ],
+        "at": "a b c"
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_cue {\"call_ref\": \"c2\", \"move\": \"core.show\", \"verb\": \"show\", \"args\": [\"x\"], \"at\": \"a b c\", \"before\": 0, \"unit\": 0}",
+          "return \"c2\""
+        ],
+        "log": [
+          "INFO stage: c2 cue {show: x} as core.show ['x'] at 'a b c' before 0 in ''"
+        ]
+      }
+    },
+    {
+      "advance_ms": 1000,
+      "expect": {}
+    },
+    {
+      "page": {
+        "event": "stage_progress",
+        "payload": {
+          "call_ref": "c2",
+          "move": "core.show",
+          "phase": "ringing",
+          "ms": 5
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_progress",
+          "on_progress {\"call_ref\": \"c2\", \"move\": \"core.show\", \"phase\": \"ringing\", \"ms\": 5}",
+          "return {\"progress\": {\"call_ref\": \"c2\", \"move\": \"core.show\", \"phase\": \"ringing\", \"ms\": 5}}"
+        ],
+        "log": [
+          "INFO stage: c2 core.show ringing at 5 ms on the page"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": 109875, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_progress",
+        "payload": {
+          "call_ref": "c2",
+          "move": "core.show",
+          "phase": "queued",
+          "ms": 0
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_progress",
+          "on_progress {\"call_ref\": \"c2\", \"move\": \"core.show\", \"phase\": \"queued\", \"ms\": 0}",
+          "return {\"progress\": {\"call_ref\": \"c2\", \"move\": \"core.show\", \"phase\": \"queued\", \"ms\": 0}}"
+        ],
+        "log": [
+          "INFO stage: c2 core.show queued at 0 ms on the page"
+        ]
+      }
+    },
+    {
+      "running": true,
+      "expect": {
+        "events": [
+          "return [{\"move\": \"core.show\", \"call_ref\": \"c2\", \"phase\": \"queued\", \"elapsed_ms\": 1000, \"shown\": false}]"
+        ]
+      }
+    },
+    {
+      "advance_ms": 55000,
+      "expect": {}
+    },
+    {
+      "expire": true,
+      "expect": {
+        "events": [
+          "return [{\"call_ref\": \"c2\", \"move\": \"core.show\", \"outcome\": \"unknown\", \"detail\": \"the page did not answer in time\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}]"
+        ],
+        "log": [
+          "WARNING stage: c2 core.show never answered (last phase queued); unknown"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_progress",
+        "payload": {
+          "call_ref": "c2",
+          "move": "core.show",
+          "phase": "acting",
+          "ms": 0
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_progress",
+          "return null"
+        ],
+        "log": [
+          "DEBUG stage: progress for c2 (acting) not running"
+        ]
+      }
+    }
+  ]
+}

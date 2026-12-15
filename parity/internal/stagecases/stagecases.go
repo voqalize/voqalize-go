@@ -19,6 +19,8 @@ import (
 	"sort"
 	"strings"
 	"unicode"
+
+	"github.com/voqalize/voqalize-go/internal/pyjson"
 )
 
 // Case is one parity/stage/cases/<name>.json.
@@ -61,6 +63,16 @@ type Options struct {
 	// empty) means the Stage has an OnLanded.
 	OnLanded      map[string]*string `json:"on_landed,omitempty"`
 	DispatchFails []int              `json:"dispatch_fails,omitempty"`
+	// Reenter makes callbacks call the Stage back: per callback (one of
+	// ReenterCallbacks), the steps its calls run from inside the callback,
+	// one per call, in order (null: none for that call; calls past the list
+	// run none).
+	Reenter map[string][]json.RawMessage `json:"reenter,omitempty"`
+}
+
+// ReenterCallbacks are the callbacks options.reenter may script.
+var ReenterCallbacks = []string{
+	"dispatch", "resolve", "backstop", "on_drop", "on_progress", "on_unkept", "on_landed", "fits", "on_expired",
 }
 
 // ResolveTable is a scripted Resolve: the first rule that matches decides;
@@ -98,9 +110,9 @@ type Step struct {
 
 // StepKeys are the step actions (parity/CONTRACT.md, "Layer 3s").
 var StepKeys = []string{
-	"turn", "page", "advance_ms", "send", "cue", "landed", "expire", "abandon", "holding", "running",
+	"turn", "page", "advance_ms", "advance_us", "send", "cue", "landed", "expire", "abandon", "holding", "running",
 	"take_lines", "reaction", "take_reaction", "visitor_spoke", "begin_turn", "end_turn", "state",
-	"move_of", "shown", "mirror", "watch", "landed_ask",
+	"move_of", "shown", "mirror", "watch", "landed_ask", "match_label",
 }
 
 // Topics are what a case may cover; the report lists a topic no case covers
@@ -156,9 +168,69 @@ func (s Step) MarshalJSON() ([]byte, error) {
 // StepResult is what one step did: Events (speech in and out, dispatches,
 // callbacks, the return value, in order) and Log (the stage package's log
 // lines, "<LEVEL> <message>", in order).
+//
+// Its JSON is read and written with pyjson, not encoding/json: a lone
+// surrogate (an \udXXX escape that pairs with nothing, which Python's str
+// holds) stays itself (WTF-8 in the Go string, the escape again on writing),
+// where encoding/json would read it, and Go's U+FFFD, both as U+FFFD and so
+// compare them equal.
 type StepResult struct {
 	Events []string `json:"events,omitempty"`
 	Log    []string `json:"log,omitempty"`
+}
+
+// UnmarshalJSON reads {"events"?: [strings], "log"?: [strings]} strictly.
+func (r *StepResult) UnmarshalJSON(b []byte) error {
+	t, err := pyjson.Parse(b)
+	if err != nil {
+		return err
+	}
+	o, ok := t.(pyjson.Object)
+	if !ok {
+		return fmt.Errorf("a step result is an object")
+	}
+	*r = StepResult{}
+	for _, m := range o {
+		var dst *[]string
+		switch m.Key {
+		case "events":
+			dst = &r.Events
+		case "log":
+			dst = &r.Log
+		default:
+			return fmt.Errorf("unknown field %q", m.Key)
+		}
+		items, ok := m.Value.([]any)
+		if !ok {
+			return fmt.Errorf("%s is a list", m.Key)
+		}
+		for _, it := range items {
+			s, ok := it.(string)
+			if !ok {
+				return fmt.Errorf("%s holds strings only", m.Key)
+			}
+			*dst = append(*dst, s)
+		}
+	}
+	return nil
+}
+
+// MarshalJSON writes what UnmarshalJSON reads (empty lists left out).
+func (r StepResult) MarshalJSON() ([]byte, error) {
+	o := pyjson.Object{}
+	for _, f := range []struct {
+		key  string
+		list []string
+	}{{"events", r.Events}, {"log", r.Log}} {
+		if len(f.list) > 0 {
+			items := make([]any, len(f.list))
+			for i, s := range f.list {
+				items[i] = s
+			}
+			o = append(o, pyjson.Member{Key: f.key, Value: items})
+		}
+	}
+	return pyjson.DumpWith(o, pyjson.DumpOptions{NoASCII: true})
 }
 
 // Result is one runner's result for one case.
@@ -238,15 +310,28 @@ func (c Case) Check() error {
 		return fmt.Errorf("mirror needs a spec")
 	}
 	if o := c.Opts; o != nil {
-		if o.ResultTimeoutMs != nil && o.ResultTimeoutsMs != nil {
-			return fmt.Errorf("options: result_timeout_ms or result_timeouts_ms, not both")
-		}
 		if o.ResultTimeoutMs != nil && *o.ResultTimeoutMs%125 != 0 {
 			return fmt.Errorf("options: result_timeout_ms must be a multiple of 125")
 		}
 		for k, v := range o.ResultTimeoutsMs {
 			if v%125 != 0 {
 				return fmt.Errorf("options: result_timeouts_ms.%s must be a multiple of 125", k)
+			}
+		}
+	}
+	if o := c.Opts; o != nil {
+		for cb, steps := range o.Reenter {
+			if !slices.Contains(ReenterCallbacks, cb) {
+				return fmt.Errorf("options: reenter.%s is not one of %v", cb, ReenterCallbacks)
+			}
+			for j, raw := range steps {
+				if string(raw) == "null" {
+					continue
+				}
+				var s Step
+				if err := json.Unmarshal(raw, &s); err != nil {
+					return fmt.Errorf("options: reenter.%s[%d]: %w", cb, j, err)
+				}
 			}
 		}
 	}
@@ -259,6 +344,10 @@ func (c Case) Check() error {
 		case "advance_ms":
 			if err := json.Unmarshal(s.Value, &ms); err != nil || ms <= 0 || ms%125 != 0 {
 				return fmt.Errorf("step %d: advance_ms must be a positive multiple of 125", i+1)
+			}
+		case "advance_us":
+			if err := json.Unmarshal(s.Value, &ms); err != nil || ms <= 0 {
+				return fmt.Errorf("step %d: advance_us must be a positive whole number", i+1)
 			}
 		case "holding":
 			var h struct {

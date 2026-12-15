@@ -1,0 +1,119 @@
+{
+  "name": "mirror_nan_carried",
+  "about": "A NaN the page sent, carried over unchanged by a merge that leaves it out, is the same value, so the slice is unchanged (Python compares the same object); Infinity sent twice is equal too.",
+  "topics": [
+    "mirror"
+  ],
+  "spec": {
+    "stage": 1,
+    "id": "shop",
+    "moves": [
+      {
+        "id": "core.show",
+        "verb": "show",
+        "class": "look",
+        "args": [
+          {
+            "name": "target"
+          }
+        ]
+      }
+    ],
+    "slices": [
+      {
+        "id": "form",
+        "fields": [
+          {
+            "name": "label"
+          },
+          {
+            "name": "n",
+            "type": "number",
+            "optional": true
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "form.merged",
+        "slice": "form",
+        "op": "merge",
+        "note": "{by} changed the form"
+      },
+      {
+        "id": "form.set",
+        "slice": "form",
+        "op": "set",
+        "note": "{by} set the form"
+      }
+    ]
+  },
+  "mirror": true,
+  "steps": [
+    {
+      "page": "{\"event\": \"stage_event\", \"payload\": {\"name\": \"form.merged\", \"data\": {\"label\": \"a\", \"n\": NaN}}}",
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": \"[The visitor changed the form]\", \"changed\": true, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: form.merged by visitor -> form v1"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.merged",
+          "data": {
+            "label": "a"
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": null, \"changed\": false, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: form.merged by visitor -> form unchanged"
+        ]
+      }
+    },
+    {
+      "mirror": "form",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"form\"], \"version\": 1, \"value\": \"{\\\"label\\\": \\\"a\\\", \\\"n\\\": NaN}\", \"read\": \"The form, as the page last reported it (version 1):\\nlabel: a\\nn: nan\"}"
+        ]
+      }
+    },
+    {
+      "page": "{\"event\": \"stage_event\", \"payload\": {\"name\": \"form.set\", \"data\": {\"label\": \"a\", \"n\": Infinity}}}",
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 2, \"note\": \"[The visitor set the form]\", \"changed\": true, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: form.set by visitor -> form v2"
+        ]
+      }
+    },
+    {
+      "page": "{\"event\": \"stage_event\", \"payload\": {\"name\": \"form.set\", \"data\": {\"label\": \"a\", \"n\": Infinity}}}",
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 2, \"note\": null, \"changed\": false, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: form.set by visitor -> form unchanged"
+        ]
+      }
+    }
+  ]
+}

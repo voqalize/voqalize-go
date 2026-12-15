@@ -1,0 +1,155 @@
+{
+  "name": "reenter_on_landed_send",
+  "about": "on_landed calls the Stage back: it sends another move (queued behind the landing one) and reads state; the landing result then sends the queued move.",
+  "topics": [
+    "landing",
+    "policy"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ],
+      "objects": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "go",
+      "class": "navigate",
+      "args": [
+        "path"
+      ],
+      "claims": [
+        "taking you there"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ],
+      "objects": [
+        "beds"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ],
+      "claims": [
+        "adding it to your cart"
+      ]
+    },
+    {
+      "id": "form.fill",
+      "verb": "fill",
+      "class": "reversible",
+      "args": [
+        "field",
+        "value"
+      ]
+    }
+  ],
+  "options": {
+    "on_landed": {
+      "shop.filter": "Done."
+    },
+    "reenter": {
+      "on_landed": [
+        {
+          "send": {
+            "move": "core.page",
+            "args": {
+              "path": "/next"
+            }
+          }
+        }
+      ],
+      "dispatch": [
+        null,
+        {
+          "state": true
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {
+        "move": "shop.filter",
+        "args": {
+          "facet": "a",
+          "value": "1"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"shop.filter\", \"args\": {\"facet\": \"a\", \"value\": \"1\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move shop.filter {'facet': 'a', 'value': '1'} (now)"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "shop.filter",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "on_landed {\"move\": \"shop.filter\", \"call_ref\": \"c1\", \"elapsed_ms\": 0, \"result\": {\"call_ref\": \"c1\", \"move\": \"shop.filter\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}, \"event\": null, \"args\": {\"facet\": \"a\", \"value\": \"1\"}, \"cue_args\": []} -> \"Done.\"",
+          "nested send",
+          "nested return null",
+          "dispatch stage_move {\"call_ref\": \"c2\", \"move\": \"core.page\", \"args\": {\"path\": \"/next\"}, \"when\": \"now\"}",
+          "nested state",
+          "nested return {\"busy\": \"core.page\", \"queued\": null, \"next_deadline_ms\": 25000, \"lines_waiting\": true, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}",
+          "return {\"result\": {\"call_ref\": \"c1\", \"move\": \"shop.filter\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}"
+        ],
+        "log": [
+          "INFO stage: c1 shop.filter -> applied [0 ms acting; sent to answered 0 ms]",
+          "INFO stage: core.page queued behind shop.filter (c1)",
+          "INFO stage: c1 shop.filter landing line 'Done.'",
+          "INFO stage: shop.filter landed; sending the queued core.page",
+          "INFO stage: c2 move core.page {'path': '/next'} (now)"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": \"core.page\", \"queued\": null, \"next_deadline_ms\": 25000, \"lines_waiting\": true, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "take_lines": true,
+      "expect": {
+        "events": [
+          "return [\"Done.\"]"
+        ]
+      }
+    }
+  ]
+}

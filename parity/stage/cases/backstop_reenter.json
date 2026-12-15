@@ -1,0 +1,164 @@
+{
+  "name": "backstop_reenter",
+  "about": "A backstop called while a dispatch re-enters the Stage: the backstop's cues are sent and counted once.",
+  "topics": [
+    "backstop",
+    "cue_streaming"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ],
+      "objects": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "go",
+      "class": "navigate",
+      "args": [
+        "path"
+      ],
+      "claims": [
+        "taking you there"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ],
+      "objects": [
+        "beds"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ],
+      "claims": [
+        "adding it to your cart"
+      ]
+    },
+    {
+      "id": "form.fill",
+      "verb": "fill",
+      "class": "reversible",
+      "args": [
+        "field",
+        "value"
+      ]
+    }
+  ],
+  "options": {
+    "backstop": [
+      {
+        "index": 0,
+        "add": [
+          [
+            "show",
+            [
+              "rooms"
+            ],
+            4
+          ]
+        ]
+      },
+      {
+        "add": [
+          [
+            "filter",
+            [
+              "size",
+              "king"
+            ]
+          ],
+          [
+            "nope",
+            []
+          ]
+        ]
+      }
+    ],
+    "reenter": {
+      "dispatch": [
+        {
+          "running": true
+        },
+        {
+          "send": {
+            "move": "core.page",
+            "args": {
+              "path": "/b"
+            }
+          }
+        }
+      ],
+      "backstop": [
+        {
+          "state": true
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "turn": [
+        [
+          "The rooms are lovely. The beds are king size here."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"The rooms are lovely. The beds are king size here.\"",
+          "backstop {\"sentence\": \"The rooms are lovely.\", \"index\": 0, \"placed\": []} -> [[\"show\", [\"rooms\"], 4]]",
+          "nested state",
+          "nested return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}",
+          "dispatch stage_cue {\"call_ref\": \"c1\", \"move\": \"core.show\", \"verb\": \"show\", \"args\": [\"rooms\"], \"at\": \"rooms are lovely. The beds are king size\", \"before\": 4, \"unit\": 0}",
+          "nested running",
+          "nested return [{\"move\": \"core.show\", \"call_ref\": \"c1\", \"phase\": null, \"elapsed_ms\": 0, \"shown\": false}]",
+          "speak chunk \"The rooms are lovely. The beds are king size here.\"",
+          "in end",
+          "backstop {\"sentence\": \"The beds are king size here.\", \"index\": 1, \"placed\": []} -> [[\"filter\", [\"size\", \"king\"], 0], [\"nope\", [], 0]]",
+          "dispatch stage_cue {\"call_ref\": \"c2\", \"move\": \"shop.filter\", \"verb\": \"filter\", \"args\": [\"size\", \"king\"], \"at\": \"The beds are king size here.\", \"before\": 22, \"unit\": 0}",
+          "nested send",
+          "dispatch stage_move {\"call_ref\": \"c3\", \"move\": \"core.page\", \"args\": {\"path\": \"/b\"}, \"when\": \"now\"}",
+          "nested return \"c3\"",
+          "speak end"
+        ],
+        "log": [
+          "INFO stage: backstop sentence 0: added {show: rooms} at 4 'The rooms are lovely.'",
+          "INFO stage: c1 cue {show: rooms} as core.show ['rooms'] at 'rooms are lovely. The beds are king size' before 4 (backstop) in 'The rooms are lovely.'",
+          "INFO stage: backstop sentence 1: added {filter: size | king} at 0 'The beds are king size here.'",
+          "INFO stage: backstop cue 'nope' is not a move; dropped",
+          "INFO stage: c2 cue {filter: size | king} as shop.filter ['size', 'king'] at 'The beds are king size here.' before 22 (backstop) in 'The beds are king size here.'",
+          "INFO stage: c3 move core.page {'path': '/b'} (now)"
+        ]
+      }
+    },
+    {
+      "running": true,
+      "expect": {
+        "events": [
+          "return [{\"move\": \"core.show\", \"call_ref\": \"c1\", \"phase\": null, \"elapsed_ms\": 0, \"shown\": false}, {\"move\": \"shop.filter\", \"call_ref\": \"c2\", \"phase\": null, \"elapsed_ms\": 0, \"shown\": false}, {\"move\": \"core.page\", \"call_ref\": \"c3\", \"phase\": null, \"elapsed_ms\": 0, \"shown\": false}]"
+        ]
+      }
+    }
+  ]
+}

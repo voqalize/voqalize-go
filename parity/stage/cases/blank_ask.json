@@ -1,0 +1,206 @@
+{
+  "name": "blank_ask",
+  "about": "An ask and a note whose placeholders are all blank: the note is [] and the ask is empty, so the agent has nothing to speak about.",
+  "topics": [
+    "react",
+    "notes"
+  ],
+  "spec": {
+    "stage": 1,
+    "id": "shop",
+    "moves": [
+      {
+        "id": "core.show",
+        "verb": "show",
+        "class": "look",
+        "args": [
+          {
+            "name": "target"
+          }
+        ]
+      }
+    ],
+    "slices": [
+      {
+        "id": "cart",
+        "window": 3,
+        "fields": [
+          {
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "name": "total",
+            "type": "number"
+          },
+          {
+            "name": "open",
+            "type": "boolean"
+          },
+          {
+            "name": "secret",
+            "private": true
+          },
+          {
+            "name": "note",
+            "optional": true
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "fields": [
+              {
+                "name": "name"
+              },
+              {
+                "name": "qty",
+                "type": "integer"
+              },
+              {
+                "name": "pin",
+                "private": true
+              },
+              {
+                "name": "opts",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "size"
+                  },
+                  {
+                    "name": "hid",
+                    "private": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "nums",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "ints",
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "flags",
+            "type": "array",
+            "items": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "ship",
+            "type": "object",
+            "fields": [
+              {
+                "name": "city"
+              },
+              {
+                "name": "zip",
+                "type": "integer",
+                "optional": true
+              },
+              {
+                "name": "geo",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "lat",
+                    "type": "number"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "form",
+        "fields": [
+          {
+            "name": "label"
+          },
+          {
+            "name": "n",
+            "type": "number"
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "cart.changed",
+        "slice": "cart",
+        "op": "merge",
+        "note": "{by} changed the cart: {count}/{total}/{open}/{note}"
+      },
+      {
+        "id": "cart.set",
+        "slice": "cart",
+        "op": "set",
+        "note": "{by} set the cart: {items!s} {ship:} {nums!r} {flags:>30}|{ints:.5}"
+      },
+      {
+        "id": "cart.cleared",
+        "slice": "cart",
+        "op": "clear",
+        "note": "ß {by} cleared"
+      },
+      {
+        "id": "form.changed",
+        "slice": "form",
+        "op": "set",
+        "note": "{label} → {n} by {by!r} {label!a} {label[0]}{{ x }}",
+        "react": "speak",
+        "ask": "Say {label:^9} {n:*<8}"
+      },
+      {
+        "id": "form.blank",
+        "slice": "form",
+        "op": "set",
+        "note": "{label}",
+        "react": "speak",
+        "ask": "{label}"
+      }
+    ]
+  },
+  "mirror": true,
+  "steps": [
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.blank",
+          "data": {
+            "n": 1
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": \"[]\", \"changed\": true, \"ask\": \"\"}}"
+        ],
+        "log": [
+          "INFO stage: form.blank by visitor -> form v1"
+        ]
+      }
+    },
+    {
+      "reaction": true,
+      "expect": {
+        "events": [
+          "return null"
+        ]
+      }
+    }
+  ]
+}
