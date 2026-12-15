@@ -261,7 +261,10 @@ func TestRenderGoNames(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		text := RenderGo(spec, "", "scene.json", "voqalize stage gen scene.json --go moves.go")
+		text, err := RenderGo(spec, "", "scene.json", "voqalize stage gen scene.json --go moves.go")
+		if err != nil {
+			t.Fatal(err)
+		}
 		for _, want := range []string{
 			"// Code generated from scene.json by \"voqalize stage gen\". DO NOT EDIT.\n",
 			"//\tvoqalize stage gen scene.json --go moves.go\n",
@@ -308,7 +311,15 @@ func TestRenderGoCompilesAndRuns(t *testing.T) {
 	var gens []gen
 	add := func(name string, spec *StageSpec) {
 		pkg := "p_" + strings.ReplaceAll(name, "-", "_")
-		gens = append(gens, gen{pkg, RenderGo(spec, pkg, name+".json", "voqalize stage gen "+name+".json --go x.go")})
+		source := name + ".json"
+		if name == "awkward" {
+			source = "\ufeffa\x00b\xffc\xed\xa0\x80.json"
+		}
+		src, err := RenderGo(spec, pkg, source, "voqalize stage gen "+source+" --go x.go")
+		if err != nil {
+			t.Fatal(err)
+		}
+		gens = append(gens, gen{pkg, src})
 	}
 	needsSP(t, func() {
 		for _, name := range fixtureNames(t) {
@@ -319,7 +330,17 @@ func TestRenderGoCompilesAndRuns(t *testing.T) {
 			add(name, spec)
 		}
 		for name, text := range map[string]string{
-			"spec_py":  specSPEC,
+			"spec_py": specSPEC,
+			// What Go refuses even in a comment (a NUL, a BOM) in every
+			// doc, note and value the file writes. (A spec cannot hold a
+			// lone surrogate or bytes that are not UTF-8: LoadSpec refuses
+			// them, as Python does; a source name can, below.)
+			"awkward": `{"stage": 1, "id": "aw", "moves": [{"id": "a.bee", "verb": "bee", "class": "look",
+				"doc": "x\u0000y \ufeffz \ud83d\ude00 \u2028 end", "notes": ["\u0000\ufeff"],
+				"args": [{"name": "t", "doc": "\u0000 \ufeff", "enum": ["\u0000", "\ufeff", "ok"]}],
+				"say": "{bee: \ufeff\u0000}", "claims": ["a\u0000 * b\ufeff"], "objects": ["x\ufeffy"]}],
+				"slices": [{"id": "s", "doc": "\ufeffbom \u0000", "fields": [{"name": "f", "doc": "\u0000"}]}],
+				"events": [{"id": "s.c", "slice": "s", "note": "\ufeff{by}\u0000"}]}`,
 			"keywords": `{"stage": 1, "id": "kw", "moves": [{"id": "k.go", "verb": "go", "class": "navigate", "args": [{"name": "from"}, {"name": "type", "enum": ["func", "map"]}, {"name": "func", "optional": true}], "say": "{go: From | Type}"}]}`,
 		} {
 			spec, err := LoadSpec([]byte(text))
@@ -412,5 +433,21 @@ func main() {
 	}
 	if out := run("run", "."); strings.TrimSpace(out) != "ok" {
 		t.Fatalf("generated files: %s", out)
+	}
+}
+
+// A package name gofmt cannot read is an error, not an unformatted file.
+func TestRenderGoRefusesAPackageThatIsNotAnIdentifier(t *testing.T) {
+	spec, err := LoadSpec([]byte(`{"stage": 1, "id": "shop"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pkg := range []string{"1x", "func", "a-b"} {
+		if src, err := RenderGo(spec, pkg, "s.json", "voqalize stage gen s.json --go x.go"); err == nil {
+			t.Errorf("package %q: no error:\n%s", pkg, src)
+		}
+	}
+	if _, err := RenderGo(spec, "", "s.json", "c"); err != nil {
+		t.Fatal(err)
 	}
 }

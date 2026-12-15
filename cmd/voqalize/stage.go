@@ -483,7 +483,12 @@ func stageGen(f *stageGenFlags, stderr io.Writer) int {
 	moves := tally(len(spec.Moves), "move")
 	files := []struct{ out, text, what string }{}
 	if f.goOut != "" {
-		files = append(files, struct{ out, text, what string }{f.goOut, stage.RenderGo(spec, f.goPackage, f.spec, command), moves})
+		text, err := stage.RenderGo(spec, f.goPackage, f.spec, command)
+		if err != nil {
+			fmt.Fprintf(stderr, "voqalize stage gen: %v\n", err)
+			return 1
+		}
+		files = append(files, struct{ out, text, what string }{f.goOut, text, moves})
 	}
 	if f.ts != "" {
 		files = append(files, struct{ out, text, what string }{f.ts, stage.RenderTypeScript(spec, f.spec, command), moves})

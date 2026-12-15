@@ -87,15 +87,16 @@ func RenderPrompt(spec *StageSpec) string {
 // MoveSet, the prompt's lines, the spec itself and its hash, formatted as
 // gofmt formats it. source names the spec file and command the command that
 // regenerates it, for the file's "Code generated ... DO NOT EDIT." header.
-func RenderGo(spec *StageSpec, pkg, source, command string) string {
+// It fails only when the file is not Go gofmt can read: pkg not an
+// identifier (a spec's id always is one).
+func RenderGo(spec *StageSpec, pkg, source, command string) (string, error) {
 	g := newGoGen(spec, pkg, source, command)
 	g.file()
-	src := []byte(g.b.String())
-	if out, err := format.Source(src); err == nil {
-		return string(out)
+	out, err := format.Source([]byte(g.b.String()))
+	if err != nil {
+		return "", fmt.Errorf("voqalize: stage: the Go file for %s is not Go: %w", spec.ID, err)
 	}
-	return string(src) // never: the tests compile every fixture's output
-
+	return string(out), nil
 }
 
 // ─── The page's half ─────────────────────────────────────────────────────────
@@ -243,17 +244,52 @@ func (g *goGen) p(format string, args ...any) {
 	g.b.WriteByte('\n')
 }
 
-// comment writes text as // lines at indent, a line per line of text.
+// comment writes text as // lines at indent, a line per line of text,
+// with what Go refuses even in a comment written as an escape
+// (commentSafe).
 func (g *goGen) comment(indent, text string) {
 	text = strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n")
 	for _, line := range strings.Split(strings.TrimSpace(text), "\n") {
-		line = strings.TrimRightFunc(line, unicode.IsSpace)
+		line = commentSafe(strings.TrimRightFunc(line, unicode.IsSpace))
 		if line == "" {
 			g.p("%s//", indent)
 		} else {
 			g.p("%s// %s", indent, line)
 		}
 	}
+}
+
+// commentSafe is text a Go comment can hold: the compiler refuses a NUL, a
+// byte order mark after the file's start and bytes that are not UTF-8
+// anywhere in a file, comments included, so each is written as an escape:
+// \x00, \ufeff, a lone surrogate (kept as WTF-8, as Python keeps it) as
+// \udXXX, any other such byte as \xNN.
+func commentSafe(s string) string {
+	if utf8.ValidString(s) && !strings.ContainsAny(s, "\x00\ufeff") {
+		return s
+	}
+	var b strings.Builder
+	for i := 0; i < len(s); {
+		r, n := utf8.DecodeRuneInString(s[i:])
+		switch {
+		case r == 0:
+			b.WriteString(`\x00`)
+		case r == '\ufeff':
+			b.WriteString(`\ufeff`)
+		case r == utf8.RuneError && n == 1:
+			if s[i] == 0xED && i+2 < len(s) && s[i+1]&0xE0 == 0xA0 && s[i+2]&0xC0 == 0x80 {
+				sur := rune(s[i]&0x0F)<<12 | rune(s[i+1]&0x3F)<<6 | rune(s[i+2]&0x3F)
+				fmt.Fprintf(&b, `\u%04x`, sur)
+				n = 3
+			} else {
+				fmt.Fprintf(&b, `\x%02x`, s[i])
+			}
+		default:
+			b.WriteString(s[i : i+n])
+		}
+		i += n
+	}
+	return b.String()
 }
 
 // moveNames is Python's _names: each move's name in generated code.
@@ -305,7 +341,7 @@ func valueName(v string) string {
 
 // goString is s as a Go string literal: raw when it can be.
 func goString(s string) string {
-	if utf8.ValidString(s) && !strings.ContainsAny(s, "`\r\ufeff") {
+	if utf8.ValidString(s) && !strings.ContainsAny(s, "`\r\ufeff\x00") {
 		return "`" + s + "`"
 	}
 	return strconv.Quote(s)
@@ -586,5 +622,5 @@ func lowerFirst(s string) string {
 
 // oneLine is s with its line breaks as spaces, for a // comment.
 func oneLine(s string) string {
-	return strings.Join(strings.FieldsFunc(s, func(r rune) bool { return r == '\n' || r == '\r' }), " ")
+	return commentSafe(strings.Join(strings.FieldsFunc(s, func(r rune) bool { return r == '\n' || r == '\r' }), " "))
 }

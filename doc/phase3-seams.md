@@ -304,7 +304,10 @@ repr(str) for every builder's `{!r}`.
   `*stage.MoveSet`); `PromptLines []string`; for slices, a `SliceID` type
   with its constants and a `ReadRequest` struct. gofmt-formatted (run
   `go/format` on the output). A Go keyword is never a problem (fields are
-  exported), so RenderGo cannot fail. Add a test that compiles the output of
+  exported). Text Go refuses even in a comment (NUL, a BOM, bytes that are
+  not UTF-8) is written as an escape. RenderGo returns an error when
+  `go/format` cannot read the file (a `--go-package` that is not an
+  identifier), never an unformatted file. Add a test that compiles the output of
   every fixture (`go vet` on a temp module, or `go/types` with the stage
   package importer).
 - `CheckSpec(spec, budget)` with Python's order and messages; `_guard` uses
