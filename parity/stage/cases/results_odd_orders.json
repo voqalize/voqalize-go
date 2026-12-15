@@ -1,0 +1,438 @@
+{
+  "name": "results_odd_orders",
+  "about": "Results arrive out of order, twice, for another move id, after abandon and after expire; each move gets one final result and at most one late correction.",
+  "topics": [
+    "late",
+    "abandon",
+    "result_timeouts"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ],
+      "objects": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "go",
+      "class": "navigate",
+      "args": [
+        "path"
+      ],
+      "claims": [
+        "taking you there"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ],
+      "objects": [
+        "beds"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ],
+      "claims": [
+        "adding it to your cart"
+      ]
+    },
+    {
+      "id": "form.fill",
+      "verb": "fill",
+      "class": "reversible",
+      "args": [
+        "field",
+        "value"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "1"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.show\", \"args\": {\"target\": \"1\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.show {'target': '1'} (now)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "2"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c2\", \"move\": \"core.show\", \"args\": {\"target\": \"2\"}, \"when\": \"now\"}",
+          "return \"c2\""
+        ],
+        "log": [
+          "INFO stage: c2 move core.show {'target': '2'} (now)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "3"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c3\", \"move\": \"core.show\", \"args\": {\"target\": \"3\"}, \"when\": \"now\"}",
+          "return \"c3\""
+        ],
+        "log": [
+          "INFO stage: c3 move core.show {'target': '3'} (now)"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c3",
+          "move": "core.show",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return {\"result\": {\"call_ref\": \"c3\", \"move\": \"core.show\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}"
+        ],
+        "log": [
+          "INFO stage: c3 core.show -> applied [0 ms acting; sent to answered 0 ms]"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c3",
+          "move": "core.show",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: result for c3 (core.show) after it was answered; ignored"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.page",
+          "outcome": "partial",
+          "detail": "half"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return {\"result\": {\"call_ref\": \"c1\", \"move\": \"core.show\", \"outcome\": \"partial\", \"detail\": \"half\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}"
+        ],
+        "log": [
+          "INFO stage: c1 answered as core.page, minted for core.show",
+          "INFO stage: c1 core.show -> partial: half [0 ms acting; sent to answered 0 ms]"
+        ]
+      }
+    },
+    {
+      "abandon": {
+        "call_ref": "c2",
+        "detail": "runner gave up"
+      },
+      "expect": {
+        "events": [
+          "return {\"call_ref\": \"c2\", \"move\": \"core.show\", \"outcome\": \"unknown\", \"detail\": \"runner gave up\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}"
+        ],
+        "log": [
+          "WARNING stage: c2 core.show abandoned (last phase none); unknown"
+        ]
+      }
+    },
+    {
+      "abandon": {
+        "call_ref": "c2"
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ],
+        "log": [
+          "INFO stage: abandon c2: not in flight; nothing to do"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c2",
+          "move": "core.show",
+          "outcome": "applied",
+          "ms": 40
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return {\"result\": {\"call_ref\": \"c2\", \"move\": \"core.show\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 40, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": true}}"
+        ],
+        "log": [
+          "INFO stage: c2 core.show -> applied (late) [40 ms acting]"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c2",
+          "move": "core.show",
+          "outcome": "failed"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: result for c2 (core.show) after it was answered; ignored"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c9",
+          "move": "core.show",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: result for c9 (core.show) unknown; ignored"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "4"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c4\", \"move\": \"core.show\", \"args\": {\"target\": \"4\"}, \"when\": \"now\"}",
+          "return \"c4\""
+        ],
+        "log": [
+          "INFO stage: c4 move core.show {'target': '4'} (now)"
+        ]
+      }
+    },
+    {
+      "advance_ms": 10000,
+      "expect": {}
+    },
+    {
+      "expire": true,
+      "expect": {
+        "events": [
+          "return [{\"call_ref\": \"c4\", \"move\": \"core.show\", \"outcome\": \"unknown\", \"detail\": \"the page did not answer in time\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}]"
+        ],
+        "log": [
+          "WARNING stage: c4 core.show never answered (last phase none); unknown"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c4",
+          "move": "core.show",
+          "outcome": "unknown",
+          "moved": true
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return {\"result\": {\"call_ref\": \"c4\", \"move\": \"core.show\", \"outcome\": \"unknown\", \"detail\": null, \"refused\": [], \"moved\": true, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": true}}"
+        ],
+        "log": [
+          "INFO stage: c4 core.show moved on, after it expired"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c4",
+          "move": "core.show",
+          "outcome": "undone",
+          "detail": "",
+          "ms": 1
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return {\"result\": {\"call_ref\": \"c4\", \"move\": \"core.show\", \"outcome\": \"undone\", \"detail\": \"\", \"refused\": [], \"moved\": false, \"ms\": 1, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": true}}"
+        ],
+        "log": [
+          "INFO stage: c4 core.show -> undone (late) [1 ms acting]"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c4",
+          "move": "core.show",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: result for c4 (core.show) after it was answered; ignored"
+        ]
+      }
+    },
+    {
+      "advance_ms": 60000,
+      "expect": {}
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c4",
+          "move": "core.show",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: result for c4 (core.show) after it was answered; ignored"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c2",
+          "move": "core.show",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: result for c2 (core.show) unknown; ignored"
+        ]
+      }
+    },
+    {
+      "advance_ms": 125,
+      "expect": {}
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c2",
+          "move": "core.show",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: result for c2 (core.show) unknown; ignored"
+        ]
+      }
+    },
+    {
+      "move_of": "c2",
+      "expect": {
+        "events": [
+          "return \"core.show\""
+        ]
+      }
+    },
+    {
+      "move_of": "c99",
+      "expect": {
+        "events": [
+          "return null"
+        ]
+      }
+    }
+  ]
+}

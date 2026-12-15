@@ -1,0 +1,80 @@
+{
+  "name": "send_duplicate_arg",
+  "about": "Tool arguments naming one argument twice keep its first place and its last value (Python's dict(pairs); Go's ToolArgs with the name repeated).",
+  "topics": [
+    "move_classes"
+  ],
+  "moves": [
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "send": {
+        "move": "cart.add",
+        "args": [
+          [
+            "product",
+            "a"
+          ],
+          [
+            "qty",
+            1
+          ],
+          [
+            "product",
+            "b"
+          ]
+        ]
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"cart.add\", \"args\": {\"product\": \"b\", \"qty\": 1}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move cart.add {'product': 'b', 'qty': 1} (now)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "cart.add",
+        "args": [
+          [
+            "qty",
+            2
+          ],
+          [
+            "qty",
+            3
+          ],
+          [
+            "product",
+            "c"
+          ],
+          [
+            "qty",
+            4
+          ]
+        ],
+        "queue": false
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c2\", \"move\": \"cart.add\", \"args\": {\"qty\": 4, \"product\": \"c\"}, \"when\": \"now\"}",
+          "return \"c2\""
+        ],
+        "log": [
+          "INFO stage: c2 move cart.add {'qty': 4, 'product': 'c'} (now)"
+        ]
+      }
+    }
+  ]
+}

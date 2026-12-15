@@ -1,0 +1,185 @@
+{
+  "name": "reenter_fits",
+  "about": "fits calls the Stage back: it answers the candidate it is asked about, which is then landed all the same as a finished move.",
+  "topics": [
+    "landing",
+    "late"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ],
+      "objects": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "go",
+      "class": "navigate",
+      "args": [
+        "path"
+      ],
+      "claims": [
+        "taking you there"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ],
+      "objects": [
+        "beds"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ],
+      "claims": [
+        "adding it to your cart"
+      ]
+    },
+    {
+      "id": "form.fill",
+      "verb": "fill",
+      "class": "reversible",
+      "args": [
+        "field",
+        "value"
+      ]
+    }
+  ],
+  "options": {
+    "on_landed": {
+      "shop.filter": "There."
+    },
+    "reenter": {
+      "fits": [
+        {
+          "page": {
+            "event": "stage_result",
+            "payload": {
+              "call_ref": "c1",
+              "move": "shop.filter",
+              "outcome": "failed"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {
+        "move": "shop.filter",
+        "args": {
+          "facet": "a",
+          "value": "1"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"shop.filter\", \"args\": {\"facet\": \"a\", \"value\": \"1\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move shop.filter {'facet': 'a', 'value': '1'} (now)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "shop.filter",
+        "args": {
+          "facet": "a",
+          "value": "2"
+        }
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ],
+        "log": [
+          "INFO stage: shop.filter queued behind shop.filter (c1)"
+        ]
+      }
+    },
+    {
+      "landed": {
+        "moves": [
+          "shop.filter"
+        ],
+        "event": "e",
+        "fits": [
+          "c1"
+        ]
+      },
+      "expect": {
+        "events": [
+          "fits {\"move\": \"shop.filter\", \"call_ref\": \"c1\", \"elapsed_ms\": 0, \"result\": null, \"event\": \"e\", \"args\": {\"facet\": \"a\", \"value\": \"1\"}, \"cue_args\": []} -> true",
+          "nested page",
+          "parsed stage_result",
+          "nested return {\"result\": {\"call_ref\": \"c1\", \"move\": \"shop.filter\", \"outcome\": \"failed\", \"detail\": \"so shop.filter, asked for while it ran, was not sent\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}",
+          "on_landed {\"move\": \"shop.filter\", \"call_ref\": \"c1\", \"elapsed_ms\": 0, \"result\": null, \"event\": \"e\", \"args\": {\"facet\": \"a\", \"value\": \"1\"}, \"cue_args\": []} -> \"There.\"",
+          "return \"There.\""
+        ],
+        "log": [
+          "INFO stage: c1 shop.filter -> failed [0 ms acting; sent to answered 0 ms]",
+          "INFO stage: shop.filter did not land; the queued shop.filter is dropped",
+          "INFO stage: c1 shop.filter shown on the page at 0 ms (str)",
+          "INFO stage: c1 shop.filter landing line 'There.'"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": true, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "shown": "c1",
+      "expect": {
+        "events": [
+          "return true"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "shop.filter",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: result for c1 (shop.filter) after it was answered; ignored"
+        ]
+      }
+    }
+  ]
+}

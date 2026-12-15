@@ -1,0 +1,266 @@
+{
+  "name": "lone_surrogates",
+  "about": "A lone surrogate in a page's strings (event data, hello runtime, result detail) and in a tool argument: kept and written back as Python keeps it.",
+  "topics": [
+    "mirror",
+    "notes",
+    "hello",
+    "move_classes"
+  ],
+  "spec": {
+    "stage": 1,
+    "id": "shop",
+    "moves": [
+      {
+        "id": "core.show",
+        "verb": "show",
+        "class": "look",
+        "args": [
+          {
+            "name": "target"
+          }
+        ]
+      }
+    ],
+    "slices": [
+      {
+        "id": "cart",
+        "window": 3,
+        "fields": [
+          {
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "name": "total",
+            "type": "number"
+          },
+          {
+            "name": "open",
+            "type": "boolean"
+          },
+          {
+            "name": "secret",
+            "private": true
+          },
+          {
+            "name": "note",
+            "optional": true
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "fields": [
+              {
+                "name": "name"
+              },
+              {
+                "name": "qty",
+                "type": "integer"
+              },
+              {
+                "name": "pin",
+                "private": true
+              },
+              {
+                "name": "opts",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "size"
+                  },
+                  {
+                    "name": "hid",
+                    "private": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "nums",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "ints",
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "flags",
+            "type": "array",
+            "items": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "ship",
+            "type": "object",
+            "fields": [
+              {
+                "name": "city"
+              },
+              {
+                "name": "zip",
+                "type": "integer",
+                "optional": true
+              },
+              {
+                "name": "geo",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "lat",
+                    "type": "number"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "form",
+        "fields": [
+          {
+            "name": "label"
+          },
+          {
+            "name": "n",
+            "type": "number"
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "cart.changed",
+        "slice": "cart",
+        "op": "merge",
+        "note": "{by} changed the cart: {count}/{total}/{open}/{note}"
+      },
+      {
+        "id": "cart.set",
+        "slice": "cart",
+        "op": "set",
+        "note": "{by} set the cart: {items!s} {ship:} {nums!r} {flags:>30}|{ints:.5}"
+      },
+      {
+        "id": "cart.cleared",
+        "slice": "cart",
+        "op": "clear",
+        "note": "ß {by} cleared"
+      },
+      {
+        "id": "form.changed",
+        "slice": "form",
+        "op": "set",
+        "note": "{label} → {n} by {by!r} {label!a} {label[0]}{{ x }}",
+        "react": "speak",
+        "ask": "Say {label:^9} {n:*<8}"
+      }
+    ]
+  },
+  "mirror": true,
+  "steps": [
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.changed",
+          "data": {
+            "label": "a\ud800b",
+            "n": 1
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": \"[A\\ud800b \\u2192 1 by 'The visitor' 'a\\\\ud800b' a{ x }]\", \"changed\": true, \"ask\": \"Say    a\\ud800b    1*******\"}}"
+        ],
+        "log": [
+          "INFO stage: form.changed by visitor -> form v1",
+          "INFO stage: form.changed by the visitor; the agent may speak: 'Say    a\\ud800b    1*******'"
+        ]
+      }
+    },
+    {
+      "mirror": "form",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"cart\", \"form\"], \"version\": 1, \"value\": \"{\\\"label\\\": \\\"a\\\\ud800b\\\", \\\"n\\\": 1}\", \"read\": \"The form, as the page last reported it (version 1):\\nlabel: a\\ud800b\\nn: 1\"}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_hello",
+        "payload": {
+          "runtime": "r\ud800",
+          "contract": 1,
+          "url": "u\ud800"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_hello",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: hello from r\ud800 at u\ud800"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "t\ud800"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.show\", \"args\": {\"target\": \"t\\ud800\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.show {'target': 't\\ud800'} (now)"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.show",
+          "outcome": "applied",
+          "detail": "d\ud800"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return {\"result\": {\"call_ref\": \"c1\", \"move\": \"core.show\", \"outcome\": \"applied\", \"detail\": \"d\\ud800\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}"
+        ],
+        "log": [
+          "INFO stage: c1 core.show -> applied: d\ud800 [0 ms acting; sent to answered 0 ms]"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": false, \"hello\": {\"runtime\": \"r\\ud800\", \"contract\": 1, \"url\": \"u\\ud800\", \"title\": \"\"}, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    }
+  ]
+}

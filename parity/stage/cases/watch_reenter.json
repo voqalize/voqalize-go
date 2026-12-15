@@ -1,0 +1,166 @@
+{
+  "name": "watch_reenter",
+  "about": "Watch hands each expired move to on_expired, which sends another; watch then sleeps to the new deadline; a zero-length wait when due now.",
+  "topics": [
+    "watch",
+    "result_timeouts"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ],
+      "objects": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "go",
+      "class": "navigate",
+      "args": [
+        "path"
+      ],
+      "claims": [
+        "taking you there"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ],
+      "objects": [
+        "beds"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ],
+      "claims": [
+        "adding it to your cart"
+      ]
+    },
+    {
+      "id": "form.fill",
+      "verb": "fill",
+      "class": "reversible",
+      "args": [
+        "field",
+        "value"
+      ]
+    }
+  ],
+  "options": {
+    "result_timeout_ms": 1000,
+    "reenter": {
+      "on_expired": [
+        {
+          "send": {
+            "move": "core.show",
+            "args": {
+              "target": "c"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "a"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.show\", \"args\": {\"target\": \"a\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.show {'target': 'a'} (now)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "b"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c2\", \"move\": \"core.show\", \"args\": {\"target\": \"b\"}, \"when\": \"now\"}",
+          "return \"c2\""
+        ],
+        "log": [
+          "INFO stage: c2 move core.show {'target': 'b'} (now)"
+        ]
+      }
+    },
+    {
+      "advance_ms": 10000,
+      "expect": {}
+    },
+    {
+      "watch": {
+        "sleeps": 3,
+        "poll_ms": 5000
+      },
+      "expect": {
+        "events": [
+          "sleep 0",
+          "expired {\"call_ref\": \"c1\", \"move\": \"core.show\", \"outcome\": \"unknown\", \"detail\": \"the page did not answer in time\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}",
+          "nested send",
+          "dispatch stage_move {\"call_ref\": \"c3\", \"move\": \"core.show\", \"args\": {\"target\": \"c\"}, \"when\": \"now\"}",
+          "nested return \"c3\"",
+          "expired {\"call_ref\": \"c2\", \"move\": \"core.show\", \"outcome\": \"unknown\", \"detail\": \"the page did not answer in time\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}",
+          "sleep 1000",
+          "expired {\"call_ref\": \"c3\", \"move\": \"core.show\", \"outcome\": \"unknown\", \"detail\": \"the page did not answer in time\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}",
+          "sleep 5000"
+        ],
+        "log": [
+          "WARNING stage: c1 core.show never answered (last phase none); unknown",
+          "WARNING stage: c2 core.show never answered (last phase none); unknown",
+          "INFO stage: c3 move core.show {'target': 'c'} (now)",
+          "WARNING stage: c3 core.show never answered (last phase none); unknown"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 1000, \"navigate\": 1000, \"reversible\": 1000, \"confirmed\": 1000}}"
+        ]
+      }
+    },
+    {
+      "watch": {
+        "sleeps": 2
+      },
+      "expect": {
+        "events": [
+          "sleep 250",
+          "sleep 250"
+        ]
+      }
+    }
+  ]
+}

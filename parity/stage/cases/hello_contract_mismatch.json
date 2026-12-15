@@ -1,0 +1,99 @@
+{
+  "name": "hello_contract_mismatch",
+  "about": "A hello whose contract is not this brain's warns, older (0, -1) as well as newer (2); this brain's own contract (1) does not.",
+  "topics": [
+    "hello"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "page": {
+        "event": "stage_hello",
+        "payload": {
+          "runtime": "old",
+          "contract": 0
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_hello",
+          "return null"
+        ],
+        "log": [
+          "WARNING stage: the page runs contract 0 (old), this brain 1"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_hello",
+        "payload": {
+          "runtime": "older",
+          "contract": -1
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_hello",
+          "return null"
+        ],
+        "log": [
+          "WARNING stage: the page runs contract -1 (older), this brain 1"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_hello",
+        "payload": {
+          "runtime": "same",
+          "contract": 1
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_hello",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: hello from same at "
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_hello",
+        "payload": {
+          "runtime": "new",
+          "contract": 2
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_hello",
+          "return null"
+        ],
+        "log": [
+          "WARNING stage: the page runs contract 2 (new), this brain 1"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": false, \"hello\": {\"runtime\": \"new\", \"contract\": 2, \"url\": \"\", \"title\": \"\"}, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,202 @@
+{
+  "name": "holding_ties",
+  "about": "Moves sent at the same instant: running and holding keep send order; a shown move is never held; after_ms zero holds at once.",
+  "topics": [
+    "holding",
+    "landing"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ],
+      "objects": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "go",
+      "class": "navigate",
+      "args": [
+        "path"
+      ],
+      "claims": [
+        "taking you there"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ],
+      "objects": [
+        "beds"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ],
+      "claims": [
+        "adding it to your cart"
+      ]
+    },
+    {
+      "id": "form.fill",
+      "verb": "fill",
+      "class": "reversible",
+      "args": [
+        "field",
+        "value"
+      ]
+    }
+  ],
+  "options": {
+    "on_landed": {
+      "form.fill": "ok"
+    }
+  },
+  "steps": [
+    {
+      "send": {
+        "move": "cart.add",
+        "args": {
+          "product": "a"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"cart.add\", \"args\": {\"product\": \"a\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move cart.add {'product': 'a'} (now)"
+        ]
+      }
+    },
+    {
+      "cue": {
+        "verb": "fill",
+        "args": [
+          "a"
+        ],
+        "at": "x"
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_cue {\"call_ref\": \"c2\", \"move\": \"form.fill\", \"verb\": \"fill\", \"args\": [\"a\"], \"at\": \"x\", \"before\": 0, \"unit\": 0}",
+          "return \"c2\""
+        ],
+        "log": [
+          "INFO stage: c2 cue {fill: a} as form.fill ['a'] at 'x' before 0 in ''"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "form.fill",
+        "args": {
+          "field": "b"
+        },
+        "queue": false
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c3\", \"move\": \"form.fill\", \"args\": {\"field\": \"b\"}, \"when\": \"now\"}",
+          "return \"c3\""
+        ],
+        "log": [
+          "INFO stage: c3 move form.fill {'field': 'b'} (now)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "shop.filter",
+        "args": {
+          "facet": "z"
+        },
+        "queue": false
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c4\", \"move\": \"shop.filter\", \"args\": {\"facet\": \"z\"}, \"when\": \"now\"}",
+          "return \"c4\""
+        ],
+        "log": [
+          "INFO stage: c4 move shop.filter {'facet': 'z'} (now)"
+        ]
+      }
+    },
+    {
+      "holding": {
+        "after_ms": 0
+      },
+      "expect": {
+        "events": [
+          "return [{\"move\": \"cart.add\", \"call_ref\": \"c1\", \"phase\": null, \"elapsed_ms\": 0, \"shown\": false}, {\"move\": \"form.fill\", \"call_ref\": \"c2\", \"phase\": null, \"elapsed_ms\": 0, \"shown\": false}, {\"move\": \"form.fill\", \"call_ref\": \"c3\", \"phase\": null, \"elapsed_ms\": 0, \"shown\": false}, {\"move\": \"shop.filter\", \"call_ref\": \"c4\", \"phase\": null, \"elapsed_ms\": 0, \"shown\": false}]"
+        ]
+      }
+    },
+    {
+      "landed": {
+        "moves": [
+          "shop.filter",
+          "form.fill"
+        ],
+        "event": null
+      },
+      "expect": {
+        "events": [
+          "on_landed {\"move\": \"form.fill\", \"call_ref\": \"c2\", \"elapsed_ms\": 0, \"result\": null, \"event\": null, \"args\": null, \"cue_args\": [\"a\"]} -> \"ok\"",
+          "return \"ok\""
+        ],
+        "log": [
+          "INFO stage: c2 form.fill shown on the page at 0 ms (NoneType)",
+          "INFO stage: c2 form.fill landing line 'ok'"
+        ]
+      }
+    },
+    {
+      "advance_ms": 6000,
+      "expect": {}
+    },
+    {
+      "holding": {},
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    },
+    {
+      "holding": {},
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    },
+    {
+      "running": true,
+      "expect": {
+        "events": [
+          "return [{\"move\": \"cart.add\", \"call_ref\": \"c1\", \"phase\": null, \"elapsed_ms\": 6000, \"shown\": false}, {\"move\": \"form.fill\", \"call_ref\": \"c2\", \"phase\": null, \"elapsed_ms\": 6000, \"shown\": true}, {\"move\": \"form.fill\", \"call_ref\": \"c3\", \"phase\": null, \"elapsed_ms\": 6000, \"shown\": false}, {\"move\": \"shop.filter\", \"call_ref\": \"c4\", \"phase\": null, \"elapsed_ms\": 6000, \"shown\": false}]"
+        ]
+      }
+    }
+  ]
+}

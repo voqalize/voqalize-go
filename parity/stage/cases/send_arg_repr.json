@@ -1,0 +1,173 @@
+{
+  "name": "send_arg_repr",
+  "about": "Tool arguments of every awkward value travel and log as Python writes them: floats in repr, exponents, negative zero, big ints, quotes and unicode in keys and values, duplicate keys.",
+  "topics": [
+    "move_classes"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ],
+      "objects": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "go",
+      "class": "navigate",
+      "args": [
+        "path"
+      ],
+      "claims": [
+        "taking you there"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ],
+      "objects": [
+        "beds"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ],
+      "claims": [
+        "adding it to your cart"
+      ]
+    },
+    {
+      "id": "form.fill",
+      "verb": "fill",
+      "class": "reversible",
+      "args": [
+        "field",
+        "value"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "a": 1e+16,
+          "b": 1e-05,
+          "c": -0.0,
+          "d": 123456789012345678,
+          "e": 1.5e+300,
+          "f": 0.1,
+          "g": 100.0,
+          "h": -7
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.show\", \"args\": {\"a\": 1e+16, \"b\": 1e-05, \"c\": -0.0, \"d\": 123456789012345678, \"e\": 1.5e+300, \"f\": 0.1, \"g\": 100.0, \"h\": -7}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.show {'a': 1e+16, 'b': 1e-05, 'c': -0.0, 'd': 123456789012345678, 'e': 1.5e+300, 'f': 0.1, 'g': 100.0, 'h': -7} (now)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "it's": "\"quoted\" 'both'",
+          "ключ": "значение",
+          "emoji": "😀​",
+          "nl": "a\nb\tc\\",
+          "ctl": "\u0001"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c2\", \"move\": \"core.show\", \"args\": {\"it's\": \"\\\"quoted\\\" 'both'\", \"\\u043a\\u043b\\u044e\\u0447\": \"\\u0437\\u043d\\u0430\\u0447\\u0435\\u043d\\u0438\\u0435\", \"emoji\": \"\\ud83d\\ude00\\u200b\", \"nl\": \"a\\nb\\tc\\\\\", \"ctl\": \"\\u0001\\u007f\\u0085\"}, \"when\": \"now\"}",
+          "return \"c2\""
+        ],
+        "log": [
+          "INFO stage: c2 move core.show {\"it's\": '\"quoted\" \\'both\\'', 'ключ': 'значение', 'emoji': '😀\\u200b', 'nl': 'a\\nb\\tc\\\\', 'ctl': '\\x01\\x7f\\x85'} (now)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "lst": [
+            "x",
+            "ü",
+            "'"
+          ],
+          "empty": [],
+          "t": true,
+          "f": false,
+          "n": null
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c3\", \"move\": \"core.show\", \"args\": {\"lst\": [\"x\", \"\\u00fc\", \"'\"], \"empty\": [], \"t\": true, \"f\": false, \"n\": null}, \"when\": \"now\"}",
+          "return \"c3\""
+        ],
+        "log": [
+          "INFO stage: c3 move core.show {'lst': ['x', 'ü', \"'\"], 'empty': [], 't': True, 'f': False, 'n': None} (now)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "k": 2,
+          "z": 0
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c4\", \"move\": \"core.show\", \"args\": {\"k\": 2, \"z\": 0}, \"when\": \"now\"}",
+          "return \"c4\""
+        ],
+        "log": [
+          "INFO stage: c4 move core.show {'k': 2, 'z': 0} (now)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "big": 12345678901234567890
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c5\", \"move\": \"core.show\", \"args\": {\"big\": 12345678901234567890}, \"when\": \"now\"}",
+          "return \"c5\""
+        ],
+        "log": [
+          "INFO stage: c5 move core.show {'big': 12345678901234567890} (now)"
+        ]
+      }
+    }
+  ]
+}

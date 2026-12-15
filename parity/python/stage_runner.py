@@ -23,6 +23,7 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -53,6 +54,7 @@ from voqalize.sdk.stage import (  # noqa: E402
     StageResult,
     landed_ask,
     load_spec,
+    match_label,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -60,7 +62,7 @@ CASES_DIR = ROOT / "parity" / "stage" / "cases"
 RESULTS = ROOT / "parity" / "stage" / "results" / "python.json"
 SOURCE_FILE = ROOT / "parity" / "PIN"
 
-#: The fake clock starts here (seconds); every reading is START + ms / 1000.
+#: The fake clock starts here (seconds); every reading is START + us / 1e6.
 START_S = 1000.0
 CLASSES = ("look", "navigate", "reversible", "confirmed")
 
@@ -75,11 +77,14 @@ def ms(seconds: float) -> int:
 
 
 class Clock:
+    """Counts whole microseconds: a step on the 125 ms grid reads exactly
+    (``advance_us`` steps off the grid are for rounding cases only)."""
+
     def __init__(self) -> None:
-        self.ms = 0
+        self.us = 0
 
     def __call__(self) -> float:
-        return START_S + self.ms / 1000
+        return START_S + self.us / 1_000_000
 
 
 class Stop(Exception):
@@ -182,6 +187,8 @@ class Run:
         opts = case.get("options", {})
         self.fail_on = set(opts.get("dispatch_fails", []))
         self.landed_lines = opts.get("on_landed")
+        # Callbacks that call the Stage back: per callback, one step per call.
+        self.reenter = {k: list(v) for k, v in opts.get("reenter", {}).items()}
         if "spec" in case:
             spec = load_spec(json.dumps(case["spec"]))
             moves = spec.move_set()
@@ -204,7 +211,12 @@ class Run:
         if "result_timeout_ms" in opts:
             kw["result_timeout_s"] = opts["result_timeout_ms"] / 1000
         if "result_timeouts_ms" in opts:
-            kw["result_timeout_s"] = {MoveClass(k): v / 1000 for k, v in opts["result_timeouts_ms"].items()}
+            by_class = {MoveClass(k): v / 1000 for k, v in opts["result_timeouts_ms"].items()}
+            if "result_timeout_ms" in opts:
+                # Both (Go sets ResultTimeout and ResultTimeouts): Python's
+                # one mapping, every class at the one number, then the map.
+                by_class = {MoveClass(c): opts["result_timeout_ms"] / 1000 for c in CLASSES} | by_class
+            kw["result_timeout_s"] = by_class
         if "resolve" in opts:
             kw["resolve"] = self.resolve
         if "backstop" in opts:
@@ -227,6 +239,7 @@ class Run:
     def dispatch(self, action: Any) -> None:
         self.dispatches += 1
         self.events.append(f"dispatch {type(action).__voqal_action__} {dumps(action.to_payload())}")
+        self.nested("dispatch")
         if self.dispatches in self.fail_on:
             raise RuntimeError("dispatch failed")
 
@@ -241,6 +254,7 @@ class Run:
             out = [a.upper() for a in args] if to == "upper" else (None if to is None else list(to))
             break
         self.events.append(f"resolve {dumps({'move': move.id, 'args': args})} -> {dumps(out)}")
+        self.nested("resolve")
         return out
 
     def backstop(self, sentence: str, index: int, placed: Any) -> list[Any]:
@@ -260,28 +274,58 @@ class Run:
         self.events.append(
             f"backstop {dumps(shown)} -> {dumps([[c[0], c[1], c[2] if len(c) > 2 else 0] for c in got])}"
         )
+        self.nested("backstop")
         return [tuple(c) for c in got]
 
     def on_drop(self, raw: RawCue, why: str) -> None:
         self.events.append(f"on_drop {dumps({'cue': r_raw(raw), 'why': why})}")
+        self.nested("on_drop")
 
     def on_progress(self, p: StageProgress) -> None:
         self.events.append(f"on_progress {dumps(r_progress(p))}")
+        self.nested("on_progress")
 
     def on_unkept(self, move: Move, phrase: str, sentence: str) -> None:
         self.events.append(f"on_unkept {dumps({'move': move.id, 'phrase': phrase, 'sentence': sentence})}")
+        self.nested("on_unkept")
 
     def on_landed(self, landing: Landing) -> str | None:
         line = self.landed_lines.get(landing.move.id)
         self.events.append(f"on_landed {dumps(r_landing(landing))} -> {dumps(line)}")
+        self.nested("on_landed")
         return line
+
+    def nested(self, cb: str) -> None:
+        """Runs the next step options.reenter scripts for callback cb, from
+        inside the callback (the Stage called back while it is in a call)."""
+        q = self.reenter.get(cb)
+        if not q:
+            return
+        step = q.pop(0)
+        if step is None:
+            return
+        key = next(k for k in step if k not in ("note", "expect"))
+        self.events.append(f"nested {key}")
+        coro = self.act(step)
+        try:
+            coro.send(None)
+        except StopIteration as e:
+            out = e.value
+        else:
+            raise SystemExit("a nested step awaited")
+        if out is not _NOTHING:
+            self.events.append(f"nested return {dumps(out)}")
 
     # Steps.
 
     async def step(self, step: dict[str, Any]) -> dict[str, Any]:
         self.events = []
         start = len(self.log)
-        out = await self.act(step)
+        try:
+            out = await self.act(step)
+        except Exception as e:  # what escaped the Stage (recorded, then the next step)
+            self.events.append(f"raised {type(e).__name__} {dumps(str(e))}")
+            out = _NOTHING
         if out is not _NOTHING:
             self.events.append(f"return {dumps(out)}")
         return {"events": self.events, "log": self.log[start:]}
@@ -292,19 +336,30 @@ class Run:
             await self.turn(step["turn"])
             return _NOTHING
         if "page" in step:
-            msg = RTVIMessage(type=RTVIType.UI_EVENT, data=step["page"])
+            # A string is the data's JSON text (for NaN and Infinity, which a
+            # case file cannot hold as JSON values).
+            data = step["page"]
+            if isinstance(data, str):
+                data = json.loads(data)
+            msg = RTVIMessage(type=RTVIType.UI_EVENT, data=data)
             ev = StagePageEvents.parse(msg)
             self.events.append(f"parsed {type(ev).__voqal_event__ if ev is not None else 'none'}")
             if ev is None:
                 return _NOTHING
             return r_handled(st.handle(ev))
         if "advance_ms" in step:
-            self.clock.ms += step["advance_ms"]
+            self.clock.us += step["advance_ms"] * 1000
+            return _NOTHING
+        if "advance_us" in step:
+            self.clock.us += step["advance_us"]
             return _NOTHING
         if "send" in step:
             s = step["send"]
+            args = s.get("args")
+            if isinstance(args, list):  # [name, value] pairs, a name may repeat
+                args = dict(args)
             try:
-                return st.send(s["move"], s.get("args"), when=s.get("when", "now"), queue=s.get("queue", True))
+                return st.send(s["move"], args, when=s.get("when", "now"), queue=s.get("queue", True))
             except Refused as e:
                 return {"error": "refused", "move": e.move, "call_ref": e.call_ref, "why": e.why, "message": str(e)}
             except KeyError:
@@ -336,6 +391,7 @@ class Run:
                 def fits(l: Landing) -> bool:
                     ok = l.call_ref in refs
                     self.events.append(f"fits {dumps(r_landing(l))} -> {dumps(ok)}")
+                    self.nested("fits")
                     return ok
 
             return st.landed(land["moves"], event=land.get("event"), call_ref=land.get("call_ref"), fits=fits)
@@ -399,6 +455,9 @@ class Run:
             return _NOTHING
         if "landed_ask" in step:
             return landed_ask(step["landed_ask"])
+        if "match_label" in step:
+            m = step["match_label"]
+            return match_label(m["want"], m["options"])
         raise SystemExit(f"{self.case['name']}: unknown step {step}")
 
     async def turn(self, units: list[Any]) -> None:
@@ -441,10 +500,11 @@ class Run:
             left -= 1
             d = ms(seconds)
             self.events.append(f"sleep {d}")
-            self.clock.ms += d
+            self.clock.us += d * 1000
 
         def on_expired(r: StageResult) -> None:
             self.events.append(f"expired {dumps(r_result(r))}")
+            self.nested("on_expired")
 
         kw: dict[str, Any] = {"sleep": sleep}
         if "poll_ms" in w:
@@ -480,7 +540,7 @@ def run_one(case: dict[str, Any]) -> dict[str, Any]:
 
 
 def load_cases() -> list[dict[str, Any]]:
-    return [json.loads(p.read_text()) for p in sorted(CASES_DIR.glob("*.json"))]
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(CASES_DIR.glob("*.json"))]
 
 
 def differences(case: dict[str, Any], got: dict[str, Any]) -> list[str]:
@@ -501,9 +561,21 @@ def differences(case: dict[str, Any], got: dict[str, Any]) -> list[str]:
     return out
 
 
+_LONE_SURROGATE = re.compile("[\ud800-\udfff]")
+
+
+def utf8_json(v: Any) -> str:
+    """Two-space JSON in UTF-8, a lone surrogate (which no UTF-8 text holds)
+    written as its \\udXXX escape (as json.dumps with ensure_ascii writes it).
+    A case must not put a high and a low surrogate side by side: read back,
+    the two escapes are one code point, in Python and in Go alike."""
+    text = json.dumps(v, indent=2, ensure_ascii=False)
+    return _LONE_SURROGATE.sub(lambda m: f"\\u{ord(m.group()):04x}", text) + "\n"
+
+
 def format_case(case: dict[str, Any]) -> str:
     """The case file's layout: two-space JSON, each expect line on its own line."""
-    return json.dumps(case, indent=2, ensure_ascii=False) + "\n"
+    return utf8_json(case)
 
 
 def record(case: dict[str, Any], got: dict[str, Any]) -> None:
@@ -514,7 +586,7 @@ def record(case: dict[str, Any], got: dict[str, Any]) -> None:
         if res["log"]:
             exp["log"] = res["log"]
         step["expect"] = exp
-    (CASES_DIR / f"{case['name']}.json").write_text(format_case(case))
+    (CASES_DIR / f"{case['name']}.json").write_text(format_case(case), encoding="utf-8")
 
 
 def source() -> str:
@@ -554,7 +626,7 @@ def main() -> int:
     if args.write:
         RESULTS.parent.mkdir(parents=True, exist_ok=True)
         doc = {"source": source(), "cases": sorted(results, key=lambda r: r["name"])}
-        RESULTS.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+        RESULTS.write_text(utf8_json(doc), encoding="utf-8")
         print(f"wrote {RESULTS.relative_to(ROOT)}")
     return 1 if failed and not args.write else 0
 

@@ -1,0 +1,334 @@
+{
+  "name": "event_fields",
+  "about": "Stage events with by empty, null, wrong case, data null or not an object, a call_ref, and an event of an undeclared name.",
+  "topics": [
+    "mirror",
+    "react"
+  ],
+  "spec": {
+    "stage": 1,
+    "id": "shop",
+    "moves": [
+      {
+        "id": "core.show",
+        "verb": "show",
+        "class": "look",
+        "args": [
+          {
+            "name": "target"
+          }
+        ]
+      }
+    ],
+    "slices": [
+      {
+        "id": "cart",
+        "window": 3,
+        "fields": [
+          {
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "name": "total",
+            "type": "number"
+          },
+          {
+            "name": "open",
+            "type": "boolean"
+          },
+          {
+            "name": "secret",
+            "private": true
+          },
+          {
+            "name": "note",
+            "optional": true
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "fields": [
+              {
+                "name": "name"
+              },
+              {
+                "name": "qty",
+                "type": "integer"
+              },
+              {
+                "name": "pin",
+                "private": true
+              },
+              {
+                "name": "opts",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "size"
+                  },
+                  {
+                    "name": "hid",
+                    "private": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "nums",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "ints",
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "flags",
+            "type": "array",
+            "items": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "ship",
+            "type": "object",
+            "fields": [
+              {
+                "name": "city"
+              },
+              {
+                "name": "zip",
+                "type": "integer",
+                "optional": true
+              },
+              {
+                "name": "geo",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "lat",
+                    "type": "number"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "form",
+        "fields": [
+          {
+            "name": "label"
+          },
+          {
+            "name": "n",
+            "type": "number"
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "cart.changed",
+        "slice": "cart",
+        "op": "merge",
+        "note": "{by} changed the cart: {count}/{total}/{open}/{note}"
+      },
+      {
+        "id": "cart.set",
+        "slice": "cart",
+        "op": "set",
+        "note": "{by} set the cart: {items!s} {ship:} {nums!r} {flags:>30}|{ints:.5}"
+      },
+      {
+        "id": "cart.cleared",
+        "slice": "cart",
+        "op": "clear",
+        "note": "ß {by} cleared"
+      },
+      {
+        "id": "form.changed",
+        "slice": "form",
+        "op": "set",
+        "note": "{label} → {n} by {by!r} {label!a} {label[0]}{{ x }}",
+        "react": "speak",
+        "ask": "Say {label:^9} {n:*<8}"
+      }
+    ]
+  },
+  "mirror": true,
+  "steps": [
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.changed",
+          "data": {
+            "label": "a",
+            "n": 1
+          },
+          "by": ""
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed none"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.changed",
+          "data": {
+            "label": "b",
+            "n": 1
+          },
+          "by": null
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed none"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.changed",
+          "data": {
+            "label": "c",
+            "n": 1
+          },
+          "by": "Visitor"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed none"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.changed",
+          "data": {
+            "label": "d",
+            "n": 1
+          },
+          "by": "agent",
+          "call_ref": "c1"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": \"[D \\u2192 1 by 'You' 'd' d{ x }]\", \"changed\": true, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: form.changed by agent -> form v1"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.changed",
+          "data": null
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed none"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.changed",
+          "data": [
+            1
+          ]
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed none"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.changed",
+          "data": {
+            "label": "e",
+            "n": 1
+          },
+          "call_ref": null
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 2, \"note\": \"[E \\u2192 1 by 'The visitor' 'e' e{ x }]\", \"changed\": true, \"ask\": \"Say     e     1*******\"}}"
+        ],
+        "log": [
+          "INFO stage: form.changed by visitor -> form v2",
+          "INFO stage: form.changed by the visitor; the agent may speak: 'Say     e     1*******'"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "nope",
+          "data": {}
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return null"
+        ],
+        "log": [
+          "WARNING stage: no event 'nope' in the spec; ignored"
+        ]
+      }
+    },
+    {
+      "reaction": true,
+      "expect": {
+        "events": [
+          "return \"Say     e     1*******\""
+        ]
+      }
+    },
+    {
+      "mirror": "form",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"cart\", \"form\"], \"version\": 2, \"value\": \"{\\\"label\\\": \\\"e\\\", \\\"n\\\": 1}\", \"read\": \"The form, as the page last reported it (version 2):\\nlabel: e\\nn: 1\"}"
+        ]
+      }
+    }
+  ]
+}

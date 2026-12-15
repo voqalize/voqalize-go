@@ -1092,8 +1092,11 @@ settling and no scheduling: both orders (events and log) are compared.
   `load_spec(text)` / `stage.LoadSpec`; its moves; with `"mirror": true` the
   Stage gets `Mirror(spec)` / `NewMirror(spec)`). No other keys.
 - `options` (all optional): `result_timeout_ms` (Python's one number, Go
-  `ResultTimeout`) or `result_timeouts_ms` (by class; Python's mapping, Go
-  `ResultTimeouts`), not both; `resolve` (`{"rules": [{"move"?, "args"?,
+  `ResultTimeout`) and/or `result_timeouts_ms` (by class; Python's mapping,
+  Go `ResultTimeouts`). Both is a Go configuration (`ResultTimeouts`
+  overrides `ResultTimeout` per class); Python gets the one mapping it
+  amounts to: every class at the one number, then the by-class map.
+  `resolve` (`{"rules": [{"move"?, "args"?,
   "to"}]}`: the first rule whose move id and exact arguments match decides;
   `to` is a list of arguments, `null` to drop the cue, or `"upper"`; none
   keeps them); `backstop` (rules `{"index"?, "contains"?, "placed"?:
@@ -1102,20 +1105,31 @@ settling and no scheduling: both orders (events and log) are compared.
   placed cues in it returns its cues; none returns none); `on_landed` (move
   id → line or `null`: present means the Stage has an `on_landed`);
   `dispatch_fails` (1-based dispatch counts whose dispatch raises / returns
-  the error `dispatch failed`). `on_drop`, `on_progress` and `on_unkept` are
-  always set (they only record).
+  the error `dispatch failed`); `reenter` (callback → a list of steps, or
+  `null`, one per call of that callback, in order: the step runs from inside
+  the callback, so the Stage is called back while it is in a call; calls
+  past the list run none; callbacks: `dispatch`, `resolve`, `backstop`,
+  `on_drop`, `on_progress`, `on_unkept`, `on_landed`, `fits`, `on_expired`
+  (a watch's)). `on_drop`, `on_progress` and `on_unkept` are always set
+  (they only record otherwise).
 - **Time**: every `advance_ms`, timeout and `after_ms` is a multiple of 125
   ms, so every reading of Python's float clock is exact (multiples of 1/8 s)
   and a deadline that falls exactly on a step compares the same in both.
+  `advance_us` (whole microseconds, any) steps off the grid, for what
+  rounds to whole ms (1.6 ms logs 2): Python's clock reading is then
+  inexact, so such a case keeps clear of a half-ms tie, where Python may
+  round either way. Both runners render a duration as whole ms rounded to
+  the nearest (exact on the grid).
 
 Steps (exactly one action key, an optional `note`, and `expect`):
 
 | Step | Value | What the runner does | Returns |
 |---|---|---|---|
 | `turn` | units: `[chunks]` (Start, the chunks, End) or `{"chunks": [...], "end": false}` (never ended) | one `cued` / `Cued` over a recording speaker for the whole turn; stops at an error | — |
-| `page` | the RTVI `ui-event` data (`{"event": ..., "payload": ...}`) | `StagePageEvents.parse` / `Parse` (its own logs are not recorded), then `handle` / `Handle` | what handle returned |
+| `page` | the RTVI `ui-event` data (`{"event": ..., "payload": ...}`), or that data's JSON text as a string (for `NaN` and `Infinity`, which Go's case reader refuses as values) | `StagePageEvents.parse` / `Parse` (its own logs are not recorded), then `handle` / `Handle` | what handle returned |
 | `advance_ms` | ms | moves the clock | — |
-| `send` | `{"move", "args"?, "when"?, "queue"?}` (an integer arg is an int / int64, a float a float / float64) | `send` / `Send` | the call_ref, `null` when queued, or an error object |
+| `advance_us` | µs | moves the clock off the 125 ms grid (see Time) | — |
+| `send` | `{"move", "args"?, "when"?, "queue"?}` (an integer arg is an int / int64, above int64 a uint64, above that a `*big.Int`, which Go refuses; a float a float / float64; `args` as `[[name, value], ...]` pairs may repeat a name: Python gets `dict(pairs)`, Go the pairs as they are) | `send` / `Send` | the call_ref, `null` when queued, or an error object |
 | `cue` | a RawCue's fields (`resolved` absent = None / nil) | `cue` / `Cue` | the call_ref or `null` |
 | `landed` | `{"moves", "event"?, "call_ref"?, "fits"?: [call_refs]}` | `landed` / `Landed`, `fits` answering true for those call_refs | the line or `null` |
 | `expire` | `true` | `expire` / `Expire` | the results |
@@ -1131,6 +1145,7 @@ Steps (exactly one action key, an optional `note`, and `expect`):
 | `mirror` | a slice id | reads the mirror: `slices`, `version` (only for a declared slice), `value` (its json.dumps text) and `read` | an object |
 | `watch` | `{"sleeps": n, "poll_ms"?}` | `watch` / `Watch` with a fake sleep that records each wait, moves the clock by it, and ends the watch on call n+1 | — |
 | `landed_ask` | a line | `landed_ask` / `LandedAsk` | the text |
+| `match_label` | `{"want", "options"}` | `match_label` / `MatchLabel` | the option or `null` |
 
 What a step records, in order, in `events` (each JSON value written as
 Python's default `json.dumps` writes it: `pyjson.Dump` in Go):
@@ -1145,6 +1160,13 @@ Python's default `json.dumps` writes it: `pyjson.Dump` in Go):
   `on_progress <progress>`; `on_unkept {"move", "phrase", "sentence"}`;
   `on_landed <landing> -> <line or null>`; `fits <landing> -> <bool>`;
   `sleep <ms>`; `expired <result>`; `parsed <event name or none>`.
+- `nested <step key>` then, when it returns something, `nested return
+  <value>`: a step `options.reenter` ran from inside a callback, where the
+  callback's own event stands.
+- `raised <exception type> <message>` (Python only): an exception escaped
+  the Stage; the step then returns nothing. Go returns errors rather than
+  raising, so such a case is a Go difference to read; a Go panic is the
+  step's last event, `panic <message>`, and ends the case.
 - `return <value>` last, for a step that returns something.
 
 Rendered values: a StageResult as `{call_ref, move, outcome, detail,
@@ -1166,6 +1188,13 @@ Mirror (Go: `StageOptions.Logger` and `slog.Default()`).
 
 `expect` is recorded from Python (`stage_runner.py --record`) and reviewed by
 a person against what the case claims; never written to make Go pass.
+
+Case files and `python.json` are UTF-8 JSON (Python's `ensure_ascii=False`),
+except that a lone surrogate, which Python's str holds and no UTF-8 text
+can, is written as its `\udXXX` escape. The Go side reads `events` and `log`
+with pyjson, which keeps a lone surrogate (WTF-8) rather than turning it
+into U+FFFD as encoding/json does, so a Go U+FFFD never compares equal to
+Python's surrogate.
 
 ### Results, pins, comparison
 

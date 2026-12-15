@@ -1,0 +1,264 @@
+{
+  "name": "literal_nulls",
+  "about": "A null where the wire has a Literal (outcome, phase, by) is refused like any wrong value; a null where it has an optional Literal (fired) is None.",
+  "topics": [
+    "late",
+    "progress",
+    "mirror"
+  ],
+  "spec": {
+    "stage": 1,
+    "id": "shop",
+    "moves": [
+      {
+        "id": "core.show",
+        "verb": "show",
+        "class": "look",
+        "args": [
+          {
+            "name": "target"
+          }
+        ]
+      }
+    ],
+    "slices": [
+      {
+        "id": "cart",
+        "window": 3,
+        "fields": [
+          {
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "name": "total",
+            "type": "number"
+          },
+          {
+            "name": "open",
+            "type": "boolean"
+          },
+          {
+            "name": "secret",
+            "private": true
+          },
+          {
+            "name": "note",
+            "optional": true
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "fields": [
+              {
+                "name": "name"
+              },
+              {
+                "name": "qty",
+                "type": "integer"
+              },
+              {
+                "name": "pin",
+                "private": true
+              },
+              {
+                "name": "opts",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "size"
+                  },
+                  {
+                    "name": "hid",
+                    "private": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "nums",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "ints",
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "flags",
+            "type": "array",
+            "items": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "ship",
+            "type": "object",
+            "fields": [
+              {
+                "name": "city"
+              },
+              {
+                "name": "zip",
+                "type": "integer",
+                "optional": true
+              },
+              {
+                "name": "geo",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "lat",
+                    "type": "number"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "form",
+        "fields": [
+          {
+            "name": "label"
+          },
+          {
+            "name": "n",
+            "type": "number"
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "cart.changed",
+        "slice": "cart",
+        "op": "merge",
+        "note": "{by} changed the cart: {count}/{total}/{open}/{note}"
+      },
+      {
+        "id": "cart.set",
+        "slice": "cart",
+        "op": "set",
+        "note": "{by} set the cart: {items!s} {ship:} {nums!r} {flags:>30}|{ints:.5}"
+      },
+      {
+        "id": "cart.cleared",
+        "slice": "cart",
+        "op": "clear",
+        "note": "ß {by} cleared"
+      },
+      {
+        "id": "form.changed",
+        "slice": "form",
+        "op": "set",
+        "note": "{label} → {n} by {by!r} {label!a} {label[0]}{{ x }}",
+        "react": "speak",
+        "ask": "Say {label:^9} {n:*<8}"
+      }
+    ]
+  },
+  "mirror": true,
+  "steps": [
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "/"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.show\", \"args\": {\"target\": \"/\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.show {'target': '/'} (now)"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_progress",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.show",
+          "phase": null
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed none"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.show",
+          "outcome": null
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed none"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.show",
+          "outcome": "applied",
+          "fired": null
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return {\"result\": {\"call_ref\": \"c1\", \"move\": \"core.show\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}"
+        ],
+        "log": [
+          "INFO stage: c1 core.show -> applied [0 ms acting; sent to answered 0 ms]"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.changed",
+          "data": {
+            "label": "z",
+            "n": 1
+          },
+          "by": null
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed none"
+        ]
+      }
+    },
+    {
+      "running": true,
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    }
+  ]
+}

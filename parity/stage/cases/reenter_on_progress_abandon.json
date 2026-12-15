@@ -1,0 +1,186 @@
+{
+  "name": "reenter_on_progress_abandon",
+  "about": "on_progress abandons the move it reports: the progress still comes back, the move is unknown, and its later result is late once.",
+  "topics": [
+    "progress",
+    "abandon",
+    "late"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ],
+      "objects": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "go",
+      "class": "navigate",
+      "args": [
+        "path"
+      ],
+      "claims": [
+        "taking you there"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ],
+      "objects": [
+        "beds"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ],
+      "claims": [
+        "adding it to your cart"
+      ]
+    },
+    {
+      "id": "form.fill",
+      "verb": "fill",
+      "class": "reversible",
+      "args": [
+        "field",
+        "value"
+      ]
+    }
+  ],
+  "options": {
+    "reenter": {
+      "on_progress": [
+        {
+          "abandon": {
+            "call_ref": "c1"
+          }
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {
+        "move": "core.page",
+        "args": {
+          "path": "/a"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.page\", \"args\": {\"path\": \"/a\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.page {'path': '/a'} (now)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "shop.filter",
+        "args": {
+          "facet": "a",
+          "value": "1"
+        }
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ],
+        "log": [
+          "INFO stage: shop.filter queued behind core.page (c1)"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_progress",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.page",
+          "phase": "loading",
+          "ms": 10
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_progress",
+          "on_progress {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"loading\", \"ms\": 10}",
+          "nested abandon",
+          "nested return {\"call_ref\": \"c1\", \"move\": \"core.page\", \"outcome\": \"unknown\", \"detail\": \"the app stopped waiting for it (so shop.filter, asked for while it ran, was not sent)\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}",
+          "return {\"progress\": {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"loading\", \"ms\": 10}}"
+        ],
+        "log": [
+          "INFO stage: c1 core.page loading at 10 ms on the page",
+          "WARNING stage: c1 core.page abandoned (last phase loading); unknown",
+          "INFO stage: core.page did not land; the queued shop.filter is dropped"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.page",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return {\"result\": {\"call_ref\": \"c1\", \"move\": \"core.page\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": true}}"
+        ],
+        "log": [
+          "INFO stage: c1 core.page -> applied (late) [0 ms acting]"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.page",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: result for c1 (core.page) after it was answered; ignored"
+        ]
+      }
+    }
+  ]
+}

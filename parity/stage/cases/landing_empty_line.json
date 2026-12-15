@@ -1,0 +1,244 @@
+{
+  "name": "landing_empty_line",
+  "about": "An on_landed with no line for a result leaves the move unshown, so a following event may still land it once; take_lines drops a line older than eight seconds but keeps one exactly eight.",
+  "topics": [
+    "landing"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ],
+      "objects": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "go",
+      "class": "navigate",
+      "args": [
+        "path"
+      ],
+      "claims": [
+        "taking you there"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ],
+      "objects": [
+        "beds"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ],
+      "claims": [
+        "adding it to your cart"
+      ]
+    },
+    {
+      "id": "form.fill",
+      "verb": "fill",
+      "class": "reversible",
+      "args": [
+        "field",
+        "value"
+      ]
+    }
+  ],
+  "options": {
+    "on_landed": {
+      "core.show": null,
+      "shop.filter": "",
+      "form.fill": "Filled."
+    }
+  },
+  "steps": [
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "t"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.show\", \"args\": {\"target\": \"t\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.show {'target': 't'} (now)"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.show",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "on_landed {\"move\": \"core.show\", \"call_ref\": \"c1\", \"elapsed_ms\": 0, \"result\": {\"call_ref\": \"c1\", \"move\": \"core.show\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}, \"event\": null, \"args\": {\"target\": \"t\"}, \"cue_args\": []} -> null",
+          "return {\"result\": {\"call_ref\": \"c1\", \"move\": \"core.show\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}"
+        ],
+        "log": [
+          "INFO stage: c1 core.show -> applied [0 ms acting; sent to answered 0 ms]"
+        ]
+      }
+    },
+    {
+      "shown": "c1",
+      "expect": {
+        "events": [
+          "return false"
+        ]
+      }
+    },
+    {
+      "landed": {
+        "moves": [
+          "core.show"
+        ],
+        "event": {
+          "k": "v"
+        }
+      },
+      "expect": {
+        "events": [
+          "on_landed {\"move\": \"core.show\", \"call_ref\": \"c1\", \"elapsed_ms\": 0, \"result\": null, \"event\": {\"k\": \"v\"}, \"args\": {\"target\": \"t\"}, \"cue_args\": []} -> null",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: c1 core.show shown on the page at 0 ms (dict)"
+        ]
+      }
+    },
+    {
+      "shown": "c1",
+      "expect": {
+        "events": [
+          "return true"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "shop.filter",
+        "args": {
+          "facet": "f",
+          "value": "v"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c2\", \"move\": \"shop.filter\", \"args\": {\"facet\": \"f\", \"value\": \"v\"}, \"when\": \"now\"}",
+          "return \"c2\""
+        ],
+        "log": [
+          "INFO stage: c2 move shop.filter {'facet': 'f', 'value': 'v'} (now)"
+        ]
+      }
+    },
+    {
+      "landed": {
+        "moves": [
+          "shop.filter"
+        ],
+        "event": true
+      },
+      "expect": {
+        "events": [
+          "on_landed {\"move\": \"shop.filter\", \"call_ref\": \"c2\", \"elapsed_ms\": 0, \"result\": null, \"event\": true, \"args\": {\"facet\": \"f\", \"value\": \"v\"}, \"cue_args\": []} -> \"\"",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: c2 shop.filter shown on the page at 0 ms (bool)"
+        ]
+      }
+    },
+    {
+      "advance_ms": 8000,
+      "expect": {}
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": \"shop.filter\", \"queued\": null, \"next_deadline_ms\": 20000, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "take_lines": true,
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "form.fill",
+        "args": {
+          "field": "f",
+          "value": "v"
+        }
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ],
+        "log": [
+          "INFO stage: form.fill queued behind shop.filter (c2)"
+        ]
+      }
+    },
+    {
+      "landed": {
+        "moves": [
+          "form.fill"
+        ],
+        "event": 1.5
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ]
+      }
+    },
+    {
+      "advance_ms": 8125,
+      "expect": {}
+    },
+    {
+      "take_lines": true,
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    }
+  ]
+}

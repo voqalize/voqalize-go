@@ -1,0 +1,87 @@
+{
+  "name": "mirror_nan_sent_again",
+  "about": "A NaN sent again leaves the slice unchanged in Python: json.loads gives every NaN as one shared float object, and a dict compares a value to itself by identity first.",
+  "topics": [
+    "mirror"
+  ],
+  "spec": {
+    "stage": 1,
+    "id": "shop",
+    "moves": [
+      {
+        "id": "core.show",
+        "verb": "show",
+        "class": "look",
+        "args": [
+          {
+            "name": "target"
+          }
+        ]
+      }
+    ],
+    "slices": [
+      {
+        "id": "form",
+        "fields": [
+          {
+            "name": "label"
+          },
+          {
+            "name": "n",
+            "type": "number",
+            "optional": true
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "form.merged",
+        "slice": "form",
+        "op": "merge",
+        "note": "{by} changed the form"
+      },
+      {
+        "id": "form.set",
+        "slice": "form",
+        "op": "set",
+        "note": "{by} set the form"
+      }
+    ]
+  },
+  "mirror": true,
+  "steps": [
+    {
+      "page": "{\"event\": \"stage_event\", \"payload\": {\"name\": \"form.merged\", \"data\": {\"label\": \"a\", \"n\": NaN}}}",
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": \"[The visitor changed the form]\", \"changed\": true, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: form.merged by visitor -> form v1"
+        ]
+      }
+    },
+    {
+      "page": "{\"event\": \"stage_event\", \"payload\": {\"name\": \"form.merged\", \"data\": {\"label\": \"a\", \"n\": NaN}}}",
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": null, \"changed\": false, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: form.merged by visitor -> form unchanged"
+        ]
+      }
+    },
+    {
+      "mirror": "form",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"form\"], \"version\": 1, \"value\": \"{\\\"label\\\": \\\"a\\\", \\\"n\\\": NaN}\", \"read\": \"The form, as the page last reported it (version 1):\\nlabel: a\\nn: nan\"}"
+        ]
+      }
+    }
+  ]
+}

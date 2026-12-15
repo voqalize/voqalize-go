@@ -1,0 +1,165 @@
+{
+  "name": "dispatch_fails_cue_chain",
+  "about": "Dispatch failures in a turn's second unit and in a direct cue: the move stays in flight; a later send still counts call_refs.",
+  "topics": [
+    "dispatch_error",
+    "cue_streaming"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ],
+      "objects": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "go",
+      "class": "navigate",
+      "args": [
+        "path"
+      ],
+      "claims": [
+        "taking you there"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ],
+      "objects": [
+        "beds"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ],
+      "claims": [
+        "adding it to your cart"
+      ]
+    },
+    {
+      "id": "form.fill",
+      "verb": "fill",
+      "class": "reversible",
+      "args": [
+        "field",
+        "value"
+      ]
+    }
+  ],
+  "options": {
+    "dispatch_fails": [
+      2,
+      3
+    ]
+  },
+  "steps": [
+    {
+      "turn": [
+        [
+          "{show: a} one two three four."
+        ],
+        [
+          "{go: /x} five six seven eight.",
+          " more"
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"{show: a} one two three four.\"",
+          "dispatch stage_cue {\"call_ref\": \"c1\", \"move\": \"core.show\", \"verb\": \"show\", \"args\": [\"a\"], \"at\": \"one two three\", \"before\": 0, \"unit\": 0}",
+          "speak chunk \" one two three four.\"",
+          "in end",
+          "speak end",
+          "in start",
+          "speak start",
+          "in chunk \"{go: /x} five six seven eight.\"",
+          "dispatch stage_cue {\"call_ref\": \"c2\", \"move\": \"core.page\", \"verb\": \"go\", \"args\": [\"/x\"], \"at\": \"five six seven\", \"before\": 0, \"unit\": 1}",
+          "error \"dispatch failed\""
+        ],
+        "log": [
+          "INFO stage: c1 cue {show: a} as core.show ['a'] at 'one two three' before 0 in 'one two three four.'",
+          "INFO stage: c2 cue {go: /x} as core.page ['/x'] at 'five six seven' before 0 in 'five six seven eight.'"
+        ]
+      }
+    },
+    {
+      "running": true,
+      "expect": {
+        "events": [
+          "return [{\"move\": \"core.show\", \"call_ref\": \"c1\", \"phase\": null, \"elapsed_ms\": 0, \"shown\": false}, {\"move\": \"core.page\", \"call_ref\": \"c2\", \"phase\": null, \"elapsed_ms\": 0, \"shown\": false}]"
+        ]
+      }
+    },
+    {
+      "cue": {
+        "verb": "show",
+        "args": [
+          "z"
+        ],
+        "at": "q"
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_cue {\"call_ref\": \"c3\", \"move\": \"core.show\", \"verb\": \"show\", \"args\": [\"z\"], \"at\": \"q\", \"before\": 0, \"unit\": 0}",
+          "return {\"error\": \"error\", \"message\": \"dispatch failed\"}"
+        ],
+        "log": [
+          "INFO stage: c3 cue {show: z} as core.show ['z'] at 'q' before 0 in ''"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "t": "x"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c4\", \"move\": \"core.show\", \"args\": {\"t\": \"x\"}, \"when\": \"now\"}",
+          "return \"c4\""
+        ],
+        "log": [
+          "INFO stage: c4 move core.show {'t': 'x'} (now)"
+        ]
+      }
+    },
+    {
+      "running": true,
+      "expect": {
+        "events": [
+          "return [{\"move\": \"core.show\", \"call_ref\": \"c1\", \"phase\": null, \"elapsed_ms\": 0, \"shown\": false}, {\"move\": \"core.page\", \"call_ref\": \"c2\", \"phase\": null, \"elapsed_ms\": 0, \"shown\": false}, {\"move\": \"core.show\", \"call_ref\": \"c3\", \"phase\": null, \"elapsed_ms\": 0, \"shown\": false}, {\"move\": \"core.show\", \"call_ref\": \"c4\", \"phase\": null, \"elapsed_ms\": 0, \"shown\": false}]"
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    }
+  ]
+}

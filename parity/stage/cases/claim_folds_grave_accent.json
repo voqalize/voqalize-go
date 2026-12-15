@@ -1,0 +1,81 @@
+{
+  "name": "claim_folds_grave_accent",
+  "about": "Claims are compared folded: a grave accent (U+0300, the first Latin combining mark) is removed like any other, so 'menù' says the claim 'showing the menu'.",
+  "topics": [
+    "unkept",
+    "labels"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing the menu"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "turn": [
+        [
+          "I'm showing the menù now."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"I'm showing the men\\u00f9 now.\"",
+          "speak chunk \"I'm showing the men\\u00f9 now.\"",
+          "in end",
+          "speak end"
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "on_unkept {\"move\": \"core.show\", \"phrase\": \"showing the menu\", \"sentence\": \"I'm showing the men\\u00f9 now.\"}",
+          "return [{\"move\": \"core.show\", \"phrase\": \"showing the menu\", \"sentence\": \"I'm showing the men\\u00f9 now.\"}]"
+        ],
+        "log": [
+          "INFO stage: unkept core.show: the turn said 'showing the menu' and never sent it, in \"I'm showing the menù now.\""
+        ]
+      }
+    },
+    {
+      "turn": [
+        [
+          "Showing the MENÚ for you."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"Showing the MEN\\u00da for you.\"",
+          "speak chunk \"Showing the MEN\\u00da for you.\"",
+          "in end",
+          "speak end"
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "on_unkept {\"move\": \"core.show\", \"phrase\": \"showing the menu\", \"sentence\": \"Showing the MEN\\u00da for you.\"}",
+          "return [{\"move\": \"core.show\", \"phrase\": \"showing the menu\", \"sentence\": \"Showing the MEN\\u00da for you.\"}]"
+        ],
+        "log": [
+          "INFO stage: unkept core.show: the turn said 'showing the menu' and never sent it, in 'Showing the MENÚ for you.'"
+        ]
+      }
+    }
+  ]
+}

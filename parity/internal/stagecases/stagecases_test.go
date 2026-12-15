@@ -20,7 +20,7 @@ func TestCommittedCases(t *testing.T) {
 			covered[tp] = true
 		}
 		for i, s := range c.Steps {
-			if s.Key != "advance_ms" && s.Key != "begin_turn" && s.Key != "visitor_spoke" && len(s.Expect.Events) == 0 && len(s.Expect.Log) == 0 {
+			if s.Key != "advance_ms" && s.Key != "advance_us" && s.Key != "begin_turn" && s.Key != "visitor_spoke" && len(s.Expect.Events) == 0 && len(s.Expect.Log) == 0 {
 				t.Errorf("%s step %d (%s): no expect", c.Name, i+1, s.Key)
 			}
 		}

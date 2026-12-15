@@ -1,0 +1,379 @@
+{
+  "name": "mirror_numbers",
+  "about": "The mirror keeps numbers as Python does: an exponent float, 1E5, a big int, -0.0, an int-valued float; value is json.dumps and read and notes use str().",
+  "topics": [
+    "mirror",
+    "notes"
+  ],
+  "spec": {
+    "stage": 1,
+    "id": "shop",
+    "moves": [
+      {
+        "id": "core.show",
+        "verb": "show",
+        "class": "look",
+        "args": [
+          {
+            "name": "target"
+          }
+        ]
+      }
+    ],
+    "slices": [
+      {
+        "id": "cart",
+        "window": 3,
+        "fields": [
+          {
+            "name": "count",
+            "type": "integer"
+          },
+          {
+            "name": "total",
+            "type": "number"
+          },
+          {
+            "name": "open",
+            "type": "boolean"
+          },
+          {
+            "name": "secret",
+            "private": true
+          },
+          {
+            "name": "note",
+            "optional": true
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "fields": [
+              {
+                "name": "name"
+              },
+              {
+                "name": "qty",
+                "type": "integer"
+              },
+              {
+                "name": "pin",
+                "private": true
+              },
+              {
+                "name": "opts",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "size"
+                  },
+                  {
+                    "name": "hid",
+                    "private": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "nums",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "ints",
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "flags",
+            "type": "array",
+            "items": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "ship",
+            "type": "object",
+            "fields": [
+              {
+                "name": "city"
+              },
+              {
+                "name": "zip",
+                "type": "integer",
+                "optional": true
+              },
+              {
+                "name": "geo",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "lat",
+                    "type": "number"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "form",
+        "fields": [
+          {
+            "name": "label"
+          },
+          {
+            "name": "n",
+            "type": "number"
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "cart.changed",
+        "slice": "cart",
+        "op": "merge",
+        "note": "{by} changed the cart: {count}/{total}/{open}/{note}"
+      },
+      {
+        "id": "cart.set",
+        "slice": "cart",
+        "op": "set",
+        "note": "{by} set the cart: {items!s} {ship:} {nums!r} {flags:>30}|{ints:.5}"
+      },
+      {
+        "id": "cart.cleared",
+        "slice": "cart",
+        "op": "clear",
+        "note": "ß {by} cleared"
+      },
+      {
+        "id": "form.changed",
+        "slice": "form",
+        "op": "set",
+        "note": "{label} → {n} by {by!r} {label!a} {label[0]}{{ x }}",
+        "react": "speak",
+        "ask": "Say {label:^9} {n:*<8}"
+      }
+    ]
+  },
+  "mirror": true,
+  "steps": [
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.changed",
+          "data": {
+            "label": "a",
+            "n": 100000.0
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": \"[A \\u2192 100000.0 by 'The visitor' 'a' a{ x }]\", \"changed\": true, \"ask\": \"Say     a     100000.0\"}}"
+        ],
+        "log": [
+          "INFO stage: form.changed by visitor -> form v1",
+          "INFO stage: form.changed by the visitor; the agent may speak: 'Say     a     100000.0'"
+        ]
+      }
+    },
+    {
+      "mirror": "form",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"cart\", \"form\"], \"version\": 1, \"value\": \"{\\\"label\\\": \\\"a\\\", \\\"n\\\": 100000.0}\", \"read\": \"The form, as the page last reported it (version 1):\\nlabel: a\\nn: 100000.0\"}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.changed",
+          "data": {
+            "label": "a",
+            "n": 1.7976931348623157e+308
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 2, \"note\": \"[A \\u2192 1.7976931348623157e+308 by 'The visitor' 'a' a{ x }]\", \"changed\": true, \"ask\": \"Say     a     1.7976931348623157e+308\"}}"
+        ],
+        "log": [
+          "INFO stage: form.changed by visitor -> form v2",
+          "INFO stage: form.changed by the visitor; the agent may speak: 'Say     a     1.7976931348623157e+308'"
+        ]
+      }
+    },
+    {
+      "mirror": "form",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"cart\", \"form\"], \"version\": 2, \"value\": \"{\\\"label\\\": \\\"a\\\", \\\"n\\\": 1.7976931348623157e+308}\", \"read\": \"The form, as the page last reported it (version 2):\\nlabel: a\\nn: 1.7976931348623157e+308\"}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.changed",
+          "data": {
+            "label": "a",
+            "n": 123456789012345678901234567890
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 3, \"note\": \"[A \\u2192 123456789012345678901234567890 by 'The visitor' 'a' a{ x }]\", \"changed\": true, \"ask\": \"Say     a     123456789012345678901234567890\"}}"
+        ],
+        "log": [
+          "INFO stage: form.changed by visitor -> form v3",
+          "INFO stage: form.changed by the visitor; the agent may speak: 'Say     a     123456789012345678901234567890'"
+        ]
+      }
+    },
+    {
+      "mirror": "form",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"cart\", \"form\"], \"version\": 3, \"value\": \"{\\\"label\\\": \\\"a\\\", \\\"n\\\": 123456789012345678901234567890}\", \"read\": \"The form, as the page last reported it (version 3):\\nlabel: a\\nn: 123456789012345678901234567890\"}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.changed",
+          "data": {
+            "label": "a",
+            "n": -0.0
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 4, \"note\": \"[A \\u2192 -0.0 by 'The visitor' 'a' a{ x }]\", \"changed\": true, \"ask\": \"Say     a     -0.0****\"}}"
+        ],
+        "log": [
+          "INFO stage: form.changed by visitor -> form v4",
+          "INFO stage: form.changed by the visitor; the agent may speak: 'Say     a     -0.0****'"
+        ]
+      }
+    },
+    {
+      "mirror": "form",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"cart\", \"form\"], \"version\": 4, \"value\": \"{\\\"label\\\": \\\"a\\\", \\\"n\\\": -0.0}\", \"read\": \"The form, as the page last reported it (version 4):\\nlabel: a\\nn: -0.0\"}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.changed",
+          "data": {
+            "label": "a",
+            "n": 0
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 4, \"note\": null, \"changed\": false, \"ask\": null}}"
+        ],
+        "log": [
+          "INFO stage: form.changed by visitor -> form unchanged"
+        ]
+      }
+    },
+    {
+      "mirror": "form",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"cart\", \"form\"], \"version\": 4, \"value\": \"{\\\"label\\\": \\\"a\\\", \\\"n\\\": -0.0}\", \"read\": \"The form, as the page last reported it (version 4):\\nlabel: a\\nn: -0.0\"}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.changed",
+          "data": {
+            "label": "a",
+            "n": 5e-324
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 5, \"note\": \"[A \\u2192 5e-324 by 'The visitor' 'a' a{ x }]\", \"changed\": true, \"ask\": \"Say     a     5e-324**\"}}"
+        ],
+        "log": [
+          "INFO stage: form.changed by visitor -> form v5",
+          "INFO stage: form.changed by the visitor; the agent may speak: 'Say     a     5e-324**'"
+        ]
+      }
+    },
+    {
+      "mirror": "form",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"cart\", \"form\"], \"version\": 5, \"value\": \"{\\\"label\\\": \\\"a\\\", \\\"n\\\": 5e-324}\", \"read\": \"The form, as the page last reported it (version 5):\\nlabel: a\\nn: 5e-324\"}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_event",
+        "payload": {
+          "name": "form.changed",
+          "data": {
+            "label": "a",
+            "n": 0.30000000000000004
+          }
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_event",
+          "return {\"folded\": {\"slice\": \"form\", \"version\": 6, \"note\": \"[A \\u2192 0.30000000000000004 by 'The visitor' 'a' a{ x }]\", \"changed\": true, \"ask\": \"Say     a     0.30000000000000004\"}}"
+        ],
+        "log": [
+          "INFO stage: form.changed by visitor -> form v6",
+          "INFO stage: form.changed by the visitor; the agent may speak: 'Say     a     0.30000000000000004'"
+        ]
+      }
+    },
+    {
+      "mirror": "form",
+      "expect": {
+        "events": [
+          "return {\"slices\": [\"cart\", \"form\"], \"version\": 6, \"value\": \"{\\\"label\\\": \\\"a\\\", \\\"n\\\": 0.30000000000000004}\", \"read\": \"The form, as the page last reported it (version 6):\\nlabel: a\\nn: 0.30000000000000004\"}"
+        ]
+      }
+    }
+  ]
+}

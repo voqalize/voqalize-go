@@ -1,0 +1,147 @@
+{
+  "name": "unicode_turn",
+  "about": "Unicode in every string of a turn: verbs and args with accents, emoji, combining marks, right-to-left text, CJK without spaces, surrogate-plane characters split across chunks.",
+  "topics": [
+    "cue_streaming",
+    "labels",
+    "unkept"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ],
+      "objects": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "go",
+      "class": "navigate",
+      "args": [
+        "path"
+      ],
+      "claims": [
+        "taking you there"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ],
+      "objects": [
+        "beds"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ],
+      "claims": [
+        "adding it to your cart"
+      ]
+    },
+    {
+      "id": "form.fill",
+      "verb": "fill",
+      "class": "reversible",
+      "args": [
+        "field",
+        "value"
+      ]
+    }
+  ],
+  "options": {
+    "resolve": {
+      "rules": [
+        {
+          "args": [
+            "café ☕"
+          ],
+          "to": [
+            "CAFÉ"
+          ]
+        }
+      ]
+    },
+    "on_landed": {
+      "core.show": "Ça y est ✓"
+    }
+  },
+  "steps": [
+    {
+      "turn": [
+        [
+          "Voilà 😀 {show: café ☕} les chambres d'hôtel ",
+          "ici même. 我们现在",
+          "{go: /房间}就去看看那些房间吧好的。",
+          "عرض {show: غرف} الغرف الآن هنا. Ζ̈ά {show: é} ok go now"
+        ],
+        [
+          "🎉🎉{show: 🎉}🎉 party time here now."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"Voil\\u00e0 \\ud83d\\ude00 {show: caf\\u00e9 \\u2615} les chambres d'h\\u00f4tel \"",
+          "resolve {\"move\": \"core.show\", \"args\": [\"caf\\u00e9 \\u2615\"]} -> [\"CAF\\u00c9\"]",
+          "dispatch stage_cue {\"call_ref\": \"c1\", \"move\": \"core.show\", \"verb\": \"show\", \"args\": [\"CAF\\u00c9\"], \"at\": \"les chambres d'h\\u00f4tel\", \"before\": 8, \"unit\": 0}",
+          "speak chunk \"Voil\\u00e0 \\ud83d\\ude00 les chambres d'h\\u00f4tel \"",
+          "in chunk \"ici m\\u00eame. \\u6211\\u4eec\\u73b0\\u5728\"",
+          "speak chunk \"ici m\\u00eame. \\u6211\\u4eec\\u73b0\\u5728\"",
+          "in chunk \"{go: /\\u623f\\u95f4}\\u5c31\\u53bb\\u770b\\u770b\\u90a3\\u4e9b\\u623f\\u95f4\\u5427\\u597d\\u7684\\u3002\"",
+          "resolve {\"move\": \"core.page\", \"args\": [\"/\\u623f\\u95f4\"]} -> [\"/\\u623f\\u95f4\"]",
+          "dispatch stage_cue {\"call_ref\": \"c2\", \"move\": \"core.page\", \"verb\": \"go\", \"args\": [\"/\\u623f\\u95f4\"], \"at\": \"\\u5c31\\u53bb\\u770b\\u770b\\u90a3\\u4e9b\\u623f\\u95f4\\u5427\\u597d\\u7684\\u3002\", \"before\": 43, \"unit\": 0}",
+          "speak chunk \"\\u5c31\\u53bb\\u770b\\u770b\\u90a3\\u4e9b\\u623f\\u95f4\\u5427\\u597d\\u7684\\u3002\"",
+          "in chunk \"\\u0639\\u0631\\u0636 {show: \\u063a\\u0631\\u0641} \\u0627\\u0644\\u063a\\u0631\\u0641 \\u0627\\u0644\\u0622\\u0646 \\u0647\\u0646\\u0627. \\u0396\\u0308\\u03ac {show: e\\u0301} ok go now\"",
+          "resolve {\"move\": \"core.show\", \"args\": [\"\\u063a\\u0631\\u0641\"]} -> [\"\\u063a\\u0631\\u0641\"]",
+          "dispatch stage_cue {\"call_ref\": \"c3\", \"move\": \"core.show\", \"verb\": \"show\", \"args\": [\"\\u063a\\u0631\\u0641\"], \"at\": \"\\u0627\\u0644\\u063a\\u0631\\u0641 \\u0627\\u0644\\u0622\\u0646 \\u0647\\u0646\\u0627. \\u0396\\u0308\\u03ac ok go\", \"before\": 59, \"unit\": 0}",
+          "speak chunk \"\\u0639\\u0631\\u0636 \\u0627\\u0644\\u063a\\u0631\\u0641 \\u0627\\u0644\\u0622\\u0646 \\u0647\\u0646\\u0627. \\u0396\\u0308\\u03ac ok go now\"",
+          "in end",
+          "resolve {\"move\": \"core.show\", \"args\": [\"e\\u0301\"]} -> [\"e\\u0301\"]",
+          "dispatch stage_cue {\"call_ref\": \"c4\", \"move\": \"core.show\", \"verb\": \"show\", \"args\": [\"e\\u0301\"], \"at\": \"ok go now\", \"before\": 79, \"unit\": 0}",
+          "speak end",
+          "in start",
+          "speak start",
+          "in chunk \"\\ud83c\\udf89\\ud83c\\udf89{show: \\ud83c\\udf89}\\ud83c\\udf89 party time here now.\"",
+          "resolve {\"move\": \"core.show\", \"args\": [\"\\ud83c\\udf89\"]} -> [\"\\ud83c\\udf89\"]",
+          "dispatch stage_cue {\"call_ref\": \"c5\", \"move\": \"core.show\", \"verb\": \"show\", \"args\": [\"\\ud83c\\udf89\"], \"at\": \"\\ud83c\\udf89 party time here\", \"before\": 2, \"unit\": 1}",
+          "speak chunk \"\\ud83c\\udf89\\ud83c\\udf89\\ud83c\\udf89 party time here now.\"",
+          "in end",
+          "speak end"
+        ],
+        "log": [
+          "INFO stage: c1 cue {show: café ☕} as core.show ['CAFÉ'] at \"les chambres d'hôtel\" before 8 in \"Voilà 😀 les chambres d'hôtel\"",
+          "INFO stage: c2 cue {go: /房间} as core.page ['/房间'] at '就去看看那些房间吧好的。' before 43 in '我们现在就去看看那些房间吧好的。'",
+          "INFO stage: c3 cue {show: غرف} as core.show ['غرف'] at 'الغرف الآن هنا. Ζ̈ά ok go' before 59 in 'عرض الغرف الآن هنا.'",
+          "INFO stage: c4 cue {show: é} as core.show ['é'] at 'ok go now' before 79 in 'Ζ̈ά ok go now'",
+          "INFO stage: c5 cue {show: 🎉} as core.show ['🎉'] at '🎉 party time here' before 2 in '🎉🎉🎉 party time here now.'"
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    }
+  ]
+}
