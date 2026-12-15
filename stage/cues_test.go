@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 // Ported from Python's tests/unit/stage/test_cues.py, test for test.
@@ -336,5 +337,41 @@ func TestSentences(t *testing.T) {
 	eq(t, Sentences(" \n "), []string{})
 	if !slices.Equal(Sentences("a.\x1cb"), []string{"a.", "b"}) {
 		t.Error("Python's whitespace after a stop ends a sentence")
+	}
+}
+
+// A code point split between two chunks is held back until the next one
+// completes it: streaming a text a byte at a time says and cues what
+// streaming it whole does. A byte no later byte can complete, or an
+// incomplete one at the end, reads as U+FFFD.
+func TestFeedHoldsBackASplitCodePoint(t *testing.T) {
+	run := func(chunks []string) (string, []RawCue) {
+		p := NewCueParser([]string{"show"}, CueParserOptions{})
+		var said strings.Builder
+		var cues []RawCue
+		for _, c := range chunks {
+			s, r := p.Feed(c)
+			said.WriteString(s)
+			cues = append(cues, r...)
+		}
+		s, r := p.Flush()
+		said.WriteString(s)
+		return said.String(), append(cues, r...)
+	}
+	for _, text := range []string{
+		"{show: कमरे} यह कमरा है। ok", "Mira 😀 {show: Sábana} aquí. Fin", "é", "a\xffb", "x\xe0\xa4",
+	} {
+		wantSaid, wantCues := run([]string{text})
+		var bytes []string
+		for i := range len(text) {
+			bytes = append(bytes, text[i:i+1])
+		}
+		said, cues := run(bytes)
+		if said != wantSaid || !reflect.DeepEqual(cues, wantCues) {
+			t.Errorf("%q byte by byte: %q %v, whole: %q %v", text, said, cues, wantSaid, wantCues)
+		}
+		if !utf8.ValidString(said) {
+			t.Errorf("%q: said %q is not UTF-8", text, said)
+		}
 	}
 }

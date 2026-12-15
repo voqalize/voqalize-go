@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/voqalize/voqalize-go/internal/pyunicode"
 )
@@ -331,6 +332,9 @@ type CueParser struct {
 	// split across two chunks is still one word here.
 	said    []rune
 	pending []rune
+	// partial is the incomplete UTF-8 sequence a chunk ended with, held
+	// back until the next chunk completes it.
+	partial []byte
 	waiting []*waiting
 	seq     int
 	// sentenceFrom is where the next sentence starts; sentences how many
@@ -364,10 +368,20 @@ func (p *CueParser) logInfo(msg string) {
 // As in Python, where a chunk starts after a space already said, the spaces
 // and tabs it opens with are skipped (the space after a removed cue would
 // otherwise be said twice); so the spoken text can depend on where the
-// chunks end. A chunk is read as code points: a byte sequence that is not
-// UTF-8 (a code point split between two chunks) reads as U+FFFD, which a
-// Python str cannot hold.
+// chunks end. A chunk is read as code points: a code point split between
+// two chunks (a chunk ending part-way through a UTF-8 sequence) is held
+// back until the next chunk completes it, so byte-split streaming reads as
+// the whole text does; any other byte that is not UTF-8 reads as U+FFFD,
+// which a Python str cannot hold.
 func (p *CueParser) Feed(chunk string) (string, []RawCue) {
+	if len(p.partial) > 0 {
+		chunk = string(p.partial) + chunk
+		p.partial = nil
+	}
+	if cut := incompleteTail(chunk); cut < len(chunk) {
+		p.partial = []byte(chunk[cut:])
+		chunk = chunk[:cut]
+	}
 	text := append(p.pending[:len(p.pending):len(p.pending)], []rune(chunk)...)
 	p.pending = nil
 	var out []rune
@@ -423,6 +437,11 @@ func (p *CueParser) Feed(chunk string) (string, []RawCue) {
 // Flush ends the unit: an unclosed brace is text, and every cue still
 // waiting comes back with what followed it.
 func (p *CueParser) Flush() (string, []RawCue) {
+	if len(p.partial) > 0 {
+		// Never completed: each byte reads as U+FFFD, as Feed reads it.
+		p.pending = append(p.pending, []rune(string(p.partial))...)
+		p.partial = nil
+	}
 	rest := p.pending
 	for len(rest) > 0 && rest[0] == '{' {
 		rest = rest[1:]
@@ -431,6 +450,22 @@ func (p *CueParser) Flush() (string, []RawCue) {
 	p.said = append(p.said, rest...)
 	p.complete(true)
 	return string(rest), p.release(true)
+}
+
+// incompleteTail is where s's trailing incomplete UTF-8 sequence starts:
+// the start of a multi-byte code point whose remaining bytes have not come
+// yet; len(s) when s ends on a whole code point (or on bytes no later byte
+// could make UTF-8).
+func incompleteTail(s string) int {
+	for i := len(s) - 1; i >= 0 && i >= len(s)-utf8.UTFMax+1; i-- {
+		if utf8.RuneStart(s[i]) {
+			if !utf8.FullRuneInString(s[i:]) {
+				return i
+			}
+			break
+		}
+	}
+	return len(s)
 }
 
 func (p *CueParser) wait(verb string, args []string, pos int, auto bool) {

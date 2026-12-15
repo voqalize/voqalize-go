@@ -141,7 +141,11 @@ type Speaker interface {
 	// them. An empty text sends nothing. Outside a unit it returns a
 	// *WireError. After the turn was cut (barge-in) it returns the turn
 	// context's error; after the unit was cancelled (CancelSpeech) it drops
-	// the text and returns nil.
+	// the text and returns nil. A chunk should be valid UTF-8 and end on a
+	// whole code point, as Python's chunks are str: a chunk that is not
+	// UTF-8 cannot be encoded on the wire, and its frame is logged and
+	// dropped. (Stage's cue parser holds back a code point split between
+	// two chunks until the next completes it.)
 	Chunk(text string) error
 
 	// End closes the open unit. With no open unit it returns a *WireError;
