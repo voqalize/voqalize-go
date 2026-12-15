@@ -1,0 +1,246 @@
+{
+  "name": "a_tool_result_nested_with_unsorted_keys",
+  "engine": "openai",
+  "steps": [
+    {
+      "frames": [],
+      "tools": [],
+      "requests": [],
+      "context": [],
+      "tools_read": 0
+    },
+    {
+      "frames": [
+        {
+          "speech_start": {
+            "speech_id": "1",
+            "turn_id": "2"
+          }
+        },
+        {
+          "speech_chunk": {
+            "speech_id": "1",
+            "text": "Opening."
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "tool",
+            "name": "show"
+          }
+        },
+        {
+          "speech_end": {
+            "speech_id": "1"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "model",
+            "name": "gpt-x",
+            "provider": "openai",
+            "first_output_ms": 0
+          }
+        }
+      ],
+      "tools": [
+        "show {\"name\":\"glucose\"} session=true"
+      ],
+      "requests": [
+        {
+          "input": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "instructions": "be brief",
+          "model": "gpt-x",
+          "store": false,
+          "stream": true,
+          "tool_choice": "auto",
+          "tools": [
+            {
+              "description": "Put a section of the screen in front of the caller.",
+              "name": "show",
+              "parameters": {
+                "description": "Which part of the screen to show.",
+                "properties": {
+                  "name": {
+                    "description": "Section to show.",
+                    "enum": [
+                      "glucose",
+                      "meals"
+                    ],
+                    "title": "Name",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              },
+              "strict": false,
+              "type": "function"
+            },
+            {
+              "description": "Say hello to nothing in particular.",
+              "name": "ping",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              },
+              "strict": false,
+              "type": "function"
+            },
+            {
+              "description": "Fail.",
+              "name": "boom",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              },
+              "strict": false,
+              "type": "function"
+            }
+          ]
+        }
+      ],
+      "context": [
+        "user: hello",
+        "model: Opening.",
+        "call: show{\"name\": \"glucose\"}",
+        "result: show -> {'a': True, 'b': [1, 2.0, {'a': None, 'z': 'नमस्ते'}], 'e': '\\u2028 😀 \"q\" </x> & \\\\'}"
+      ],
+      "tools_read": 1
+    },
+    {
+      "frames": [
+        {
+          "speech_start": {
+            "speech_id": "2",
+            "turn_id": "3"
+          }
+        },
+        {
+          "speech_chunk": {
+            "speech_id": "2",
+            "text": "Ok."
+          }
+        },
+        {
+          "speech_end": {
+            "speech_id": "2"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "3",
+            "kind": "model",
+            "name": "gpt-x",
+            "provider": "openai",
+            "first_output_ms": 0
+          }
+        }
+      ],
+      "tools": [],
+      "requests": [
+        {
+          "input": [
+            {
+              "content": "hello",
+              "role": "user"
+            },
+            {
+              "content": "Opening.",
+              "role": "assistant"
+            },
+            {
+              "arguments": "{\"name\":\"glucose\"}",
+              "call_id": "call_1_show",
+              "name": "show",
+              "type": "function_call"
+            },
+            {
+              "call_id": "call_1_show",
+              "output": "{\"result\":{\"a\":true,\"b\":[1,2.0,{\"a\":null,\"z\":\"नमस्ते\"}],\"e\":\"\u2028 😀 \\\"q\\\" \u003c/x\u003e \u0026 \\\\\"}}",
+              "type": "function_call_output"
+            },
+            {
+              "content": "again",
+              "role": "user"
+            }
+          ],
+          "instructions": "be brief",
+          "model": "gpt-x",
+          "store": false,
+          "stream": true,
+          "tool_choice": "auto",
+          "tools": [
+            {
+              "description": "Put a section of the screen in front of the caller.",
+              "name": "show",
+              "parameters": {
+                "description": "Which part of the screen to show.",
+                "properties": {
+                  "name": {
+                    "description": "Section to show.",
+                    "enum": [
+                      "glucose",
+                      "meals"
+                    ],
+                    "title": "Name",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              },
+              "strict": false,
+              "type": "function"
+            },
+            {
+              "description": "Say hello to nothing in particular.",
+              "name": "ping",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              },
+              "strict": false,
+              "type": "function"
+            },
+            {
+              "description": "Fail.",
+              "name": "boom",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              },
+              "strict": false,
+              "type": "function"
+            }
+          ]
+        }
+      ],
+      "context": [
+        "user: hello",
+        "model: Opening.",
+        "call: show{\"name\": \"glucose\"}",
+        "result: show -> {'a': True, 'b': [1, 2.0, {'a': None, 'z': 'नमस्ते'}], 'e': '\\u2028 😀 \"q\" </x> & \\\\'}",
+        "user: again",
+        "model: Ok."
+      ],
+      "tools_read": 1
+    }
+  ],
+  "ended": "ok"
+}

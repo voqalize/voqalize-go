@@ -2,6 +2,9 @@
   "name": "a_failed_call_shows_whole_numbers_as_written",
   "about": "A failing tool called with whole numbers, a float and nested values among its arguments (keys in sorted order): the error the model reads names the arguments as the model sent them (Gemini: 2 stays 2, not 2.0).",
   "clause": "3",
+  "go_differs": {
+    "gemini": "Accepted difference: genai's Go client decodes call arguments into a map of floats, so the context line shows 2.0 where Python shows 2; the text sent to the model matches."
+  },
   "hops": [
     [
       {

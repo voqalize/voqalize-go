@@ -2,6 +2,10 @@
   "name": "a_tool_result_nested_with_unsorted_keys",
   "about": "A tool returning a nested object with unicode, escapes, null and a float, its keys not in sorted order: what the model reads back.",
   "clause": "2",
+  "go_differs": {
+    "gemini": "Accepted difference: Go writes a tool result's map keys sorted (Go maps have no insertion order); Python keeps the dict's order. Values are equal.",
+    "openai": "Accepted difference: Go writes a tool result's map keys sorted (Go maps have no insertion order); Python keeps the dict's order. Values are equal."
+  },
   "brain": {
     "show_returns": {
       "b": [
