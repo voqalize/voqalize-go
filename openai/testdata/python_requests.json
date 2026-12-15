@@ -1,0 +1,3973 @@
+[
+ {
+  "name": "reasoning_low",
+  "options": {
+   "reasoning": "low"
+  },
+  "steps": [
+   {
+    "user": "hello"
+   }
+  ],
+  "errors": [],
+  "requests": [
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "hello"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "Hi.",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "include": [
+      "reasoning.encrypted_content"
+     ],
+     "input": [
+      {
+       "role": "user",
+       "content": "hello"
+      }
+     ],
+     "instructions": "be brief",
+     "reasoning": {
+      "effort": "low"
+     },
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "no_reasoning",
+  "options": {},
+  "steps": [
+   {
+    "user": "hello"
+   }
+  ],
+  "errors": [],
+  "requests": [
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "hello"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "Hi.",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [
+      {
+       "role": "user",
+       "content": "hello"
+      }
+     ],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "options",
+  "options": {
+   "options": {
+    "prompt_cache_key": "emily",
+    "service_tier": "priority"
+   }
+  },
+  "steps": [
+   {
+    "user": "hello"
+   }
+  ],
+  "errors": [],
+  "requests": [
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "hello"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "Hi.",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "service_tier": "priority",
+     "input": [
+      {
+       "role": "user",
+       "content": "hello"
+      }
+     ],
+     "instructions": "be brief",
+     "prompt_cache_key": "emily",
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "tool_choice",
+  "options": {},
+  "steps": [
+   {
+    "respond_with": "none"
+   },
+   {
+    "respond_with": "open_section"
+   }
+  ],
+  "errors": [],
+  "requests": [
+   {
+    "contents": [],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "none",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "Ok.",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": "none",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   },
+   {
+    "contents": [
+     {
+      "role": "model",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Ok."
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "only",
+      "name": "open_section"
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_item.done",
+      "output_index": 0,
+      "sequence_number": 2,
+      "item": {
+       "type": "function_call",
+       "id": "fc_1",
+       "call_id": "c1",
+       "name": "open_section",
+       "arguments": "{\"section\": \"pricing\"}",
+       "status": "completed"
+      }
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [
+      {
+       "role": "assistant",
+       "content": "Ok."
+      }
+     ],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": {
+      "type": "function",
+      "name": "open_section"
+     },
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "result_filed",
+  "options": {},
+  "steps": [
+   {
+    "user": "hello"
+   },
+   {
+    "finalize": [
+     1,
+     "Opening it now.",
+     "Opening it now."
+    ]
+   },
+   {
+    "user": "and?"
+   }
+  ],
+  "errors": [],
+  "requests": [
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "hello"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "Opening ",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "it now.",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.output_item.done",
+      "output_index": 0,
+      "sequence_number": 2,
+      "item": {
+       "type": "function_call",
+       "id": "fc_1",
+       "call_id": "c1",
+       "name": "open_section",
+       "arguments": "{\"section\": \"pricing\"}",
+       "status": "completed"
+      }
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [
+      {
+       "role": "user",
+       "content": "hello"
+      }
+     ],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   },
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "hello"
+       }
+      ]
+     },
+     {
+      "role": "model",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Opening it now."
+       },
+       {
+        "type": "function_call",
+        "call_id": "c1",
+        "name": "open_section",
+        "arguments": "{\"section\": \"pricing\"}"
+       }
+      ]
+     },
+     {
+      "role": "results",
+      "parts": [
+       {
+        "type": "function_call_output",
+        "call_id": "c1",
+        "output": "{\"result\":\"ok\"}"
+       }
+      ]
+     },
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "and?"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "Done.",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [
+      {
+       "role": "user",
+       "content": "hello"
+      },
+      {
+       "role": "assistant",
+       "content": "Opening it now."
+      },
+      {
+       "type": "function_call",
+       "call_id": "c1",
+       "name": "open_section",
+       "arguments": "{\"section\": \"pricing\"}"
+      },
+      {
+       "type": "function_call_output",
+       "call_id": "c1",
+       "output": "{\"result\":\"ok\"}"
+      },
+      {
+       "role": "user",
+       "content": "and?"
+      }
+     ],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "context_back_in",
+  "options": {
+   "reasoning": "medium"
+  },
+  "steps": [
+   {
+    "user": "hello"
+   },
+   {
+    "finalize": [
+     1,
+     "Opening it.",
+     "Opening it."
+    ]
+   },
+   {
+    "user": "thanks"
+   }
+  ],
+  "errors": [],
+  "requests": [
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "hello"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_item.done",
+      "output_index": 0,
+      "sequence_number": 0,
+      "item": {
+       "type": "reasoning",
+       "status": "completed",
+       "encrypted_content": "opaque",
+       "summary": [
+        {
+         "type": "summary_text",
+         "text": "Thinking.",
+         "annotations": null
+        }
+       ],
+       "id": "rs_1",
+       "content": null,
+       "extra": {
+        "kept": null
+       }
+      }
+     },
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "Opening it.",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.output_item.done",
+      "output_index": 0,
+      "sequence_number": 2,
+      "item": {
+       "type": "function_call",
+       "id": "fc_1",
+       "call_id": "c1",
+       "name": "open_section",
+       "arguments": "{\"section\": \"pricing\"}",
+       "status": "completed"
+      }
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "include": [
+      "reasoning.encrypted_content"
+     ],
+     "input": [
+      {
+       "role": "user",
+       "content": "hello"
+      }
+     ],
+     "instructions": "be brief",
+     "reasoning": {
+      "effort": "medium"
+     },
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   },
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "hello"
+       }
+      ]
+     },
+     {
+      "role": "model",
+      "parts": [
+       {
+        "id": "rs_1",
+        "summary": [
+         {
+          "text": "Thinking.",
+          "type": "summary_text"
+         }
+        ],
+        "type": "reasoning",
+        "encrypted_content": "opaque",
+        "extra": {
+         "kept": null
+        }
+       },
+       {
+        "type": "text",
+        "text": "Opening it."
+       },
+       {
+        "type": "function_call",
+        "call_id": "c1",
+        "name": "open_section",
+        "arguments": "{\"section\": \"pricing\"}"
+       }
+      ]
+     },
+     {
+      "role": "results",
+      "parts": [
+       {
+        "type": "function_call_output",
+        "call_id": "c1",
+        "output": "{\"result\":\"ok\"}"
+       }
+      ]
+     },
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "thanks"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "Sure.",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "include": [
+      "reasoning.encrypted_content"
+     ],
+     "input": [
+      {
+       "role": "user",
+       "content": "hello"
+      },
+      {
+       "id": "rs_1",
+       "summary": [
+        {
+         "text": "Thinking.",
+         "type": "summary_text"
+        }
+       ],
+       "type": "reasoning",
+       "encrypted_content": "opaque",
+       "extra": {
+        "kept": null
+       }
+      },
+      {
+       "role": "assistant",
+       "content": "Opening it."
+      },
+      {
+       "type": "function_call",
+       "call_id": "c1",
+       "name": "open_section",
+       "arguments": "{\"section\": \"pricing\"}"
+      },
+      {
+       "type": "function_call_output",
+       "call_id": "c1",
+       "output": "{\"result\":\"ok\"}"
+      },
+      {
+       "role": "user",
+       "content": "thanks"
+      }
+     ],
+     "instructions": "be brief",
+     "reasoning": {
+      "effort": "medium"
+     },
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "heard_nothing",
+  "options": {},
+  "steps": [
+   {
+    "user": "hello"
+   },
+   {
+    "finalize": [
+     1,
+     "",
+     "One. Two. Three."
+    ]
+   },
+   {
+    "user": "again"
+   }
+  ],
+  "errors": [],
+  "requests": [
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "hello"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_item.done",
+      "output_index": 0,
+      "sequence_number": 0,
+      "item": {
+       "type": "reasoning",
+       "status": "completed",
+       "encrypted_content": "opaque",
+       "summary": [
+        {
+         "type": "summary_text",
+         "text": "Thinking.",
+         "annotations": null
+        }
+       ],
+       "id": "rs_1",
+       "content": null,
+       "extra": {
+        "kept": null
+       }
+      }
+     },
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "One. ",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "Two. ",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "Three.",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [
+      {
+       "role": "user",
+       "content": "hello"
+      }
+     ],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   },
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "hello"
+       }
+      ]
+     },
+     {
+      "role": "model",
+      "parts": [
+       {
+        "id": "rs_1",
+        "summary": [
+         {
+          "text": "Thinking.",
+          "type": "summary_text"
+         }
+        ],
+        "type": "reasoning",
+        "encrypted_content": "opaque",
+        "extra": {
+         "kept": null
+        }
+       }
+      ]
+     },
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "again"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "Ok.",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [
+      {
+       "role": "user",
+       "content": "hello"
+      },
+      {
+       "role": "user",
+       "content": "again"
+      }
+     ],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "heard_prefix",
+  "options": {},
+  "steps": [
+   {
+    "user": "hello"
+   },
+   {
+    "finalize": [
+     1,
+     "One. Tw",
+     "One. Two. Three."
+    ]
+   },
+   {
+    "user": "again"
+   }
+  ],
+  "errors": [],
+  "requests": [
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "hello"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "One. ",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "Two. ",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "Three.",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [
+      {
+       "role": "user",
+       "content": "hello"
+      }
+     ],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   },
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "hello"
+       }
+      ]
+     },
+     {
+      "role": "model",
+      "parts": [
+       {
+        "type": "text",
+        "text": "One. Tw"
+       }
+      ]
+     },
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "again"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "Ok.",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [
+      {
+       "role": "user",
+       "content": "hello"
+      },
+      {
+       "role": "assistant",
+       "content": "One. Tw"
+      },
+      {
+       "role": "user",
+       "content": "again"
+      }
+     ],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "marked_tool",
+  "options": {},
+  "steps": [
+   {
+    "user": "where am I"
+   }
+  ],
+  "errors": [],
+  "requests": [
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "where am I"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_item.done",
+      "output_index": 0,
+      "sequence_number": 2,
+      "item": {
+       "type": "function_call",
+       "id": "fc_1",
+       "call_id": "c1",
+       "name": "where",
+       "arguments": "{}",
+       "status": "completed"
+      }
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [
+      {
+       "role": "user",
+       "content": "where am I"
+      }
+     ],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   },
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "where am I"
+       }
+      ]
+     },
+     {
+      "role": "model",
+      "parts": [
+       {
+        "type": "function_call",
+        "call_id": "c1",
+        "name": "where",
+        "arguments": "{}"
+       }
+      ]
+     },
+     {
+      "role": "results",
+      "parts": [
+       {
+        "type": "function_call_output",
+        "call_id": "c1",
+        "output": "{\"result\":\"on pricing\"}"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "You are on pricing.",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [
+      {
+       "role": "user",
+       "content": "where am I"
+      },
+      {
+       "type": "function_call",
+       "call_id": "c1",
+       "name": "where",
+       "arguments": "{}"
+      },
+      {
+       "type": "function_call_output",
+       "call_id": "c1",
+       "output": "{\"result\":\"on pricing\"}"
+      }
+     ],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "bad_arguments",
+  "options": {},
+  "steps": [
+   {
+    "user": "open nowhere"
+   },
+   {
+    "user": "well?"
+   },
+   {
+    "user": "and?"
+   },
+   {
+    "user": "so?"
+   }
+  ],
+  "errors": [],
+  "requests": [
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "open nowhere"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_item.done",
+      "output_index": 0,
+      "sequence_number": 2,
+      "item": {
+       "type": "function_call",
+       "id": "fc_1",
+       "call_id": "c1",
+       "name": "open_section",
+       "arguments": "{\"section\": \"nowhere\"}",
+       "status": "completed"
+      }
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [
+      {
+       "role": "user",
+       "content": "open nowhere"
+      }
+     ],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   },
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "open nowhere"
+       }
+      ]
+     },
+     {
+      "role": "model",
+      "parts": [
+       {
+        "type": "function_call",
+        "call_id": "c1",
+        "name": "open_section",
+        "arguments": "{\"section\": \"nowhere\"}"
+       }
+      ]
+     },
+     {
+      "role": "results",
+      "parts": [
+       {
+        "type": "function_call_output",
+        "call_id": "c1",
+        "output": "{\"error\":\"1 validation error for Section\\nsection\\n  Input should be 'pricing' or 'security' [type=literal_error, input_value='nowhere', input_type=str]\\n    For further information visit https://errors.pydantic.dev/2.14/v/literal_error\"}"
+       }
+      ]
+     },
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "well?"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_item.done",
+      "output_index": 0,
+      "sequence_number": 2,
+      "item": {
+       "type": "function_call",
+       "id": "fc_1",
+       "call_id": "c2",
+       "name": "open_section",
+       "arguments": "[1, 2]",
+       "status": "completed"
+      }
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [
+      {
+       "role": "user",
+       "content": "open nowhere"
+      },
+      {
+       "type": "function_call",
+       "call_id": "c1",
+       "name": "open_section",
+       "arguments": "{\"section\": \"nowhere\"}"
+      },
+      {
+       "type": "function_call_output",
+       "call_id": "c1",
+       "output": "{\"error\":\"1 validation error for Section\\nsection\\n  Input should be 'pricing' or 'security' [type=literal_error, input_value='nowhere', input_type=str]\\n    For further information visit https://errors.pydantic.dev/2.14/v/literal_error\"}"
+      },
+      {
+       "role": "user",
+       "content": "well?"
+      }
+     ],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   },
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "open nowhere"
+       }
+      ]
+     },
+     {
+      "role": "model",
+      "parts": [
+       {
+        "type": "function_call",
+        "call_id": "c1",
+        "name": "open_section",
+        "arguments": "{\"section\": \"nowhere\"}"
+       }
+      ]
+     },
+     {
+      "role": "results",
+      "parts": [
+       {
+        "type": "function_call_output",
+        "call_id": "c1",
+        "output": "{\"error\":\"1 validation error for Section\\nsection\\n  Input should be 'pricing' or 'security' [type=literal_error, input_value='nowhere', input_type=str]\\n    For further information visit https://errors.pydantic.dev/2.14/v/literal_error\"}"
+       }
+      ]
+     },
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "well?"
+       }
+      ]
+     },
+     {
+      "role": "model",
+      "parts": [
+       {
+        "type": "function_call",
+        "call_id": "c2",
+        "name": "open_section",
+        "arguments": "[1, 2]"
+       }
+      ]
+     },
+     {
+      "role": "results",
+      "parts": [
+       {
+        "type": "function_call_output",
+        "call_id": "c2",
+        "output": "{\"error\":\"arguments must be a JSON object, got '[1, 2]'\"}"
+       }
+      ]
+     },
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "and?"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_item.done",
+      "output_index": 0,
+      "sequence_number": 2,
+      "item": {
+       "type": "function_call",
+       "id": "fc_1",
+       "call_id": "c3",
+       "name": "open_section",
+       "arguments": "{\"section\": \n \"pri",
+       "status": "completed"
+      }
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [
+      {
+       "role": "user",
+       "content": "open nowhere"
+      },
+      {
+       "type": "function_call",
+       "call_id": "c1",
+       "name": "open_section",
+       "arguments": "{\"section\": \"nowhere\"}"
+      },
+      {
+       "type": "function_call_output",
+       "call_id": "c1",
+       "output": "{\"error\":\"1 validation error for Section\\nsection\\n  Input should be 'pricing' or 'security' [type=literal_error, input_value='nowhere', input_type=str]\\n    For further information visit https://errors.pydantic.dev/2.14/v/literal_error\"}"
+      },
+      {
+       "role": "user",
+       "content": "well?"
+      },
+      {
+       "type": "function_call",
+       "call_id": "c2",
+       "name": "open_section",
+       "arguments": "[1, 2]"
+      },
+      {
+       "type": "function_call_output",
+       "call_id": "c2",
+       "output": "{\"error\":\"arguments must be a JSON object, got '[1, 2]'\"}"
+      },
+      {
+       "role": "user",
+       "content": "and?"
+      }
+     ],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   },
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "open nowhere"
+       }
+      ]
+     },
+     {
+      "role": "model",
+      "parts": [
+       {
+        "type": "function_call",
+        "call_id": "c1",
+        "name": "open_section",
+        "arguments": "{\"section\": \"nowhere\"}"
+       }
+      ]
+     },
+     {
+      "role": "results",
+      "parts": [
+       {
+        "type": "function_call_output",
+        "call_id": "c1",
+        "output": "{\"error\":\"1 validation error for Section\\nsection\\n  Input should be 'pricing' or 'security' [type=literal_error, input_value='nowhere', input_type=str]\\n    For further information visit https://errors.pydantic.dev/2.14/v/literal_error\"}"
+       }
+      ]
+     },
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "well?"
+       }
+      ]
+     },
+     {
+      "role": "model",
+      "parts": [
+       {
+        "type": "function_call",
+        "call_id": "c2",
+        "name": "open_section",
+        "arguments": "[1, 2]"
+       }
+      ]
+     },
+     {
+      "role": "results",
+      "parts": [
+       {
+        "type": "function_call_output",
+        "call_id": "c2",
+        "output": "{\"error\":\"arguments must be a JSON object, got '[1, 2]'\"}"
+       }
+      ]
+     },
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "and?"
+       }
+      ]
+     },
+     {
+      "role": "model",
+      "parts": [
+       {
+        "type": "function_call",
+        "call_id": "c3",
+        "name": "open_section",
+        "arguments": "{\"section\": \n \"pri"
+       }
+      ]
+     },
+     {
+      "role": "results",
+      "parts": [
+       {
+        "type": "function_call_output",
+        "call_id": "c3",
+        "output": "{\"error\":\"Unterminated string starting at: line 2 column 2 (char 14)\"}"
+       }
+      ]
+     },
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "so?"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "Sorry.",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [
+      {
+       "role": "user",
+       "content": "open nowhere"
+      },
+      {
+       "type": "function_call",
+       "call_id": "c1",
+       "name": "open_section",
+       "arguments": "{\"section\": \"nowhere\"}"
+      },
+      {
+       "type": "function_call_output",
+       "call_id": "c1",
+       "output": "{\"error\":\"1 validation error for Section\\nsection\\n  Input should be 'pricing' or 'security' [type=literal_error, input_value='nowhere', input_type=str]\\n    For further information visit https://errors.pydantic.dev/2.14/v/literal_error\"}"
+      },
+      {
+       "role": "user",
+       "content": "well?"
+      },
+      {
+       "type": "function_call",
+       "call_id": "c2",
+       "name": "open_section",
+       "arguments": "[1, 2]"
+      },
+      {
+       "type": "function_call_output",
+       "call_id": "c2",
+       "output": "{\"error\":\"arguments must be a JSON object, got '[1, 2]'\"}"
+      },
+      {
+       "role": "user",
+       "content": "and?"
+      },
+      {
+       "type": "function_call",
+       "call_id": "c3",
+       "name": "open_section",
+       "arguments": "{\"section\": \n \"pri"
+      },
+      {
+       "type": "function_call_output",
+       "call_id": "c3",
+       "output": "{\"error\":\"Unterminated string starting at: line 2 column 2 (char 14)\"}"
+      },
+      {
+       "role": "user",
+       "content": "so?"
+      }
+     ],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "refusal",
+  "options": {},
+  "steps": [
+   {
+    "user": "hello"
+   },
+   {
+    "finalize": [
+     1,
+     "I can't help with that.",
+     "I can't help with that."
+    ]
+   },
+   {
+    "user": "ok"
+   }
+  ],
+  "errors": [],
+  "requests": [
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "hello"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.refusal.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "I can't help with that.",
+      "sequence_number": 1
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [
+      {
+       "role": "user",
+       "content": "hello"
+      }
+     ],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   },
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "hello"
+       }
+      ]
+     },
+     {
+      "role": "model",
+      "parts": [
+       {
+        "type": "text",
+        "text": "I can't help with that."
+       }
+      ]
+     },
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "ok"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "Ok.",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [
+      {
+       "role": "user",
+       "content": "hello"
+      },
+      {
+       "role": "assistant",
+       "content": "I can't help with that."
+      },
+      {
+       "role": "user",
+       "content": "ok"
+      }
+     ],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "result_encoding",
+  "options": {},
+  "steps": [
+   {
+    "user": "label"
+   },
+   {
+    "user": "again"
+   }
+  ],
+  "errors": [],
+  "requests": [
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "label"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_item.done",
+      "output_index": 0,
+      "sequence_number": 2,
+      "item": {
+       "type": "function_call",
+       "id": "fc_1",
+       "call_id": "c9",
+       "name": "label",
+       "arguments": "",
+       "status": "completed"
+      }
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [
+      {
+       "role": "user",
+       "content": "label"
+      }
+     ],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   },
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "label"
+       }
+      ]
+     },
+     {
+      "role": "model",
+      "parts": [
+       {
+        "type": "function_call",
+        "call_id": "c9",
+        "name": "label",
+        "arguments": ""
+       }
+      ]
+     },
+     {
+      "role": "results",
+      "parts": [
+       {
+        "type": "function_call_output",
+        "call_id": "c9",
+        "output": "{\"result\":\"Café <b> & \\\"q\\\"   ☕ \\\\u2028\"}"
+       }
+      ]
+     },
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "again"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "Ok.",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [
+      {
+       "role": "user",
+       "content": "label"
+      },
+      {
+       "type": "function_call",
+       "call_id": "c9",
+       "name": "label",
+       "arguments": ""
+      },
+      {
+       "type": "function_call_output",
+       "call_id": "c9",
+       "output": "{\"result\":\"Café <b> & \\\"q\\\"   ☕ \\\\u2028\"}"
+      },
+      {
+       "role": "user",
+       "content": "again"
+      }
+     ],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "text_runs",
+  "options": {},
+  "steps": [
+   {
+    "user": "go"
+   },
+   {
+    "finalize": [
+     1,
+     "First.",
+     "First."
+    ]
+   },
+   {
+    "finalize": [
+     2,
+     "Second.",
+     "Second."
+    ]
+   },
+   {
+    "user": "next"
+   }
+  ],
+  "errors": [],
+  "requests": [
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "go"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "First.",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.output_item.done",
+      "output_index": 0,
+      "sequence_number": 2,
+      "item": {
+       "type": "function_call",
+       "id": "fc_1",
+       "call_id": "c3",
+       "name": "open_section",
+       "arguments": "{\"section\": \"security\"}",
+       "status": "completed"
+      }
+     },
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "Second.",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [
+      {
+       "role": "user",
+       "content": "go"
+      }
+     ],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   },
+   {
+    "contents": [
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "go"
+       }
+      ]
+     },
+     {
+      "role": "model",
+      "parts": [
+       {
+        "type": "text",
+        "text": "First."
+       },
+       {
+        "type": "function_call",
+        "call_id": "c3",
+        "name": "open_section",
+        "arguments": "{\"section\": \"security\"}"
+       }
+      ]
+     },
+     {
+      "role": "results",
+      "parts": [
+       {
+        "type": "function_call_output",
+        "call_id": "c3",
+        "output": "{\"result\":\"ok\"}"
+       }
+      ]
+     },
+     {
+      "role": "model",
+      "parts": [
+       {
+        "type": "text",
+        "text": "Second."
+       }
+      ]
+     },
+     {
+      "role": "user",
+      "parts": [
+       {
+        "type": "text",
+        "text": "next"
+       }
+      ]
+     }
+    ],
+    "request": {
+     "tools": [
+      "open_section",
+      "where",
+      "label"
+     ],
+     "choice": {
+      "mode": "auto",
+      "name": ""
+     }
+    },
+    "events": [
+     {
+      "type": "response.output_text.delta",
+      "item_id": "msg_1",
+      "output_index": 0,
+      "content_index": 0,
+      "delta": "Ok.",
+      "logprobs": [],
+      "sequence_number": 1
+     },
+     {
+      "type": "response.completed",
+      "sequence_number": 9,
+      "response": {
+       "id": "resp_1",
+       "object": "response",
+       "status": "completed",
+       "output": [],
+       "usage": {
+        "input_tokens": 100,
+        "input_tokens_details": {
+         "cached_tokens": 0,
+         "cache_write_tokens": 0
+        },
+        "output_tokens": 10,
+        "output_tokens_details": {
+         "reasoning_tokens": 0
+        },
+        "total_tokens": 110
+       }
+      }
+     }
+    ],
+    "body": {
+     "model": "gpt-x",
+     "stream": true,
+     "input": [
+      {
+       "role": "user",
+       "content": "go"
+      },
+      {
+       "role": "assistant",
+       "content": "First."
+      },
+      {
+       "type": "function_call",
+       "call_id": "c3",
+       "name": "open_section",
+       "arguments": "{\"section\": \"security\"}"
+      },
+      {
+       "type": "function_call_output",
+       "call_id": "c3",
+       "output": "{\"result\":\"ok\"}"
+      },
+      {
+       "role": "assistant",
+       "content": "Second."
+      },
+      {
+       "role": "user",
+       "content": "next"
+      }
+     ],
+     "instructions": "be brief",
+     "store": false,
+     "tool_choice": "auto",
+     "tools": [
+      {
+       "type": "function",
+       "name": "open_section",
+       "description": "Open a section.",
+       "parameters": {
+        "description": "Which section to open.",
+        "properties": {
+         "section": {
+          "enum": [
+           "pricing",
+           "security"
+          ],
+          "title": "Section",
+          "type": "string"
+         }
+        },
+        "required": [
+         "section"
+        ],
+        "type": "object"
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "where",
+       "description": "Where they are.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
+       "name": "label",
+       "description": "A label to read.",
+       "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       },
+       "strict": false
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

@@ -41,6 +41,8 @@ package openai
 
 import (
 	"context"
+	"slices"
+	"strings"
 
 	"github.com/openai/openai-go/v4/option"
 	"github.com/openai/openai-go/v4/packages/ssestream"
@@ -94,22 +96,57 @@ type Options struct {
 // your type, calling the embedded OpenAIBrain's where Python calls super().
 type OpenAIBrain struct {
 	core *voice.VoiceCore[*turn, *request]
-	// The rest of the state (the client, the declared tools, the provider) is
-	// OA's.
+	// p is OpenAI's half: the client, the prompt, the request settings.
+	p *provider
 }
 
 // turn is one turn of the context, kept as plain parts (Python's
-// _portable.Turn). Its fields are OA's.
-type turn struct{}
+// _portable.Turn): role "user" (the user's words, and notes about them),
+// "model" (what the model wrote) or "results" (function responses).
+// Compared by identity, like every turn the voice core tracks.
+type turn struct {
+	role  string
+	parts []*part
+}
 
-// request is one turn's request settings (Python's _portable.Request). Its
-// fields are OA's.
-type request struct{}
+// text returns the turn's words, joined (Python's Turn.text).
+func (t *turn) text() string {
+	var b strings.Builder
+	for _, p := range t.parts {
+		if p.kind == kindText {
+			b.WriteString(p.text)
+		}
+	}
+	return b.String()
+}
+
+// request is one turn's request settings (Python's _portable.Request): the
+// tools declared, and which of them the model may call.
+type request struct {
+	tools  []voice.Tool
+	choice voice.ToolChoice
+}
 
 // New returns an OpenAIBrain that asks client (&client.Responses of an
 // openai-go client).
 func New(client Responses, opts Options) *OpenAIBrain {
-	panic("voqalize: not implemented")
+	p := &provider{
+		client:      client,
+		model:       opts.Model,
+		instruction: opts.SystemInstruction,
+		reasoning:   opts.Reasoning,
+		options:     slices.Clone(opts.RequestOptions),
+	}
+	b := &OpenAIBrain{p: p}
+	b.core = voice.New[*turn, *request](p, voice.Options{
+		Model:         opts.Model,
+		ProviderName:  providerName,
+		MaxToolHops:   opts.MaxToolHops,
+		NoReportSteps: opts.NoReportSteps,
+		Tools:         opts.Tools,
+	})
+	p.core = b.core
+	return b
 }
 
 // ─── Context ─────────────────────────────────────────────────────────────────
@@ -117,36 +154,36 @@ func New(client Responses, opts Options) *OpenAIBrain {
 // AppendNote adds one sentence to the context, on the user's side, without
 // starting a turn (see [voice.VoiceCore.AppendNote]).
 func (b *OpenAIBrain) AppendNote(text string) {
-	panic("voqalize: not implemented")
+	b.core.AppendNote(text)
 }
 
 // SystemInstruction returns the prompt every request carries.
 func (b *OpenAIBrain) SystemInstruction() string {
-	panic("voqalize: not implemented")
+	return b.p.systemInstruction()
 }
 
 // SetSystemInstruction replaces the prompt for the rest of the session
 // (Python's system_instruction setter). Call it from OnSessionStart, where
 // the facts that are true for this user and no other are finally in hand.
 func (b *OpenAIBrain) SetSystemInstruction(text string) {
-	panic("voqalize: not implemented")
+	b.p.setSystemInstruction(text)
 }
 
 // Model returns the model every request names.
 func (b *OpenAIBrain) Model() string {
-	panic("voqalize: not implemented")
+	return b.core.Model()
 }
 
 // ProviderName returns "openai", the company whose meter a model step's
 // counts ran on (Python's provider attribute).
 func (b *OpenAIBrain) ProviderName() string {
-	panic("voqalize: not implemented")
+	return b.core.ProviderName()
 }
 
 // Tools returns the tools the model may call this turn (Options.Tools); see
 // [voice.VoiceCore.Tools].
 func (b *OpenAIBrain) Tools() []voice.Tool {
-	panic("voqalize: not implemented")
+	return b.core.Tools()
 }
 
 // ─── The turn (the voice core's) ─────────────────────────────────────────────
@@ -154,58 +191,58 @@ func (b *OpenAIBrain) Tools() []voice.Tool {
 // SayLine speaks a line the brain wrote itself (see
 // [voice.VoiceCore.SayLine]).
 func (b *OpenAIBrain) SayLine(out voqalize.Speaker, line string, opts voice.SayLineOptions) error {
-	panic("voqalize: not implemented")
+	return b.core.SayLine(out, line, opts)
 }
 
 // OnUserMessage adds the user's words to the context and streams the reply
 // (see [voice.VoiceCore.OnUserMessage]).
 func (b *OpenAIBrain) OnUserMessage(ctx context.Context, s *voqalize.Session, msg voqalize.UserMessage, out voqalize.Speaker) error {
-	panic("voqalize: not implemented")
+	return b.core.OnUserMessage(ctx, s, msg, out)
 }
 
 // Respond streams one turn (see [voice.VoiceCore.Respond]).
 func (b *OpenAIBrain) Respond(ctx context.Context, s *voqalize.Session, out voqalize.Speaker) error {
-	panic("voqalize: not implemented")
+	return b.core.Respond(ctx, s, out)
 }
 
 // RespondWith runs one more model loop with tools limited (see
 // [voice.VoiceCore.RespondWith]).
 func (b *OpenAIBrain) RespondWith(ctx context.Context, s *voqalize.Session, out voqalize.Speaker, tools voice.ToolChoice) error {
-	panic("voqalize: not implemented")
+	return b.core.RespondWith(ctx, s, out, tools)
 }
 
 // OnFinalize rewrites the unit just played to what the user heard (see
 // [voice.VoiceCore.OnFinalize]).
 func (b *OpenAIBrain) OnFinalize(ctx context.Context, s *voqalize.Session, fin voqalize.Finalize) error {
-	panic("voqalize: not implemented")
+	return b.core.OnFinalize(ctx, s, fin)
 }
 
 // Greet returns "": open silently (see [voice.VoiceCore.Greet]).
 func (b *OpenAIBrain) Greet(ctx context.Context, s *voqalize.Session) (string, error) {
-	panic("voqalize: not implemented")
+	return b.core.Greet(ctx, s)
 }
 
 // OnUserIdle says nothing (see [voice.VoiceCore.OnUserIdle]).
 func (b *OpenAIBrain) OnUserIdle(ctx context.Context, s *voqalize.Session, idle voqalize.UserIdle, out voqalize.Speaker) error {
-	panic("voqalize: not implemented")
+	return b.core.OnUserIdle(ctx, s, idle, out)
 }
 
 // OnRTVI ignores the message (see [voice.VoiceCore.OnRTVI]).
 func (b *OpenAIBrain) OnRTVI(ctx context.Context, s *voqalize.Session, msg voqalize.RTVIMessage) error {
-	panic("voqalize: not implemented")
+	return b.core.OnRTVI(ctx, s, msg)
 }
 
 // OnError ignores the signal (see [voice.VoiceCore.OnError]).
 func (b *OpenAIBrain) OnError(ctx context.Context, s *voqalize.Session, e voqalize.Error) error {
-	panic("voqalize: not implemented")
+	return b.core.OnError(ctx, s, e)
 }
 
 // OnSessionStart does nothing (see [voice.VoiceCore.OnSessionStart]).
 func (b *OpenAIBrain) OnSessionStart(ctx context.Context, s *voqalize.Session) error {
-	panic("voqalize: not implemented")
+	return b.core.OnSessionStart(ctx, s)
 }
 
 // OnSessionEnd does nothing (see [voice.VoiceCore.OnSessionEnd]).
 func (b *OpenAIBrain) OnSessionEnd(ctx context.Context, s *voqalize.Session) error {
-	panic("voqalize: not implemented")
+	return b.core.OnSessionEnd(ctx, s)
 }
