@@ -3,9 +3,12 @@ package voice
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"reflect"
 	"time"
 
 	"github.com/voqalize/voqalize-go"
+	"github.com/voqalize/voqalize-go/internal/pyunicode"
 	"github.com/voqalize/voqalize-go/wire"
 )
 
@@ -80,7 +83,10 @@ type Tool struct {
 // decoding error back as the result, which it can read and correct. A nil or
 // empty arguments is the empty object.
 func (t Tool) Call(ctx context.Context, s *voqalize.Session, arguments json.RawMessage) (any, error) {
-	panic("voqalize: not implemented")
+	if t.Fn == nil {
+		return nil, fmt.Errorf("tool %s has no Fn", pyunicode.Repr(t.Name))
+	}
+	return t.Fn(ctx, s, arguments)
 }
 
 // NewTool declares one tool (Python's _portable.declare, which reads it from
@@ -110,7 +116,27 @@ func (t Tool) Call(ctx context.Context, s *voqalize.Session, arguments json.RawM
 //			return "shown", s.Dispatch(ShowSection{Name: args.Name})
 //		})
 func NewTool[A, R any](name, description string, fn func(ctx context.Context, s *voqalize.Session, args A) (R, error)) Tool {
-	panic("voqalize: not implemented")
+	var zero A
+	params, takesArgs, err := toolParameters(reflect.TypeFor[A]())
+	if err != nil {
+		panic(fmt.Sprintf("voqalize: NewTool(%q): %v", name, err))
+	}
+	return Tool{
+		Name:        name,
+		Description: description,
+		Parameters:  params,
+		Fn: func(ctx context.Context, s *voqalize.Session, arguments json.RawMessage) (any, error) {
+			var args A
+			if takesArgs {
+				if err := decodeArguments(arguments, &args); err != nil {
+					return nil, err
+				}
+			}
+			return fn(ctx, s, args)
+		},
+		Args:   zero,
+		Result: *new(R),
+	}
 }
 
 // NeedsResultNow marks a tool whose result the model must read before it
