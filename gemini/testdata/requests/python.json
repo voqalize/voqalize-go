@@ -106,24 +106,19 @@
               "description": "Put a section of the screen in front of the caller.",
               "name": "show",
               "parameters_json_schema": {
-                "$defs": {
-                  "SectionName": {
-                    "enum": [
-                      "glucose",
-                      "meals"
-                    ],
-                    "title": "SectionName",
-                    "type": "string"
-                  }
-                },
                 "properties": {
                   "args": {
                     "additionalProperties": false,
                     "description": "Which part of the screen to show.",
                     "properties": {
                       "name": {
-                        "$ref": "#/$defs/SectionName",
-                        "description": "Section to show."
+                        "description": "Section to show.",
+                        "enum": [
+                          "glucose",
+                          "meals"
+                        ],
+                        "title": "Name",
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -205,6 +200,85 @@
                   "type": "integer"
                 },
                 "type": "object"
+              }
+            },
+            {
+              "description": "Pick one.",
+              "name": "pick",
+              "parameters_json_schema": {
+                "$defs": {
+                  "Row": {
+                    "properties": {
+                      "name": {
+                        "title": "Name",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "title": "Row",
+                    "type": "object"
+                  }
+                },
+                "properties": {
+                  "args": {
+                    "description": "A plain model: extra keys allowed, a nested model, an optional Literal.",
+                    "properties": {
+                      "order": {
+                        "items": {
+                          "enum": [
+                            "glucose",
+                            "meals"
+                          ],
+                          "type": "string"
+                        },
+                        "title": "Order",
+                        "type": "array"
+                      },
+                      "rows": {
+                        "default": [],
+                        "items": {
+                          "$ref": "#/$defs/Row"
+                        },
+                        "title": "Rows",
+                        "type": "array"
+                      },
+                      "which": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "glucose",
+                              "meals"
+                            ],
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "title": "Which"
+                      }
+                    },
+                    "required": [
+                      "order"
+                    ],
+                    "title": "Pick",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "enum": [
+                  "glucose",
+                  "meals"
+                ],
+                "type": "string"
               }
             }
           ]
@@ -315,24 +389,19 @@
               "description": "Put a section of the screen in front of the caller.",
               "name": "show",
               "parameters_json_schema": {
-                "$defs": {
-                  "SectionName": {
-                    "enum": [
-                      "glucose",
-                      "meals"
-                    ],
-                    "title": "SectionName",
-                    "type": "string"
-                  }
-                },
                 "properties": {
                   "args": {
                     "additionalProperties": false,
                     "description": "Which part of the screen to show.",
                     "properties": {
                       "name": {
-                        "$ref": "#/$defs/SectionName",
-                        "description": "Section to show."
+                        "description": "Section to show.",
+                        "enum": [
+                          "glucose",
+                          "meals"
+                        ],
+                        "title": "Name",
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -414,6 +483,85 @@
                   "type": "integer"
                 },
                 "type": "object"
+              }
+            },
+            {
+              "description": "Pick one.",
+              "name": "pick",
+              "parameters_json_schema": {
+                "$defs": {
+                  "Row": {
+                    "properties": {
+                      "name": {
+                        "title": "Name",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "title": "Row",
+                    "type": "object"
+                  }
+                },
+                "properties": {
+                  "args": {
+                    "description": "A plain model: extra keys allowed, a nested model, an optional Literal.",
+                    "properties": {
+                      "order": {
+                        "items": {
+                          "enum": [
+                            "glucose",
+                            "meals"
+                          ],
+                          "type": "string"
+                        },
+                        "title": "Order",
+                        "type": "array"
+                      },
+                      "rows": {
+                        "default": [],
+                        "items": {
+                          "$ref": "#/$defs/Row"
+                        },
+                        "title": "Rows",
+                        "type": "array"
+                      },
+                      "which": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "glucose",
+                              "meals"
+                            ],
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "title": "Which"
+                      }
+                    },
+                    "required": [
+                      "order"
+                    ],
+                    "title": "Pick",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "enum": [
+                  "glucose",
+                  "meals"
+                ],
+                "type": "string"
               }
             }
           ]
@@ -557,24 +705,19 @@
               "description": "Put a section of the screen in front of the caller.",
               "name": "show",
               "parameters_json_schema": {
-                "$defs": {
-                  "SectionName": {
-                    "enum": [
-                      "glucose",
-                      "meals"
-                    ],
-                    "title": "SectionName",
-                    "type": "string"
-                  }
-                },
                 "properties": {
                   "args": {
                     "additionalProperties": false,
                     "description": "Which part of the screen to show.",
                     "properties": {
                       "name": {
-                        "$ref": "#/$defs/SectionName",
-                        "description": "Section to show."
+                        "description": "Section to show.",
+                        "enum": [
+                          "glucose",
+                          "meals"
+                        ],
+                        "title": "Name",
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -656,6 +799,85 @@
                   "type": "integer"
                 },
                 "type": "object"
+              }
+            },
+            {
+              "description": "Pick one.",
+              "name": "pick",
+              "parameters_json_schema": {
+                "$defs": {
+                  "Row": {
+                    "properties": {
+                      "name": {
+                        "title": "Name",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "title": "Row",
+                    "type": "object"
+                  }
+                },
+                "properties": {
+                  "args": {
+                    "description": "A plain model: extra keys allowed, a nested model, an optional Literal.",
+                    "properties": {
+                      "order": {
+                        "items": {
+                          "enum": [
+                            "glucose",
+                            "meals"
+                          ],
+                          "type": "string"
+                        },
+                        "title": "Order",
+                        "type": "array"
+                      },
+                      "rows": {
+                        "default": [],
+                        "items": {
+                          "$ref": "#/$defs/Row"
+                        },
+                        "title": "Rows",
+                        "type": "array"
+                      },
+                      "which": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "glucose",
+                              "meals"
+                            ],
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "title": "Which"
+                      }
+                    },
+                    "required": [
+                      "order"
+                    ],
+                    "title": "Pick",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "enum": [
+                  "glucose",
+                  "meals"
+                ],
+                "type": "string"
               }
             }
           ]
@@ -802,24 +1024,19 @@
               "description": "Put a section of the screen in front of the caller.",
               "name": "show",
               "parameters_json_schema": {
-                "$defs": {
-                  "SectionName": {
-                    "enum": [
-                      "glucose",
-                      "meals"
-                    ],
-                    "title": "SectionName",
-                    "type": "string"
-                  }
-                },
                 "properties": {
                   "args": {
                     "additionalProperties": false,
                     "description": "Which part of the screen to show.",
                     "properties": {
                       "name": {
-                        "$ref": "#/$defs/SectionName",
-                        "description": "Section to show."
+                        "description": "Section to show.",
+                        "enum": [
+                          "glucose",
+                          "meals"
+                        ],
+                        "title": "Name",
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -901,6 +1118,85 @@
                   "type": "integer"
                 },
                 "type": "object"
+              }
+            },
+            {
+              "description": "Pick one.",
+              "name": "pick",
+              "parameters_json_schema": {
+                "$defs": {
+                  "Row": {
+                    "properties": {
+                      "name": {
+                        "title": "Name",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "title": "Row",
+                    "type": "object"
+                  }
+                },
+                "properties": {
+                  "args": {
+                    "description": "A plain model: extra keys allowed, a nested model, an optional Literal.",
+                    "properties": {
+                      "order": {
+                        "items": {
+                          "enum": [
+                            "glucose",
+                            "meals"
+                          ],
+                          "type": "string"
+                        },
+                        "title": "Order",
+                        "type": "array"
+                      },
+                      "rows": {
+                        "default": [],
+                        "items": {
+                          "$ref": "#/$defs/Row"
+                        },
+                        "title": "Rows",
+                        "type": "array"
+                      },
+                      "which": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "glucose",
+                              "meals"
+                            ],
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "title": "Which"
+                      }
+                    },
+                    "required": [
+                      "order"
+                    ],
+                    "title": "Pick",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "enum": [
+                  "glucose",
+                  "meals"
+                ],
+                "type": "string"
               }
             }
           ]
@@ -1019,24 +1315,19 @@
               "description": "Put a section of the screen in front of the caller.",
               "name": "show",
               "parameters_json_schema": {
-                "$defs": {
-                  "SectionName": {
-                    "enum": [
-                      "glucose",
-                      "meals"
-                    ],
-                    "title": "SectionName",
-                    "type": "string"
-                  }
-                },
                 "properties": {
                   "args": {
                     "additionalProperties": false,
                     "description": "Which part of the screen to show.",
                     "properties": {
                       "name": {
-                        "$ref": "#/$defs/SectionName",
-                        "description": "Section to show."
+                        "description": "Section to show.",
+                        "enum": [
+                          "glucose",
+                          "meals"
+                        ],
+                        "title": "Name",
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -1118,6 +1409,85 @@
                   "type": "integer"
                 },
                 "type": "object"
+              }
+            },
+            {
+              "description": "Pick one.",
+              "name": "pick",
+              "parameters_json_schema": {
+                "$defs": {
+                  "Row": {
+                    "properties": {
+                      "name": {
+                        "title": "Name",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "title": "Row",
+                    "type": "object"
+                  }
+                },
+                "properties": {
+                  "args": {
+                    "description": "A plain model: extra keys allowed, a nested model, an optional Literal.",
+                    "properties": {
+                      "order": {
+                        "items": {
+                          "enum": [
+                            "glucose",
+                            "meals"
+                          ],
+                          "type": "string"
+                        },
+                        "title": "Order",
+                        "type": "array"
+                      },
+                      "rows": {
+                        "default": [],
+                        "items": {
+                          "$ref": "#/$defs/Row"
+                        },
+                        "title": "Rows",
+                        "type": "array"
+                      },
+                      "which": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "glucose",
+                              "meals"
+                            ],
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "title": "Which"
+                      }
+                    },
+                    "required": [
+                      "order"
+                    ],
+                    "title": "Pick",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "enum": [
+                  "glucose",
+                  "meals"
+                ],
+                "type": "string"
               }
             }
           ]
@@ -1265,8 +1635,13 @@
                     "description": "Which part of the screen to show.",
                     "properties": {
                       "name": {
-                        "$ref": "#/$defs/SectionName",
-                        "description": "Section to show."
+                        "description": "Section to show.",
+                        "enum": [
+                          "glucose",
+                          "meals"
+                        ],
+                        "title": "Name",
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -1274,14 +1649,6 @@
                     ],
                     "title": "Section",
                     "type": "object"
-                  },
-                  "SectionName": {
-                    "enum": [
-                      "glucose",
-                      "meals"
-                    ],
-                    "title": "SectionName",
-                    "type": "string"
                   }
                 },
                 "items": {
@@ -1341,22 +1708,17 @@
                 "type": "object"
               },
               "response_json_schema": {
-                "$defs": {
-                  "SectionName": {
-                    "enum": [
-                      "glucose",
-                      "meals"
-                    ],
-                    "title": "SectionName",
-                    "type": "string"
-                  }
-                },
                 "additionalProperties": false,
                 "description": "Which part of the screen to show.",
                 "properties": {
                   "name": {
-                    "$ref": "#/$defs/SectionName",
-                    "description": "Section to show."
+                    "description": "Section to show.",
+                    "enum": [
+                      "glucose",
+                      "meals"
+                    ],
+                    "title": "Name",
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -1680,24 +2042,19 @@
               "description": "Put a section of the screen in front of the caller.",
               "name": "show",
               "parameters_json_schema": {
-                "$defs": {
-                  "SectionName": {
-                    "enum": [
-                      "glucose",
-                      "meals"
-                    ],
-                    "title": "SectionName",
-                    "type": "string"
-                  }
-                },
                 "properties": {
                   "args": {
                     "additionalProperties": false,
                     "description": "Which part of the screen to show.",
                     "properties": {
                       "name": {
-                        "$ref": "#/$defs/SectionName",
-                        "description": "Section to show."
+                        "description": "Section to show.",
+                        "enum": [
+                          "glucose",
+                          "meals"
+                        ],
+                        "title": "Name",
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -1779,6 +2136,85 @@
                   "type": "integer"
                 },
                 "type": "object"
+              }
+            },
+            {
+              "description": "Pick one.",
+              "name": "pick",
+              "parameters_json_schema": {
+                "$defs": {
+                  "Row": {
+                    "properties": {
+                      "name": {
+                        "title": "Name",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "title": "Row",
+                    "type": "object"
+                  }
+                },
+                "properties": {
+                  "args": {
+                    "description": "A plain model: extra keys allowed, a nested model, an optional Literal.",
+                    "properties": {
+                      "order": {
+                        "items": {
+                          "enum": [
+                            "glucose",
+                            "meals"
+                          ],
+                          "type": "string"
+                        },
+                        "title": "Order",
+                        "type": "array"
+                      },
+                      "rows": {
+                        "default": [],
+                        "items": {
+                          "$ref": "#/$defs/Row"
+                        },
+                        "title": "Rows",
+                        "type": "array"
+                      },
+                      "which": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "glucose",
+                              "meals"
+                            ],
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "title": "Which"
+                      }
+                    },
+                    "required": [
+                      "order"
+                    ],
+                    "title": "Pick",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "enum": [
+                  "glucose",
+                  "meals"
+                ],
+                "type": "string"
               }
             }
           ]

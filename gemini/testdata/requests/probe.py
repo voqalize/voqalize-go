@@ -18,27 +18,37 @@ from __future__ import annotations
 import asyncio
 import json
 import pathlib
-from typing import Any
+from typing import Any, Literal
 
 from google import genai
 from google.genai import types
-from pydantic import Field
+from pydantic import BaseModel, Field
 
 from voqalize.sdk.actions import Action
 from voqalize.sdk.gemini import GeminiBrain, needs_result_now
 from voqalize.sdk.voice import ToolChoice
-from enum import StrEnum
 
 
-class SectionName(StrEnum):
-    glucose = "glucose"
-    meals = "meals"
+# Go's mapping (voice.NewTool): a named type with JSONSchemaEnum is a
+# Literal, a struct is a BaseModel unless it is an Action.
 
 
 class Section(Action):
     """Which part of the screen to show."""
 
-    name: SectionName = Field(description="Section to show.")
+    name: Literal["glucose", "meals"] = Field(description="Section to show.")
+
+
+class Row(BaseModel):
+    name: str
+
+
+class Pick(BaseModel):
+    """A plain model: extra keys allowed, a nested model, an optional Literal."""
+
+    which: Literal["glucose", "meals"] | None = None
+    rows: list[Row] = []
+    order: list[Literal["glucose", "meals"]]
 
 
 class Query(Action):
@@ -57,7 +67,7 @@ class Probe(GeminiBrain):
     def tools(self) -> list[Any]:
         if not self.with_tools:
             return []
-        return [self.show, self.ping, self.lookup, self.search]
+        return [self.show, self.ping, self.lookup, self.search, self.pick]
 
     async def show(self, args: Section) -> str:
         """Put a section of the screen in front of the caller."""
@@ -80,6 +90,11 @@ class Probe(GeminiBrain):
         return {}
 
 
+    async def pick(self, args: Pick) -> Literal["glucose", "meals"]:
+        """Pick one."""
+        return "meals"
+
+
 class Shapes(Probe):
     """Every result type a tool may declare, and a tool with no docstring."""
 
@@ -96,7 +111,7 @@ class Shapes(Probe):
 
     async def one(self, args: Query) -> Section:
         """One."""
-        return Section(name=SectionName.meals)
+        return Section(name="meals")
 
     async def maybe(self, args: Query) -> int | None:
         """Maybe."""

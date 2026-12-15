@@ -359,9 +359,8 @@ func TestAppendToContextRejectsTheModelSide(t *testing.T) {
 
 // TestTheMethodIsTheDeclaration: one argument type, one description, no
 // second copy. A tool with no arguments declares none at all rather than an
-// empty object. (Python's Section field is a Literal, inlined; Go's is a
-// named enum type, a $def; the rest is as google-genai declares it, which
-// TestRequestParity pins against Python's own request.)
+// empty object. (The field is a Literal, written in place, as pydantic
+// writes it; TestRequestParity pins the rest against Python's own request.)
 func TestTheMethodIsTheDeclaration(t *testing.T) {
 	tools := []voice.Tool{
 		{Name: "show", Description: "Put a section of the screen in front of the caller.", Args: SectionArgs{}, Result: ""},
@@ -381,11 +380,14 @@ func TestTheMethodIsTheDeclaration(t *testing.T) {
 	}
 	args := schema["properties"].(map[string]any)["args"].(map[string]any)
 	eq(t, "name", args["properties"].(map[string]any)["name"], any(map[string]any{
-		"$ref": "#/$defs/SectionName", "description": "Section to show.",
+		"description": "Section to show.", "enum": []any{"glucose", "meals"}, "title": "Name", "type": "string",
 	}))
-	eq(t, "defs", schema["$defs"], any(map[string]any{"SectionName": map[string]any{
-		"enum": []any{"glucose", "meals"}, "title": "SectionName", "type": "string",
-	}}))
+	if _, ok := schema["$defs"]; ok {
+		t.Errorf("$defs %v: the Literal is written in place", schema["$defs"])
+	}
+	if _, ok := args["additionalProperties"]; ok {
+		t.Error("a plain model declares additionalProperties")
+	}
 	eq(t, "required", schema["required"], any([]any{"args"}))
 	if declared["ping"].ParametersJsonSchema != nil || declared["ping"].ResponseJsonSchema != nil {
 		t.Errorf("ping declares %v / %v, want no schema", declared["ping"].ParametersJsonSchema, declared["ping"].ResponseJsonSchema)

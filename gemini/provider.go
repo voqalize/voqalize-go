@@ -2,12 +2,17 @@ package gemini
 
 import (
 	"context"
+	"encoding"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"iter"
 	"maps"
 	"math"
+	"reflect"
 	"runtime"
+	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"weak"
@@ -15,6 +20,8 @@ import (
 	"google.golang.org/genai"
 
 	"github.com/voqalize/voqalize-go"
+	"github.com/voqalize/voqalize-go/internal/pyjson"
+	"github.com/voqalize/voqalize-go/internal/pyunicode"
 	"github.com/voqalize/voqalize-go/voice"
 )
 
@@ -259,7 +266,42 @@ func (p *provider) Run(ctx context.Context, s *voqalize.Session, tool *voice.Too
 // Tool.Call; a call that left it out is the TypeError Python's call raises);
 // a tool with none is called with nothing, whatever the call carried; a Tool
 // built by hand gets the arguments object as it came.
-func invoke(ctx context.Context, s *voqalize.Session, t voice.Tool, args map[string]any) (any, error) {
+//
+// A failure comes back in google-genai's wrapper text. The call failing is
+// FunctionInvocationError: "Failed to invoke function <name> with converted
+// arguments <repr> from model returned function call argument <repr> because
+// of error <error>". Arguments the model got wrong are refused before the
+// call (UnknownFunctionCallArgumentError): "Failed to parse parameter args
+// for function <name> from function call part because function call argument
+// value <repr> is not compatible with parameter annotation <class '<type>'>,
+// due to error <error>" — where the error is Go's decoder's, not pydantic's,
+// and the class is the Go type's package path, not a Python module.
+func invoke(ctx context.Context, s *voqalize.Session, t voice.Tool, args map[string]any) (result any, err error) {
+	converted := "{}"
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("%v", r)
+		}
+		if err != nil && isArgumentError(err, t) {
+			if v, ok := args[argsParam]; ok {
+				rt := reflect.TypeOf(t.Args)
+				for rt.Kind() == reflect.Pointer {
+					rt = rt.Elem()
+				}
+				class := rt.Name()
+				if rt.PkgPath() != "" {
+					class = rt.PkgPath() + "." + class
+				}
+				err = invocationError{fmt.Sprintf(
+					"Failed to parse parameter %s for function %s from function call part because function call argument value %s is not compatible with parameter annotation <class %s>, due to error %s",
+					argsParam, t.Name, argValueRepr(v, t), pyunicode.Repr(class), err.Error())}
+			}
+		} else if err != nil {
+			err = invocationError{fmt.Sprintf(
+				"Failed to invoke function %s with converted arguments %s from model returned function call argument %s because of error %s",
+				t.Name, converted, callRepr(args, t), err.Error())}
+		}
+	}()
 	switch {
 	case takesArgs(t):
 		v, ok := args[argsParam]
@@ -270,12 +312,14 @@ func invoke(ctx context.Context, s *voqalize.Session, t voice.Tool, args map[str
 		if err != nil {
 			return nil, err
 		}
+		converted = "{" + pyunicode.Repr(argsParam) + ": " + modelRepr(reflect.TypeOf(t.Args), raw) + "}"
 		return t.Call(ctx, s, raw)
 	case t.Args == nil:
 		raw, err := json.Marshal(args)
 		if err != nil {
 			return nil, err
 		}
+		converted = pyStr(argsTree(args))
 		if args == nil {
 			raw = nil
 		}
@@ -284,6 +328,185 @@ func invoke(ctx context.Context, s *voqalize.Session, t voice.Tool, args map[str
 		return t.Call(ctx, s, nil)
 	}
 }
+
+// invocationError is google-genai's FunctionInvocationError text.
+type invocationError struct{ msg string }
+
+func (e invocationError) Error() string { return e.msg }
+
+// argsTree is a call's arguments as the dict Python holds ({} for none).
+func argsTree(args map[string]any) any {
+	if args == nil {
+		return map[string]any{}
+	}
+	return args
+}
+
+// callRepr is Python's repr of the arguments dict the model sent. Python
+// keeps the order the model wrote the keys in; genai's Go types hold a map,
+// so the model's own fields go in the argument type's field order (the
+// order its schema lists them, which a model follows), the rest sorted.
+func callRepr(args map[string]any, t voice.Tool) string {
+	if !takesArgs(t) {
+		return pyStr(argsTree(args))
+	}
+	parts := []string{}
+	for _, k := range orderedKeys(args, []string{argsParam}) {
+		v := reprOf(args[k])
+		if k == argsParam {
+			v = argValueRepr(args[k], t)
+		}
+		parts = append(parts, pyunicode.Repr(k)+": "+v)
+	}
+	return "{" + strings.Join(parts, ", ") + "}"
+}
+
+// argValueRepr is Python's repr of the args value the model sent, its keys
+// in the argument type's field order (see callRepr).
+func argValueRepr(v any, t voice.Tool) string {
+	inner, ok := v.(map[string]any)
+	if !ok {
+		return reprOf(v)
+	}
+	rt := reflect.TypeOf(t.Args)
+	for rt.Kind() == reflect.Pointer {
+		rt = rt.Elem()
+	}
+	var order, in []string
+	for _, f := range pyjson.Fields(rt) {
+		order = append(order, f.Name)
+	}
+	for _, k := range orderedKeys(inner, order) {
+		in = append(in, pyunicode.Repr(k)+": "+reprOf(inner[k]))
+	}
+	return "{" + strings.Join(in, ", ") + "}"
+}
+
+// orderedKeys is m's keys: first those in order, then the rest sorted.
+func orderedKeys(m map[string]any, order []string) []string {
+	var out []string
+	for _, k := range order {
+		if _, ok := m[k]; ok {
+			out = append(out, k)
+		}
+	}
+	var rest []string
+	for k := range m {
+		if !slices.Contains(order, k) {
+			rest = append(rest, k)
+		}
+	}
+	slices.Sort(rest)
+	return append(out, rest...)
+}
+
+// reprOf is Python's repr of a JSON value.
+func reprOf(v any) string {
+	tree, err := pyjson.ToTree(v)
+	if err != nil {
+		return fmt.Sprint(v)
+	}
+	var b strings.Builder
+	pyRepr(&b, tree)
+	return b.String()
+}
+
+// isArgumentError reports whether err is voice.NewTool's decoder refusing
+// the arguments (before the tool ran) rather than the tool failing: every
+// such error names the argument type first ("<Type>.<field>: …", "<Type>:
+// …") or the arguments themselves. TestArgumentErrorsAreTheDecoders pins
+// this against the decoder.
+func isArgumentError(err error, t voice.Tool) bool {
+	if _, wrapped := err.(invocationError); wrapped || t.Args == nil {
+		return false
+	}
+	msg := err.Error()
+	if strings.HasPrefix(msg, "arguments are not JSON") || strings.HasPrefix(msg, "arguments must be a JSON object") {
+		return true
+	}
+	rt := reflect.TypeOf(t.Args)
+	for rt.Kind() == reflect.Pointer {
+		rt = rt.Elem()
+	}
+	name := rt.Name()
+	if name == "" {
+		name = "arguments"
+	}
+	return strings.HasPrefix(msg, name+".") || strings.HasPrefix(msg, name+":")
+}
+
+// modelRepr is pydantic's repr of the model the arguments validate into:
+// Type(field=value, ...), every field, in declaration order.
+func modelRepr(rt reflect.Type, raw []byte) string {
+	v := reflect.New(rt)
+	if err := json.Unmarshal(raw, v.Interface()); err != nil {
+		return pyStr(json.RawMessage(raw))
+	}
+	return valueRepr(v.Elem())
+}
+
+func valueRepr(v reflect.Value) string {
+	if !v.IsValid() {
+		return "None"
+	}
+	switch v.Kind() {
+	case reflect.Pointer, reflect.Interface:
+		if v.IsNil() {
+			return "None"
+		}
+		return valueRepr(v.Elem())
+	case reflect.Struct:
+		if v.Type().Implements(marshalerType) || reflect.PointerTo(v.Type()).Implements(marshalerType) ||
+			v.Type().Implements(textMarshalerType) || reflect.PointerTo(v.Type()).Implements(textMarshalerType) {
+			return pyStr(v.Interface())
+		}
+		var b strings.Builder
+		name := v.Type().Name()
+		if name == "" {
+			name = "arguments"
+		}
+		b.WriteString(name + "(")
+		for i, f := range pyjson.Fields(v.Type()) {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			b.WriteString(f.Name + "=" + valueRepr(v.FieldByIndex(f.Index)))
+		}
+		b.WriteString(")")
+		return b.String()
+	case reflect.Slice, reflect.Array:
+		if v.Type().Elem().Kind() == reflect.Uint8 {
+			return pyStr(v.Interface())
+		}
+		parts := make([]string, v.Len())
+		for i := range parts {
+			parts[i] = valueRepr(v.Index(i))
+		}
+		return "[" + strings.Join(parts, ", ") + "]"
+	case reflect.Map:
+		keys := v.MapKeys()
+		slices.SortFunc(keys, func(a, b reflect.Value) int { return strings.Compare(fmt.Sprint(a), fmt.Sprint(b)) })
+		parts := make([]string, len(keys))
+		for i, k := range keys {
+			parts[i] = valueRepr(k) + ": " + valueRepr(v.MapIndex(k))
+		}
+		return "{" + strings.Join(parts, ", ") + "}"
+	case reflect.String:
+		return pyunicode.Repr(v.String())
+	}
+	tree, err := pyjson.ToTree(v.Interface())
+	if err != nil {
+		return fmt.Sprint(v.Interface())
+	}
+	var b strings.Builder
+	pyRepr(&b, tree)
+	return b.String()
+}
+
+var (
+	marshalerType     = reflect.TypeFor[json.Marshaler]()
+	textMarshalerType = reflect.TypeFor[encoding.TextMarshaler]()
+)
 
 // wholeNumbers is _extra_utils.convert_number_values_for_function_call_args:
 // a float with no fractional part becomes an integer, all the way down.

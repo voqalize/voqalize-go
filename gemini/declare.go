@@ -4,12 +4,15 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"slices"
+	"strings"
 	"sync"
 
 	"google.golang.org/genai"
 
 	"github.com/voqalize/voqalize-go"
 	"github.com/voqalize/voqalize-go/internal/pyjson"
+	"github.com/voqalize/voqalize-go/internal/pystr"
 	"github.com/voqalize/voqalize-go/voice"
 )
 
@@ -97,6 +100,7 @@ func argsSchema(rt reflect.Type) (json.RawMessage, error) {
 	if err != nil {
 		return nil, err
 	}
+	tree = asPydantic(tree, rt)
 	defs, tree := takeDefs(tree)
 	out := pyjson.Object{
 		{Key: "type", Value: "object"},
@@ -138,7 +142,7 @@ func resultSchema(rt reflect.Type) (json.RawMessage, error) {
 		if err != nil {
 			return nil, err
 		}
-		tree = t
+		tree = asPydantic(t, rt)
 	default:
 		// One field of type rt, read back out: the schema a TypeAdapter
 		// gives rt is the schema pydantic gives a field of that type, less
@@ -150,7 +154,7 @@ func resultSchema(rt reflect.Type) (json.RawMessage, error) {
 		if err != nil {
 			return nil, err
 		}
-		obj, _ := t.(pyjson.Object)
+		obj, _ := asPydantic(t, wrap).(pyjson.Object)
 		props, _ := get(obj, "properties").(pyjson.Object)
 		field, _ := get(props, "v").(pyjson.Object)
 		if field == nil {
@@ -168,6 +172,160 @@ func resultSchema(rt reflect.Type) (json.RawMessage, error) {
 	}
 	resultCache.Store(rt, raw)
 	return raw, nil
+}
+
+// asPydantic turns voqalize.JSONSchema's schema of rt into the schema
+// pydantic writes for the model a Voqalize tool takes, under the mapping
+// package voice documents for tool arguments:
+//
+//   - A named type with a JSONSchemaEnum method is a Python Literal
+//     (voice.NewTool), which pydantic writes in place — {"enum": [...],
+//     "type": ...} with the field's own title — where JSONSchema writes an
+//     Enum's {"$ref"} to a $defs entry. Every such $ref is written out and
+//     the enum's $defs entry dropped (and $defs with it, when nothing else
+//     is left there).
+//   - A struct is a pydantic BaseModel, which allows extra keys: JSONSchema's
+//     top-level "additionalProperties": false (Python's Action and AppEvent
+//     forbid them) stays only on a type that is one (an ActionName or
+//     EventName method); nested types already follow that rule.
+func asPydantic(tree any, rt reflect.Type) any {
+	obj, ok := tree.(pyjson.Object)
+	if !ok {
+		return tree
+	}
+	if !isActionOrEvent(rt) {
+		if v, ok := obj.Get("additionalProperties"); ok && v == false {
+			obj = without(obj, "additionalProperties")
+		}
+	}
+	defs, _ := get(obj, "$defs").(pyjson.Object)
+	enums := map[string]pyjson.Object{}
+	for _, m := range defs {
+		if d, ok := m.Value.(pyjson.Object); ok {
+			if _, isEnum := d.Get("enum"); isEnum {
+				enums["#/$defs/"+m.Key] = d
+			}
+		}
+	}
+	if len(enums) == 0 {
+		return obj
+	}
+	out := inlineEnums(obj, enums).(pyjson.Object)
+	if defs != nil {
+		var kept pyjson.Object
+		for _, m := range defs {
+			if _, isEnum := enums["#/$defs/"+m.Key]; !isEnum {
+				kept = append(kept, pyjson.Member{Key: m.Key, Value: inlineEnums(m.Value, enums)})
+			}
+		}
+		out = without(out, "$defs")
+		if len(kept) > 0 {
+			out = append(pyjson.Object{{Key: "$defs", Value: kept}}, out...)
+		}
+	}
+	return out
+}
+
+func isActionOrEvent(rt reflect.Type) bool {
+	for _, t := range []reflect.Type{rt, reflect.PointerTo(rt)} {
+		if _, ok := t.MethodByName("ActionName"); ok {
+			return true
+		}
+		if _, ok := t.MethodByName("EventName"); ok {
+			return true
+		}
+	}
+	return false
+}
+
+// inlineEnums writes out every $ref to an enum def below node (the $defs
+// member excepted), and titles a property whose schema it wrote out as
+// pydantic titles a Literal field.
+func inlineEnums(node any, enums map[string]pyjson.Object) any {
+	switch x := node.(type) {
+	case []any:
+		out := make([]any, len(x))
+		for i, e := range x {
+			out[i] = inlineEnums(e, enums)
+		}
+		return out
+	case pyjson.Object:
+		if ref, ok := x.Get("$ref"); ok {
+			if def, ok := enums[fmt.Sprint(ref)]; ok {
+				return literal(def, without(x, "$ref"))
+			}
+		}
+		out := make(pyjson.Object, 0, len(x))
+		for _, m := range x {
+			v := m.Value
+			switch {
+			case m.Key == "$defs":
+			case m.Key == "properties":
+				if props, ok := v.(pyjson.Object); ok {
+					np := make(pyjson.Object, 0, len(props))
+					for _, p := range props {
+						ps := inlineEnums(p.Value, enums)
+						if po, ok := ps.(pyjson.Object); ok && refersToEnum(p.Value, enums) {
+							if _, titled := po.Get("title"); !titled {
+								po = sortedObject(append(po, pyjson.Member{Key: "title", Value: pystr.FieldTitle(p.Key)}))
+							}
+							ps = po
+						}
+						np = append(np, pyjson.Member{Key: p.Key, Value: ps})
+					}
+					v = np
+				}
+			default:
+				v = inlineEnums(v, enums)
+			}
+			out = append(out, pyjson.Member{Key: m.Key, Value: v})
+		}
+		return out
+	}
+	return node
+}
+
+// refersToEnum reports whether a property's schema is an enum $ref, or an
+// anyOf holding one (an optional Literal): the cases JSONSchema leaves the
+// field's title off.
+func refersToEnum(node any, enums map[string]pyjson.Object) bool {
+	obj, ok := node.(pyjson.Object)
+	if !ok {
+		return false
+	}
+	if ref, ok := obj.Get("$ref"); ok {
+		_, isEnum := enums[fmt.Sprint(ref)]
+		return isEnum
+	}
+	if alts, ok := obj.Get("anyOf"); ok {
+		if list, ok := alts.([]any); ok {
+			for _, e := range list {
+				if refersToEnum(e, enums) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// literal is an enum def written in place of a $ref: pydantic's Literal
+// schema (the def's values and type, no title of its own), the $ref node's
+// other keys on top, keys sorted as pydantic sorts them.
+func literal(def, siblings pyjson.Object) pyjson.Object {
+	out := pyjson.Object{}
+	for _, m := range without(def, "title") {
+		if _, over := siblings.Get(m.Key); !over {
+			out = append(out, m)
+		}
+	}
+	return sortedObject(append(out, siblings...))
+}
+
+func sortedObject(o pyjson.Object) pyjson.Object {
+	out := slices.Clone(o)
+	slices.SortStableFunc(out, func(a, b pyjson.Member) int { return strings.Compare(a.Key, b.Key) })
+	return out
 }
 
 // schemaTree is voqalize.JSONSchema(v) as an ordered tree.

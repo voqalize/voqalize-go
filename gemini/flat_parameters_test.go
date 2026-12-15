@@ -20,6 +20,8 @@ package gemini
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"strings"
 	"testing"
 
 	"github.com/voqalize/voqalize-go"
@@ -51,13 +53,20 @@ func TestOneModelParameterParsesEveryOneOfThem(t *testing.T) {
 	}
 	eq(t, "payload", got, Payload{Section: "meals", Count: 3, Ratio: 1.5, Tags: []string{"a"}})
 
-	if _, err := invoke(context.Background(), nil, tool, map[string]any{"args": map[string]any{
+	_, err := invoke(context.Background(), nil, tool, map[string]any{"args": map[string]any{
 		"section": "nope", "count": 1, "ratio": 1, "tags": []any{},
-	}}); err == nil {
-		t.Error("a value outside the enum ran the tool")
+	}})
+	// google-genai's UnknownFunctionCallArgumentError wrapper; the error
+	// inside is Go's decoder's (Python's is pydantic's).
+	wantPrefix := "Failed to parse parameter args for function show from function call part because function call argument value " +
+		"{'section': 'nope', 'count': 1, 'ratio': 1, 'tags': []} is not compatible with parameter annotation " +
+		"<class 'github.com/voqalize/voqalize-go/gemini.Payload'>, due to error Payload.section: "
+	if err == nil || !strings.HasPrefix(err.Error(), wantPrefix) {
+		t.Errorf("a value outside the enum: %v", err)
 	}
 	if _, err := invoke(context.Background(), nil, tool, map[string]any{}); err == nil ||
-		err.Error() != "show() missing 1 required positional argument: 'args'" {
+		err.Error() != "Failed to invoke function show with converted arguments {} from model returned "+
+			"function call argument {} because of error show() missing 1 required positional argument: 'args'" {
 		t.Errorf("a call without args: %v", err)
 	}
 }
@@ -89,5 +98,74 @@ func TestAModelNamingALaterTypeDeclares(t *testing.T) {
 	}
 	if _, ok := schema.Defs["RebuiltRow"]; !ok {
 		t.Errorf("$defs %v, want RebuiltRow lifted to the top", schema.Defs)
+	}
+}
+
+type WrapRow struct {
+	Name string `json:"name"`
+}
+
+type WrapPick struct {
+	Which *SectionName `json:"which,omitempty"`
+	Rows  []WrapRow    `json:"rows,omitempty"`
+	N     int          `json:"n,omitempty"`
+	Ratio float64      `json:"ratio,omitempty"`
+	OK    bool         `json:"ok,omitempty"`
+}
+
+// TestAFailingToolIsAnsweredInGoogleGenaisWrapper: the text is google-genai's
+// FunctionInvocationError, byte for byte as Python's (probed in the venv:
+// _extra_utils.invoke_function_from_dict_args_async on the same model).
+func TestAFailingToolIsAnsweredInGoogleGenaisWrapper(t *testing.T) {
+	needCore(t)
+	tool := voice.NewTool("pick", "Pick.", func(context.Context, *voqalize.Session, WrapPick) (string, error) {
+		return "", errors.New("kaboom")
+	})
+	args := wholeNumbers(map[string]any{"args": map[string]any{
+		"which": "meals", "rows": []any{map[string]any{"name": "a"}}, "n": 3.0, "ratio": 1.5, "ok": true,
+	}}).(map[string]any)
+	_, err := invoke(context.Background(), nil, tool, args)
+	want := "Failed to invoke function pick with converted arguments {'args': WrapPick(which='meals', rows=[WrapRow(name='a')], n=3, ratio=1.5, ok=True)} " +
+		"from model returned function call argument {'args': {'which': 'meals', 'rows': [{'name': 'a'}], 'n': 3, 'ratio': 1.5, 'ok': True}} because of error kaboom"
+	if err == nil || err.Error() != want {
+		t.Errorf("error\n got %v\nwant %s", err, want)
+	}
+
+	boom := voice.NewTool("boom", "Fail.", func(context.Context, *voqalize.Session, struct{}) (string, error) {
+		panic("kaboom")
+	})
+	_, err = invoke(context.Background(), nil, boom, map[string]any{})
+	want = "Failed to invoke function boom with converted arguments {} from model returned function call argument {} because of error kaboom"
+	if err == nil || err.Error() != want {
+		t.Errorf("panic: %v", err)
+	}
+}
+
+// TestArgumentErrorsAreTheDecoders pins isArgumentError against
+// voice.NewTool's decoder: each way it refuses arguments is left unwrapped
+// (google-genai refuses them before the call), and a tool's own error is not
+// mistaken for one.
+func TestArgumentErrorsAreTheDecoders(t *testing.T) {
+	needCore(t)
+	tool := voice.NewTool("show", "Show.", func(context.Context, *voqalize.Session, Payload) (string, error) {
+		return "", errors.New("kaboom")
+	})
+	for _, raw := range []string{
+		`{"section": "nope", "count": 1, "ratio": 1, "tags": []}`,
+		`{"section": "meals", "count": "x", "ratio": 1, "tags": []}`,
+		`{"count": 1, "ratio": 1, "tags": []}`,
+		`{"section": null, "count": 1, "ratio": 1, "tags": []}`,
+		`[]`,
+	} {
+		_, err := tool.Call(context.Background(), nil, json.RawMessage(raw))
+		if err == nil || !isArgumentError(err, tool) {
+			t.Errorf("%s: %v is not read as the decoder's", raw, err)
+		}
+	}
+	if _, err := tool.Call(context.Background(), nil, json.RawMessage(`{"section": "meals", "count": 1, "ratio": 1, "tags": []}`)); err == nil || isArgumentError(err, tool) {
+		t.Errorf("the tool's own error %v read as the decoder's", err)
+	}
+	if isArgumentError(errors.New("kaboom"), tool) {
+		t.Error("a tool's own error read as the decoder's")
 	}
 }

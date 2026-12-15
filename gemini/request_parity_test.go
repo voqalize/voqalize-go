@@ -33,7 +33,9 @@ import (
 	"github.com/voqalize/voqalize-go/voice"
 )
 
-// The probe's tools, as Go declares them (Python's Probe brain).
+// The probe's tools, as Go declares them (Python's Probe brain). A named type
+// with JSONSchemaEnum is Python's Literal (voice.NewTool's mapping); a struct
+// is a BaseModel unless it has ActionName (Python's Action).
 
 type SectionName string
 
@@ -55,6 +57,20 @@ type Query struct {
 
 func (Query) ActionName() string { return "query" }
 
+type Row struct {
+	Name string `json:"name"`
+}
+
+type Pick struct {
+	Which *SectionName  `json:"which,omitempty"`
+	Rows  []Row         `json:"rows,omitempty"`
+	Order []SectionName `json:"order"`
+}
+
+func (Pick) JSONSchemaDescription() string {
+	return "A plain model: extra keys allowed, a nested model, an optional Literal."
+}
+
 // probeTools are Probe.tools, built by hand (the declaration reads Name,
 // Description, Args and Result only).
 func probeTools() []voice.Tool {
@@ -67,6 +83,7 @@ func probeTools() []voice.Tool {
 			Description: "Search the catalogue.\n\nIndented second paragraph, as a docstring has it.",
 			Args:        Query{}, Result: map[string]int{},
 		},
+		{Name: "pick", Description: "Pick one.", Args: Pick{}, Result: SectionName("")},
 	}
 }
 
