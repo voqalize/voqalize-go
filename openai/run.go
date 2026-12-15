@@ -89,30 +89,32 @@ func openQuote(text string) int {
 }
 
 // output is a function response as the JSON text the model reads (Python's
-// _portable.output, pydantic_core's to_json(response, fallback=str)): compact,
-// non-ASCII written as itself, a struct by its json tags in declaration
-// order, a map's keys sorted. A value JSON cannot hold is written as its
-// fmt.Sprint text, as Python falls back to str.
+// _portable.output, pydantic_core's to_json(response, fallback=str)):
+// compact, non-ASCII written as itself, a struct (Python's model) by its json
+// tags in declaration order, floats as pydantic-core writes them ("1e+20",
+// "0.00001", "1e-7"), NaN and ±Inf as NaN/Infinity except below a struct,
+// where a model's fields write them as null. A value JSON cannot hold is
+// written as its fmt.Sprint text, as Python falls back to str.
 //
-// Residue against pydantic: a float is written as Python's repr writes it
-// (1e+20; pydantic writes 1e20), NaN and ±Inf as NaN/Infinity (pydantic
-// writes null), and a Go map's keys come sorted where a Python dict keeps
-// its insertion order.
+// Residue against pydantic: a Go map's keys come sorted, where a Python dict
+// keeps its insertion order (a struct keeps its field order); fallback=str
+// applies per response key here, per value in Python.
 func output(response map[string]any) string {
-	tree, err := pyjson.ToTree(response)
+	opts := pyjson.TreeOptions{ModelNonFiniteNull: true}
+	tree, err := pyjson.ToTreeWith(response, opts)
 	if err != nil {
 		safe := make(map[string]any, len(response))
 		for k, v := range response {
-			if _, err := pyjson.ToTree(v); err != nil {
+			if _, err := pyjson.ToTreeWith(v, opts); err != nil {
 				v = fmt.Sprint(v)
 			}
 			safe[k] = v
 		}
-		if tree, err = pyjson.ToTree(safe); err != nil {
+		if tree, err = pyjson.ToTreeWith(safe, opts); err != nil {
 			return "{}"
 		}
 	}
-	b, err := pyjson.DumpWith(tree, pyjson.DumpOptions{Compact: true, NoASCII: true})
+	b, err := pyjson.DumpWith(tree, pyjson.DumpOptions{Compact: true, NoASCII: true, PydanticFloats: true})
 	if err != nil {
 		return "{}"
 	}

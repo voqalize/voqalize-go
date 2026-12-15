@@ -329,6 +329,59 @@ func invoke(ctx context.Context, s *voqalize.Session, t voice.Tool, args map[str
 	}
 }
 
+// sentResponse is a function response's value as google-genai sends
+// Python's: convert_to_dict's model_dump(exclude_none=True), so a struct
+// (Python's model) leaves out its null fields while a map's or a slice's
+// nulls stay, structs by their json tags, then json.dumps. Go cannot write
+// what json.dumps writes for NaN and ±Infinity (NaN, Infinity: not JSON;
+// genai's encoding/json refuses them and the request fails): they go as
+// null, as pydantic's JSON mode writes them. The text on the wire is the Go
+// SDK's: it re-encodes the request through map[string]any, so keys come
+// sorted, a whole float is written without ".0", and an integer beyond 2⁵³
+// is rounded to a float64 (Python sends the int). A value pyjson cannot read
+// is left as it was (encoding/json then has the last word, as json.dumps
+// has in Python).
+func sentResponse(resp map[string]any) map[string]any {
+	if resp == nil {
+		return nil
+	}
+	tree, err := pyjson.ToTreeWith(resp, pyjson.TreeOptions{ExcludeNoneFields: true, NonFiniteNull: true})
+	if err != nil {
+		return resp
+	}
+	obj, ok := tree.(pyjson.Object)
+	if !ok {
+		return resp
+	}
+	out := make(map[string]any, len(obj))
+	for _, m := range obj {
+		out[m.Key] = sentValue(m.Value)
+	}
+	return out
+}
+
+// sentValue is a pyjson tree value as encoding/json values: numbers as
+// json.Number (written as pyjson wrote them).
+func sentValue(v any) any {
+	switch x := v.(type) {
+	case pyjson.Number:
+		return json.Number(x)
+	case []any:
+		out := make([]any, len(x))
+		for i, e := range x {
+			out[i] = sentValue(e)
+		}
+		return out
+	case pyjson.Object:
+		out := make(map[string]any, len(x))
+		for _, m := range x {
+			out[m.Key] = sentValue(m.Value)
+		}
+		return out
+	}
+	return v
+}
+
 // argsClass is the argument type's name as the annotation's class: its
 // package path and name (Python's module and class).
 func argsClass(t voice.Tool) string {
@@ -574,7 +627,9 @@ func (p *provider) ModelStream(ctx context.Context, contents []*genai.Content, r
 }
 
 // copyContents copies the turns and their parts: what a part holds below
-// that (a call, a response) the core never changes.
+// that (a call, a response) the core never changes. A function response is
+// sent as google-genai sends Python's (sentResponse); the context keeps the
+// tool's own value, as Python's does.
 func copyContents(contents []*genai.Content) []*genai.Content {
 	out := make([]*genai.Content, len(contents))
 	for i, c := range contents {
@@ -587,6 +642,11 @@ func copyContents(contents []*genai.Content) []*genai.Content {
 			for j, part := range c.Parts {
 				if part != nil {
 					pc := *part
+					if fr := part.FunctionResponse; fr != nil {
+						frc := *fr
+						frc.Response = sentResponse(fr.Response)
+						pc.FunctionResponse = &frc
+					}
 					cc.Parts[j] = &pc
 				}
 			}

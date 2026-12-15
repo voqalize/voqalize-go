@@ -129,7 +129,19 @@ func validNumberText(s string) bool {
 // with at least one fractional digit ("1.0", "0.0001", "1e+16" is not) when
 // the decimal exponent is from -4 to 15, else scientific with a signed,
 // at-least-two-digit exponent ("1e+16", "1e-05", "1.5e+300").
-func FormatFloat(f float64) string {
+func FormatFloat(f float64) string { return formatFloat(f, -4, true) }
+
+// FormatFloatPydantic writes f as pydantic-core's to_json (and
+// model_dump_json) writes a float: Python's repr, except that scientific
+// notation starts one decade lower (1e-05 is "0.00001", 1e-06 is "1e-6") and
+// the exponent is not padded ("1e-7", "1e+16"); NaN and ±Inf by json.dumps's
+// names, as to_json's default inf_nan_mode="constants" writes them.
+func FormatFloatPydantic(f float64) string { return formatFloat(f, -5, false) }
+
+// formatFloat: scientific when the decimal point position (value =
+// 0.digits × 10^decpt) is at most sciAt or above 16; padExp pads a one-digit
+// exponent with a zero.
+func formatFloat(f float64, sciAt int, padExp bool) string {
 	switch {
 	case math.IsNaN(f):
 		return "NaN"
@@ -149,7 +161,7 @@ func FormatFloat(f float64) string {
 	if neg {
 		b.WriteByte('-')
 	}
-	if decpt <= -4 || decpt > 16 {
+	if decpt <= sciAt || decpt > 16 {
 		b.WriteByte(digits[0])
 		if len(digits) > 1 {
 			b.WriteByte('.')
@@ -163,7 +175,7 @@ func FormatFloat(f float64) string {
 		} else {
 			b.WriteByte('+')
 		}
-		if x < 10 {
+		if x < 10 && padExp {
 			b.WriteByte('0')
 		}
 		b.WriteString(strconv.Itoa(x))

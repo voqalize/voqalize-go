@@ -25,6 +25,10 @@ type DumpOptions struct {
 	// SortKeys is sort_keys=True: object members by key, as Python sorts
 	// str (by code point).
 	SortKeys bool
+	// PydanticFloats writes each float (a Number with a point or an
+	// exponent, NaN and ±Infinity) as pydantic-core's to_json does
+	// (FormatFloatPydantic) rather than as Python's repr.
+	PydanticFloats bool
 }
 
 // DumpWith writes a value tree (as Dump takes it) as Python's json.dumps does
@@ -114,6 +118,13 @@ func (d *dumper) value(b []byte, v any, depth int) ([]byte, error) {
 			b = d.newline(b, depth)
 		}
 		return append(b, '}'), nil
+	}
+	if n, ok := v.(Number); ok && d.o.PydanticFloats && !n.IsInt() {
+		f, err := n.Float64()
+		if err != nil {
+			return nil, err
+		}
+		return append(b, FormatFloatPydantic(f)...), nil
 	}
 	return appendValue(b, v, depth)
 }
