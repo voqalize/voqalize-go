@@ -83,12 +83,50 @@ func pyTreeRepr(x any) string {
 	return fmt.Sprint(x)
 }
 
-// goStr is a tree string with a lone surrogate (WTF-8) as U+FFFD.
+// goStr is a tree string with each lone surrogate (kept as WTF-8, as
+// Python keeps it) as one U+FFFD, and any other byte that is not UTF-8 as
+// one too: a Go string cannot hold a surrogate, so a Mirror's Read, Value,
+// notes and logs say U+FFFD where Python would keep the surrogate.
 func goStr(s string) string {
 	if utf8.ValidString(s) {
 		return s
 	}
-	return strings.ToValidUTF8(s, "�")
+	var b strings.Builder
+	for i := 0; i < len(s); {
+		r, n := utf8.DecodeRuneInString(s[i:])
+		if r == utf8.RuneError && n == 1 {
+			b.WriteRune(utf8.RuneError)
+			if s[i] == 0xED && i+2 < len(s) && s[i+1]&0xE0 == 0xA0 && s[i+2]&0xC0 == 0x80 {
+				n = 3 // a WTF-8 surrogate is one code point
+			}
+		} else {
+			b.WriteString(s[i : i+n])
+		}
+		i += n
+	}
+	return b.String()
+}
+
+// goTree is x (a value tree) with every string, keys included, as goStr
+// writes it.
+func goTree(x any) any {
+	switch x := x.(type) {
+	case string:
+		return goStr(x)
+	case []any:
+		out := make([]any, len(x))
+		for i, e := range x {
+			out[i] = goTree(e)
+		}
+		return out
+	case pyjson.Object:
+		out := make(pyjson.Object, len(x))
+		for i, m := range x {
+			out[i] = pyjson.Member{Key: goStr(m.Key), Value: goTree(m.Value)}
+		}
+		return out
+	}
+	return x
 }
 
 // pyArgRepr is Python's repr of an ArgValue.

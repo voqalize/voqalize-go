@@ -328,3 +328,19 @@ func TestNotesSayValuesAsPython(t *testing.T) {
 		t.Fatal(f.Note)
 	}
 }
+
+// A lone surrogate the page sent (a Go string cannot hold one) is one
+// U+FFFD per code point, alike in Read, Value and the note.
+func TestALoneSurrogateIsOneReplacementCharacterEverywhere(t *testing.T) {
+	m := stateMirror(t)
+	f := mustFold(t, m, StageEvent{Name: "listing.sorted", Data: data("title", `"a\udfff\ud800b\ud83d\ude00"`, "sort", `"\udc00"`)})
+	if f.Note != "[The visitor sorted the listing]" {
+		t.Fatal(f.Note)
+	}
+	if v := value(m, "listing"); v != `{"title": "a\ufffd\ufffdb\ud83d\ude00", "sort": "\ufffd"}` {
+		t.Fatal(v)
+	}
+	if r := m.Read("listing"); !strings.Contains(r, "title: a\ufffd\ufffdb\U0001f600") || !strings.Contains(r, "sort: \ufffd") {
+		t.Fatalf("%q", r)
+	}
+}

@@ -431,8 +431,11 @@ func (StageProgress) EventName() string { return "stage_progress" }
 // StageHello is a page running Stage, saying what it is — on connect and on
 // every load (app event stage_hello).
 type StageHello struct {
-	Runtime  string `json:"runtime"`
-	Contract int    `json:"contract"`
+	Runtime string `json:"runtime"`
+	// Contract is the page's StageContract. A contract beyond int64 refuses
+	// the whole hello (Python reads any int and then finds it differs from
+	// its own): a Go limit, no page sends one.
+	Contract int `json:"contract"`
 	// URL is the page's origin and path. @voqalize/stage never sends its
 	// query or fragment, where a page keeps tokens, order ids and emails; a
 	// page that wants the agent told more sends its own hello.

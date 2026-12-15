@@ -233,13 +233,17 @@ repr(str) for every builder's `{!r}`.
   dicts or lists takes the same object as equal, so NaN sent again is
   unchanged).
 - `Value` returns the slice as `wire.JSON` (json.dumps default form).
+- A lone surrogate from the page (kept as WTF-8 in the tree) is one U+FFFD
+  per code point in `Read`, `Value`, notes and logs; Python keeps it.
 - `Version` of an undeclared slice is 0 (Python: KeyError).
 
 ### Director (`Stage`)
 
 - `NewStage(dispatch, moves, opts)`; `opts.Clock` (nil: `time.Now`) is the
   only clock; timeouts from `ResultTimeouts`, then `opts.ResultTimeout` for
-  every class when not 0, then `opts.ResultTimeouts` per class.
+  every class when not 0, then `opts.ResultTimeouts` per class (Python's
+  `result_timeout_s=0` is every class 0 in `opts.ResultTimeouts`; Go's
+  `ResultTimeout` 0 means the default).
 - One mutex; every exported method takes it. Every callback (Dispatch,
   Resolve, OnDrop, OnProgress, OnUnkept, OnLanded, Fits; the parser's Check,
   OnUnknown and Backstop) runs in Python's order on the caller's goroutine

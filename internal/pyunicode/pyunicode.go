@@ -26,7 +26,7 @@ type catRange struct {
 
 // IsSpace is Python's str.isspace() for one character: what str.split(),
 // str.strip() and re's \s (in a str pattern) treat as whitespace. It holds
-// U+001C..U+001F and U+0085, which Go's unicode.IsSpace partly leaves out.
+// U+001C..U+001F, which Go's unicode.IsSpace leaves out (both hold U+0085).
 func IsSpace(r rune) bool {
 	if r < 0x80 {
 		return r == ' ' || (r >= '\t' && r <= '\r') || (r >= 0x1c && r <= 0x1f)

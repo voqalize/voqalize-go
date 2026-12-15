@@ -96,7 +96,9 @@ func (m *Mirror) Version(sliceID string) int {
 
 // Value returns the slice as the page last reported it, as JSON (the object
 // Python's json.dumps writes for the slice's dict, keys in Python's order,
-// numbers as the page sent them), and true; false when nothing has.
+// numbers as the page sent them), and true; false when nothing has. A lone
+// surrogate in a string is U+FFFD, as in Read and the notes (Python keeps
+// the surrogate; a Go string cannot).
 func (m *Mirror) Value(sliceID string) (wire.JSON, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -104,7 +106,7 @@ func (m *Mirror) Value(sliceID string) (wire.JSON, bool) {
 	if !ok {
 		return nil, false
 	}
-	b, err := pyjson.Dump(v)
+	b, err := pyjson.Dump(goTree(v))
 	if err != nil {
 		return nil, false
 	}

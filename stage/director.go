@@ -219,7 +219,9 @@ type StageOptions struct {
 	Backstop AutoCues
 	// ResultTimeout, when not 0, is how long the page has to answer a move of
 	// any class (Python's one number); ResultTimeouts then overrides it per
-	// class.
+	// class. 0 means the default, where Python's result_timeout_s=0 means no
+	// time at all: for that, give every class 0 in ResultTimeouts (an entry
+	// there is used as it is, 0 included).
 	ResultTimeout time.Duration
 	// ResultTimeouts is how long the page has to answer a move, by class
 	// (Python's mapping); a class it leaves out keeps ResultTimeout, else

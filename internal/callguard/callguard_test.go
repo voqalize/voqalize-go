@@ -122,3 +122,24 @@ func compare(t *testing.T, gotPath, wantPath string) {
 		t.Errorf("%s is stale: rerun gen/gen.py", wantPath)
 	}
 }
+
+// The guard's whitespace (what it strips before an opening and skips after
+// a head) is Python 3.12's str.isspace() exactly, code point for code
+// point: the set below is [c for c in range(0x110000) if chr(c).isspace()].
+func TestWhitespaceIsPythons(t *testing.T) {
+	python := map[rune]bool{}
+	for _, r := range []rune{0x9, 0xa, 0xb, 0xc, 0xd, 0x1c, 0x1d, 0x1e, 0x1f, 0x20, 0x85, 0xa0, 0x1680,
+		0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200a,
+		0x2028, 0x2029, 0x202f, 0x205f, 0x3000} {
+		python[r] = true
+	}
+	for r := rune(0); r <= 0x10FFFF; r++ {
+		if isSpace(r) != python[r] {
+			t.Errorf("%U: isSpace %v, Python %v", r, isSpace(r), python[r])
+		}
+	}
+	// U+001C..U+001F are spaces to Python, not to Go's unicode.IsSpace.
+	if call, decided := LooksLikeCall("\x1c\x1f{\"name\": \"x\""); !call || !decided {
+		t.Fatal("an opening after U+001C/U+001F is not stripped")
+	}
+}

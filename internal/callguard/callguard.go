@@ -12,8 +12,12 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/voqalize/voqalize-go/internal/pystr"
+	"github.com/voqalize/voqalize-go/internal/pyunicode"
 )
+
+// isSpace is Python's str.isspace() from the pinned Python's own tables
+// (Unicode 15.0.0), not Go's unicode package, whose tables move with Go.
+var isSpace = pyunicode.IsSpace
 
 // CallKeys are the words that name a function call in a JSON-ish opening
 // ({"name": …): Python's _CALL_KEYS. A cue's verb is never one of them.
@@ -33,7 +37,7 @@ var CallKeys = map[string]bool{
 // is still a prefix of one and the next piece decides (Python's None); call
 // is then false. Owner: GN.
 func LooksLikeCall(text string) (call, decided bool) {
-	s := casefold(strings.TrimLeftFunc(text, pystr.IsSpace))
+	s := casefold(strings.TrimLeftFunc(text, isSpace))
 	if s == "" {
 		return false, false
 	}
@@ -190,7 +194,7 @@ func spokenCallAt(rs []rune, i int) bool {
 		return false
 	}
 	j := i + 1
-	for j < len(rs) && pystr.IsSpace(rs[j]) {
+	for j < len(rs) && isSpace(rs[j]) {
 		j++
 	}
 	if j >= len(rs) || rs[j] != '"' && rs[j] != '\'' {
@@ -202,7 +206,7 @@ func spokenCallAt(rs []rune, i int) bool {
 			continue
 		}
 		k++
-		for k < len(rs) && pystr.IsSpace(rs[k]) {
+		for k < len(rs) && isSpace(rs[k]) {
 			k++
 		}
 		if k < len(rs) && rs[k] == ':' {
