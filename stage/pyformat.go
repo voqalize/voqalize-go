@@ -3,165 +3,273 @@ package stage
 import (
 	"errors"
 	"fmt"
-	"strconv"
+	"math"
 	"strings"
-	"unicode/utf8"
+
+	"github.com/voqalize/voqalize-go/internal/pyunicode"
 )
 
 // formatMap is Python's str.format_map(values) where values is the
 // mirror's _Blank (a dict of str whose missing keys are ""), for a note or
-// an ask: "{name}" is the value, "{{" and "}}" are braces, "{name!r}" (!s,
-// !a) converts, "{name:spec}" formats the str as Python's str.__format__
-// does (fill, align, zero, width, precision, type s; a {name} inside spec
-// first), and "{name[3]}" indexes it by code point. What Python refuses is an
-// error with Python's message: a lone brace, a positional field ("{}",
-// "{0}"), an attribute ("{name.x}": a str has none worth saying), a str index
-// that is not an integer, and a format spec a str does not take.
+// an ask, ported from CPython 3.12's Objects/stringlib/unicode_format.h:
+// "{name}" is the value, "{{" and "}}" are braces, "{name!r}" (!s, !a)
+// converts, "{name:spec}" formats the str as Python's str.__format__ does
+// (fill, align, zero, width, precision, type s; a {name} inside spec first),
+// and "{name[3]}" indexes it by code point. What Python refuses is an error
+// with Python's message, the first one Python meets: a lone brace, a '{' in
+// a field name ("{by{}}"), a positional field ("{}", "{0}"), an attribute
+// ("{name.x}": a str has none worth saying), a str index that is not an
+// integer, and a format spec a str does not take.
 func formatMap(template string, values map[string]string) (string, error) {
-	return formatDepth(template, values, 2)
+	return buildString([]rune(template), values, 2)
 }
 
-func formatDepth(template string, values map[string]string, depth int) (string, error) {
-	if depth < 0 {
+// buildString is CPython's build_string: the recursion guard, then the
+// markup loop (do_markup over MarkupIterator_next).
+func buildString(s []rune, values map[string]string, depth int) (string, error) {
+	if depth <= 0 {
 		return "", errors.New("Max string recursion exceeded")
 	}
 	var b strings.Builder
-	rs := []rune(template)
-	for i := 0; i < len(rs); i++ {
-		c := rs[i]
-		switch c {
-		case '}':
-			if i+1 < len(rs) && rs[i+1] == '}' {
-				b.WriteRune('}')
-				i++
-				continue
+	i := 0
+	for i < len(s) {
+		// Literal text, to the first brace.
+		start := i
+		var c rune
+		markup := false
+		for i < len(s) {
+			c = s[i]
+			i++
+			if c == '{' || c == '}' {
+				markup = true
+				break
 			}
-			return "", errors.New("Single '}' encountered in format string")
-		case '{':
-			if i+1 < len(rs) && rs[i+1] == '{' {
-				b.WriteRune('{')
-				i++
-				continue
-			}
-			// The field runs to its matching brace (nested ones count).
-			level, j := 1, i+1
-			for ; j < len(rs); j++ {
-				if rs[j] == '{' {
-					level++
-				} else if rs[j] == '}' {
-					level--
-					if level == 0 {
-						break
-					}
-				}
-			}
-			if j >= len(rs) {
-				if level > 1 {
-					return "", errors.New("expected '}' before end of string")
-				}
-				return "", errors.New("Single '{' encountered in format string")
-			}
-			out, err := formatField(string(rs[i+1:j]), values, depth)
-			if err != nil {
-				return "", err
-			}
-			b.WriteString(out)
-			i = j
-		default:
-			b.WriteRune(c)
 		}
+		atEnd := i >= len(s)
+		n := i - start
+		if markup && c == '}' && (atEnd || s[i] != '}') {
+			return "", errors.New("Single '}' encountered in format string")
+		}
+		if markup && atEnd && c == '{' {
+			return "", errors.New("Single '{' encountered in format string")
+		}
+		if markup && !atEnd {
+			if s[i] == c {
+				i++ // an escaped brace: literal text, no field
+				markup = false
+			} else {
+				n--
+			}
+		}
+		b.WriteString(string(s[start : start+n]))
+		if !markup {
+			continue
+		}
+		f, next, err := parseField(s, i)
+		if err != nil {
+			return "", err
+		}
+		i = next
+		out, err := outputMarkup(f, values, depth)
+		if err != nil {
+			return "", err
+		}
+		b.WriteString(out)
 	}
 	return b.String(), nil
 }
 
-// formatField formats one replacement field (the text between its braces).
-func formatField(field string, values map[string]string, depth int) (string, error) {
-	// The field name runs to the first ! or : outside brackets.
-	name, rest := field, ""
-	inBracket := false
-	for i, c := range field {
+// fmtField is one parsed replacement field: CPython's field_name,
+// conversion, format_spec and format_spec_needs_expanding.
+type fmtField struct {
+	name    []rune
+	conv    rune
+	spec    []rune
+	expands bool
+}
+
+// parseField is CPython's parse_field: s[i:] follows a field's '{'; it
+// returns the field and where the text after its '}' starts.
+func parseField(s []rune, i int) (fmtField, int, error) {
+	var f fmtField
+	start := i
+	c := rune(0)
+	for i < len(s) {
+		c = s[i]
+		i++
+		if c == '{' {
+			return f, 0, errors.New("unexpected '{' in field name")
+		}
 		if c == '[' {
-			inBracket = true
-		} else if c == ']' {
-			inBracket = false
-		} else if !inBracket && (c == '!' || c == ':') {
-			name, rest = field[:i], field[i:]
+			for i < len(s) && s[i] != ']' {
+				i++
+			}
+			continue
+		}
+		if c == '}' || c == ':' || c == '!' {
 			break
 		}
 	}
-	conv := byte(0)
-	if strings.HasPrefix(rest, "!") {
-		if len(rest) < 2 {
-			return "", errors.New("end of string while looking for conversion specifier")
+	f.name = s[start : i-1]
+	if c == '!' || c == ':' {
+		if c == '!' {
+			if i >= len(s) {
+				return f, 0, errors.New("end of string while looking for conversion specifier")
+			}
+			f.conv = s[i]
+			i++
+			if i < len(s) {
+				c = s[i]
+				i++
+				if c == '}' {
+					return f, i, nil
+				}
+				if c != ':' {
+					return f, 0, errors.New("expected ':' after conversion specifier")
+				}
+			}
 		}
-		conv = rest[1]
-		rest = rest[2:]
-		if rest != "" && rest[0] != ':' {
-			return "", errors.New("expected ':' after conversion specifier")
+		specStart, count := i, 1
+		for i < len(s) {
+			c = s[i]
+			i++
+			switch c {
+			case '{':
+				f.expands = true
+				count++
+			case '}':
+				count--
+				if count == 0 {
+					f.spec = s[specStart : i-1]
+					return f, i, nil
+				}
+			}
 		}
+		return f, 0, errors.New("unmatched '{' in format spec")
 	}
-	spec := strings.TrimPrefix(rest, ":")
+	if c != '}' {
+		return f, 0, errors.New("expected '}' before end of string")
+	}
+	return f, i, nil
+}
 
-	// The argument name: up to the first . or [.
-	arg, access := name, ""
-	if i := strings.IndexAny(name, ".["); i >= 0 {
-		arg, access = name[:i], name[i:]
+// decimal is CPython's Py_UNICODE_TODECIMAL: a Unicode decimal digit's
+// value (any script's, category Nd: each runs of ten from its zero), or -1.
+func decimal(r rune) int {
+	if r >= '0' && r <= '9' {
+		return int(r - '0')
 	}
-	if arg == "" || strings.Trim(arg, "0123456789") == "" {
+	if r < 0x80 || pyunicode.Category(r) != "Nd" {
+		return -1
+	}
+	n := 0
+	for pyunicode.Category(r-rune(n)-1) == "Nd" {
+		n++
+	}
+	return n % 10
+}
+
+// getInteger is CPython's get_integer (unicode_format.h): the whole text as
+// a decimal integer, -1 when it is empty or not one, or an error past
+// Py_ssize_t.
+func getInteger(s []rune) (int64, error) {
+	if len(s) == 0 {
+		return -1, nil
+	}
+	var acc int64
+	for _, r := range s {
+		d := decimal(r)
+		if d < 0 {
+			return -1, nil
+		}
+		if acc > (math.MaxInt64-int64(d))/10 {
+			return 0, errors.New("Too many decimal digits in format string")
+		}
+		acc = acc*10 + int64(d)
+	}
+	return acc, nil
+}
+
+// outputMarkup is CPython's output_markup for a str value: the field's
+// object (get_field_object), its conversion, its spec expanded, formatted.
+func outputMarkup(f fmtField, values map[string]string, depth int) (string, error) {
+	// field_name_split: the first part runs to the first '.' or '['.
+	j := 0
+	for j < len(f.name) && f.name[j] != '.' && f.name[j] != '[' {
+		j++
+	}
+	first, rest := f.name[:j], f.name[j:]
+	idx, err := getInteger(first)
+	if err != nil {
+		return "", err
+	}
+	if len(first) == 0 || idx != -1 {
 		return "", errors.New("Format string contains positional fields")
 	}
-	value := values[arg]
-	for access != "" {
-		switch access[0] {
+	value := values[string(first)]
+	// FieldNameIterator_next over the rest.
+	for k := 0; k < len(rest); {
+		c := rest[k]
+		k++
+		var name []rune
+		switch c {
 		case '.':
-			end := strings.IndexAny(access[1:], ".[")
-			attr := access[1:]
-			if end >= 0 {
-				attr = access[1 : end+1]
+			s := k
+			for k < len(rest) && rest[k] != '.' && rest[k] != '[' {
+				k++
 			}
-			if attr == "" {
+			name = rest[s:k]
+			if len(name) == 0 {
 				return "", errors.New("Empty attribute in format string")
 			}
-			return "", fmt.Errorf("'str' object has no attribute %s", pyRepr(attr))
+			return "", fmt.Errorf("'str' object has no attribute %s", pyRepr(string(name)))
 		case '[':
-			end := strings.IndexByte(access, ']')
-			if end < 0 {
+			s := k
+			for k < len(rest) && rest[k] != ']' {
+				k++
+			}
+			if k >= len(rest) {
 				return "", errors.New("Missing ']' in format string")
 			}
-			key := access[1:end]
-			if key == "" {
+			name = rest[s:k]
+			k++
+			n, err := getInteger(name)
+			if err != nil {
+				return "", err
+			}
+			if len(name) == 0 {
 				return "", errors.New("Empty attribute in format string")
 			}
-			if strings.Trim(key, "0123456789") != "" {
+			if n == -1 {
 				return "", errors.New("string indices must be integers, not 'str'")
 			}
-			n, err := strconv.Atoi(key)
 			rs := []rune(value)
-			if err != nil || n >= len(rs) {
+			if n >= int64(len(rs)) {
 				return "", errors.New("string index out of range")
 			}
 			value = string(rs[n])
-			access = access[end+1:]
-			if access != "" && access[0] != '.' && access[0] != '[' {
-				return "", errors.New("Only '.' or '[' may follow ']' in format field specifier")
-			}
+		default:
+			return "", errors.New("Only '.' or '[' may follow ']' in format field specifier")
 		}
 	}
-	switch conv {
+	switch f.conv {
 	case 0, 's':
 	case 'r':
 		value = pyRepr(value)
 	case 'a':
 		value = pyASCII(pyRepr(value))
 	default:
-		return "", fmt.Errorf("Unknown conversion specifier %c", conv)
+		if f.conv > 32 && f.conv < 127 {
+			return "", fmt.Errorf("Unknown conversion specifier %c", f.conv)
+		}
+		return "", fmt.Errorf("Unknown conversion specifier \\x%x", f.conv)
 	}
-	if strings.Contains(spec, "{") {
-		s, err := formatDepth(spec, values, depth-1)
+	spec := string(f.spec)
+	if f.expands {
+		spec, err = buildString(f.spec, values, depth-1)
 		if err != nil {
 			return "", err
 		}
-		spec = s
 	}
 	return formatStr(value, spec)
 }
@@ -184,86 +292,155 @@ func pyASCII(s string) string {
 	return b.String()
 }
 
-// formatStr is Python's str.__format__(spec): [[fill]align][0][width]
-// [.precision][s]; a sign, #, a grouping option or another type is refused.
+// maxWidth bounds a format spec's width: Python would build a string that
+// wide (or run out of memory trying); Go refuses it rather than let a value
+// from the page ("{name:{w}}") make the brain allocate without bound.
+const maxWidth = 1 << 20
+
+// formatStr is Python's str.__format__(spec), ported from CPython 3.12's
+// parse_internal_render_format_spec and format_string_internal
+// (Python/formatter_unicode.c): [[fill]align][sign][z][#][0][width]
+// [,|_][.precision][type]; for a str only fill, align (not '='), 0, width,
+// precision and the type s are allowed.
 func formatStr(value, spec string) (string, error) {
 	if spec == "" {
 		return value, nil
 	}
 	rs := []rune(spec)
-	i := 0
-	fill, align := ' ', rune(0)
+	end, pos := len(rs), 0
+	fill, align := ' ', '<'
+	fillSet := false
 	isAlign := func(r rune) bool { return r == '<' || r == '>' || r == '^' || r == '=' }
-	if len(rs) >= 2 && isAlign(rs[1]) {
-		fill, align, i = rs[0], rs[1], 2
-	} else if len(rs) >= 1 && isAlign(rs[0]) {
-		align, i = rs[0], 1
+	if end-pos >= 2 && isAlign(rs[pos+1]) {
+		align, fill, fillSet = rs[pos+1], rs[pos], true
+		pos += 2
+	} else if end-pos >= 1 && isAlign(rs[pos]) {
+		align = rs[pos]
+		pos++
 	}
-	bad := func() (string, error) {
-		return "", fmt.Errorf("Invalid format specifier %s for object of type 'str'", pyRepr(spec))
+	sign := rune(0)
+	if end-pos >= 1 && (rs[pos] == ' ' || rs[pos] == '+' || rs[pos] == '-') {
+		sign = rs[pos]
+		pos++
 	}
-	if i < len(rs) && (rs[i] == '+' || rs[i] == '-' || rs[i] == ' ') {
-		return "", errors.New("Sign not allowed in string format specifier")
+	noNeg0 := end-pos >= 1 && rs[pos] == 'z'
+	if noNeg0 {
+		pos++
 	}
-	if i < len(rs) && rs[i] == 'z' {
-		return "", errors.New("Negative zero coercion (z) not allowed in format specifier")
+	alternate := end-pos >= 1 && rs[pos] == '#'
+	if alternate {
+		pos++
 	}
-	if i < len(rs) && rs[i] == '#' {
-		return "", errors.New("Alternate form (#) not allowed in string format specifier")
+	if !fillSet && end-pos >= 1 && rs[pos] == '0' {
+		fill = '0'
+		pos++
 	}
-	if i < len(rs) && rs[i] == '0' {
-		if align == 0 {
-			fill = '0'
+	digits := func() (int64, int, error) {
+		var acc int64
+		n := 0
+		for ; pos < end; pos, n = pos+1, n+1 {
+			d := decimal(rs[pos])
+			if d < 0 {
+				break
+			}
+			if acc > (math.MaxInt64-int64(d))/10 {
+				return 0, 0, errors.New("Too many decimal digits in format string")
+			}
+			acc = acc*10 + int64(d)
 		}
-		i++
+		return acc, n, nil
 	}
-	width := 0
-	for i < len(rs) && rs[i] >= '0' && rs[i] <= '9' {
-		width = width*10 + int(rs[i]-'0')
-		i++
+	width, n, err := digits()
+	if err != nil {
+		return "", err
 	}
-	if i < len(rs) && (rs[i] == ',' || rs[i] == '_') {
-		return "", errors.New("Cannot specify ',' with 's'.")
+	if n == 0 {
+		width = -1
 	}
-	precision := -1
-	if i < len(rs) && rs[i] == '.' {
-		i++
-		start := i
-		precision = 0
-		for i < len(rs) && rs[i] >= '0' && rs[i] <= '9' {
-			precision = precision*10 + int(rs[i]-'0')
-			i++
+	sep := rune(0)
+	if end-pos > 0 && rs[pos] == ',' {
+		sep = ','
+		pos++
+	}
+	if end-pos > 0 && rs[pos] == '_' {
+		if sep != 0 {
+			return "", errors.New("Cannot specify both ',' and '_'.")
 		}
-		if i == start {
+		sep = '_'
+		pos++
+	}
+	if end-pos > 0 && rs[pos] == ',' && sep == '_' {
+		return "", errors.New("Cannot specify both ',' and '_'.")
+	}
+	precision := int64(-1)
+	if end-pos > 0 && rs[pos] == '.' {
+		pos++
+		precision, n, err = digits()
+		if err != nil {
+			return "", err
+		}
+		if n == 0 {
 			return "", errors.New("Format specifier missing precision")
 		}
 	}
-	if i < len(rs) {
-		if i == len(rs)-1 && rs[i] != 's' {
-			return "", fmt.Errorf("Unknown format code '%c' for object of type 'str'", rs[i])
-		}
-		if i != len(rs)-1 {
-			return bad()
+	if end-pos > 1 {
+		return "", fmt.Errorf("Invalid format specifier '%s' for object of type 'str'", spec)
+	}
+	typ := 's'
+	if end-pos == 1 {
+		typ = rs[pos]
+	}
+	if sep != 0 {
+		switch typ {
+		case 0, 'd', 'e', 'f', 'g', 'E', 'G', '%', 'F', 'b', 'o', 'x', 'X':
+			// Allowed by the spec parser; a str then refuses the type.
+			if (typ == 'b' || typ == 'o' || typ == 'x' || typ == 'X') && sep != '_' {
+				return "", fmt.Errorf("Cannot specify '%c' with '%c'.", sep, typ)
+			}
+		default:
+			if typ > 32 && typ < 128 {
+				return "", fmt.Errorf("Cannot specify '%c' with '%c'.", sep, typ)
+			}
+			return "", fmt.Errorf("Cannot specify '%c' with '\\x%x'.", sep, typ)
 		}
 	}
-	if align == '=' {
+	if typ != 's' {
+		if typ > 32 && typ < 128 {
+			return "", fmt.Errorf("Unknown format code '%c' for object of type 'str'", typ)
+		}
+		return "", fmt.Errorf("Unknown format code '\\x%x' for object of type 'str'", typ)
+	}
+	switch {
+	case sign == ' ':
+		return "", errors.New("Space not allowed in string format specifier")
+	case sign != 0:
+		return "", errors.New("Sign not allowed in string format specifier")
+	case noNeg0:
+		return "", errors.New("Negative zero coercion (z) not allowed in string format specifier")
+	case alternate:
+		return "", errors.New("Alternate form (#) not allowed in string format specifier")
+	case align == '=':
 		return "", errors.New("'=' alignment not allowed in string format specifier")
 	}
-	if precision >= 0 && utf8.RuneCountInString(value) > precision {
-		value = string([]rune(value)[:precision])
-	}
-	n := utf8.RuneCountInString(value)
-	if n >= width {
+	vs := []rune(value)
+	length := int64(len(vs))
+	if (width == -1 || width <= length) && (precision == -1 || precision >= length) {
 		return value, nil
 	}
-	pad := width - n
+	if precision >= 0 && length >= precision {
+		length = precision
+	}
+	if width > maxWidth {
+		return "", fmt.Errorf("width %d is more than the %d this SDK writes", width, maxWidth)
+	}
+	total := max(width, length)
+	var lpad int64
 	switch align {
 	case '>':
-		return strings.Repeat(string(fill), pad) + value, nil
+		lpad = total - length
 	case '^':
-		left := pad / 2
-		return strings.Repeat(string(fill), left) + value + strings.Repeat(string(fill), pad-left), nil
-	default:
-		return value + strings.Repeat(string(fill), pad), nil
+		lpad = (total - length) / 2
 	}
+	rpad := total - length - lpad
+	return strings.Repeat(string(fill), int(lpad)) + string(vs[:length]) + strings.Repeat(string(fill), int(rpad)), nil
 }

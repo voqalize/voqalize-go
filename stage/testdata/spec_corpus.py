@@ -192,7 +192,8 @@ DOCS: list[Any] = [
     # events
     event(), event(op="set"), event(op="Merge"), event(op=None), event(note="{by} changed the cart: {count} items"),
     event(note="{by} saw {secret}"), event(note="{by} saw {items}"), event(note="{by} saw {nope}"),
-    event(note="{{count}} and {Count}"), event(react="speak"), event(react="speak", ask="  "),
+    event(note="{{count}} and {Count}"), event(note="{by{}}"), event(note="{count{nope}}"), event(note="{count{items}}"),
+    event(react="speak", ask="{by{count}}"), event(react="speak"), event(react="speak", ask="  "),
     event(react="speak", ask="Offer help with {count}"), event(react="silent", ask="x"), event(ask="x"),
     event(react="loud"), spec(events=[{"id": "e.x", "slice": "nope"}]),
     spec(slices=[CART], events=[{"id": "e.x", "slice": "cart"}, {"id": "e.x", "slice": "cart"}]),

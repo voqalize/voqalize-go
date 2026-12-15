@@ -2696,6 +2696,44 @@
   }
  },
  {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"note\": \"{by{}}\"}]}",
+  "python": {
+   "canonical": "{\"events\":[{\"id\":\"cart.changed\",\"note\":\"{by{}}\",\"slice\":\"cart\"}],\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"count\",\"type\":\"integer\"},{\"name\":\"secret\",\"private\":true},{\"fields\":[{\"name\":\"path\"}],\"name\":\"items\",\"type\":\"array\"}],\"id\":\"cart\"}],\"stage\":1}",
+   "sha256": "1a13c33fe206b993ee3b1c45beebd2a176f140de6e6e44e7ead28ac45e0894fe"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"note\": \"{count{nope}}\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, event 'cart.changed': its note names {nope}, which is not one of 'cart''s plain, public fields (count)"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"note\": \"{count{items}}\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, event 'cart.changed': its note names {items}, which is not one of 'cart''s plain, public fields (count)"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"react\": \"speak\", \"ask\": \"{by{count}}\"}]}",
+  "python": {
+   "canonical": "{\"events\":[{\"ask\":\"{by{count}}\",\"id\":\"cart.changed\",\"react\":\"speak\",\"slice\":\"cart\"}],\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"count\",\"type\":\"integer\"},{\"name\":\"secret\",\"private\":true},{\"fields\":[{\"name\":\"path\"}],\"name\":\"items\",\"type\":\"array\"}],\"id\":\"cart\"}],\"stage\":1}",
+   "sha256": "fb435df1a39c271a67d0adf81e80fa094dc11139c8a5e29d6e882afc334ed006"
+  }
+ },
+ {
   "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"react\": \"speak\"}]}",
   "python": {
    "errors": [
