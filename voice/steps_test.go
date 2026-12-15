@@ -171,6 +171,27 @@ func TestATurnReportsEachRequestAndEachToolAsAStep(t *testing.T) {
 	})
 }
 
+// A tool step lasts as long as the tool ran.
+func TestAToolStepIsTimedAroundTheTool(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := bubbleRig(calls("ping"), 0)
+		r.coach.during = func() { time.Sleep(15 * time.Millisecond) }
+		steps := session(t, r.core, wire.CapabilityTurnSteps)
+		var tools int
+		for _, st := range steps {
+			if st.Kind == "tool" {
+				tools++
+				if st.Duration != 15*time.Millisecond {
+					t.Fatalf("tool step lasted %v", st.Duration)
+				}
+			}
+		}
+		if tools != 1 {
+			t.Fatalf("%d tool steps", tools)
+		}
+	})
+}
+
 func TestCountsTheAPINeverReportedStayOut(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		r := bubbleRig(text("Hi."), 0)

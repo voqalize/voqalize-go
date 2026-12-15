@@ -37,6 +37,15 @@
 //   - Reasoning is Options.Reasoning ("none", "low", "medium", "high"), as
 //     the model takes it. On a voice turn every reasoning token is silence
 //     the user sits through, so start low and measure.
+//
+// # Go and Python
+//
+// Python's voqalize.sdk.openai is the reference; the voice core's differences
+// (package voqalize/voice) hold here too: turns side by side order their
+// frames differently run to run, a tool that ignores ctx outlives its
+// barge-in, an integer argument beyond int64 is refused, a map result's keys
+// reach the model sorted, and the slow-tool warning says OpenAIBrain.<tool>,
+// not your brain's type.
 package openai
 
 import (

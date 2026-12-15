@@ -204,6 +204,18 @@ func TestMaxToolHopsStopsAChainOfMarkedCalls(t *testing.T) {
 	}
 }
 
+// No option set: six follow-ups, so eight marked calls in a row make seven
+// requests, the last of which may not call.
+func TestMaxToolHopsDefaultsToSix(t *testing.T) {
+	var s []fChunk
+	for range 8 {
+		s = join(s, calls("lookup"))
+	}
+	r := newRig(join(s, text("Done.")))
+	r.turn(t)
+	equal(t, "may call", r.model.mayCall, []bool{true, true, true, true, true, true, false})
+}
+
 func TestMaxToolHopsNegativeIsZero(t *testing.T) {
 	r := newRig(join(calls("lookup"), text("Done.")), func(o *Options) { o.MaxToolHops = -1 })
 	r.turn(t)

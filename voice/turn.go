@@ -163,8 +163,14 @@ func (c *VoiceCore[M, R]) respondTurn(ctx context.Context, s *voqalize.Session, 
 							return err
 						}
 						c.mu.Lock()
-						c.file(u, reply)
+						err := c.file(u, name, reply)
 						c.mu.Unlock()
+						if err != nil {
+							// As Python's: no response, no tool step, no
+							// follow-up request; the call leaves with the
+							// clean-up.
+							return err
+						}
 						c.report(ctx, s, "tool", name, "", toolStarted, nil, nil)
 						running = nil
 						tally.calls++
@@ -395,19 +401,26 @@ func (c *VoiceCore[M, R]) remove(turn M) {
 // file puts a function response in the turn directly after the model turn
 // that made the call, by identity (Python's _file): content appended while
 // the tool ran lands after the responses.
-func (c *VoiceCore[M, R]) file(u *unit[M], reply any) {
+//
+// The model turn can be out of the context: a finalize that heard nothing of
+// the unit's speech takes the unit out while the model still streams, and a
+// call that arrives after that extends a turn the context no longer holds.
+// Python's next() raises there; so does this. Nothing is filed (a response
+// whose call is not in the context is a request no model API accepts), and
+// the turn ends with the error.
+func (c *VoiceCore[M, R]) file(u *unit[M], name string, reply any) error {
 	p := c.provider
 	if !u.hasResponses {
-		u.responses, u.hasResponses = p.NewResultsTurn(), true
-		if at := slices.Index(c.history, u.content); at >= 0 {
-			c.history = slices.Insert(c.history, at+1, u.responses)
-		} else {
-			// Python's next() would raise; the unit always holds the call,
-			// so it is never out of the context. Kept, at the end.
-			c.history = append(c.history, u.responses)
+		at := slices.Index(c.history, u.content)
+		if at < 0 {
+			return fmt.Errorf("voice: the result of %s was not filed: the model turn that called it "+
+				"left the context (none of its speech was heard) before the call arrived", name)
 		}
+		u.responses, u.hasResponses = p.NewResultsTurn(), true
+		c.history = slices.Insert(c.history, at+1, u.responses)
 	}
 	p.SetTurnParts(u.responses, append(slices.Clone(p.TurnParts(u.responses)), reply))
+	return nil
 }
 
 // dropUnanswered takes out a call whose response never came back (Python's

@@ -10,6 +10,7 @@ import (
 
 	"github.com/openai/openai-go/v4/responses"
 
+	"github.com/voqalize/voqalize-go"
 	"github.com/voqalize/voqalize-go/internal/pyjson"
 	"github.com/voqalize/voqalize-go/voice"
 )
@@ -516,6 +517,9 @@ func TestArguments(t *testing.T) {
 		{`{"a":01}`, "Expecting ',' delimiter: line 1 column 7 (char 6)"},
 		{`{"a":"\ud800\u12"}`, `Invalid \uXXXX escape: line 1 column 14 (char 13)`},
 		{`{"a" : tru}`, "Expecting value: line 1 column 8 (char 7)"},
+		{"\ufeff{}", "Unexpected UTF-8 BOM (decode using utf-8-sig): line 1 column 1 (char 0)"},
+		{"\ufeff", "Unexpected UTF-8 BOM (decode using utf-8-sig): line 1 column 1 (char 0)"},
+		{" \ufeff{}", "Expecting value: line 1 column 2 (char 1)"},
 	}
 	for _, c := range cases {
 		got, err := arguments(c.raw)
@@ -526,6 +530,22 @@ func TestArguments(t *testing.T) {
 		if s != c.want {
 			t.Errorf("%q: %s\n   want %s", c.raw, s, c.want)
 		}
+	}
+}
+
+// A BOM ahead of the arguments reaches the model as json.loads's text, by
+// way of Run (the error the tool never sees).
+func TestABOMInTheArgumentsReachesTheModelAsPythonsText(t *testing.T) {
+	b := New(nil, Options{Model: "m"})
+	ran := false
+	tool := voice.Tool{Name: "x", Fn: func(context.Context, *voqalize.Session, json.RawMessage) (any, error) {
+		ran = true
+		return nil, nil
+	}}
+	got := b.p.Run(context.Background(), nil, &tool, &part{kind: kindCall, callID: "c1", name: "x", arguments: "\ufeff{}"})
+	want := `{"error":"Unexpected UTF-8 BOM (decode using utf-8-sig): line 1 column 1 (char 0)"}`
+	if out := got.(*part).output; out != want || ran {
+		t.Fatalf("output %s (ran %v)\n  want %s", out, ran, want)
 	}
 }
 

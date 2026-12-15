@@ -225,7 +225,8 @@ func Parse(text []byte) (any, error) {
 		return nil, errors.New("pyjson: text is not valid UTF-8")
 	}
 	if len(text) >= 3 && text[0] == 0xEF && text[1] == 0xBB && text[2] == 0xBF {
-		return nil, errors.New("pyjson: Unexpected UTF-8 BOM")
+		// json.loads's own text, at char 0.
+		return nil, errors.New("pyjson: Unexpected UTF-8 BOM (decode using utf-8-sig): char 0")
 	}
 	p := &parser{s: text}
 	p.skipSpace()
