@@ -1,0 +1,1790 @@
+{
+  "answer_now": {
+    "body": {
+      "contents": [
+        {
+          "parts": [
+            {
+              "text": "hello"
+            }
+          ],
+          "role": "user"
+        },
+        {
+          "parts": [
+            {
+              "text": "weighing it up",
+              "thought": true,
+              "thoughtSignature": "c2lnLTE="
+            },
+            {
+              "text": "Opening it now."
+            },
+            {
+              "functionCall": {
+                "args": {
+                  "args": {
+                    "name": "glucose"
+                  }
+                },
+                "id": "call-7",
+                "name": "show"
+              },
+              "thoughtSignature": "c2lnLTI="
+            },
+            {
+              "functionCall": {
+                "args": {
+                  "args": {
+                    "n": 3.0,
+                    "q": "tea"
+                  }
+                },
+                "name": "search"
+              }
+            }
+          ],
+          "role": "model"
+        },
+        {
+          "parts": [
+            {
+              "functionResponse": {
+                "id": "call-7",
+                "name": "show",
+                "response": {
+                  "result": "shown"
+                }
+              }
+            },
+            {
+              "functionResponse": {
+                "name": "search",
+                "response": {
+                  "error": "there is no tool named 'search'"
+                }
+              }
+            }
+          ],
+          "role": "user"
+        },
+        {
+          "parts": [],
+          "role": "user"
+        },
+        {
+          "parts": [
+            {
+              "text": "and the meals?"
+            }
+          ],
+          "role": "user"
+        }
+      ],
+      "generationConfig": {
+        "thinkingConfig": {
+          "thinking_level": "MINIMAL"
+        }
+      },
+      "systemInstruction": {
+        "parts": [
+          {
+            "text": "be brief"
+          }
+        ],
+        "role": "user"
+      },
+      "toolConfig": {
+        "functionCallingConfig": {
+          "mode": "NONE"
+        }
+      },
+      "tools": [
+        {
+          "functionDeclarations": [
+            {
+              "description": "Put a section of the screen in front of the caller.",
+              "name": "show",
+              "parameters_json_schema": {
+                "$defs": {
+                  "SectionName": {
+                    "enum": [
+                      "glucose",
+                      "meals"
+                    ],
+                    "title": "SectionName",
+                    "type": "string"
+                  }
+                },
+                "properties": {
+                  "args": {
+                    "additionalProperties": false,
+                    "description": "Which part of the screen to show.",
+                    "properties": {
+                      "name": {
+                        "$ref": "#/$defs/SectionName",
+                        "description": "Section to show."
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "title": "Section",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "type": "string"
+              }
+            },
+            {
+              "description": "Say hello to nothing in particular.",
+              "name": "ping"
+            },
+            {
+              "description": "Read a number the model needs to answer.",
+              "name": "lookup"
+            },
+            {
+              "description": "Search the catalogue.\n\nIndented second paragraph, as a docstring has it.",
+              "name": "search",
+              "parameters_json_schema": {
+                "properties": {
+                  "args": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "n": {
+                        "default": 0,
+                        "title": "N",
+                        "type": "integer"
+                      },
+                      "note": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "title": "Note"
+                      },
+                      "q": {
+                        "title": "Q",
+                        "type": "string"
+                      },
+                      "tags": {
+                        "default": [],
+                        "items": {
+                          "type": "string"
+                        },
+                        "title": "Tags",
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "q"
+                    ],
+                    "title": "Query",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "path": "models/gemini-3.5-flash:streamGenerateContent?alt=sse"
+  },
+  "auto": {
+    "body": {
+      "contents": [
+        {
+          "parts": [
+            {
+              "text": "hello"
+            }
+          ],
+          "role": "user"
+        },
+        {
+          "parts": [
+            {
+              "text": "weighing it up",
+              "thought": true,
+              "thoughtSignature": "c2lnLTE="
+            },
+            {
+              "text": "Opening it now."
+            },
+            {
+              "functionCall": {
+                "args": {
+                  "args": {
+                    "name": "glucose"
+                  }
+                },
+                "id": "call-7",
+                "name": "show"
+              },
+              "thoughtSignature": "c2lnLTI="
+            },
+            {
+              "functionCall": {
+                "args": {
+                  "args": {
+                    "n": 3.0,
+                    "q": "tea"
+                  }
+                },
+                "name": "search"
+              }
+            }
+          ],
+          "role": "model"
+        },
+        {
+          "parts": [
+            {
+              "functionResponse": {
+                "id": "call-7",
+                "name": "show",
+                "response": {
+                  "result": "shown"
+                }
+              }
+            },
+            {
+              "functionResponse": {
+                "name": "search",
+                "response": {
+                  "error": "there is no tool named 'search'"
+                }
+              }
+            }
+          ],
+          "role": "user"
+        },
+        {
+          "parts": [],
+          "role": "user"
+        },
+        {
+          "parts": [
+            {
+              "text": "and the meals?"
+            }
+          ],
+          "role": "user"
+        }
+      ],
+      "generationConfig": {
+        "thinkingConfig": {
+          "thinking_level": "MINIMAL"
+        }
+      },
+      "systemInstruction": {
+        "parts": [
+          {
+            "text": "be brief"
+          }
+        ],
+        "role": "user"
+      },
+      "tools": [
+        {
+          "functionDeclarations": [
+            {
+              "description": "Put a section of the screen in front of the caller.",
+              "name": "show",
+              "parameters_json_schema": {
+                "$defs": {
+                  "SectionName": {
+                    "enum": [
+                      "glucose",
+                      "meals"
+                    ],
+                    "title": "SectionName",
+                    "type": "string"
+                  }
+                },
+                "properties": {
+                  "args": {
+                    "additionalProperties": false,
+                    "description": "Which part of the screen to show.",
+                    "properties": {
+                      "name": {
+                        "$ref": "#/$defs/SectionName",
+                        "description": "Section to show."
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "title": "Section",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "type": "string"
+              }
+            },
+            {
+              "description": "Say hello to nothing in particular.",
+              "name": "ping"
+            },
+            {
+              "description": "Read a number the model needs to answer.",
+              "name": "lookup"
+            },
+            {
+              "description": "Search the catalogue.\n\nIndented second paragraph, as a docstring has it.",
+              "name": "search",
+              "parameters_json_schema": {
+                "properties": {
+                  "args": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "n": {
+                        "default": 0,
+                        "title": "N",
+                        "type": "integer"
+                      },
+                      "note": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "title": "Note"
+                      },
+                      "q": {
+                        "title": "Q",
+                        "type": "string"
+                      },
+                      "tags": {
+                        "default": [],
+                        "items": {
+                          "type": "string"
+                        },
+                        "title": "Tags",
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "q"
+                    ],
+                    "title": "Query",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "path": "models/gemini-3.5-flash:streamGenerateContent?alt=sse"
+  },
+  "no_tools": {
+    "body": {
+      "contents": [
+        {
+          "parts": [
+            {
+              "text": "hello"
+            }
+          ],
+          "role": "user"
+        }
+      ],
+      "generationConfig": {
+        "thinkingConfig": {
+          "thinking_level": "MINIMAL"
+        }
+      },
+      "systemInstruction": {
+        "parts": [
+          {
+            "text": "be brief"
+          }
+        ],
+        "role": "user"
+      }
+    },
+    "path": "models/gemini-3.5-flash:streamGenerateContent?alt=sse"
+  },
+  "none": {
+    "body": {
+      "contents": [
+        {
+          "parts": [
+            {
+              "text": "hello"
+            }
+          ],
+          "role": "user"
+        },
+        {
+          "parts": [
+            {
+              "text": "weighing it up",
+              "thought": true,
+              "thoughtSignature": "c2lnLTE="
+            },
+            {
+              "text": "Opening it now."
+            },
+            {
+              "functionCall": {
+                "args": {
+                  "args": {
+                    "name": "glucose"
+                  }
+                },
+                "id": "call-7",
+                "name": "show"
+              },
+              "thoughtSignature": "c2lnLTI="
+            },
+            {
+              "functionCall": {
+                "args": {
+                  "args": {
+                    "n": 3.0,
+                    "q": "tea"
+                  }
+                },
+                "name": "search"
+              }
+            }
+          ],
+          "role": "model"
+        },
+        {
+          "parts": [
+            {
+              "functionResponse": {
+                "id": "call-7",
+                "name": "show",
+                "response": {
+                  "result": "shown"
+                }
+              }
+            },
+            {
+              "functionResponse": {
+                "name": "search",
+                "response": {
+                  "error": "there is no tool named 'search'"
+                }
+              }
+            }
+          ],
+          "role": "user"
+        },
+        {
+          "parts": [],
+          "role": "user"
+        },
+        {
+          "parts": [
+            {
+              "text": "and the meals?"
+            }
+          ],
+          "role": "user"
+        }
+      ],
+      "generationConfig": {
+        "thinkingConfig": {
+          "thinking_level": "MINIMAL"
+        }
+      },
+      "systemInstruction": {
+        "parts": [
+          {
+            "text": "be brief"
+          }
+        ],
+        "role": "user"
+      },
+      "toolConfig": {
+        "functionCallingConfig": {
+          "mode": "NONE"
+        }
+      },
+      "tools": [
+        {
+          "functionDeclarations": [
+            {
+              "description": "Put a section of the screen in front of the caller.",
+              "name": "show",
+              "parameters_json_schema": {
+                "$defs": {
+                  "SectionName": {
+                    "enum": [
+                      "glucose",
+                      "meals"
+                    ],
+                    "title": "SectionName",
+                    "type": "string"
+                  }
+                },
+                "properties": {
+                  "args": {
+                    "additionalProperties": false,
+                    "description": "Which part of the screen to show.",
+                    "properties": {
+                      "name": {
+                        "$ref": "#/$defs/SectionName",
+                        "description": "Section to show."
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "title": "Section",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "type": "string"
+              }
+            },
+            {
+              "description": "Say hello to nothing in particular.",
+              "name": "ping"
+            },
+            {
+              "description": "Read a number the model needs to answer.",
+              "name": "lookup"
+            },
+            {
+              "description": "Search the catalogue.\n\nIndented second paragraph, as a docstring has it.",
+              "name": "search",
+              "parameters_json_schema": {
+                "properties": {
+                  "args": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "n": {
+                        "default": 0,
+                        "title": "N",
+                        "type": "integer"
+                      },
+                      "note": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "title": "Note"
+                      },
+                      "q": {
+                        "title": "Q",
+                        "type": "string"
+                      },
+                      "tags": {
+                        "default": [],
+                        "items": {
+                          "type": "string"
+                        },
+                        "title": "Tags",
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "q"
+                    ],
+                    "title": "Query",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "path": "models/gemini-3.5-flash:streamGenerateContent?alt=sse"
+  },
+  "none_without_tools": {
+    "body": {
+      "contents": [
+        {
+          "parts": [
+            {
+              "text": "hello"
+            }
+          ],
+          "role": "user"
+        }
+      ],
+      "generationConfig": {
+        "thinkingConfig": {
+          "thinking_level": "MINIMAL"
+        }
+      },
+      "systemInstruction": {
+        "parts": [
+          {
+            "text": "be brief"
+          }
+        ],
+        "role": "user"
+      }
+    },
+    "path": "models/gemini-3.5-flash:streamGenerateContent?alt=sse"
+  },
+  "only": {
+    "body": {
+      "contents": [
+        {
+          "parts": [
+            {
+              "text": "hello"
+            }
+          ],
+          "role": "user"
+        },
+        {
+          "parts": [
+            {
+              "text": "weighing it up",
+              "thought": true,
+              "thoughtSignature": "c2lnLTE="
+            },
+            {
+              "text": "Opening it now."
+            },
+            {
+              "functionCall": {
+                "args": {
+                  "args": {
+                    "name": "glucose"
+                  }
+                },
+                "id": "call-7",
+                "name": "show"
+              },
+              "thoughtSignature": "c2lnLTI="
+            },
+            {
+              "functionCall": {
+                "args": {
+                  "args": {
+                    "n": 3.0,
+                    "q": "tea"
+                  }
+                },
+                "name": "search"
+              }
+            }
+          ],
+          "role": "model"
+        },
+        {
+          "parts": [
+            {
+              "functionResponse": {
+                "id": "call-7",
+                "name": "show",
+                "response": {
+                  "result": "shown"
+                }
+              }
+            },
+            {
+              "functionResponse": {
+                "name": "search",
+                "response": {
+                  "error": "there is no tool named 'search'"
+                }
+              }
+            }
+          ],
+          "role": "user"
+        },
+        {
+          "parts": [],
+          "role": "user"
+        },
+        {
+          "parts": [
+            {
+              "text": "and the meals?"
+            }
+          ],
+          "role": "user"
+        }
+      ],
+      "generationConfig": {
+        "thinkingConfig": {
+          "thinking_level": "MINIMAL"
+        }
+      },
+      "systemInstruction": {
+        "parts": [
+          {
+            "text": "be brief"
+          }
+        ],
+        "role": "user"
+      },
+      "toolConfig": {
+        "functionCallingConfig": {
+          "allowedFunctionNames": [
+            "show"
+          ],
+          "mode": "ANY"
+        }
+      },
+      "tools": [
+        {
+          "functionDeclarations": [
+            {
+              "description": "Put a section of the screen in front of the caller.",
+              "name": "show",
+              "parameters_json_schema": {
+                "$defs": {
+                  "SectionName": {
+                    "enum": [
+                      "glucose",
+                      "meals"
+                    ],
+                    "title": "SectionName",
+                    "type": "string"
+                  }
+                },
+                "properties": {
+                  "args": {
+                    "additionalProperties": false,
+                    "description": "Which part of the screen to show.",
+                    "properties": {
+                      "name": {
+                        "$ref": "#/$defs/SectionName",
+                        "description": "Section to show."
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "title": "Section",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "type": "string"
+              }
+            },
+            {
+              "description": "Say hello to nothing in particular.",
+              "name": "ping"
+            },
+            {
+              "description": "Read a number the model needs to answer.",
+              "name": "lookup"
+            },
+            {
+              "description": "Search the catalogue.\n\nIndented second paragraph, as a docstring has it.",
+              "name": "search",
+              "parameters_json_schema": {
+                "properties": {
+                  "args": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "n": {
+                        "default": 0,
+                        "title": "N",
+                        "type": "integer"
+                      },
+                      "note": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "title": "Note"
+                      },
+                      "q": {
+                        "title": "Q",
+                        "type": "string"
+                      },
+                      "tags": {
+                        "default": [],
+                        "items": {
+                          "type": "string"
+                        },
+                        "title": "Tags",
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "q"
+                    ],
+                    "title": "Query",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "path": "models/gemini-3.5-flash:streamGenerateContent?alt=sse"
+  },
+  "retry": {
+    "body": {
+      "contents": [
+        {
+          "parts": [
+            {
+              "text": "hello"
+            }
+          ],
+          "role": "user"
+        },
+        {
+          "parts": [
+            {
+              "text": "weighing it up",
+              "thought": true,
+              "thoughtSignature": "c2lnLTE="
+            },
+            {
+              "text": "Opening it now."
+            },
+            {
+              "functionCall": {
+                "args": {
+                  "args": {
+                    "name": "glucose"
+                  }
+                },
+                "id": "call-7",
+                "name": "show"
+              },
+              "thoughtSignature": "c2lnLTI="
+            },
+            {
+              "functionCall": {
+                "args": {
+                  "args": {
+                    "n": 3.0,
+                    "q": "tea"
+                  }
+                },
+                "name": "search"
+              }
+            }
+          ],
+          "role": "model"
+        },
+        {
+          "parts": [
+            {
+              "functionResponse": {
+                "id": "call-7",
+                "name": "show",
+                "response": {
+                  "result": "shown"
+                }
+              }
+            },
+            {
+              "functionResponse": {
+                "name": "search",
+                "response": {
+                  "error": "there is no tool named 'search'"
+                }
+              }
+            }
+          ],
+          "role": "user"
+        },
+        {
+          "parts": [],
+          "role": "user"
+        },
+        {
+          "parts": [
+            {
+              "text": "and the meals?"
+            }
+          ],
+          "role": "user"
+        },
+        {
+          "parts": [
+            {
+              "text": "Your last reply tried to call a function but wrote the call as text, or wrote it malformed. No function ran, and the user heard none of that text: only the words before it, if there were any, which are above as your own. Make the call through function calling now, or answer in speech, and do not say again what was already said. Do not mention this note."
+            }
+          ],
+          "role": "user"
+        }
+      ],
+      "generationConfig": {
+        "thinkingConfig": {
+          "thinking_level": "MINIMAL"
+        }
+      },
+      "systemInstruction": {
+        "parts": [
+          {
+            "text": "be brief"
+          }
+        ],
+        "role": "user"
+      },
+      "tools": [
+        {
+          "functionDeclarations": [
+            {
+              "description": "Put a section of the screen in front of the caller.",
+              "name": "show",
+              "parameters_json_schema": {
+                "$defs": {
+                  "SectionName": {
+                    "enum": [
+                      "glucose",
+                      "meals"
+                    ],
+                    "title": "SectionName",
+                    "type": "string"
+                  }
+                },
+                "properties": {
+                  "args": {
+                    "additionalProperties": false,
+                    "description": "Which part of the screen to show.",
+                    "properties": {
+                      "name": {
+                        "$ref": "#/$defs/SectionName",
+                        "description": "Section to show."
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "title": "Section",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "type": "string"
+              }
+            },
+            {
+              "description": "Say hello to nothing in particular.",
+              "name": "ping"
+            },
+            {
+              "description": "Read a number the model needs to answer.",
+              "name": "lookup"
+            },
+            {
+              "description": "Search the catalogue.\n\nIndented second paragraph, as a docstring has it.",
+              "name": "search",
+              "parameters_json_schema": {
+                "properties": {
+                  "args": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "n": {
+                        "default": 0,
+                        "title": "N",
+                        "type": "integer"
+                      },
+                      "note": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "title": "Note"
+                      },
+                      "q": {
+                        "title": "Q",
+                        "type": "string"
+                      },
+                      "tags": {
+                        "default": [],
+                        "items": {
+                          "type": "string"
+                        },
+                        "title": "Tags",
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "q"
+                    ],
+                    "title": "Query",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "path": "models/gemini-3.5-flash:streamGenerateContent?alt=sse"
+  },
+  "shapes": {
+    "body": {
+      "contents": [
+        {
+          "parts": [
+            {
+              "text": "hello"
+            }
+          ],
+          "role": "user"
+        }
+      ],
+      "generationConfig": {
+        "thinkingConfig": {
+          "thinking_level": "MINIMAL"
+        }
+      },
+      "systemInstruction": {
+        "parts": [
+          {
+            "text": "be brief"
+          }
+        ],
+        "role": "user"
+      },
+      "tools": [
+        {
+          "functionDeclarations": [
+            {
+              "description": "",
+              "name": "bare",
+              "parameters_json_schema": {
+                "properties": {
+                  "args": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "n": {
+                        "default": 0,
+                        "title": "N",
+                        "type": "integer"
+                      },
+                      "note": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "title": "Note"
+                      },
+                      "q": {
+                        "title": "Q",
+                        "type": "string"
+                      },
+                      "tags": {
+                        "default": [],
+                        "items": {
+                          "type": "string"
+                        },
+                        "title": "Tags",
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "q"
+                    ],
+                    "title": "Query",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "type": "null"
+              }
+            },
+            {
+              "description": "Rows.",
+              "name": "rows",
+              "parameters_json_schema": {
+                "properties": {
+                  "args": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "n": {
+                        "default": 0,
+                        "title": "N",
+                        "type": "integer"
+                      },
+                      "note": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "title": "Note"
+                      },
+                      "q": {
+                        "title": "Q",
+                        "type": "string"
+                      },
+                      "tags": {
+                        "default": [],
+                        "items": {
+                          "type": "string"
+                        },
+                        "title": "Tags",
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "q"
+                    ],
+                    "title": "Query",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "$defs": {
+                  "Section": {
+                    "additionalProperties": false,
+                    "description": "Which part of the screen to show.",
+                    "properties": {
+                      "name": {
+                        "$ref": "#/$defs/SectionName",
+                        "description": "Section to show."
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "title": "Section",
+                    "type": "object"
+                  },
+                  "SectionName": {
+                    "enum": [
+                      "glucose",
+                      "meals"
+                    ],
+                    "title": "SectionName",
+                    "type": "string"
+                  }
+                },
+                "items": {
+                  "$ref": "#/$defs/Section"
+                },
+                "type": "array"
+              }
+            },
+            {
+              "description": "One.",
+              "name": "one",
+              "parameters_json_schema": {
+                "properties": {
+                  "args": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "n": {
+                        "default": 0,
+                        "title": "N",
+                        "type": "integer"
+                      },
+                      "note": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "title": "Note"
+                      },
+                      "q": {
+                        "title": "Q",
+                        "type": "string"
+                      },
+                      "tags": {
+                        "default": [],
+                        "items": {
+                          "type": "string"
+                        },
+                        "title": "Tags",
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "q"
+                    ],
+                    "title": "Query",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "$defs": {
+                  "SectionName": {
+                    "enum": [
+                      "glucose",
+                      "meals"
+                    ],
+                    "title": "SectionName",
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "description": "Which part of the screen to show.",
+                "properties": {
+                  "name": {
+                    "$ref": "#/$defs/SectionName",
+                    "description": "Section to show."
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "title": "Section",
+                "type": "object"
+              }
+            },
+            {
+              "description": "Maybe.",
+              "name": "maybe",
+              "parameters_json_schema": {
+                "properties": {
+                  "args": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "n": {
+                        "default": 0,
+                        "title": "N",
+                        "type": "integer"
+                      },
+                      "note": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "title": "Note"
+                      },
+                      "q": {
+                        "title": "Q",
+                        "type": "string"
+                      },
+                      "tags": {
+                        "default": [],
+                        "items": {
+                          "type": "string"
+                        },
+                        "title": "Tags",
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "q"
+                    ],
+                    "title": "Query",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            {
+              "description": "Flag.",
+              "name": "flag",
+              "parameters_json_schema": {
+                "properties": {
+                  "args": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "n": {
+                        "default": 0,
+                        "title": "N",
+                        "type": "integer"
+                      },
+                      "note": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "title": "Note"
+                      },
+                      "q": {
+                        "title": "Q",
+                        "type": "string"
+                      },
+                      "tags": {
+                        "default": [],
+                        "items": {
+                          "type": "string"
+                        },
+                        "title": "Tags",
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "q"
+                    ],
+                    "title": "Query",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "type": "boolean"
+              }
+            },
+            {
+              "description": "Ratio.",
+              "name": "ratio",
+              "parameters_json_schema": {
+                "properties": {
+                  "args": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "n": {
+                        "default": 0,
+                        "title": "N",
+                        "type": "integer"
+                      },
+                      "note": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "title": "Note"
+                      },
+                      "q": {
+                        "title": "Q",
+                        "type": "string"
+                      },
+                      "tags": {
+                        "default": [],
+                        "items": {
+                          "type": "string"
+                        },
+                        "title": "Tags",
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "q"
+                    ],
+                    "title": "Query",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "type": "number"
+              }
+            },
+            {
+              "description": "Loose.",
+              "name": "loose",
+              "parameters_json_schema": {
+                "properties": {
+                  "args": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "n": {
+                        "default": 0,
+                        "title": "N",
+                        "type": "integer"
+                      },
+                      "note": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "title": "Note"
+                      },
+                      "q": {
+                        "title": "Q",
+                        "type": "string"
+                      },
+                      "tags": {
+                        "default": [],
+                        "items": {
+                          "type": "string"
+                        },
+                        "title": "Tags",
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "q"
+                    ],
+                    "title": "Query",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "additionalProperties": true,
+                "type": "object"
+              }
+            },
+            {
+              "description": "Anything.",
+              "name": "anything",
+              "parameters_json_schema": {
+                "properties": {
+                  "args": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "n": {
+                        "default": 0,
+                        "title": "N",
+                        "type": "integer"
+                      },
+                      "note": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "title": "Note"
+                      },
+                      "q": {
+                        "title": "Q",
+                        "type": "string"
+                      },
+                      "tags": {
+                        "default": [],
+                        "items": {
+                          "type": "string"
+                        },
+                        "title": "Tags",
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "q"
+                    ],
+                    "title": "Query",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {}
+            }
+          ]
+        }
+      ]
+    },
+    "path": "models/gemini-3.5-flash:streamGenerateContent?alt=sse"
+  },
+  "thinking_and_prompt": {
+    "body": {
+      "contents": [
+        {
+          "parts": [
+            {
+              "text": "hello"
+            }
+          ],
+          "role": "user"
+        }
+      ],
+      "generationConfig": {
+        "thinkingConfig": {
+          "thinking_level": "LOW"
+        }
+      },
+      "systemInstruction": {
+        "parts": [
+          {
+            "text": "be very brief"
+          }
+        ],
+        "role": "user"
+      },
+      "tools": [
+        {
+          "functionDeclarations": [
+            {
+              "description": "Put a section of the screen in front of the caller.",
+              "name": "show",
+              "parameters_json_schema": {
+                "$defs": {
+                  "SectionName": {
+                    "enum": [
+                      "glucose",
+                      "meals"
+                    ],
+                    "title": "SectionName",
+                    "type": "string"
+                  }
+                },
+                "properties": {
+                  "args": {
+                    "additionalProperties": false,
+                    "description": "Which part of the screen to show.",
+                    "properties": {
+                      "name": {
+                        "$ref": "#/$defs/SectionName",
+                        "description": "Section to show."
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "title": "Section",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "type": "string"
+              }
+            },
+            {
+              "description": "Say hello to nothing in particular.",
+              "name": "ping"
+            },
+            {
+              "description": "Read a number the model needs to answer.",
+              "name": "lookup"
+            },
+            {
+              "description": "Search the catalogue.\n\nIndented second paragraph, as a docstring has it.",
+              "name": "search",
+              "parameters_json_schema": {
+                "properties": {
+                  "args": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "n": {
+                        "default": 0,
+                        "title": "N",
+                        "type": "integer"
+                      },
+                      "note": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null,
+                        "title": "Note"
+                      },
+                      "q": {
+                        "title": "Q",
+                        "type": "string"
+                      },
+                      "tags": {
+                        "default": [],
+                        "items": {
+                          "type": "string"
+                        },
+                        "title": "Tags",
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "q"
+                    ],
+                    "title": "Query",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "response_json_schema": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "path": "models/gemini-3.5-flash:streamGenerateContent?alt=sse"
+  }
+}

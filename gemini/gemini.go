@@ -43,12 +43,14 @@ package gemini
 
 import (
 	"context"
+	"fmt"
 	"iter"
 	"os"
 
 	"google.golang.org/genai"
 
 	"github.com/voqalize/voqalize-go"
+	"github.com/voqalize/voqalize-go/internal/pyunicode"
 	"github.com/voqalize/voqalize-go/voice"
 )
 
@@ -116,6 +118,22 @@ type Options struct {
 	Tools func() []voice.Tool
 }
 
+// resolved returns the model and the thinking setting the options mean: ""
+// is DefaultModel, nil a copy of VoiceThinking (Python's defaults, read
+// when the brain is built).
+func (o Options) resolved() (string, *genai.ThinkingConfig) {
+	model := o.Model
+	if model == "" {
+		model = DefaultModel
+	}
+	thinking := o.Thinking
+	if thinking == nil {
+		t := VoiceThinking
+		thinking = &t
+	}
+	return model, thinking
+}
+
 // GeminiBrain is a Gemini-backed brain (Python's GeminiBrain): the voice core
 // ([voice.VoiceCore]) over Gemini's generateContent stream. Build one with
 // [New] and embed it in your brain; override the hooks you change by defining
@@ -124,13 +142,24 @@ type Options struct {
 // the context come from the voice core.
 type GeminiBrain struct {
 	core *voice.VoiceCore[*genai.Content, *genai.GenerateContentConfig]
-	// The rest of the state (the models client, the base config, the
-	// provider) is GM's.
+	// p is Gemini's half: the models client, the model, the base config.
+	p *provider
 }
 
 // New returns a GeminiBrain that asks models (client.Models).
 func New(models Models, opts Options) *GeminiBrain {
-	panic("voqalize: not implemented")
+	model, thinking := opts.resolved()
+	p := newProvider(models, model, opts.SystemInstruction, thinking)
+	b := &GeminiBrain{p: p}
+	b.core = voice.New[*genai.Content, *genai.GenerateContentConfig](p, voice.Options{
+		Model:         model,
+		ProviderName:  "google",
+		MaxToolHops:   opts.MaxToolHops,
+		NoReportSteps: opts.NoReportSteps,
+		Tools:         opts.Tools,
+	})
+	p.core = b.core
+	return b
 }
 
 // ─── Context ─────────────────────────────────────────────────────────────────
@@ -150,18 +179,27 @@ func New(models Models, opts Options) *GeminiBrain {
 // Append the act, not the screen, and know that it appends immediately,
 // once, where you call it — the rules are AppendNote's.
 func (b *GeminiBrain) AppendToContext(content *genai.Content) error {
-	panic("voqalize: not implemented")
+	if content == nil || content.Role != "user" {
+		role := "None"
+		if content != nil && content.Role != "" {
+			role = pyunicode.Repr(content.Role)
+		}
+		return fmt.Errorf("append_to_context takes user content, got role=%s. "+
+			"The model's side of a conversation is written by the model.", role)
+	}
+	b.core.AppendTurn(content)
+	return nil
 }
 
 // AppendNote adds one sentence to the context, on the user's side, without
 // starting a turn (see [voice.VoiceCore.AppendNote]).
 func (b *GeminiBrain) AppendNote(text string) {
-	panic("voqalize: not implemented")
+	b.core.AppendNote(text)
 }
 
 // SystemInstruction returns the prompt every request carries.
 func (b *GeminiBrain) SystemInstruction() string {
-	panic("voqalize: not implemented")
+	return *b.p.prompt.Load()
 }
 
 // SetSystemInstruction replaces the prompt for the rest of the session
@@ -170,24 +208,24 @@ func (b *GeminiBrain) SystemInstruction() string {
 // user and no other — who they are, what they are calling about, what your
 // system already knows — are finally in hand.
 func (b *GeminiBrain) SetSystemInstruction(text string) {
-	panic("voqalize: not implemented")
+	b.p.setSystemInstruction(text, nil)
 }
 
 // Model returns the model every request names.
 func (b *GeminiBrain) Model() string {
-	panic("voqalize: not implemented")
+	return b.core.Model()
 }
 
 // ProviderName returns "google", the company whose meter a model step's
 // counts ran on (Python's provider attribute).
 func (b *GeminiBrain) ProviderName() string {
-	panic("voqalize: not implemented")
+	return b.core.ProviderName()
 }
 
 // Tools returns the tools the model may call this turn (Options.Tools); see
 // [voice.VoiceCore.Tools].
 func (b *GeminiBrain) Tools() []voice.Tool {
-	panic("voqalize: not implemented")
+	return b.core.Tools()
 }
 
 // ─── The turn (the voice core's) ─────────────────────────────────────────────
@@ -195,58 +233,58 @@ func (b *GeminiBrain) Tools() []voice.Tool {
 // SayLine speaks a line the brain wrote itself (see
 // [voice.VoiceCore.SayLine]).
 func (b *GeminiBrain) SayLine(out voqalize.Speaker, line string, opts voice.SayLineOptions) error {
-	panic("voqalize: not implemented")
+	return b.core.SayLine(out, line, opts)
 }
 
 // OnUserMessage adds the user's words to the context and streams the reply
 // (see [voice.VoiceCore.OnUserMessage]).
 func (b *GeminiBrain) OnUserMessage(ctx context.Context, s *voqalize.Session, msg voqalize.UserMessage, out voqalize.Speaker) error {
-	panic("voqalize: not implemented")
+	return b.core.OnUserMessage(ctx, s, msg, out)
 }
 
 // Respond streams one turn (see [voice.VoiceCore.Respond]).
 func (b *GeminiBrain) Respond(ctx context.Context, s *voqalize.Session, out voqalize.Speaker) error {
-	panic("voqalize: not implemented")
+	return b.core.Respond(ctx, s, out)
 }
 
 // RespondWith runs one more model loop with tools limited (see
 // [voice.VoiceCore.RespondWith]).
 func (b *GeminiBrain) RespondWith(ctx context.Context, s *voqalize.Session, out voqalize.Speaker, tools voice.ToolChoice) error {
-	panic("voqalize: not implemented")
+	return b.core.RespondWith(ctx, s, out, tools)
 }
 
 // OnFinalize rewrites the unit just played to what the user heard (see
 // [voice.VoiceCore.OnFinalize]).
 func (b *GeminiBrain) OnFinalize(ctx context.Context, s *voqalize.Session, fin voqalize.Finalize) error {
-	panic("voqalize: not implemented")
+	return b.core.OnFinalize(ctx, s, fin)
 }
 
 // Greet returns "": open silently (see [voice.VoiceCore.Greet]).
 func (b *GeminiBrain) Greet(ctx context.Context, s *voqalize.Session) (string, error) {
-	panic("voqalize: not implemented")
+	return b.core.Greet(ctx, s)
 }
 
 // OnUserIdle says nothing (see [voice.VoiceCore.OnUserIdle]).
 func (b *GeminiBrain) OnUserIdle(ctx context.Context, s *voqalize.Session, idle voqalize.UserIdle, out voqalize.Speaker) error {
-	panic("voqalize: not implemented")
+	return b.core.OnUserIdle(ctx, s, idle, out)
 }
 
 // OnRTVI ignores the message (see [voice.VoiceCore.OnRTVI]).
 func (b *GeminiBrain) OnRTVI(ctx context.Context, s *voqalize.Session, msg voqalize.RTVIMessage) error {
-	panic("voqalize: not implemented")
+	return b.core.OnRTVI(ctx, s, msg)
 }
 
 // OnError ignores the signal (see [voice.VoiceCore.OnError]).
 func (b *GeminiBrain) OnError(ctx context.Context, s *voqalize.Session, e voqalize.Error) error {
-	panic("voqalize: not implemented")
+	return b.core.OnError(ctx, s, e)
 }
 
 // OnSessionStart does nothing (see [voice.VoiceCore.OnSessionStart]).
 func (b *GeminiBrain) OnSessionStart(ctx context.Context, s *voqalize.Session) error {
-	panic("voqalize: not implemented")
+	return b.core.OnSessionStart(ctx, s)
 }
 
 // OnSessionEnd does nothing (see [voice.VoiceCore.OnSessionEnd]).
 func (b *GeminiBrain) OnSessionEnd(ctx context.Context, s *voqalize.Session) error {
-	panic("voqalize: not implemented")
+	return b.core.OnSessionEnd(ctx, s)
 }
