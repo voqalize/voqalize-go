@@ -20,6 +20,7 @@ import (
 	"google.golang.org/genai"
 
 	"github.com/voqalize/voqalize-go"
+	"github.com/voqalize/voqalize-go/internal/laxhook"
 	"github.com/voqalize/voqalize-go/internal/pyjson"
 	"github.com/voqalize/voqalize-go/internal/pyunicode"
 	"github.com/voqalize/voqalize-go/voice"
@@ -284,19 +285,11 @@ func invoke(ctx context.Context, s *voqalize.Session, t voice.Tool, args map[str
 		}
 		if err != nil && isArgumentError(err, t) {
 			if v, ok := args[argsParam]; ok {
-				rt := reflect.TypeOf(t.Args)
-				for rt.Kind() == reflect.Pointer {
-					rt = rt.Elem()
-				}
-				class := rt.Name()
-				if rt.PkgPath() != "" {
-					class = rt.PkgPath() + "." + class
-				}
 				err = invocationError{fmt.Sprintf(
 					"Failed to parse parameter %s for function %s from function call part because function call argument value %s is not compatible with parameter annotation <class %s>, due to error %s",
-					argsParam, t.Name, argValueRepr(v, t), pyunicode.Repr(class), err.Error())}
+					argsParam, t.Name, argValueRepr(v, t), pyunicode.Repr(argsClass(t)), err.Error())}
 			}
-		} else if err != nil {
+		} else if _, refused := err.(invocationError); err != nil && !refused {
 			err = invocationError{fmt.Sprintf(
 				"Failed to invoke function %s with converted arguments %s from model returned function call argument %s because of error %s",
 				t.Name, converted, callRepr(args, t), err.Error())}
@@ -307,6 +300,13 @@ func invoke(ctx context.Context, s *voqalize.Session, t voice.Tool, args map[str
 		v, ok := args[argsParam]
 		if !ok {
 			return nil, errors.New(t.Name + "() missing 1 required positional argument: '" + argsParam + "'")
+		}
+		if _, isObject := v.(map[string]any); !isObject {
+			// google-genai validates only a dict into the model; any other
+			// value is refused before the call, with no pydantic error.
+			return nil, invocationError{fmt.Sprintf(
+				"Failed to parse parameter %s for function %s from function call part because function call argument value %s is not compatible with parameter annotation <class %s>.",
+				argsParam, t.Name, pyStr(v), pyunicode.Repr(argsClass(t)))}
 		}
 		raw, err := json.Marshal(v)
 		if err != nil {
@@ -327,6 +327,20 @@ func invoke(ctx context.Context, s *voqalize.Session, t voice.Tool, args map[str
 	default:
 		return t.Call(ctx, s, nil)
 	}
+}
+
+// argsClass is the argument type's name as the annotation's class: its
+// package path and name (Python's module and class).
+func argsClass(t voice.Tool) string {
+	rt := reflect.TypeOf(t.Args)
+	for rt.Kind() == reflect.Pointer {
+		rt = rt.Elem()
+	}
+	class := rt.Name()
+	if rt.PkgPath() != "" {
+		class = rt.PkgPath() + "." + class
+	}
+	return class
 }
 
 // invocationError is google-genai's FunctionInvocationError text.
@@ -411,35 +425,24 @@ func reprOf(v any) string {
 	return b.String()
 }
 
-// isArgumentError reports whether err is voice.NewTool's decoder refusing
-// the arguments (before the tool ran) rather than the tool failing: every
-// such error names the argument type first ("<Type>.<field>: …", "<Type>:
-// …") or the arguments themselves. TestArgumentErrorsAreTheDecoders pins
-// this against the decoder.
+// isArgumentError reports whether err is the tool's argument type refusing
+// the arguments before the tool ran (a *voice.ArgumentsError: google-genai's
+// UnknownFunctionCallArgumentError) rather than the tool failing (its
+// FunctionInvocationError).
 func isArgumentError(err error, t voice.Tool) bool {
 	if _, wrapped := err.(invocationError); wrapped || t.Args == nil {
 		return false
 	}
-	msg := err.Error()
-	if strings.HasPrefix(msg, "arguments are not JSON") || strings.HasPrefix(msg, "arguments must be a JSON object") {
-		return true
-	}
-	rt := reflect.TypeOf(t.Args)
-	for rt.Kind() == reflect.Pointer {
-		rt = rt.Elem()
-	}
-	name := rt.Name()
-	if name == "" {
-		name = "arguments"
-	}
-	return strings.HasPrefix(msg, name+".") || strings.HasPrefix(msg, name+":")
+	var ae *voice.ArgumentsError
+	return errors.As(err, &ae)
 }
 
 // modelRepr is pydantic's repr of the model the arguments validate into:
 // Type(field=value, ...), every field, in declaration order.
 func modelRepr(rt reflect.Type, raw []byte) string {
 	v := reflect.New(rt)
-	if err := json.Unmarshal(raw, v.Interface()); err != nil {
+	// Read as Tool.Call read it (pydantic's lax mode), so "3" shows as 3.
+	if err := laxhook.Decode(raw, v.Interface()); err != nil {
 		return pyStr(json.RawMessage(raw))
 	}
 	return valueRepr(v.Elem())

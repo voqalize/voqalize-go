@@ -60,7 +60,7 @@ func TestOneModelParameterParsesEveryOneOfThem(t *testing.T) {
 	// inside is Go's decoder's (Python's is pydantic's).
 	wantPrefix := "Failed to parse parameter args for function show from function call part because function call argument value " +
 		"{'section': 'nope', 'count': 1, 'ratio': 1, 'tags': []} is not compatible with parameter annotation " +
-		"<class 'github.com/voqalize/voqalize-go/gemini.Payload'>, due to error Payload.section: "
+		"<class 'github.com/voqalize/voqalize-go/gemini.Payload'>, due to error Payload: 'section': "
 	if err == nil || !strings.HasPrefix(err.Error(), wantPrefix) {
 		t.Errorf("a value outside the enum: %v", err)
 	}
@@ -167,5 +167,61 @@ func TestArgumentErrorsAreTheDecoders(t *testing.T) {
 	}
 	if isArgumentError(errors.New("kaboom"), tool) {
 		t.Error("a tool's own error read as the decoder's")
+	}
+	// A tool's own error that happens to read like the decoder's is still
+	// the tool's: the decoder's is told by its type, not its text.
+	for _, own := range []string{"Payload: out of stock", "Payload.section: gone", "arguments must be a JSON object, got 1"} {
+		named := voice.NewTool("show", "Show.", func(context.Context, *voqalize.Session, Payload) (string, error) {
+			return "", errors.New(own)
+		})
+		_, err := named.Call(context.Background(), nil, json.RawMessage(`{"section": "meals", "count": 1, "ratio": 1, "tags": []}`))
+		if err == nil || isArgumentError(err, named) {
+			t.Errorf("the tool's own error %v read as the decoder's", err)
+		}
+	}
+}
+
+// A value of args that is not an object is refused before any validation,
+// in google-genai's shorter text (no "due to error"), its value as Python's
+// str writes it.
+func TestANonObjectArgsIsRefusedBeforeValidation(t *testing.T) {
+	needCore(t)
+	ran := false
+	tool := voice.NewTool("show", "Show.", func(context.Context, *voqalize.Session, Payload) (string, error) {
+		ran = true
+		return "ok", nil
+	})
+	for v, shown := range map[any]string{"meals": "meals", nil: "None", 3: "3"} {
+		_, err := invoke(context.Background(), nil, tool, map[string]any{"args": v})
+		want := "Failed to parse parameter args for function show from function call part because function call argument value " +
+			shown + " is not compatible with parameter annotation <class 'github.com/voqalize/voqalize-go/gemini.Payload'>."
+		if err == nil || err.Error() != want {
+			t.Errorf("%v: %v\nwant %s", v, err, want)
+		}
+	}
+	_, err := invoke(context.Background(), nil, tool, map[string]any{"args": []any{1.0}})
+	if err == nil || !strings.HasSuffix(err.Error(), "value [1.0] is not compatible with parameter annotation <class 'github.com/voqalize/voqalize-go/gemini.Payload'>.") {
+		t.Errorf("a list: %v", err)
+	}
+	if ran {
+		t.Error("ran")
+	}
+}
+
+// A tool that fails after its arguments were read laxly shows them as read
+// (pydantic's repr of the model: "3" became 3), as google-genai's
+// FunctionInvocationError does. Python's text, from the parity venv.
+func TestAFailedCallShowsTheArgumentsAsRead(t *testing.T) {
+	needCore(t)
+	tool := voice.NewTool("show", "Show.", func(context.Context, *voqalize.Session, Payload) (string, error) {
+		return "", errors.New("kaboom")
+	})
+	_, err := invoke(context.Background(), nil, tool, map[string]any{"args": map[string]any{
+		"section": "meals", "count": "3", "ratio": "1.5", "tags": []any{},
+	}})
+	want := "Failed to invoke function show with converted arguments {'args': Payload(section='meals', count=3, ratio=1.5, tags=[])} " +
+		"from model returned function call argument {'args': {'section': 'meals', 'count': '3', 'ratio': '1.5', 'tags': []}} because of error kaboom"
+	if err == nil || err.Error() != want {
+		t.Errorf("got  %v\nwant %s", err, want)
 	}
 }
