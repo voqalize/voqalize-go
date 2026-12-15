@@ -3,6 +3,7 @@ package stage
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -234,8 +235,8 @@ func TestTheSameStateReportedAgainChangesNothing(t *testing.T) {
 }
 
 // Go-only: Python's == decides "unchanged": an int and the float of the same
-// value are equal, key order does not count, and NaN is equal only to the
-// very value carried over by a merge.
+// value are equal, key order does not count, and NaN from the page is equal
+// to NaN (json.loads's one NaN object).
 func TestUnchangedIsPythonsEquality(t *testing.T) {
 	m := stateMirror(t)
 	mustFold(t, m, StageEvent{Name: "cart.changed", Data: data("count", "3", "subtotal", "2")})
@@ -247,13 +248,57 @@ func TestUnchangedIsPythonsEquality(t *testing.T) {
 		t.Fatal(v)
 	}
 	mustFold(t, m, StageEvent{Name: "cart.changed", Data: data("count", "3", "subtotal", "NaN")})
-	if f := mustFold(t, m, StageEvent{Name: "cart.changed", Data: data("count", "3", "subtotal", "NaN")}); !f.Changed {
-		t.Fatal("a new NaN is not the old one")
+	if f := mustFold(t, m, StageEvent{Name: "cart.changed", Data: data("count", "3", "subtotal", "NaN")}); f.Changed {
+		t.Fatal("NaN sent again changed the slice")
 	}
 	mustFold(t, m, StageEvent{Name: "listing.sorted", Data: data("title", `"a"`, "sort", `"x"`)})
 	// A merge that carries nothing new over a slice changes nothing.
 	if f := mustFold(t, m, StageEvent{Name: "listing.sorted", Data: data("sort", `"x"`)}); f.Changed {
 		t.Fatal(f)
+	}
+}
+
+// A page that sends NaN again (alone, nested, in a list, by set or merge)
+// has changed nothing, as live Python finds: it reads each message with
+// json.loads, whose NaN is one object, equal to itself in a dict or list.
+func TestNaNSentAgainIsUnchangedAsInLivePython(t *testing.T) {
+	const spec = `{"stage": 1, "id": "s", "moves": [{"id": "core.show", "verb": "show", "class": "look", "args": [{"name": "t"}]}],
+  "slices": [{"id": "f", "fields": [{"name": "n", "type": "number"}, {"name": "m", "type": "number"},
+    {"name": "o", "type": "object", "fields": [{"name": "x", "type": "number"}]}, {"name": "a", "type": "array", "items": {"type": "number"}}]}],
+  "events": [{"id": "f.merge", "slice": "f", "op": "merge", "note": "{n} {m}"}, {"id": "f.set", "slice": "f", "op": "set", "note": "{n} {m}"}]}`
+	folds := [][2]string{
+		{"f.merge", `{"n": NaN, "m": 1}`}, {"f.merge", `{"n": NaN}`}, {"f.merge", `{"o": {"x": NaN}, "a": [NaN, Infinity]}`},
+		{"f.merge", `{"o": {"x": NaN}}`}, {"f.merge", `{"a": [NaN, Infinity]}`}, {"f.merge", `{"n": 1}`}, {"f.merge", `{"n": NaN}`},
+		{"f.set", `{"n": NaN, "m": 2, "o": {"x": NaN}, "a": [NaN]}`}, {"f.set", `{"n": NaN, "m": 2, "o": {"x": NaN}, "a": [NaN]}`},
+		{"f.set", `{"n": NaN, "m": 2, "o": {"x": NaN}, "a": [NaN, NaN]}`},
+	}
+	m := NewMirror(loadSpec(t, spec))
+	var got strings.Builder
+	for _, f := range folds {
+		var raw map[string]json.RawMessage
+		tree := strings.NewReplacer("NaN", `"N"`, "Infinity", `"I"`).Replace(f[1])
+		if err := json.Unmarshal([]byte(tree), &raw); err != nil {
+			t.Fatal(err)
+		}
+		d := map[string]wire.JSON{}
+		for k := range raw {
+			// Each value's own text, NaN and Infinity as the page wrote them.
+			d[k] = wire.JSON(strings.NewReplacer(`"N"`, "NaN", `"I"`, "Infinity").Replace(string(raw[k])))
+		}
+		r := mustFold(t, m, StageEvent{Name: f[0], Data: d})
+		got.WriteString(fmt.Sprintln(r.Version, map[bool]string{true: "True", false: "False"}[r.Changed]))
+	}
+	fj, _ := json.Marshal(folds)
+	want := python(t, fmt.Sprintf(`
+import json
+from voqalize.sdk.stage import Mirror, load_spec, StageEvent
+m = Mirror(load_spec(json.loads(%q)))
+for name, text in json.loads(%q):
+    f = m.fold(StageEvent(name=name, data=json.loads(text)))
+    print(f.version, f.changed)
+`, spec, fj))
+	if got.String() != want {
+		t.Fatalf("go:\n%s\npython:\n%s", got.String(), want)
 	}
 }
 

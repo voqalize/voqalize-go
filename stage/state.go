@@ -150,7 +150,6 @@ func (m *Mirror) Fold(ev StageEvent) (Folded, bool) {
 	kept := keep(sl.Fields, func(name string) (any, bool) { v, ok := data[name]; return v, ok })
 	before, had := m.values[sl.ID]
 	var after pyjson.Object
-	carried := map[string]bool{}
 	switch spec.Op {
 	case "set":
 		after = kept
@@ -158,13 +157,9 @@ func (m *Mirror) Fold(ev StageEvent) (Folded, bool) {
 		after = pyjson.Object{}
 	default: // "merge", Python's default
 		after = slices.Clone(before)
-		for _, b := range before {
-			carried[b.Key] = true
-		}
 		for _, k := range kept {
 			if i := slices.IndexFunc(after, func(x pyjson.Member) bool { return x.Key == k.Key }); i >= 0 {
 				after[i].Value = k.Value
-				delete(carried, k.Key)
 			} else {
 				after = append(after, k)
 			}
@@ -173,7 +168,7 @@ func (m *Mirror) Fold(ev StageEvent) (Folded, bool) {
 			after = pyjson.Object{}
 		}
 	}
-	if had && sameSlice(before, after, carried) {
+	if had && sameSlice(before, after) {
 		slog.Info(fmt.Sprintf("stage: %s by %s -> %s unchanged", ev.Name, by, sl.ID))
 		return Folded{Slice: sl.ID, Version: m.versions[sl.ID], Changed: false}, true
 	}
@@ -228,9 +223,9 @@ func (m *Mirror) event(id string) (EventSpec, bool) {
 }
 
 // sameSlice is Python's after == before for two slices' dicts: the same
-// keys in any order, each value equal. A value carried over from before
-// unchanged is the same Python object, so it is equal even when it is NaN.
-func sameSlice(before, after pyjson.Object, carried map[string]bool) bool {
+// keys in any order, each value equal (treeEqual: NaN from the page equals
+// NaN, as json.loads's one NaN object equals itself).
+func sameSlice(before, after pyjson.Object) bool {
 	if len(before) != len(after) {
 		return false
 	}
@@ -238,9 +233,6 @@ func sameSlice(before, after pyjson.Object, carried map[string]bool) bool {
 		b, ok := before.Get(a.Key)
 		if !ok {
 			return false
-		}
-		if carried[a.Key] {
-			continue
 		}
 		if !treeEqual(a.Value, b) {
 			return false

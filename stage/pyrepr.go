@@ -258,7 +258,10 @@ func numEqual(a, b pyNum) bool {
 }
 
 // treeEqual is Python's == of two json.loads values: dicts in any order,
-// numbers by value (1 == 1.0 == True), NaN equal to nothing.
+// numbers by value (1 == 1.0 == True), and NaN equal to NaN: json.loads
+// gives every NaN it reads as one float object, and Python's == of two
+// dicts or lists takes the same object as equal, so a page that sends NaN
+// again has not changed it.
 func treeEqual(x, y any) bool {
 	switch xv := x.(type) {
 	case nil:
@@ -292,6 +295,9 @@ func treeEqual(x, y any) bool {
 	}
 	xn, xok := treeNumber(x)
 	yn, yok := treeNumber(y)
+	if xok && yok && xn.isFloat && yn.isFloat && math.IsNaN(xn.f) && math.IsNaN(yn.f) {
+		return true
+	}
 	return xok && yok && numEqual(xn, yn)
 }
 

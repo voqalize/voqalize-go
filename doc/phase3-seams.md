@@ -228,7 +228,10 @@ repr(str) for every builder's `{!r}`.
   as "". The note's first letter is upper-cased with Python's own table
   (`stage/pyupper.go`, generated: ß is SS, Unicode 15.0.0).
 - "Unchanged" is Python's `==` over the trees (any key order, 1 == 1.0 ==
-  True, NaN equal only to the value a merge carried over unchanged).
+  True, NaN equal to NaN: live Python reads each page message with
+  `json.loads`, which gives every NaN as one float object, and `==` of two
+  dicts or lists takes the same object as equal, so NaN sent again is
+  unchanged).
 - `Value` returns the slice as `wire.JSON` (json.dumps default form).
 - `Version` of an undeclared slice is 0 (Python: KeyError).
 
