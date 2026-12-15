@@ -55,9 +55,6 @@ func needCore(t *testing.T) {
 	if !ready {
 		t.Skip("voice core (VC) not implemented on this branch yet: runs once p4/vc is merged")
 	}
-	if _, ok := voicehook.History(voice.New[*genai.Content, *genai.GenerateContentConfig](&nilProvider{}, voice.Options{})); !ok {
-		t.Skip("voice core does not register voicehook.SetHistory yet (see internal/voicehook/history.go)")
-	}
 }
 
 // ─── The model, scripted ─────────────────────────────────────────────────────
@@ -429,8 +426,9 @@ func open(t *testing.T, brain voqalize.Brain) *call {
 			return brain, nil
 		}, voqalize.RunOptions{SessionID: "s", AllowUnverified: true})
 	}()
-	ch.send(t, &wire.SessionStartFrame{SessionID: "s", TurnID: 1, WireVersion: wire.WireVersion,
-		Capabilities: []wire.Capability{wire.CapabilityTurnSteps, wire.CapabilitySpeechCancel}})
+	// As Python's tests open it: SessionStartFrame(turn_id=1, session_id="s"),
+	// no capabilities, so the direct hook calls report no steps.
+	ch.send(t, &wire.SessionStartFrame{SessionID: "s", TurnID: 1, WireVersion: wire.WireVersion})
 	t.Cleanup(c.close)
 	return c
 }

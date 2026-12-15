@@ -16,22 +16,23 @@ func init() {
 		if !ok || b == nil {
 			return nil, false
 		}
-		turns, ok := voicehook.History(b.core)
-		if !ok {
-			return nil, false
-		}
-		contents := make([]*genai.Content, 0, len(turns))
-		for _, t := range turns {
-			if c, ok := t.(*genai.Content); ok {
-				contents = append(contents, c)
-			}
-		}
-		return renderContext(contents), true
+		return voicehook.Context(b.core)
 	})
 }
 
-// renderContext is tests/contract/engines.py's GeminiEngine.context: the
-// conversation as "kind: what-is-in-it", one line per part.
+// RenderTurn is voicehook.TurnRenderer: one turn in
+// tests/contract/engines.py's GeminiEngine.context form, one line per part.
+// The core calls it with its lock held.
+func (p *provider) RenderTurn(turn any) []string {
+	c, ok := turn.(*genai.Content)
+	if !ok || c == nil {
+		return nil
+	}
+	return renderContext([]*genai.Content{c})
+}
+
+// renderContext is GeminiEngine.context: the conversation as
+// "kind: what-is-in-it", one line per part.
 func renderContext(contents []*genai.Content) []string {
 	out := []string{}
 	for _, c := range contents {
