@@ -2,8 +2,11 @@ package voice
 
 import (
 	"context"
+	"slices"
+	"sync"
 
 	"github.com/voqalize/voqalize-go"
+	"github.com/voqalize/voqalize-go/internal/clock"
 )
 
 // Options configure a [VoiceCore] (Python's VoiceCore keyword arguments and
@@ -54,25 +57,33 @@ type SayLineOptions struct {
 type VoiceCore[M comparable, R any] struct {
 	provider Provider[M, R]
 	opts     Options
-	// The rest of the state (the context, the units awaiting their heard
-	// truth, the lock) is VC's.
+	// clock times turns, steps and tools: clock.Real, or a fake in tests.
+	clock clock.Clock
+
+	mu sync.Mutex
+	// history is the conversation, in the provider's own type, on purpose.
+	history []M
+	// awaiting are the units still awaiting their heard truth, in the order
+	// Voqalize will report them. Only units that opened a speech unit are
+	// here: Voqalize finalizes what it played.
+	awaiting []*unit[M]
 }
 
 // New returns a VoiceCore that drives p (Python: a layer's
 // super().__init__(model=..., max_tool_hops=..., report_steps=...)).
 func New[M comparable, R any](p Provider[M, R], opts Options) *VoiceCore[M, R] {
-	panic("voqalize: not implemented")
+	return &VoiceCore[M, R]{provider: p, opts: opts, clock: clock.Real}
 }
 
 // Model returns the model every request names.
 func (c *VoiceCore[M, R]) Model() string {
-	panic("voqalize: not implemented")
+	return c.opts.Model
 }
 
 // ProviderName returns the company whose meter a model step's counts ran on
 // (Python's provider attribute; Options.ProviderName).
 func (c *VoiceCore[M, R]) ProviderName() string {
-	panic("voqalize: not implemented")
+	return c.opts.ProviderName
 }
 
 // Tools returns the tools the model may call this turn: Options.Tools(), or
@@ -82,7 +93,10 @@ func (c *VoiceCore[M, R]) ProviderName() string {
 // with the next request, not this one. Mark the tools whose result the model
 // needs to say this reply with [NeedsResultNow], and only those.
 func (c *VoiceCore[M, R]) Tools() []Tool {
-	panic("voqalize: not implemented")
+	if c.opts.Tools == nil {
+		return nil
+	}
+	return c.opts.Tools()
 }
 
 // ─── Context the conversation does not carry ────────────────────────────────
@@ -113,7 +127,9 @@ func (c *VoiceCore[M, R]) Tools() []Tool {
 // after both and never between them. A note is not a speech unit, so heard
 // truth never rewrites it and it is never dropped as an unanswered call.
 func (c *VoiceCore[M, R]) AppendNote(text string) {
-	panic("voqalize: not implemented")
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.history = append(c.history, c.provider.NewUserTurn(text))
 }
 
 // AppendTurn adds turn to the context as it is, without starting a turn: the
@@ -121,7 +137,9 @@ func (c *VoiceCore[M, R]) AppendNote(text string) {
 // as GeminiBrain.append_to_context does). It is the same as AppendNote for a
 // turn the layer built; heard truth never rewrites it.
 func (c *VoiceCore[M, R]) AppendTurn(turn M) {
-	panic("voqalize: not implemented")
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.history = append(c.history, turn)
 }
 
 // SayLine speaks a line the brain wrote itself, as a unit of its own, from
@@ -142,7 +160,28 @@ func (c *VoiceCore[M, R]) AppendTurn(turn M) {
 // was cut) is returned, and nothing awaits a finalize for a unit whose Start
 // failed.
 func (c *VoiceCore[M, R]) SayLine(out voqalize.Speaker, line string, opts SayLineOptions) error {
-	panic("voqalize: not implemented")
+	c.mu.Lock()
+	var parts []any
+	if opts.Remember {
+		parts = []any{c.provider.NewTextPart(line)}
+	}
+	u := &unit[M]{content: c.provider.NewModelTurn(parts)}
+	c.mu.Unlock()
+	if _, err := out.Start(); err != nil {
+		return err
+	}
+	// Only once the start has been taken: a barge-in that lands on it leaves
+	// nothing awaiting a finalize that will never come.
+	c.mu.Lock()
+	if opts.Remember {
+		c.history = append(c.history, u.content)
+	}
+	c.awaiting = append(c.awaiting, u)
+	c.mu.Unlock()
+	if err := out.Chunk(line); err != nil {
+		return err
+	}
+	return out.End()
 }
 
 // ─── The turn ────────────────────────────────────────────────────────────────
@@ -153,14 +192,15 @@ func (c *VoiceCore[M, R]) SayLine(out voqalize.Speaker, line string, opts SayLin
 // A brain that changes how a turn responds defines its own OnUserMessage:
 // b.AppendNote(msg.Text) (the same user turn), then its own respond.
 func (c *VoiceCore[M, R]) OnUserMessage(ctx context.Context, s *voqalize.Session, msg voqalize.UserMessage, out voqalize.Speaker) error {
-	panic("voqalize: not implemented")
+	c.AppendNote(msg.Text)
+	return c.Respond(ctx, s, out)
 }
 
 // Respond streams one turn through out: speech, and the tools the model calls
 // along the way. The model may call any tool; [VoiceCore.RespondWith] limits
 // it. The rules of the turn are RespondWith's.
 func (c *VoiceCore[M, R]) Respond(ctx context.Context, s *voqalize.Session, out voqalize.Speaker) error {
-	panic("voqalize: not implemented")
+	return c.respondTurn(ctx, s, out, ToolChoiceAuto)
 }
 
 // RespondWith runs one more model loop on the turn under way, with tools
@@ -233,7 +273,7 @@ func (c *VoiceCore[M, R]) Respond(ctx context.Context, s *voqalize.Session, out 
 // context, a held opening is stripped). A model stream error is returned
 // after that clean-up too.
 func (c *VoiceCore[M, R]) RespondWith(ctx context.Context, s *voqalize.Session, out voqalize.Speaker, tools ToolChoice) error {
-	panic("voqalize: not implemented")
+	return c.respondTurn(ctx, s, out, tools)
 }
 
 // ─── Tools ───────────────────────────────────────────────────────────────────
@@ -246,7 +286,7 @@ func (c *VoiceCore[M, R]) RespondWith(ctx context.Context, s *voqalize.Session, 
 // tool over the budget. A provider layer's Provider.Run calls it, with run
 // calling tool with the arguments the layer built.
 func (c *VoiceCore[M, R]) InvokeTool(ctx context.Context, tool *Tool, name string, run func() (any, error)) map[string]any {
-	panic("voqalize: not implemented")
+	return c.invokeTool(ctx, tool, name, run)
 }
 
 // ─── Heard truth ─────────────────────────────────────────────────────────────
@@ -262,7 +302,18 @@ func (c *VoiceCore[M, R]) InvokeTool(ctx context.Context, tool *Tool, name strin
 //
 // A brain with its own OnFinalize calls this one too (Python's super()).
 func (c *VoiceCore[M, R]) OnFinalize(ctx context.Context, s *voqalize.Session, fin voqalize.Finalize) error {
-	panic("voqalize: not implemented")
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if len(c.awaiting) == 0 {
+		if fin.Heard != "" {
+			c.history = append(c.history, c.provider.NewModelTurn([]any{c.provider.NewTextPart(fin.Heard)}))
+		}
+		return nil
+	}
+	u := c.awaiting[0]
+	c.awaiting = slices.Delete(c.awaiting, 0, 1)
+	c.reconcile(u, fin.Heard)
+	return nil
 }
 
 // ─── The rest of Brain, as Python's Brain defaults ───────────────────────────
@@ -270,30 +321,30 @@ func (c *VoiceCore[M, R]) OnFinalize(ctx context.Context, s *voqalize.Session, f
 // Greet returns "": the core opens silently (Python's Brain.greet returns
 // None). A brain with an opening line defines its own Greet.
 func (c *VoiceCore[M, R]) Greet(ctx context.Context, s *voqalize.Session) (string, error) {
-	panic("voqalize: not implemented")
+	return "", nil
 }
 
 // OnUserIdle says nothing and lets the silence ride (Python's default).
 func (c *VoiceCore[M, R]) OnUserIdle(ctx context.Context, s *voqalize.Session, idle voqalize.UserIdle, out voqalize.Speaker) error {
-	panic("voqalize: not implemented")
+	return nil
 }
 
 // OnRTVI ignores the message (Python's default).
 func (c *VoiceCore[M, R]) OnRTVI(ctx context.Context, s *voqalize.Session, msg voqalize.RTVIMessage) error {
-	panic("voqalize: not implemented")
+	return nil
 }
 
 // OnError ignores the signal (Python's default).
 func (c *VoiceCore[M, R]) OnError(ctx context.Context, s *voqalize.Session, e voqalize.Error) error {
-	panic("voqalize: not implemented")
+	return nil
 }
 
 // OnSessionStart does nothing (Python's default).
 func (c *VoiceCore[M, R]) OnSessionStart(ctx context.Context, s *voqalize.Session) error {
-	panic("voqalize: not implemented")
+	return nil
 }
 
 // OnSessionEnd does nothing (Python's default).
 func (c *VoiceCore[M, R]) OnSessionEnd(ctx context.Context, s *voqalize.Session) error {
-	panic("voqalize: not implemented")
+	return nil
 }

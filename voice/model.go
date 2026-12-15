@@ -51,13 +51,47 @@ type ModelUsage struct {
 // cached_input_tokens, cache_write_tokens, output_tokens, reasoning_tokens),
 // leaving out the rest.
 func (u ModelUsage) Counts() map[string]int64 {
-	panic("voqalize: not implemented")
+	out := map[string]int64{}
+	for _, c := range []struct {
+		name string
+		n    *int64
+	}{
+		{"input_tokens", u.Input},
+		{"cached_input_tokens", u.CachedInput},
+		{"cache_write_tokens", u.CacheWrite},
+		{"output_tokens", u.Output},
+		{"reasoning_tokens", u.Reasoning},
+	} {
+		if c.n != nil {
+			out[c.name] = *c.n
+		}
+	}
+	return out
 }
 
 // Add returns u + o (Python's __add__): each count the sum of the two, nil
 // only when both are nil (a nil beside a number counts as 0).
 func (u ModelUsage) Add(o ModelUsage) ModelUsage {
-	panic("voqalize: not implemented")
+	add := func(a, b *int64) *int64 {
+		if a == nil && b == nil {
+			return nil
+		}
+		var n int64
+		if a != nil {
+			n += *a
+		}
+		if b != nil {
+			n += *b
+		}
+		return &n
+	}
+	return ModelUsage{
+		Input:       add(u.Input, o.Input),
+		CachedInput: add(u.CachedInput, o.CachedInput),
+		CacheWrite:  add(u.CacheWrite, o.CacheWrite),
+		Output:      add(u.Output, o.Output),
+		Reasoning:   add(u.Reasoning, o.Reasoning),
+	}
 }
 
 // ModelChunk is one step of a model's stream: the parts it carried, whether
