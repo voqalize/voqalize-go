@@ -1,0 +1,82 @@
+// Package voice is the voice core: how a model's stream becomes a voice turn,
+// for any model (Python's voqalize.sdk.voice).
+//
+//	brain := gemini.New(client.Models, gemini.Options{SystemInstruction: "You are …"})
+//	// or openai.New(&client.Responses, openai.Options{…})
+//
+// [VoiceCore] is the part of a model-backed brain that is about voice, not
+// about any one model: when speech opens and closes, when a tool runs against
+// the words around it, which tool results are worth a round trip of silence,
+// what the context records once the user cut a reply short, and what a turn
+// cost. It holds no prompt, no product rule and no model client, and it
+// imports no vendor. Every word it sends to speech is a word the model wrote.
+//
+// A provider layer (voqalize/gemini's GeminiBrain, voqalize/openai's
+// OpenAIBrain) is the other part. It implements [Provider]: it calls the
+// model's API and hands the core its stream as [ModelChunk] values, keeps the
+// conversation in the provider's own types, and answers a handful of small
+// questions about them (is this part text? a call? add this part). Nothing
+// else. Use a layer, never this package directly, unless you are writing a
+// layer.
+//
+// The model speaks first, and a tool's result waits for the next request.
+// A brain's tools are [Tool] values (built with [NewTool]): the name the model
+// calls, the description it reads, the schema of its arguments. Each call runs
+// the moment it arrives in the stream, and the call and its result go into the
+// context. The model is not asked again for that result: it reads it with the
+// user's next message. A voice turn that waits a whole round trip for an "ok"
+// is dead air the user sits through, so that wait is the exception, and a tool
+// asks for it by name — [NeedsResultNow], for a tool that reads data the model
+// needs to say its reply. Every tool returns within [ToolBudget]; a slower one
+// is logged.
+//
+// The brain owns the context, and what it records is what was heard. Each
+// unit of speech goes into the context as it streams, then
+// [VoiceCore.OnFinalize] rewrites it to the delivered prefix. A reply that
+// generated three sentences and was cut after one is remembered as one, which
+// is the only version the user and the model can both agree on.
+//
+// Every turn reports what it did. One "turn:" log line per model loop, and,
+// when Voqalize records them, one [voqalize.TurnStep] on the wire for every
+// model request and every tool: what ran, when, for how long, and for a model
+// request its tokens by kind. Counts, never prices. Build with
+// Options.NoReportSteps to keep them off the wire; the log line stays.
+//
+// # Go and Python
+//
+// The package is the Go port of voqalize.sdk.voice (and of the Tool half of
+// the private voqalize.sdk._portable). Python is the reference for behaviour:
+// the same model stream, tool results and finalizes give the same speech, the
+// same tool calls in the same order, the same steps and the same requests.
+// Where Go cannot say what Python says, these rules apply:
+//
+//   - A brain is not a subclass. Python subclasses a layer and overrides its
+//     tools property and hooks; in Go a layer's brain (GeminiBrain,
+//     OpenAIBrain) is built by the layer's New with an options struct whose
+//     Tools func is read once per turn, and a brain of your own embeds it and
+//     defines the hooks it changes (Greet, OnSessionStart, ...), calling the
+//     embedded brain's where Python calls super().
+//   - Speech goes to the [voqalize.Speaker] a hook is given (D2), not yielded.
+//     Respond, RespondWith and SayLine take that Speaker, so a brain can wrap
+//     it first: stage.Stage.Cued(out), a logger, a test fake.
+//   - A tool is declared explicitly ([NewTool]): Go cannot read a function's
+//     parameters or doc comment at run time, so the name, the description
+//     and the argument type are given; the schema is [voqalize.JSONSchema] of
+//     the argument struct. A tool takes (ctx, *voqalize.Session, args) where
+//     Python's reads self.session.
+//   - The provider-layer hooks (Python's _-prefixed VoiceCore methods) are the
+//     exported methods of [Provider], implemented by an unexported type of
+//     each layer.
+//   - Durations are [time.Duration] ([ToolBudget]); Python's "X | None" is a
+//     pointer ([ModelUsage] counts, [ModelChunk].Usage); a Python Literal is
+//     a named string type with one constant per value ([PartKind],
+//     [ChoiceMode]), its zero value read as Python's default.
+//   - Options: 0 means Python's default (MaxToolHops 0 is 6, as
+//     DefaultMaxToolHops says; a negative value is Python's 0); a Python
+//     default of True is a No... field false.
+//   - Hooks run on several goroutines (see [voqalize.Brain]), so the core
+//     guards its context with a lock it never holds across a Speaker call, a
+//     model stream step or a tool: what interleaves at Python's await points
+//     (a finalize, an AppendNote from OnRTVI or from inside a tool) interleaves
+//     at the same points here.
+package voice

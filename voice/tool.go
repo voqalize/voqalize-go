@@ -1,0 +1,148 @@
+package voice
+
+import (
+	"context"
+	"encoding/json"
+	"time"
+
+	"github.com/voqalize/voqalize-go"
+	"github.com/voqalize/voqalize-go/wire"
+)
+
+// ToolBudget is how long a tool may take before it is logged as slow
+// (Python's TOOL_BUDGET_MS, 20). A tool runs while the user waits for the
+// agent's next word, so it reads memory, dispatches to the screen, starts
+// background work if it has any, and returns. Nothing is cancelled at the
+// budget; the warning is the whole enforcement.
+const ToolBudget = 20 * time.Millisecond
+
+// DefaultMaxToolHops is the MaxToolHops a brain gets when its options leave it
+// 0 (Python's max_tool_hops=6).
+const DefaultMaxToolHops = 6
+
+// RetryText is the note sent on the one retry, after the model's function
+// call came out as text or malformed (Python's private voice._RETRY_TEXT,
+// exported so every provider layer's Provider.RetryNoteTurn carries the same
+// words). It goes on that request only and never into the context, so the
+// conversation reads as though the model answered well the first time. When
+// the call came after words were spoken, those words are already in the
+// context as the model's own, which is how it knows what not to say again.
+const RetryText = "Your last reply tried to call a function but wrote the call as text, or " +
+	"wrote it malformed. No function ran, and the user heard none of that " +
+	"text: only the words before it, if there were any, which are above as " +
+	"your own. Make the call through function calling now, or answer in " +
+	"speech, and do not say again what was already said. Do not mention " +
+	"this note."
+
+// Tool is one tool the model may call: the name it calls, the description it
+// reads, the JSON Schema of its arguments, and how to call it with arguments
+// that schema allows. Build one with [NewTool]; mark one whose result the
+// model must read before it finishes its reply with [NeedsResultNow].
+//
+// It is provider-neutral: every layer declares the same Tool in its API's
+// shape (OpenAI's flat function parameters; Gemini's declaration as
+// google-genai builds one from a Python callable) and runs it through
+// [VoiceCore.InvokeTool].
+type Tool struct {
+	// Name is the name the model calls.
+	Name string
+	// Description is what the model reads about the tool (Python: the
+	// docstring).
+	Description string
+	// Parameters is the JSON Schema of the arguments object, as Python's
+	// _portable declares a tool: [voqalize.JSONSchema] of the argument type
+	// with every $ref written out in place, the top-level "title" removed,
+	// and "properties" present (an empty object for a tool that takes no
+	// arguments: {"type": "object", "properties": {}, "additionalProperties":
+	// false}).
+	Parameters wire.JSON
+	// Fn runs the tool: it decodes args (a JSON object) into the argument
+	// type, calls the function NewTool was given, and returns its result.
+	// An error is the tool's failure, which the model reads as
+	// {"error": err.Error()}.
+	Fn func(ctx context.Context, s *voqalize.Session, args json.RawMessage) (any, error)
+	// Args is a zero value of the argument type (Python's private
+	// Tool._model): what a layer reads when it declares the tool its own way
+	// (voqalize/gemini builds google-genai's declaration from it). nil for a
+	// Tool built by hand.
+	Args any
+	// Result is a zero value of the result type (Python: the return
+	// annotation google-genai reads for response_json_schema). nil for a Tool
+	// built by hand.
+	Result any
+
+	// resultNow is the NeedsResultNow mark.
+	resultNow bool
+}
+
+// Call validates arguments against the tool's argument type and runs it
+// (Python's Tool.call). A model that sent arguments the type refuses gets the
+// decoding error back as the result, which it can read and correct. A nil or
+// empty arguments is the empty object.
+func (t Tool) Call(ctx context.Context, s *voqalize.Session, arguments json.RawMessage) (any, error) {
+	panic("voqalize: not implemented")
+}
+
+// NewTool declares one tool (Python's _portable.declare, which reads it from
+// a function's signature; Go is told).
+//
+// name is the name the model calls and description what it reads. fn takes
+// the turn's ctx, the session (Python's self.session) and the arguments,
+// decoded from the model's JSON into A, a struct type: its schema,
+// [voqalize.JSONSchema] of A, is what the model fills — one argument model,
+// declared flat, as every voice brain takes it. Field descriptions come from
+// `jsonschema:"…"` tags, the model's from a JSONSchemaDescription method, and
+// a Python Literal is a named type with a JSONSchemaEnum method (see
+// [voqalize.JSONSchema]). A tool that takes no arguments has A = struct{}.
+// R is the result type; the result goes to the model as JSON.
+//
+// The arguments are decoded as pydantic validates them: a field of the wrong
+// JSON type, a missing required field (one with neither omitempty nor
+// omitzero) and a value outside an enum are errors, returned to the model as
+// the call's result; an unknown key is ignored.
+//
+// It panics when A is not a struct type JSONSchema can describe: a
+// programming error, found the first time the declaration is built, as
+// regexp.MustCompile panics on a bad pattern.
+//
+//	show := voice.NewTool("show", "Put a section of the screen in front of the caller.",
+//		func(ctx context.Context, s *voqalize.Session, args Section) (string, error) {
+//			return "shown", s.Dispatch(ShowSection{Name: args.Name})
+//		})
+func NewTool[A, R any](name, description string, fn func(ctx context.Context, s *voqalize.Session, args A) (R, error)) Tool {
+	panic("voqalize: not implemented")
+}
+
+// NeedsResultNow marks a tool whose result the model must read before it
+// finishes its reply, and returns it (Python's needs_result_now decorator).
+//
+// Add it when the tool reads data the model needs to answer correctly — a
+// balance, a cart, what is on the screen, an eligibility check — from memory.
+// Leave it off everything else: actions, screen changes, sign-in prompts,
+// language switches, and a tool whose result only repeats what the model
+// already said. Unmarked is the default, and the right answer for most tools.
+//
+// What it changes. By default a tool runs when the model calls it, its result
+// goes into the context, and the turn ends when the model stops speaking: the
+// model reads the result with the user's next message. With this mark, the
+// model is asked again as soon as the tool returns, with every result so far,
+// and speaks about it now. That costs the user a whole model round trip of
+// silence, which is why it is not the default.
+//
+// What the user hears if a tool that needs it is missing it: the agent says
+// its line, calls the tool, and goes quiet until the user speaks again — then
+// answers from the result, a turn late. What they hear if a tool that does
+// not need it has it: a pause before every reply that calls it.
+//
+// It does not make a slow tool acceptable: every tool, marked or not, returns
+// within [ToolBudget].
+//
+//	tools := []voice.Tool{
+//		voice.NewTool("show_card_controls", "Put the card controls on screen.", b.showCardControls),
+//		voice.NeedsResultNow(voice.NewTool("get_account_balance",
+//			"The balance of one of the customer's accounts.", b.accountBalance)),
+//	}
+func NeedsResultNow(t Tool) Tool {
+	t.resultNow = true
+	return t
+}

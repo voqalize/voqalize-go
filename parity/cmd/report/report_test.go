@@ -223,6 +223,29 @@ func TestErrors(t *testing.T) {
 			want: map[string][]string{ClassConflict: {"voqalize.sdk.Brain.on_greeting"}},
 		},
 		{
+			name: "method of a go_only interface may be a target",
+			mutate: func(in *Inputs) {
+				in.Go.Items = sortItems(append(in.Go.Items,
+					SurfaceItem{ID: "voqalize.Hooks", Kind: "interface", Parent: ptr("voqalize"), Signature: "interface"},
+					SurfaceItem{ID: "voqalize.Hooks.Greeting", Kind: "method", Parent: ptr("voqalize.Hooks"), Signature: "func() string"},
+					SurfaceItem{ID: "voqalize.Hooks.Other", Kind: "method", Parent: ptr("voqalize.Hooks"), Signature: "func()"}))
+				in.Map.GoOnly["voqalize.Hooks"] = GoOnly{Reason: "the set of provider hooks"}
+				in.Map.Items["voqalize.sdk.Brain.on_greeting"] = Entry{Status: StatusDiffers, Go: "voqalize.Hooks.Greeting", Reason: "a method of Hooks"}
+			},
+			// Hooks.Other inherits go_only; Hooks.Greeting is mapped.
+			want: map[string][]string{},
+		},
+		{
+			name: "go_only interface itself still may not be a target",
+			mutate: func(in *Inputs) {
+				in.Go.Items = sortItems(append(in.Go.Items,
+					SurfaceItem{ID: "voqalize.Hooks", Kind: "interface", Parent: ptr("voqalize"), Signature: "interface"}))
+				in.Map.GoOnly["voqalize.Hooks"] = GoOnly{Reason: "the set of provider hooks"}
+				in.Map.Items["voqalize.sdk.Brain.on_greeting"] = Entry{Status: StatusDiffers, Go: "voqalize.Hooks", Reason: "the whole of Hooks"}
+			},
+			want: map[string][]string{ClassConflict: {"voqalize.Hooks"}},
+		},
+		{
 			name: "pending target under go_only is not a conflict",
 			mutate: func(in *Inputs) {
 				in.Map.Items["voqalize.sdk.wire.ErrorCode"] = Entry{Status: StatusPending, Phase: ptr(1), Go: "voqalize.Speaker.Later"}
@@ -297,8 +320,10 @@ func TestErrors(t *testing.T) {
 			mutate: func(in *Inputs) {
 				in.Map.GoOnly["voqalize.Brain"] = GoOnly{Reason: "a Go-only helper"}
 			},
-			// The differs entry on its member now sits under go_only too.
-			want: map[string][]string{ClassConflict: {"voqalize.Brain", "voqalize.sdk.Brain.on_user_message"}},
+			// The differs entry on its method now sits under go_only too,
+			// which is allowed because voqalize.Brain is an interface (a
+			// go_only interface's methods may map Python items).
+			want: map[string][]string{ClassConflict: {"voqalize.Brain"}},
 		},
 		{
 			name: "surface.yaml python version mismatch",

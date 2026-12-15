@@ -485,7 +485,12 @@ golden:
 - A `go_only` key may not be a package (a `go.json` item of kind `module`):
   list the package's items instead (**schema** error).
 - A `same`/`differs` entry's `go` may not be, or be under (by `parent`
-  chain in `go.json`), a `go_only` key (**conflict**).
+  chain in `go.json`), a `go_only` key (**conflict**). Exception, **go_only
+  interfaces**: when the nearest `go_only` ancestor is an `interface` (a Go
+  method set with no single Python item, such as `voqalize/voice.Provider`,
+  whose methods are Python's `VoiceCore._*` provider-layer hooks), a member
+  of it may be the `go` of a `same`/`differs` entry; its other members still
+  inherit `go_only`. The interface itself still may not be a `go` target.
 - At most one entry may be `same` for a given `go` target; other entries
   mapping to the same Go item must be `differs`, with their reason
   (**conflict**).
@@ -541,7 +546,8 @@ Errors (each fails the run):
   - **stale go_only key**: a `go_only` key not in `go.json`.
   - **conflict**: a non-`not_in_go` entry under a `not_in_go` ancestor; a
     `go_only` key that is also a `go` target; a `same`/`differs` `go` target
-    that is, or is under, a `go_only` key; a Go item that is the `go` of more
+    that is, or is under, a `go_only` key (except a member of a `go_only`
+    interface, see above); a Go item that is the `go` of more
     than one `same` entry.
   - **pending but in Go**: a `pending` entry whose `go` exists in `go.json`.
   - **schema**: a `surface.yaml` entry breaking the table above, a reason
