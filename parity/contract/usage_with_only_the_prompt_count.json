@@ -1,0 +1,29 @@
+{
+  "name": "usage_with_only_the_prompt_count",
+  "about": "Usage with only the prompt count: cached and thoughts read as zero once the prompt is reported.",
+  "clause": "steps",
+  "hops": [
+    {
+      "items": [
+        {
+          "say": [
+            "Hi."
+          ]
+        }
+      ],
+      "usage": {
+        "input": 9
+      }
+    }
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

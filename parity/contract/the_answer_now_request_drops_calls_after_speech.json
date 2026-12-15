@@ -1,0 +1,55 @@
+{
+  "name": "the_answer_now_request_drops_calls_after_speech",
+  "about": "max_tool_hops=1: the follow-up may not call, so its calls are dropped and its speech is the answer; the second turn may call again.",
+  "clause": "4",
+  "brain": {
+    "max_tool_hops": 1
+  },
+  "hops": [
+    [
+      {
+        "say": [
+          "A."
+        ]
+      },
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "B."
+        ]
+      },
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "C."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

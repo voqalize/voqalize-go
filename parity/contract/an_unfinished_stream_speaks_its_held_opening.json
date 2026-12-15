@@ -1,0 +1,27 @@
+{
+  "name": "an_unfinished_stream_speaks_its_held_opening",
+  "about": "A response whose only text is an undecided opening and that never finishes: the opening is speech after all.",
+  "clause": "1",
+  "hops": [
+    {
+      "items": [
+        {
+          "say": [
+            "`"
+          ]
+        }
+      ],
+      "finish": "none"
+    }
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

@@ -127,9 +127,7 @@ Accepted by the case's go_differs (1):
 | greeting | same | same | same | same | same |
 | barge_in | same | n/a | n/a | n/a | n/a |
 
-## Layer 5
+## Layer 5: adapter contract
 
-| Layer | Status |
-| --- | ---: |
-| 5 Adapters (contract clauses) | not started |
+Not read (-contract "").
 

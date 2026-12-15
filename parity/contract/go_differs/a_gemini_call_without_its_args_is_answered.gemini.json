@@ -1,0 +1,312 @@
+{
+  "name": "a_gemini_call_without_its_args_is_answered",
+  "engine": "gemini",
+  "steps": [
+    {
+      "frames": [],
+      "tools": [],
+      "requests": [],
+      "context": [],
+      "tools_read": 0
+    },
+    {
+      "frames": [
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "tool",
+            "name": "show"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "tool",
+            "name": "show"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "tool",
+            "name": "show"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "tool",
+            "name": "ping"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "model",
+            "name": "gemini-3.5-flash",
+            "provider": "google",
+            "first_output_ms": 0
+          }
+        },
+        {
+          "speech_start": {
+            "speech_id": "1",
+            "turn_id": "2"
+          }
+        },
+        {
+          "speech_chunk": {
+            "speech_id": "1",
+            "text": "Ok."
+          }
+        },
+        {
+          "speech_end": {
+            "speech_id": "1"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "model",
+            "name": "gemini-3.5-flash",
+            "provider": "google",
+            "first_output_ms": 0
+          }
+        }
+      ],
+      "tools": [
+        "show {\"name\":\"meals\"} session=true",
+        "show {\"name\":\"meals\"} session=true",
+        "ping {} session=true"
+      ],
+      "requests": [
+        {
+          "config": {
+            "systemInstruction": "be brief",
+            "thinkingConfig": {
+              "thinkingLevel": "MINIMAL"
+            },
+            "tools": [
+              {
+                "description": "Put a section of the screen in front of the caller.",
+                "name": "show",
+                "parametersJsonSchema": {
+                  "properties": {
+                    "args": {
+                      "description": "Which part of the screen to show.",
+                      "properties": {
+                        "name": {
+                          "description": "Section to show.",
+                          "enum": [
+                            "glucose",
+                            "meals"
+                          ],
+                          "title": "Name",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "title": "_Section",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "args"
+                  ],
+                  "type": "object"
+                },
+                "responseJsonSchema": {
+                  "type": "string"
+                }
+              },
+              {
+                "description": "Say hello to nothing in particular.",
+                "name": "ping"
+              },
+              {
+                "description": "Fail.",
+                "name": "boom"
+              }
+            ]
+          },
+          "contents": [
+            {
+              "parts": [
+                {
+                  "text": "hello"
+                }
+              ],
+              "role": "user"
+            }
+          ],
+          "model": "gemini-3.5-flash"
+        },
+        {
+          "config": {
+            "systemInstruction": "be brief",
+            "thinkingConfig": {
+              "thinkingLevel": "MINIMAL"
+            },
+            "tools": [
+              {
+                "description": "Put a section of the screen in front of the caller.",
+                "name": "show",
+                "parametersJsonSchema": {
+                  "properties": {
+                    "args": {
+                      "description": "Which part of the screen to show.",
+                      "properties": {
+                        "name": {
+                          "description": "Section to show.",
+                          "enum": [
+                            "glucose",
+                            "meals"
+                          ],
+                          "title": "Name",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "title": "_Section",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "args"
+                  ],
+                  "type": "object"
+                },
+                "responseJsonSchema": {
+                  "type": "string"
+                }
+              },
+              {
+                "description": "Say hello to nothing in particular.",
+                "name": "ping"
+              },
+              {
+                "description": "Fail.",
+                "name": "boom"
+              }
+            ]
+          },
+          "contents": [
+            {
+              "parts": [
+                {
+                  "text": "hello"
+                }
+              ],
+              "role": "user"
+            },
+            {
+              "parts": [
+                {
+                  "functionCall": {
+                    "id": "call_0_show",
+                    "name": "show"
+                  }
+                },
+                {
+                  "functionCall": {
+                    "args": {
+                      "args": {
+                        "name": "meals"
+                      },
+                      "other": 1
+                    },
+                    "id": "call_1_show",
+                    "name": "show"
+                  }
+                },
+                {
+                  "functionCall": {
+                    "args": {
+                      "args": {
+                        "name": "meals",
+                        "x": 2
+                      }
+                    },
+                    "id": "call_2_show",
+                    "name": "show"
+                  }
+                },
+                {
+                  "functionCall": {
+                    "args": {
+                      "x": 1
+                    },
+                    "id": "call_3_ping",
+                    "name": "ping"
+                  }
+                }
+              ],
+              "role": "model"
+            },
+            {
+              "parts": [
+                {
+                  "functionResponse": {
+                    "id": "call_0_show",
+                    "name": "show",
+                    "response": {
+                      "error": "Failed to invoke function show with converted arguments {} from model returned function call argument {} because of error show() missing 1 required positional argument: 'args'"
+                    }
+                  }
+                },
+                {
+                  "functionResponse": {
+                    "id": "call_1_show",
+                    "name": "show",
+                    "response": {
+                      "result": "shown"
+                    }
+                  }
+                },
+                {
+                  "functionResponse": {
+                    "id": "call_2_show",
+                    "name": "show",
+                    "response": {
+                      "result": "shown"
+                    }
+                  }
+                },
+                {
+                  "functionResponse": {
+                    "id": "call_3_ping",
+                    "name": "ping",
+                    "response": {
+                      "result": "pong"
+                    }
+                  }
+                }
+              ],
+              "role": "user"
+            }
+          ],
+          "model": "gemini-3.5-flash"
+        }
+      ],
+      "context": [
+        "user: hello",
+        "call: show{}",
+        "call: show{\"args\": {\"name\": \"meals\"}, \"other\": 1.0}",
+        "call: show{\"args\": {\"name\": \"meals\", \"x\": 2.0}}",
+        "call: ping{\"x\": 1.0}",
+        "result: show -> Failed to invoke function show with converted arguments {} from model returned function call argument {} because of error show() missing 1 required positional argument: 'args'",
+        "result: show -> shown",
+        "result: show -> shown",
+        "result: ping -> pong",
+        "model: Ok."
+      ],
+      "tools_read": 1
+    }
+  ],
+  "ended": "ok"
+}

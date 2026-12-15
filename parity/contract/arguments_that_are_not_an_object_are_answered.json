@@ -1,0 +1,61 @@
+{
+  "name": "arguments_that_are_not_an_object_are_answered",
+  "about": "OpenAI calls whose arguments are not a JSON object, or not JSON, or empty: each is answered with the error, a tool with no arguments ignores extra keys.",
+  "clause": "2",
+  "engines": [
+    "openai"
+  ],
+  "hops": [
+    [
+      {
+        "call": "ping",
+        "raw_args": "[1]"
+      },
+      {
+        "call": "ping",
+        "raw_args": "nope"
+      },
+      {
+        "call": "ping",
+        "raw_args": ""
+      },
+      {
+        "call": "ping",
+        "raw_args": "{\"x\": 1}"
+      },
+      {
+        "call": "show",
+        "raw_args": "{\"name\": \"meals\", \"extra\": true}"
+      },
+      {
+        "call": "ping",
+        "raw_args": "{\"a\": NaN}"
+      },
+      {
+        "call": "ping",
+        "raw_args": "{\"a\": 1} x"
+      },
+      {
+        "call": "ping",
+        "raw_args": "{\"a\": \"\\ud800\"}"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

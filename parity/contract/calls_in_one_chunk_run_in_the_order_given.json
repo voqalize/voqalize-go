@@ -1,0 +1,55 @@
+{
+  "name": "calls_in_one_chunk_run_in_the_order_given",
+  "about": "Speech, two calls and more speech as the parts of one Gemini chunk: the calls run in part order and the speech keeps its order around them.",
+  "clause": "2",
+  "engines": [
+    "gemini"
+  ],
+  "hops": [
+    [
+      {
+        "chunk": [
+          {
+            "say": [
+              "Showing both. "
+            ]
+          },
+          {
+            "call": "show",
+            "args": {
+              "name": "glucose"
+            }
+          },
+          {
+            "call": "show",
+            "args": {
+              "name": "meals"
+            }
+          },
+          {
+            "say": [
+              "There."
+            ]
+          }
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "tools",
+      "equals": [
+        "show {\"name\":\"glucose\"}",
+        "show {\"name\":\"meals\"}"
+      ]
+    },
+    {
+      "check": "unanswered"
+    }
+  ]
+}

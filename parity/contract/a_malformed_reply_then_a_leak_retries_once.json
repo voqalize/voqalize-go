@@ -1,0 +1,41 @@
+{
+  "name": "a_malformed_reply_then_a_leak_retries_once",
+  "about": "A malformed response then a call written as text: one retry only, the turn ends.",
+  "clause": "1",
+  "engines": [
+    "gemini"
+  ],
+  "hops": [
+    {
+      "items": [],
+      "finish": "malformed"
+    },
+    [
+      {
+        "say": [
+          "```tool_code\nping()\n```"
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

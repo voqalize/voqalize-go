@@ -52,7 +52,12 @@ var (
 
 // laxReader reads one payload. set is the AppEvents doing the reading: a
 // nested struct that is one of its events is read strictly (see strictType).
-type laxReader struct{ set *AppEvents }
+// enums makes a value of a type with a JSONSchemaEnum method one of its
+// values, as Python's Literal does (a tool's arguments; see literal).
+type laxReader struct {
+	set   *AppEvents
+	enums bool
+}
 
 // strictType reports whether a nested struct of type t refuses unknown keys,
 // as a nested pydantic model whose class is an AppEvent or an Action (both
@@ -203,6 +208,11 @@ func (r laxReader) value(x any, v reflect.Value) error {
 			v.Set(reflect.ValueOf(natives(x)))
 		}
 		return nil
+	}
+	if r.enums && reflect.PointerTo(t).Implements(enumType) {
+		if err := literal(x, t); err != nil {
+			return err
+		}
 	}
 	if pyjson.IsRaw(t) {
 		// JSON text (wire.JSON): the value as Python's json.dumps writes it,
@@ -552,4 +562,112 @@ func laxBool(x any) (bool, error) {
 		return false, errors.New("input should be a valid boolean, unable to interpret input")
 	}
 	return false, errors.New("input should be a valid boolean")
+}
+
+var enumType = reflect.TypeFor[interface{ JSONSchemaEnum() []any }]()
+
+// literal checks x (a tree value) against the JSONSchemaEnum values of t, as
+// pydantic checks a Literal: a str matches an equal str; a number or a bool
+// matches a number or a bool of equal value (Python's 1 == 1.0 == True);
+// nothing else matches, a string of digits included. The value is read into
+// t afterwards by t's own rule.
+func literal(x any, t reflect.Type) error {
+	values := reflect.New(t).Interface().(interface{ JSONSchemaEnum() []any }).JSONSchemaEnum()
+	for _, want := range values {
+		if literalEqual(x, want) {
+			return nil
+		}
+	}
+	reprs := make([]string, len(values))
+	for i, want := range values {
+		reprs[i] = literalRepr(want)
+	}
+	switch len(reprs) {
+	case 0:
+		return errors.New("input should be one of no values")
+	case 1:
+		return fmt.Errorf("input should be %s", reprs[0])
+	}
+	return fmt.Errorf("input should be %s or %s", strings.Join(reprs[:len(reprs)-1], ", "), reprs[len(reprs)-1])
+}
+
+func literalEqual(x, want any) bool {
+	w := reflect.ValueOf(want)
+	if !w.IsValid() {
+		return tokenOf(x) == tokNull
+	}
+	switch w.Kind() {
+	case reflect.String:
+		s, ok := x.(string)
+		return ok && goString(s) == w.String()
+	case reflect.Bool, reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr,
+		reflect.Float32, reflect.Float64:
+		a, ok := literalRat(x)
+		if !ok {
+			return false
+		}
+		var b *big.Rat
+		switch w.Kind() {
+		case reflect.Bool:
+			b = new(big.Rat)
+			if w.Bool() {
+				b.SetInt64(1)
+			}
+		case reflect.Float32, reflect.Float64:
+			f := w.Float()
+			if math.IsNaN(f) || math.IsInf(f, 0) {
+				return false
+			}
+			b = new(big.Rat).SetFloat64(f)
+		case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+			b = new(big.Rat).SetUint64(w.Uint())
+		default:
+			b = new(big.Rat).SetInt64(w.Int())
+		}
+		return a.Cmp(b) == 0
+	}
+	return false
+}
+
+// literalRat is a JSON number or bool as an exact value; NaN and ±Infinity
+// equal nothing.
+func literalRat(x any) (*big.Rat, bool) {
+	switch v := x.(type) {
+	case bool:
+		if v {
+			return big.NewRat(1, 1), true
+		}
+		return new(big.Rat), true
+	case pyjson.Number:
+		if v.IsInt() {
+			return new(big.Rat).SetString(string(v))
+		}
+		f, err := v.Float64()
+		if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
+			return nil, false
+		}
+		// Python compares the float the text reads as, not the text.
+		return new(big.Rat).SetFloat64(f), true
+	}
+	return nil, false
+}
+
+func literalRepr(want any) string {
+	w := reflect.ValueOf(want)
+	if !w.IsValid() {
+		return "None"
+	}
+	switch w.Kind() {
+	case reflect.String:
+		return pyStrRepr(w.String())
+	case reflect.Bool:
+		if w.Bool() {
+			return "True"
+		}
+		return "False"
+	case reflect.Float32, reflect.Float64:
+		return pyjson.FormatFloat(w.Float())
+	}
+	return fmt.Sprint(want)
 }

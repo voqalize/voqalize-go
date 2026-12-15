@@ -1,0 +1,235 @@
+{
+  "name": "a_failed_call_shows_whole_numbers_as_written",
+  "engine": "gemini",
+  "steps": [
+    {
+      "frames": [],
+      "tools": [],
+      "requests": [],
+      "context": [],
+      "tools_read": 0
+    },
+    {
+      "frames": [
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "tool",
+            "name": "boom"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "model",
+            "name": "gemini-3.5-flash",
+            "provider": "google",
+            "first_output_ms": 0
+          }
+        },
+        {
+          "speech_start": {
+            "speech_id": "1",
+            "turn_id": "2"
+          }
+        },
+        {
+          "speech_chunk": {
+            "speech_id": "1",
+            "text": "Sorry."
+          }
+        },
+        {
+          "speech_end": {
+            "speech_id": "1"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "model",
+            "name": "gemini-3.5-flash",
+            "provider": "google",
+            "first_output_ms": 0
+          }
+        }
+      ],
+      "tools": [
+        "boom {} session=true"
+      ],
+      "requests": [
+        {
+          "config": {
+            "systemInstruction": "be brief",
+            "thinkingConfig": {
+              "thinkingLevel": "MINIMAL"
+            },
+            "tools": [
+              {
+                "description": "Put a section of the screen in front of the caller.",
+                "name": "show",
+                "parametersJsonSchema": {
+                  "properties": {
+                    "args": {
+                      "description": "Which part of the screen to show.",
+                      "properties": {
+                        "name": {
+                          "description": "Section to show.",
+                          "enum": [
+                            "glucose",
+                            "meals"
+                          ],
+                          "title": "Name",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "title": "_Section",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "args"
+                  ],
+                  "type": "object"
+                },
+                "responseJsonSchema": {
+                  "type": "string"
+                }
+              },
+              {
+                "description": "Say hello to nothing in particular.",
+                "name": "ping"
+              },
+              {
+                "description": "Fail.",
+                "name": "boom"
+              }
+            ]
+          },
+          "contents": [
+            {
+              "parts": [
+                {
+                  "text": "hello"
+                }
+              ],
+              "role": "user"
+            }
+          ],
+          "model": "gemini-3.5-flash"
+        },
+        {
+          "config": {
+            "systemInstruction": "be brief",
+            "thinkingConfig": {
+              "thinkingLevel": "MINIMAL"
+            },
+            "tools": [
+              {
+                "description": "Put a section of the screen in front of the caller.",
+                "name": "show",
+                "parametersJsonSchema": {
+                  "properties": {
+                    "args": {
+                      "description": "Which part of the screen to show.",
+                      "properties": {
+                        "name": {
+                          "description": "Section to show.",
+                          "enum": [
+                            "glucose",
+                            "meals"
+                          ],
+                          "title": "Name",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "title": "_Section",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "args"
+                  ],
+                  "type": "object"
+                },
+                "responseJsonSchema": {
+                  "type": "string"
+                }
+              },
+              {
+                "description": "Say hello to nothing in particular.",
+                "name": "ping"
+              },
+              {
+                "description": "Fail.",
+                "name": "boom"
+              }
+            ]
+          },
+          "contents": [
+            {
+              "parts": [
+                {
+                  "text": "hello"
+                }
+              ],
+              "role": "user"
+            },
+            {
+              "parts": [
+                {
+                  "functionCall": {
+                    "args": {
+                      "big": 10000000000,
+                      "n": 2,
+                      "neg": -3,
+                      "nested": {
+                        "k": [
+                          1,
+                          2
+                        ]
+                      },
+                      "x": 1.5
+                    },
+                    "id": "call_0_boom",
+                    "name": "boom"
+                  }
+                }
+              ],
+              "role": "model"
+            },
+            {
+              "parts": [
+                {
+                  "functionResponse": {
+                    "id": "call_0_boom",
+                    "name": "boom",
+                    "response": {
+                      "error": "Failed to invoke function boom with converted arguments {} from model returned function call argument {'big': 10000000000, 'n': 2, 'neg': -3, 'nested': {'k': [1, 2]}, 'x': 1.5} because of error kaboom"
+                    }
+                  }
+                }
+              ],
+              "role": "user"
+            }
+          ],
+          "model": "gemini-3.5-flash"
+        }
+      ],
+      "context": [
+        "user: hello",
+        "call: boom{\"big\": 10000000000.0, \"n\": 2.0, \"neg\": -3.0, \"nested\": {\"k\": [1.0, 2.0]}, \"x\": 1.5}",
+        "result: boom -> Failed to invoke function boom with converted arguments {} from model returned function call argument {'big': 10000000000, 'n': 2, 'neg': -3, 'nested': {'k': [1, 2]}, 'x': 1.5} because of error kaboom",
+        "model: Sorry."
+      ],
+      "tools_read": 1
+    }
+  ],
+  "ended": "ok"
+}

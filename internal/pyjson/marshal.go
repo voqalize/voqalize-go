@@ -38,6 +38,67 @@ func ToTree(v any) (any, error) {
 	return toTree(reflect.ValueOf(v), 0)
 }
 
+// TreeOptions change how [ToTreeWith] reads a Go value, for the pydantic
+// serializations a struct (Python's model) takes part in.
+type TreeOptions struct {
+	// ModelNonFiniteNull writes NaN and ±Inf found anywhere below a struct
+	// as null: a model's fields serialize with its ser_json_inf_nan
+	// ("null"), while a float outside any model keeps to_json's constants.
+	ModelNonFiniteNull bool
+	// NonFiniteNull writes every NaN and ±Inf as null.
+	NonFiniteNull bool
+	// ExcludeNoneFields leaves out a struct field whose value is null
+	// (model_dump(exclude_none=True): a model's None fields go, a dict's or
+	// a list's None items stay).
+	ExcludeNoneFields bool
+}
+
+// ToTreeWith is [ToTree] with o.
+func ToTreeWith(v any, o TreeOptions) (any, error) {
+	return treeWriter{o: o}.tree(reflect.ValueOf(v), 0, false)
+}
+
+// treeWriter is toTree with options; inModel says the value is below a
+// struct.
+type treeWriter struct{ o TreeOptions }
+
+func (w treeWriter) nonFiniteNull(inModel bool) bool {
+	return w.o.NonFiniteNull || (w.o.ModelNonFiniteNull && inModel)
+}
+
+// parsed is a tree read from JSON text inside a Go value, its non-finite
+// numbers null where w writes them so.
+func (w treeWriter) parsed(inModel bool) func(tree any, err error) (any, error) {
+	return func(tree any, err error) (any, error) {
+		if err != nil || !w.nonFiniteNull(inModel) {
+			return tree, err
+		}
+		return nullNonFinite(tree), nil
+	}
+}
+
+func nullNonFinite(tree any) any {
+	switch x := tree.(type) {
+	case Number:
+		if x == "NaN" || x == "Infinity" || x == "-Infinity" {
+			return nil
+		}
+	case []any:
+		out := make([]any, len(x))
+		for i, e := range x {
+			out[i] = nullNonFinite(e)
+		}
+		return out
+	case Object:
+		out := make(Object, len(x))
+		for i, m := range x {
+			out[i] = Member{Key: m.Key, Value: nullNonFinite(m.Value)}
+		}
+		return out
+	}
+	return tree
+}
+
 var (
 	rawTypesMu sync.RWMutex
 	rawTypes   = map[reflect.Type]bool{}
@@ -98,6 +159,10 @@ func millisTree(v reflect.Value) any {
 }
 
 func toTree(v reflect.Value, depth int) (any, error) {
+	return treeWriter{}.tree(v, depth, false)
+}
+
+func (w treeWriter) tree(v reflect.Value, depth int, inModel bool) (any, error) {
 	if depth > MaxDepth {
 		return nil, errors.New("pyjson: maximum nesting depth exceeded (a cycle?)")
 	}
@@ -112,7 +177,7 @@ func toTree(v reflect.Value, depth int) (any, error) {
 		obj := make(Object, v.Len())
 		for i := range obj {
 			m := v.Index(i).Interface().(Member)
-			e, err := toTree(reflect.ValueOf(m.Value), depth+1)
+			e, err := w.tree(reflect.ValueOf(m.Value), depth+1, inModel)
 			if err != nil {
 				return nil, err
 			}
@@ -130,13 +195,13 @@ func toTree(v reflect.Value, depth int) (any, error) {
 		if v.IsNil() {
 			return nil, nil
 		}
-		return Parse(v.Bytes())
+		return w.parsed(inModel)(Parse(v.Bytes()))
 	}
 	if t == rawMessageType {
 		if v.IsNil() {
 			return nil, nil
 		}
-		return Parse(v.Bytes())
+		return w.parsed(inModel)(Parse(v.Bytes()))
 	}
 	if t == jsonNumberType {
 		s := v.String()
@@ -152,10 +217,10 @@ func toTree(v reflect.Value, depth int) (any, error) {
 			if t.Kind() == reflect.Interface && v.IsNil() {
 				return nil, nil
 			}
-			return fromMarshaler(v.Interface().(json.Marshaler))
+			return w.parsed(inModel)(fromMarshaler(v.Interface().(json.Marshaler)))
 		}
 		if t.Kind() != reflect.Pointer && v.CanAddr() && reflect.PointerTo(t).Implements(marshalerType) {
-			return fromMarshaler(v.Addr().Interface().(json.Marshaler))
+			return w.parsed(inModel)(fromMarshaler(v.Addr().Interface().(json.Marshaler)))
 		}
 		if t.Implements(textMarshalerType) {
 			return fromTextMarshaler(v.Interface().(encoding.TextMarshaler))
@@ -174,6 +239,9 @@ func toTree(v reflect.Value, depth int) (any, error) {
 	case reflect.Float32:
 		f := v.Float()
 		if math.IsNaN(f) || math.IsInf(f, 0) {
+			if w.nonFiniteNull(inModel) {
+				return nil, nil
+			}
 			return Number(FormatFloat(f)), nil
 		}
 		// The float32's shortest digits, read back as a Python float: what
@@ -181,6 +249,9 @@ func toTree(v reflect.Value, depth int) (any, error) {
 		g, _ := strconv.ParseFloat(strconv.FormatFloat(f, 'g', -1, 32), 64)
 		return Number(FormatFloat(g)), nil
 	case reflect.Float64:
+		if f := v.Float(); (math.IsNaN(f) || math.IsInf(f, 0)) && w.nonFiniteNull(inModel) {
+			return nil, nil
+		}
 		return Number(FormatFloat(v.Float())), nil
 	case reflect.String:
 		return validString(v.String()), nil
@@ -188,7 +259,7 @@ func toTree(v reflect.Value, depth int) (any, error) {
 		if v.IsNil() {
 			return nil, nil
 		}
-		return toTree(v.Elem(), depth+1)
+		return w.tree(v.Elem(), depth+1, inModel)
 	case reflect.Slice:
 		if v.IsNil() {
 			return nil, nil
@@ -201,7 +272,7 @@ func toTree(v reflect.Value, depth int) (any, error) {
 	case reflect.Array:
 		out := make([]any, v.Len())
 		for i := range out {
-			e, err := toTree(v.Index(i), depth+1)
+			e, err := w.tree(v.Index(i), depth+1, inModel)
 			if err != nil {
 				return nil, err
 			}
@@ -228,7 +299,7 @@ func toTree(v reflect.Value, depth int) (any, error) {
 		slices.SortFunc(members, func(a, b kv) int { return strings.Compare(a.k, b.k) })
 		obj := make(Object, 0, len(members))
 		for _, m := range members {
-			e, err := toTree(m.v, depth+1)
+			e, err := w.tree(m.v, depth+1, inModel)
 			if err != nil {
 				return nil, err
 			}
@@ -257,10 +328,13 @@ func toTree(v reflect.Value, depth int) (any, error) {
 			if f.quoted {
 				e, err = quotedTree(fv)
 			} else {
-				e, err = toTree(fv, depth+1)
+				e, err = w.tree(fv, depth+1, true)
 			}
 			if err != nil {
 				return nil, err
+			}
+			if e == nil && w.o.ExcludeNoneFields {
+				continue
 			}
 			obj = append(obj, Member{Key: f.name, Value: e})
 		}

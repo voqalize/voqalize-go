@@ -303,22 +303,22 @@ items:
   voqalize.sdk.UserMessage.language: {status: same, go: voqalize.UserMessage.Language}
   voqalize.sdk.UserMessage.text: {status: same, go: voqalize.UserMessage.Text}
   voqalize.sdk.WireError: {status: same, go: voqalize.WireError}
-  voqalize.sdk._portable.declare: {status: pending, phase: 4, go: voqalize/voice.NewTool, reason: "builds a Tool from a function; Go cannot read a func signature at runtime, so NewTool takes the name, description and input schema explicitly"}
+  voqalize.sdk._portable.declare: {status: differs, go: voqalize/voice.NewTool, reason: "builds a Tool from a function; Go cannot read a func signature at run time, so NewTool[A, R] takes the name, the description and fn(ctx, s, args A) (R, error), the schema being voqalize.JSONSchema of the struct A (one argument model; no plain parameters)"}
   voqalize.sdk.configure_logging: {status: differs, go: voqalize.NewLogHandler, reason: "Go way: returns a slog.Handler rendering the session fields that the app installs (slog.SetDefault) instead of replacing loguru sinks; level/json_logs become LogOptions{Level, JSON}; plain line also prints the other attributes"}
   voqalize.sdk.run_session: {status: differs, go: voqalize.RunSession, reason: "RunSession(ctx, ch Channel, newBrain, opts) (handoff mapping rules)"}
   voqalize.sdk.serve: {status: differs, go: voqalize.Serve, reason: "Serve(ctx, newBrain, ServeOptions{APIKey, Version, CortexURL, ...}) (handoff mapping rules); returns the error instead of raising, ctx's error when ctx ends"}
   voqalize.sdk.session_context: {status: differs, go: voqalize.WithSession, reason: "Go way: WithSession(ctx, sessionID, agentID) returns a context.Context carrying the session fields the slog handler renders; no context manager, and no removed-keyword TypeError"}
 
   # --- voqalize.sdk._portable (only Tool survives, as voqalize/voice.Tool; listed by reachability) ---
-  voqalize.sdk._portable: {status: pending, phase: 4, go: voqalize/voice, reason: "private Python module, listed by reachability; its only Go survivor is Tool, which becomes the provider-neutral voqalize/voice.Tool"}
+  voqalize.sdk._portable: {status: differs, go: voqalize/voice, reason: "private Python module, listed by reachability; its only Go survivor is Tool, which becomes the provider-neutral voqalize/voice.Tool"}
   voqalize.sdk._portable.PortableBrain: {status: not_in_go, reason: "private shared base of OpenAIBrain and LiteLLMBrain; Go has no LiteLLMBrain (D1), so it folds into voqalize/openai.OpenAIBrain, where every member is listed"}
   voqalize.sdk._portable.Request: {status: not_in_go, reason: "only OpenAIBrain's private provider hooks (not in Go: an unexported provider type implements voice.Provider) use it; no exported Go signature needs it"}
-  voqalize.sdk._portable.Tool: {status: pending, phase: 4, go: voqalize/voice.Tool, reason: "differs-to-be: the provider-neutral tool lives in voqalize/voice (VoiceCore.Tools returns []voice.Tool); Python keeps it in private _portable"}
-  voqalize.sdk._portable.Tool.call: {status: pending, phase: 4, go: voqalize/voice.Tool.Call}
-  voqalize.sdk._portable.Tool.description: {status: pending, phase: 4, go: voqalize/voice.Tool.Description}
-  voqalize.sdk._portable.Tool.fn: {status: pending, phase: 4, go: voqalize/voice.Tool.Fn}
-  voqalize.sdk._portable.Tool.name: {status: pending, phase: 4, go: voqalize/voice.Tool.Name}
-  voqalize.sdk._portable.Tool.parameters: {status: pending, phase: 4, go: voqalize/voice.Tool.Parameters}
+  voqalize.sdk._portable.Tool: {status: differs, go: voqalize/voice.Tool, reason: "the provider-neutral tool lives in voqalize/voice and serves both layers (VoiceCore.Tools returns []voice.Tool); Python keeps it in private _portable, used by OpenAIBrain only"}
+  voqalize.sdk._portable.Tool.call: {status: differs, go: voqalize/voice.Tool.Call, reason: "Call(ctx, s *Session, arguments json.RawMessage) (any, error): the session is passed in, arguments are the model's JSON"}
+  voqalize.sdk._portable.Tool.description: {status: same, go: voqalize/voice.Tool.Description}
+  voqalize.sdk._portable.Tool.fn: {status: differs, go: voqalize/voice.Tool.Fn, reason: "the type-erased func(ctx, s *Session, args json.RawMessage) (any, error) NewTool builds around the typed function"}
+  voqalize.sdk._portable.Tool.name: {status: same, go: voqalize/voice.Tool.Name}
+  voqalize.sdk._portable.Tool.parameters: {status: differs, go: voqalize/voice.Tool.Parameters, reason: "wire.JSON (the schema's JSON text, key order kept) for dict[str, Any]"}
   voqalize.sdk._portable.Turn: {status: not_in_go, reason: "only OpenAIBrain's private provider hooks (not in Go: an unexported provider type implements voice.Provider) use it; no exported Go signature needs it"}
 
   # --- voqalize.sdk.actions (Go package voqalize) ---
@@ -342,9 +342,9 @@ items:
   voqalize.sdk.events: {status: differs, go: voqalize, reason: "Python module layout; its names live in Go package voqalize"}
 
   # --- voqalize.sdk.gemini (Go package voqalize/gemini) ---
-  voqalize.sdk.gemini: {status: pending, phase: 4, go: voqalize/gemini}
-  voqalize.sdk.gemini.DEFAULT_MODEL: {status: pending, phase: 4, go: voqalize/gemini.DefaultModel}
-  voqalize.sdk.gemini.GeminiBrain: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain}
+  voqalize.sdk.gemini: {status: same, go: voqalize/gemini}
+  voqalize.sdk.gemini.DEFAULT_MODEL: {status: same, go: voqalize/gemini.DefaultModel, reason: "a package var read from $VOQAL_GEMINI_MODEL at start-up, default gemini-3.5-flash, as Python's module constant"}
+  voqalize.sdk.gemini.GeminiBrain: {status: differs, go: voqalize/gemini.GeminiBrain, reason: "built by New(models Models, Options) and embedded in a brain, not subclassed: tools come from Options.Tools, read once per turn; Python's keyword arguments are Options fields (0 = Python's default)"}
   voqalize.sdk.gemini.GeminiBrain._answer_now_request: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
   voqalize.sdk.gemini.GeminiBrain._call_name: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
   voqalize.sdk.gemini.GeminiBrain._model_stream: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
@@ -362,25 +362,25 @@ items:
   voqalize.sdk.gemini.GeminiBrain._set_turn_parts: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
   voqalize.sdk.gemini.GeminiBrain._turn_parts: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
   voqalize.sdk.gemini.GeminiBrain._turn_request: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
-  voqalize.sdk.gemini.GeminiBrain.append_note: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.AppendNote}
-  voqalize.sdk.gemini.GeminiBrain.append_to_context: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.AppendToContext}
-  voqalize.sdk.gemini.GeminiBrain.greet: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.Greet}
-  voqalize.sdk.gemini.GeminiBrain.model: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.Model}
-  voqalize.sdk.gemini.GeminiBrain.on_error: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.OnError}
-  voqalize.sdk.gemini.GeminiBrain.on_finalize: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.OnFinalize}
-  voqalize.sdk.gemini.GeminiBrain.on_rtvi: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.OnRTVI}
-  voqalize.sdk.gemini.GeminiBrain.on_session_end: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.OnSessionEnd}
-  voqalize.sdk.gemini.GeminiBrain.on_session_start: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.OnSessionStart}
-  voqalize.sdk.gemini.GeminiBrain.on_user_idle: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.OnUserIdle}
-  voqalize.sdk.gemini.GeminiBrain.on_user_message: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.OnUserMessage}
-  voqalize.sdk.gemini.GeminiBrain.provider: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.ProviderName, reason: "renamed: Provider is the voice.Provider interface"}
-  voqalize.sdk.gemini.GeminiBrain.respond: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.Respond, reason: "writes the reply to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
-  voqalize.sdk.gemini.GeminiBrain.respond_with: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.RespondWith, reason: "writes the reply to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
-  voqalize.sdk.gemini.GeminiBrain.say_line: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.SayLine, reason: "writes the line to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
+  voqalize.sdk.gemini.GeminiBrain.append_note: {status: same, go: voqalize/gemini.GeminiBrain.AppendNote}
+  voqalize.sdk.gemini.GeminiBrain.append_to_context: {status: differs, go: voqalize/gemini.GeminiBrain.AppendToContext, reason: "returns an error for a role other than user instead of raising ValueError"}
+  voqalize.sdk.gemini.GeminiBrain.greet: {status: same, go: voqalize/gemini.GeminiBrain.Greet}
+  voqalize.sdk.gemini.GeminiBrain.model: {status: same, go: voqalize/gemini.GeminiBrain.Model}
+  voqalize.sdk.gemini.GeminiBrain.on_error: {status: same, go: voqalize/gemini.GeminiBrain.OnError}
+  voqalize.sdk.gemini.GeminiBrain.on_finalize: {status: same, go: voqalize/gemini.GeminiBrain.OnFinalize}
+  voqalize.sdk.gemini.GeminiBrain.on_rtvi: {status: same, go: voqalize/gemini.GeminiBrain.OnRTVI}
+  voqalize.sdk.gemini.GeminiBrain.on_session_end: {status: same, go: voqalize/gemini.GeminiBrain.OnSessionEnd}
+  voqalize.sdk.gemini.GeminiBrain.on_session_start: {status: same, go: voqalize/gemini.GeminiBrain.OnSessionStart}
+  voqalize.sdk.gemini.GeminiBrain.on_user_idle: {status: differs, go: voqalize/gemini.GeminiBrain.OnUserIdle, reason: "Speaker passed in: OnUserIdle(ctx, s, idle, out Speaker) error (D2)"}
+  voqalize.sdk.gemini.GeminiBrain.on_user_message: {status: differs, go: voqalize/gemini.GeminiBrain.OnUserMessage, reason: "Speaker passed in: OnUserMessage(ctx, s, msg, out Speaker) error (D2)"}
+  voqalize.sdk.gemini.GeminiBrain.provider: {status: differs, go: voqalize/gemini.GeminiBrain.ProviderName, reason: "renamed: Provider is the voice.Provider interface; a method returning \"google\", not a class attribute"}
+  voqalize.sdk.gemini.GeminiBrain.respond: {status: differs, go: voqalize/gemini.GeminiBrain.Respond, reason: "writes the reply to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
+  voqalize.sdk.gemini.GeminiBrain.respond_with: {status: differs, go: voqalize/gemini.GeminiBrain.RespondWith, reason: "writes the reply to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14); tools is a positional ToolChoice"}
+  voqalize.sdk.gemini.GeminiBrain.say_line: {status: differs, go: voqalize/gemini.GeminiBrain.SayLine, reason: "writes the line to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14); remember is SayLineOptions.Remember"}
   voqalize.sdk.gemini.GeminiBrain.session: {status: not_in_go, reason: "Python-only idiom: Go passes s *Session into every hook (D2), so a brain holds no session property"}
-  voqalize.sdk.gemini.GeminiBrain.system_instruction: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.SystemInstruction}
-  voqalize.sdk.gemini.GeminiBrain.tools: {status: pending, phase: 4, go: voqalize/gemini.GeminiBrain.Tools, reason: "returns []voice.Tool (provider-neutral tool) instead of a list of Python callables"}
-  voqalize.sdk.gemini.VOICE_THINKING: {status: pending, phase: 4, go: voqalize/gemini.VoiceThinking}
+  voqalize.sdk.gemini.GeminiBrain.system_instruction: {status: differs, go: voqalize/gemini.GeminiBrain.SystemInstruction, reason: "the getter of Python's settable property; the setter is SetSystemInstruction"}
+  voqalize.sdk.gemini.GeminiBrain.tools: {status: differs, go: voqalize/gemini.GeminiBrain.Tools, reason: "returns []voice.Tool (provider-neutral tool, from Options.Tools) instead of a list of Python callables"}
+  voqalize.sdk.gemini.VOICE_THINKING: {status: same, go: voqalize/gemini.VoiceThinking, reason: "a genai.ThinkingConfig var (ThinkingLevel MINIMAL); Options.Thinking nil means it"}
 
   # --- voqalize.sdk.gemini_interactions (not in Go) ---
   voqalize.sdk.gemini_interactions: {status: not_in_go, reason: "GeminiInteractionsBrain is experimental; not planned in Go (D1, owner 2026-12-14)"}
@@ -389,8 +389,8 @@ items:
   voqalize.sdk.litellm: {status: not_in_go, reason: "LiteLLM is a Python-only library; LiteLLMBrain is not planned in Go (D1, owner 2026-12-14)"}
 
   # --- voqalize.sdk.openai (Go package voqalize/openai) ---
-  voqalize.sdk.openai: {status: pending, phase: 4, go: voqalize/openai}
-  voqalize.sdk.openai.OpenAIBrain: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain}
+  voqalize.sdk.openai: {status: same, go: voqalize/openai}
+  voqalize.sdk.openai.OpenAIBrain: {status: differs, go: voqalize/openai.OpenAIBrain, reason: "built by New(client Responses, Options) and embedded in a brain, not subclassed: tools come from Options.Tools, read once per turn; Python's keyword arguments are Options fields (0 = Python's default); reasoning is a shared.ReasoningEffort (\"\" for None), options are []option.RequestOption"}
   voqalize.sdk.openai.OpenAIBrain._answer_now_request: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
   voqalize.sdk.openai.OpenAIBrain._call_name: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
   voqalize.sdk.openai.OpenAIBrain._model_stream: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
@@ -407,23 +407,23 @@ items:
   voqalize.sdk.openai.OpenAIBrain._set_turn_parts: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
   voqalize.sdk.openai.OpenAIBrain._turn_parts: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
   voqalize.sdk.openai.OpenAIBrain._turn_request: {status: not_in_go, reason: "implemented by an unexported provider type; the public contract is voqalize/voice.Provider"}
-  voqalize.sdk.openai.OpenAIBrain.append_note: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.AppendNote}
-  voqalize.sdk.openai.OpenAIBrain.greet: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.Greet}
-  voqalize.sdk.openai.OpenAIBrain.model: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.Model}
-  voqalize.sdk.openai.OpenAIBrain.on_error: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.OnError}
-  voqalize.sdk.openai.OpenAIBrain.on_finalize: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.OnFinalize}
-  voqalize.sdk.openai.OpenAIBrain.on_rtvi: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.OnRTVI}
-  voqalize.sdk.openai.OpenAIBrain.on_session_end: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.OnSessionEnd}
-  voqalize.sdk.openai.OpenAIBrain.on_session_start: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.OnSessionStart}
-  voqalize.sdk.openai.OpenAIBrain.on_user_idle: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.OnUserIdle}
-  voqalize.sdk.openai.OpenAIBrain.on_user_message: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.OnUserMessage}
-  voqalize.sdk.openai.OpenAIBrain.provider: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.ProviderName, reason: "renamed: Provider is the voice.Provider interface"}
-  voqalize.sdk.openai.OpenAIBrain.respond: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.Respond, reason: "writes the reply to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
-  voqalize.sdk.openai.OpenAIBrain.respond_with: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.RespondWith, reason: "writes the reply to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
-  voqalize.sdk.openai.OpenAIBrain.say_line: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.SayLine, reason: "writes the line to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
+  voqalize.sdk.openai.OpenAIBrain.append_note: {status: same, go: voqalize/openai.OpenAIBrain.AppendNote}
+  voqalize.sdk.openai.OpenAIBrain.greet: {status: same, go: voqalize/openai.OpenAIBrain.Greet}
+  voqalize.sdk.openai.OpenAIBrain.model: {status: same, go: voqalize/openai.OpenAIBrain.Model}
+  voqalize.sdk.openai.OpenAIBrain.on_error: {status: same, go: voqalize/openai.OpenAIBrain.OnError}
+  voqalize.sdk.openai.OpenAIBrain.on_finalize: {status: same, go: voqalize/openai.OpenAIBrain.OnFinalize}
+  voqalize.sdk.openai.OpenAIBrain.on_rtvi: {status: same, go: voqalize/openai.OpenAIBrain.OnRTVI}
+  voqalize.sdk.openai.OpenAIBrain.on_session_end: {status: same, go: voqalize/openai.OpenAIBrain.OnSessionEnd}
+  voqalize.sdk.openai.OpenAIBrain.on_session_start: {status: same, go: voqalize/openai.OpenAIBrain.OnSessionStart}
+  voqalize.sdk.openai.OpenAIBrain.on_user_idle: {status: differs, go: voqalize/openai.OpenAIBrain.OnUserIdle, reason: "Speaker passed in: OnUserIdle(ctx, s, idle, out Speaker) error (D2)"}
+  voqalize.sdk.openai.OpenAIBrain.on_user_message: {status: differs, go: voqalize/openai.OpenAIBrain.OnUserMessage, reason: "Speaker passed in: OnUserMessage(ctx, s, msg, out Speaker) error (D2)"}
+  voqalize.sdk.openai.OpenAIBrain.provider: {status: differs, go: voqalize/openai.OpenAIBrain.ProviderName, reason: "renamed: Provider is the voice.Provider interface; a method returning \"openai\", not a class attribute"}
+  voqalize.sdk.openai.OpenAIBrain.respond: {status: differs, go: voqalize/openai.OpenAIBrain.Respond, reason: "writes the reply to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
+  voqalize.sdk.openai.OpenAIBrain.respond_with: {status: differs, go: voqalize/openai.OpenAIBrain.RespondWith, reason: "writes the reply to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14); tools is a positional ToolChoice"}
+  voqalize.sdk.openai.OpenAIBrain.say_line: {status: differs, go: voqalize/openai.OpenAIBrain.SayLine, reason: "writes the line to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14); remember is SayLineOptions.Remember"}
   voqalize.sdk.openai.OpenAIBrain.session: {status: not_in_go, reason: "Python-only idiom: Go passes s *Session into every hook (D2), so a brain holds no session property"}
-  voqalize.sdk.openai.OpenAIBrain.system_instruction: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.SystemInstruction}
-  voqalize.sdk.openai.OpenAIBrain.tools: {status: pending, phase: 4, go: voqalize/openai.OpenAIBrain.Tools, reason: "returns []voice.Tool (provider-neutral tool) instead of a list of Python callables"}
+  voqalize.sdk.openai.OpenAIBrain.system_instruction: {status: differs, go: voqalize/openai.OpenAIBrain.SystemInstruction, reason: "the getter of Python's settable property; the setter is SetSystemInstruction"}
+  voqalize.sdk.openai.OpenAIBrain.tools: {status: differs, go: voqalize/openai.OpenAIBrain.Tools, reason: "returns []voice.Tool (provider-neutral tool, from Options.Tools) instead of a list of Python callables"}
 
   # --- voqalize.sdk.outbound (not in Go) ---
   voqalize.sdk.outbound: {status: not_in_go, reason: "implementation module, not public API; undocumented, no __all__. The public Cortex path is serve (Go: voqalize.Serve)"}
@@ -785,74 +785,74 @@ items:
   voqalize.sdk.stage.wire: {status: differs, go: voqalize/stage, reason: "Python module layout; its names live in Go package voqalize/stage"}
 
   # --- voqalize.sdk.voice (Go package voqalize/voice) ---
-  voqalize.sdk.voice: {status: pending, phase: 4, go: voqalize/voice}
-  voqalize.sdk.voice.ModelChunk: {status: pending, phase: 4, go: voqalize/voice.ModelChunk}
-  voqalize.sdk.voice.ModelChunk.finished: {status: pending, phase: 4, go: voqalize/voice.ModelChunk.Finished}
-  voqalize.sdk.voice.ModelChunk.malformed: {status: pending, phase: 4, go: voqalize/voice.ModelChunk.Malformed}
-  voqalize.sdk.voice.ModelChunk.parts: {status: pending, phase: 4, go: voqalize/voice.ModelChunk.Parts}
-  voqalize.sdk.voice.ModelChunk.usage: {status: pending, phase: 4, go: voqalize/voice.ModelChunk.Usage}
-  voqalize.sdk.voice.ModelPart: {status: pending, phase: 4, go: voqalize/voice.ModelPart}
-  voqalize.sdk.voice.ModelPart.call: {status: pending, phase: 4, go: voqalize/voice.ModelPart.Call}
-  voqalize.sdk.voice.ModelPart.kind: {status: pending, phase: 4, go: voqalize/voice.ModelPart.Kind}
-  voqalize.sdk.voice.ModelPart.raw: {status: pending, phase: 4, go: voqalize/voice.ModelPart.Raw}
-  voqalize.sdk.voice.ModelPart.text: {status: pending, phase: 4, go: voqalize/voice.ModelPart.Text}
-  voqalize.sdk.voice.ModelUsage: {status: pending, phase: 4, go: voqalize/voice.ModelUsage}
-  voqalize.sdk.voice.ModelUsage.__add__: {status: pending, phase: 4, go: voqalize/voice.ModelUsage.Add, reason: "a + b -> a.Add(b)"}
-  voqalize.sdk.voice.ModelUsage.cache_write: {status: pending, phase: 4, go: voqalize/voice.ModelUsage.CacheWrite}
-  voqalize.sdk.voice.ModelUsage.cached_input: {status: pending, phase: 4, go: voqalize/voice.ModelUsage.CachedInput}
-  voqalize.sdk.voice.ModelUsage.counts: {status: pending, phase: 4, go: voqalize/voice.ModelUsage.Counts}
-  voqalize.sdk.voice.ModelUsage.input: {status: pending, phase: 4, go: voqalize/voice.ModelUsage.Input}
-  voqalize.sdk.voice.ModelUsage.output: {status: pending, phase: 4, go: voqalize/voice.ModelUsage.Output}
-  voqalize.sdk.voice.ModelUsage.reasoning: {status: pending, phase: 4, go: voqalize/voice.ModelUsage.Reasoning}
-  voqalize.sdk.voice.TOOL_BUDGET_MS: {status: pending, phase: 4, go: voqalize/voice.ToolBudget, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
-  voqalize.sdk.voice.ToolChoice: {status: pending, phase: 4, go: voqalize/voice.ToolChoice}
-  voqalize.sdk.voice.ToolChoice.AUTO: {status: pending, phase: 4, go: voqalize/voice.ToolChoiceAuto, reason: "class constant becomes a package-level value"}
-  voqalize.sdk.voice.ToolChoice.NONE: {status: pending, phase: 4, go: voqalize/voice.ToolChoiceNone, reason: "class constant becomes a package-level value"}
-  voqalize.sdk.voice.ToolChoice.mode: {status: pending, phase: 4, go: voqalize/voice.ToolChoice.Mode}
-  voqalize.sdk.voice.ToolChoice.name: {status: pending, phase: 4, go: voqalize/voice.ToolChoice.Name}
-  voqalize.sdk.voice.ToolChoice.only: {status: pending, phase: 4, go: voqalize/voice.ToolChoiceOnly, reason: "classmethod becomes a constructor function"}
-  voqalize.sdk.voice.VoiceCore: {status: pending, phase: 4, go: voqalize/voice.VoiceCore}
-  voqalize.sdk.voice.VoiceCore._answer_now_request: {status: pending, phase: 4, go: voqalize/voice.Provider.AnswerNowRequest, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
-  voqalize.sdk.voice.VoiceCore._call_name: {status: pending, phase: 4, go: voqalize/voice.Provider.CallName, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
-  voqalize.sdk.voice.VoiceCore._invoke_tool: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.InvokeTool, reason: "helper provider layers call on VoiceCore; exported so voqalize/gemini and voqalize/openai can call it"}
-  voqalize.sdk.voice.VoiceCore._model_stream: {status: pending, phase: 4, go: voqalize/voice.Provider.ModelStream, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
-  voqalize.sdk.voice.VoiceCore._new_model_turn: {status: pending, phase: 4, go: voqalize/voice.Provider.NewModelTurn, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
-  voqalize.sdk.voice.VoiceCore._new_results_turn: {status: pending, phase: 4, go: voqalize/voice.Provider.NewResultsTurn, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
-  voqalize.sdk.voice.VoiceCore._new_text_part: {status: pending, phase: 4, go: voqalize/voice.Provider.NewTextPart, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
-  voqalize.sdk.voice.VoiceCore._new_user_turn: {status: pending, phase: 4, go: voqalize/voice.Provider.NewUserTurn, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
-  voqalize.sdk.voice.VoiceCore._part_is_call: {status: pending, phase: 4, go: voqalize/voice.Provider.PartIsCall, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
-  voqalize.sdk.voice.VoiceCore._part_is_thought: {status: pending, phase: 4, go: voqalize/voice.Provider.PartIsThought, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
-  voqalize.sdk.voice.VoiceCore._part_text: {status: pending, phase: 4, go: voqalize/voice.Provider.PartText, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
-  voqalize.sdk.voice.VoiceCore._request_tools: {status: pending, phase: 4, go: voqalize/voice.Provider.RequestTools, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
-  voqalize.sdk.voice.VoiceCore._retry_note_turn: {status: pending, phase: 4, go: voqalize/voice.Provider.RetryNoteTurn, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
-  voqalize.sdk.voice.VoiceCore._run: {status: pending, phase: 4, go: voqalize/voice.Provider.Run, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
-  voqalize.sdk.voice.VoiceCore._set_part_text: {status: pending, phase: 4, go: voqalize/voice.Provider.SetPartText, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
-  voqalize.sdk.voice.VoiceCore._set_turn_parts: {status: pending, phase: 4, go: voqalize/voice.Provider.SetTurnParts, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
-  voqalize.sdk.voice.VoiceCore._turn_parts: {status: pending, phase: 4, go: voqalize/voice.Provider.TurnParts, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
-  voqalize.sdk.voice.VoiceCore._turn_request: {status: pending, phase: 4, go: voqalize/voice.Provider.TurnRequest, reason: "provider-layer hook (sdk/voice.py 'The provider layer'); exported method of the voice.Provider interface (owner: VoiceCore public in Go)"}
-  voqalize.sdk.voice.VoiceCore.append_note: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.AppendNote}
-  voqalize.sdk.voice.VoiceCore.greet: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.Greet}
-  voqalize.sdk.voice.VoiceCore.model: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.Model}
-  voqalize.sdk.voice.VoiceCore.on_error: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.OnError}
-  voqalize.sdk.voice.VoiceCore.on_finalize: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.OnFinalize}
-  voqalize.sdk.voice.VoiceCore.on_rtvi: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.OnRTVI}
-  voqalize.sdk.voice.VoiceCore.on_session_end: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.OnSessionEnd}
-  voqalize.sdk.voice.VoiceCore.on_session_start: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.OnSessionStart}
-  voqalize.sdk.voice.VoiceCore.on_user_idle: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.OnUserIdle}
-  voqalize.sdk.voice.VoiceCore.on_user_message: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.OnUserMessage}
-  voqalize.sdk.voice.VoiceCore.provider: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.ProviderName, reason: "renamed: Provider is the voice.Provider interface"}
-  voqalize.sdk.voice.VoiceCore.respond: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.Respond, reason: "writes the reply to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
-  voqalize.sdk.voice.VoiceCore.respond_with: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.RespondWith, reason: "writes the reply to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
-  voqalize.sdk.voice.VoiceCore.say_line: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.SayLine, reason: "writes the line to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
+  voqalize.sdk.voice: {status: same, go: voqalize/voice}
+  voqalize.sdk.voice.ModelChunk: {status: same, go: voqalize/voice.ModelChunk}
+  voqalize.sdk.voice.ModelChunk.finished: {status: same, go: voqalize/voice.ModelChunk.Finished}
+  voqalize.sdk.voice.ModelChunk.malformed: {status: same, go: voqalize/voice.ModelChunk.Malformed}
+  voqalize.sdk.voice.ModelChunk.parts: {status: same, go: voqalize/voice.ModelChunk.Parts}
+  voqalize.sdk.voice.ModelChunk.usage: {status: same, go: voqalize/voice.ModelChunk.Usage, reason: "*ModelUsage, nil for None"}
+  voqalize.sdk.voice.ModelPart: {status: same, go: voqalize/voice.ModelPart}
+  voqalize.sdk.voice.ModelPart.call: {status: same, go: voqalize/voice.ModelPart.Call}
+  voqalize.sdk.voice.ModelPart.kind: {status: differs, go: voqalize/voice.ModelPart.Kind, reason: "a voice.PartKind (named string type with constants KindText, KindThought, KindCall, KindOther) for Python's Literal"}
+  voqalize.sdk.voice.ModelPart.raw: {status: same, go: voqalize/voice.ModelPart.Raw}
+  voqalize.sdk.voice.ModelPart.text: {status: same, go: voqalize/voice.ModelPart.Text}
+  voqalize.sdk.voice.ModelUsage: {status: same, go: voqalize/voice.ModelUsage}
+  voqalize.sdk.voice.ModelUsage.__add__: {status: differs, go: voqalize/voice.ModelUsage.Add, reason: "a + b -> a.Add(b)"}
+  voqalize.sdk.voice.ModelUsage.cache_write: {status: same, go: voqalize/voice.ModelUsage.CacheWrite, reason: "*int64, nil for None (not reported)"}
+  voqalize.sdk.voice.ModelUsage.cached_input: {status: same, go: voqalize/voice.ModelUsage.CachedInput, reason: "*int64, nil for None (not reported)"}
+  voqalize.sdk.voice.ModelUsage.counts: {status: same, go: voqalize/voice.ModelUsage.Counts}
+  voqalize.sdk.voice.ModelUsage.input: {status: same, go: voqalize/voice.ModelUsage.Input, reason: "*int64, nil for None (not reported)"}
+  voqalize.sdk.voice.ModelUsage.output: {status: same, go: voqalize/voice.ModelUsage.Output, reason: "*int64, nil for None (not reported)"}
+  voqalize.sdk.voice.ModelUsage.reasoning: {status: same, go: voqalize/voice.ModelUsage.Reasoning, reason: "*int64, nil for None (not reported)"}
+  voqalize.sdk.voice.TOOL_BUDGET_MS: {status: differs, go: voqalize/voice.ToolBudget, reason: "time.Duration, unit suffix dropped (owner 2026-12-14)"}
+  voqalize.sdk.voice.ToolChoice: {status: same, go: voqalize/voice.ToolChoice, reason: "a comparable value type, as Python's frozen dataclass"}
+  voqalize.sdk.voice.ToolChoice.AUTO: {status: differs, go: voqalize/voice.ToolChoiceAuto, reason: "class constant becomes a package-level value"}
+  voqalize.sdk.voice.ToolChoice.NONE: {status: differs, go: voqalize/voice.ToolChoiceNone, reason: "class constant becomes a package-level value"}
+  voqalize.sdk.voice.ToolChoice.mode: {status: differs, go: voqalize/voice.ToolChoice.Mode, reason: "a voice.ChoiceMode (named string type, constants ChoiceAuto/ChoiceNone/ChoiceOnly) for Python's Literal; the zero value reads as auto"}
+  voqalize.sdk.voice.ToolChoice.name: {status: differs, go: voqalize/voice.ToolChoice.Name, reason: "string, \"\" for None"}
+  voqalize.sdk.voice.ToolChoice.only: {status: differs, go: voqalize/voice.ToolChoiceOnly, reason: "classmethod becomes a constructor function"}
+  voqalize.sdk.voice.VoiceCore: {status: differs, go: voqalize/voice.VoiceCore, reason: "generic VoiceCore[M, R] built by voice.New over a voice.Provider (the provider layer's hooks), not subclassed; keyword arguments are voice.Options fields (0 = Python's default)"}
+  voqalize.sdk.voice.VoiceCore._answer_now_request: {status: differs, go: voqalize/voice.Provider.AnswerNowRequest, reason: "provider-layer hook (sdk/voice.py 'The provider layer'): a method of the voqalize/voice.Provider interface a layer implements, taking ctx/session where it runs work"}
+  voqalize.sdk.voice.VoiceCore._call_name: {status: differs, go: voqalize/voice.Provider.CallName, reason: "provider-layer hook (sdk/voice.py 'The provider layer'): a method of the voqalize/voice.Provider interface a layer implements, taking ctx/session where it runs work"}
+  voqalize.sdk.voice.VoiceCore._invoke_tool: {status: differs, go: voqalize/voice.VoiceCore.InvokeTool, reason: "helper provider layers call on VoiceCore; exported so voqalize/gemini and voqalize/openai can call it; run is func() (any, error)"}
+  voqalize.sdk.voice.VoiceCore._model_stream: {status: differs, go: voqalize/voice.Provider.ModelStream, reason: "provider-layer hook (sdk/voice.py 'The provider layer'): a method of the voqalize/voice.Provider interface a layer implements, taking ctx/session where it runs work; returns iter.Seq2[ModelChunk, error]"}
+  voqalize.sdk.voice.VoiceCore._new_model_turn: {status: differs, go: voqalize/voice.Provider.NewModelTurn, reason: "provider-layer hook (sdk/voice.py 'The provider layer'): a method of the voqalize/voice.Provider interface a layer implements, taking ctx/session where it runs work"}
+  voqalize.sdk.voice.VoiceCore._new_results_turn: {status: differs, go: voqalize/voice.Provider.NewResultsTurn, reason: "provider-layer hook (sdk/voice.py 'The provider layer'): a method of the voqalize/voice.Provider interface a layer implements, taking ctx/session where it runs work"}
+  voqalize.sdk.voice.VoiceCore._new_text_part: {status: differs, go: voqalize/voice.Provider.NewTextPart, reason: "provider-layer hook (sdk/voice.py 'The provider layer'): a method of the voqalize/voice.Provider interface a layer implements, taking ctx/session where it runs work"}
+  voqalize.sdk.voice.VoiceCore._new_user_turn: {status: differs, go: voqalize/voice.Provider.NewUserTurn, reason: "provider-layer hook (sdk/voice.py 'The provider layer'): a method of the voqalize/voice.Provider interface a layer implements, taking ctx/session where it runs work"}
+  voqalize.sdk.voice.VoiceCore._part_is_call: {status: differs, go: voqalize/voice.Provider.PartIsCall, reason: "provider-layer hook (sdk/voice.py 'The provider layer'): a method of the voqalize/voice.Provider interface a layer implements, taking ctx/session where it runs work"}
+  voqalize.sdk.voice.VoiceCore._part_is_thought: {status: differs, go: voqalize/voice.Provider.PartIsThought, reason: "provider-layer hook (sdk/voice.py 'The provider layer'): a method of the voqalize/voice.Provider interface a layer implements, taking ctx/session where it runs work"}
+  voqalize.sdk.voice.VoiceCore._part_text: {status: differs, go: voqalize/voice.Provider.PartText, reason: "provider-layer hook (sdk/voice.py 'The provider layer'): a method of the voqalize/voice.Provider interface a layer implements, taking ctx/session where it runs work"}
+  voqalize.sdk.voice.VoiceCore._request_tools: {status: differs, go: voqalize/voice.Provider.RequestTools, reason: "provider-layer hook (sdk/voice.py 'The provider layer'): a method of the voqalize/voice.Provider interface a layer implements, taking ctx/session where it runs work; returns map[string]Tool"}
+  voqalize.sdk.voice.VoiceCore._retry_note_turn: {status: differs, go: voqalize/voice.Provider.RetryNoteTurn, reason: "provider-layer hook (sdk/voice.py 'The provider layer'): a method of the voqalize/voice.Provider interface a layer implements, taking ctx/session where it runs work"}
+  voqalize.sdk.voice.VoiceCore._run: {status: differs, go: voqalize/voice.Provider.Run, reason: "provider-layer hook (sdk/voice.py 'The provider layer'): a method of the voqalize/voice.Provider interface a layer implements, taking ctx/session where it runs work; tool is *Tool, nil when undeclared"}
+  voqalize.sdk.voice.VoiceCore._set_part_text: {status: differs, go: voqalize/voice.Provider.SetPartText, reason: "provider-layer hook (sdk/voice.py 'The provider layer'): a method of the voqalize/voice.Provider interface a layer implements, taking ctx/session where it runs work"}
+  voqalize.sdk.voice.VoiceCore._set_turn_parts: {status: differs, go: voqalize/voice.Provider.SetTurnParts, reason: "provider-layer hook (sdk/voice.py 'The provider layer'): a method of the voqalize/voice.Provider interface a layer implements, taking ctx/session where it runs work"}
+  voqalize.sdk.voice.VoiceCore._turn_parts: {status: differs, go: voqalize/voice.Provider.TurnParts, reason: "provider-layer hook (sdk/voice.py 'The provider layer'): a method of the voqalize/voice.Provider interface a layer implements, taking ctx/session where it runs work"}
+  voqalize.sdk.voice.VoiceCore._turn_request: {status: differs, go: voqalize/voice.Provider.TurnRequest, reason: "provider-layer hook (sdk/voice.py 'The provider layer'): a method of the voqalize/voice.Provider interface a layer implements, taking ctx/session where it runs work; the turn's tools are passed in (Python's layer reads self.tools)"}
+  voqalize.sdk.voice.VoiceCore.append_note: {status: same, go: voqalize/voice.VoiceCore.AppendNote}
+  voqalize.sdk.voice.VoiceCore.greet: {status: same, go: voqalize/voice.VoiceCore.Greet}
+  voqalize.sdk.voice.VoiceCore.model: {status: same, go: voqalize/voice.VoiceCore.Model}
+  voqalize.sdk.voice.VoiceCore.on_error: {status: same, go: voqalize/voice.VoiceCore.OnError}
+  voqalize.sdk.voice.VoiceCore.on_finalize: {status: same, go: voqalize/voice.VoiceCore.OnFinalize}
+  voqalize.sdk.voice.VoiceCore.on_rtvi: {status: same, go: voqalize/voice.VoiceCore.OnRTVI}
+  voqalize.sdk.voice.VoiceCore.on_session_end: {status: same, go: voqalize/voice.VoiceCore.OnSessionEnd}
+  voqalize.sdk.voice.VoiceCore.on_session_start: {status: same, go: voqalize/voice.VoiceCore.OnSessionStart}
+  voqalize.sdk.voice.VoiceCore.on_user_idle: {status: differs, go: voqalize/voice.VoiceCore.OnUserIdle, reason: "Speaker passed in: OnUserIdle(ctx, s, idle, out Speaker) error (D2)"}
+  voqalize.sdk.voice.VoiceCore.on_user_message: {status: differs, go: voqalize/voice.VoiceCore.OnUserMessage, reason: "Speaker passed in: OnUserMessage(ctx, s, msg, out Speaker) error (D2)"}
+  voqalize.sdk.voice.VoiceCore.provider: {status: differs, go: voqalize/voice.VoiceCore.ProviderName, reason: "renamed: Provider is the voice.Provider interface; a method returning Options.ProviderName, not a class attribute"}
+  voqalize.sdk.voice.VoiceCore.respond: {status: differs, go: voqalize/voice.VoiceCore.Respond, reason: "writes the reply to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14)"}
+  voqalize.sdk.voice.VoiceCore.respond_with: {status: differs, go: voqalize/voice.VoiceCore.RespondWith, reason: "writes the reply to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14); tools is a positional ToolChoice"}
+  voqalize.sdk.voice.VoiceCore.say_line: {status: differs, go: voqalize/voice.VoiceCore.SayLine, reason: "writes the line to the voqalize.Speaker it is given instead of yielding Speech (D2; Speaker is an interface, owner 2026-12-14); remember is SayLineOptions.Remember"}
   voqalize.sdk.voice.VoiceCore.session: {status: not_in_go, reason: "Python-only idiom: Go passes s *Session into every hook (D2), so a brain holds no session property"}
-  voqalize.sdk.voice.VoiceCore.tools: {status: pending, phase: 4, go: voqalize/voice.VoiceCore.Tools, reason: "returns []voice.Tool (provider-neutral tool) instead of a list of Python callables"}
-  voqalize.sdk.voice._RETRY_TEXT: {status: pending, phase: 4, go: voqalize/voice.RetryText, reason: "retry note text the provider layers share"}
+  voqalize.sdk.voice.VoiceCore.tools: {status: differs, go: voqalize/voice.VoiceCore.Tools, reason: "returns []voice.Tool (provider-neutral tool, from Options.Tools) instead of a list of Python callables"}
+  voqalize.sdk.voice._RETRY_TEXT: {status: differs, go: voqalize/voice.RetryText, reason: "retry note text the provider layers share; exported in Go (private in Python) so every layer's Provider.RetryNoteTurn carries it"}
   voqalize.sdk.voice._SPOKEN_CALL_HEADS: {status: not_in_go, reason: "private spoken-call detection table; internal to the Go voice implementation"}
   voqalize.sdk.voice._Unit: {status: not_in_go, reason: "private per-unit speech bookkeeping; internal state of the Go VoiceCore"}
   voqalize.sdk.voice._looks_like_call: {status: not_in_go, reason: "private spoken-call detector; internal to the Go voice implementation"}
   voqalize.sdk.voice._needs_result_now: {status: not_in_go, reason: "private twin of needs_result_now (mapped to voice.NeedsResultNow); Go has one function"}
   voqalize.sdk.voice._require_async: {status: not_in_go, reason: "checks a Python tool is a coroutine function; Go has no sync/async split"}
-  voqalize.sdk.voice.needs_result_now: {status: pending, phase: 4, go: voqalize/voice.NeedsResultNow, reason: "decorator becomes a voice.Tool option/wrapper (marks a tool whose result the model must get before speaking)"}
+  voqalize.sdk.voice.needs_result_now: {status: differs, go: voqalize/voice.NeedsResultNow, reason: "decorator becomes NeedsResultNow(t Tool) Tool, which returns the tool marked (marks a tool whose result the model must get before speaking)"}
 
   # --- voqalize.sdk.wire (Go package voqalize/wire) ---
   voqalize.sdk.wire: {status: same, go: voqalize/wire}
@@ -1039,9 +1039,9 @@ items:
   "cli:voqalize types --union-name": {status: same, go: "cli:voqalize types --union-name"}
   "cli:voqalize types <module>": {status: differs, go: "cli:voqalize types <package>", reason: "Go reads a Go package's Action/AppEvent structs instead of a Python module (same nargs=?)"}
 # go_only: exported Go names with no Python item. Members of a listed type inherit it.
-# Open: voqalize/voice.Provider (the interface type) has no Python item to map, and cannot be
-#   go_only once VoiceCore._* map to its methods as same/differs. Decide in phase 4 (map one hook
-#   to the interface, or a report rule for go_only types whose members are mapped).
+# voqalize/voice.Provider (the interface type) has no Python item to map; its methods map
+#   Python's VoiceCore._* hooks. It is go_only under the "go_only interfaces" rule (phase 4,
+#   parity/CONTRACT.md): a method of a go_only interface may be a same/differs target.
 go_only:
   voqalize.BrainFactory: {reason: "the brain factory's type: a fresh brain per session, given the verified Identity (decision: the factory gets the identity; Python takes a Brain class or zero-argument callable)"}
   voqalize.JSONSchema: {reason: "the public replacement for model_json_schema() on an Action/AppEvent subclass (Python's cli._declare renders it privately): a Go struct's JSON Schema in pydantic's form, read at run time; descriptions and enum values come from JSONSchemaDescription/JSONSchemaEnum methods and jsonschema tags"}
@@ -1157,6 +1157,33 @@ go_only:
   voqalize/wire.NewWire: {reason: "Wire's constructor (Python's Wire(config, on_reconnect) call)"}
   voqalize/wire.PermanentClose.Error: {reason: "Go's error method; Python's exception message has no item of its own"}
   voqalize/wire.UnsupportedFrameError.Error: {reason: "Go's error method; Python's exception message has no item of its own"}
+  # voqalize/voice, voqalize/gemini, voqalize/openai (phase 4)
+  voqalize/voice.Provider: {reason: "the provider layer as an interface: Python's VoiceCore._* hooks, which a layer overrides, are its methods (each mapped to its Python hook; a go_only interface, parity/CONTRACT.md); an unexported type of each layer implements it"}
+  voqalize/voice.ArgumentsError: {reason: "the typed error for a call's arguments refused by the tool's argument type before it ran (Python raises pydantic's ValidationError from Tool.call); a layer tells it from the tool's own failure with errors.As (google-genai's UnknownFunctionCallArgumentError vs FunctionInvocationError)"}
+  voqalize/voice.New: {reason: "VoiceCore's constructor over a Provider (Python: a layer's super().__init__(model=..., max_tool_hops=..., report_steps=...))"}
+  voqalize/voice.Options: {reason: "options struct for voice.New (VoiceCore's model, max_tool_hops, report_steps and the layer's provider attribute and tools property): Go takes an options struct where Python takes keyword arguments"}
+  voqalize/voice.SayLineOptions: {reason: "options struct for SayLine (remember): Go takes an options struct where Python takes keyword arguments"}
+  voqalize/voice.DefaultMaxToolHops: {reason: "the max_tool_hops default (6) that Options.MaxToolHops 0 stands for, as a named constant"}
+  voqalize/voice.PartKind: {reason: "the named string type for ModelPart.kind's Literal['text', 'thought', 'call', 'other']"}
+  voqalize/voice.KindText: {reason: "one value of the Literal type PartKind, as a typed constant (Python's Literal has no item per value)"}
+  voqalize/voice.KindThought: {reason: "one value of the Literal type PartKind, as a typed constant (Python's Literal has no item per value)"}
+  voqalize/voice.KindCall: {reason: "one value of the Literal type PartKind, as a typed constant (Python's Literal has no item per value)"}
+  voqalize/voice.KindOther: {reason: "one value of the Literal type PartKind, as a typed constant (Python's Literal has no item per value)"}
+  voqalize/voice.ChoiceMode: {reason: "the named string type for ToolChoice.mode's Literal['auto', 'none', 'only']"}
+  voqalize/voice.ChoiceAuto: {reason: "one value of the Literal type ChoiceMode, as a typed constant (Python's Literal has no item per value)"}
+  voqalize/voice.ChoiceNone: {reason: "one value of the Literal type ChoiceMode, as a typed constant (Python's Literal has no item per value)"}
+  voqalize/voice.ChoiceOnly: {reason: "one value of the Literal type ChoiceMode, as a typed constant (Python's Literal has no item per value)"}
+  voqalize/voice.Tool.Args: {reason: "a zero value of the argument type (Python's private Tool._model), which voqalize/gemini reads to declare a tool as google-genai declares a Python callable"}
+  voqalize/voice.Tool.Result: {reason: "a zero value of the result type (Python: the return annotation google-genai reads for response_json_schema)"}
+  voqalize/voice.VoiceCore.AppendTurn: {reason: "appends a provider turn to the context as it is: the path a layer's own appends take (Python's layers append to the private self._history directly)"}
+  voqalize/gemini.New: {reason: "GeminiBrain's constructor (Python's GeminiBrain(client=..., ...) call, which a subclass's __init__ makes)"}
+  voqalize/gemini.Options: {reason: "options struct for gemini.New (GeminiBrain's system_instruction, model, thinking, max_tool_hops, report_steps, and its tools property): Go takes an options struct where Python takes keyword arguments"}
+  voqalize/gemini.Models: {reason: "the one Gemini call GeminiBrain makes (*genai.Models satisfies it): the scripted-client seam, as Python's tests stand in for client.aio.models"}
+  voqalize/gemini.GeminiBrain.SetSystemInstruction: {reason: "the setter of Python's settable system_instruction property"}
+  voqalize/openai.New: {reason: "OpenAIBrain's constructor (Python's OpenAIBrain(client=..., ...) call, which a subclass's __init__ makes)"}
+  voqalize/openai.Options: {reason: "options struct for openai.New (OpenAIBrain's system_instruction, model, reasoning, options, max_tool_hops, report_steps, and its tools property): Go takes an options struct where Python takes keyword arguments"}
+  voqalize/openai.Responses: {reason: "the one OpenAI call OpenAIBrain makes (*responses.ResponseService satisfies it): the scripted-client seam, as Python's tests stand in for client.responses"}
+  voqalize/openai.OpenAIBrain.SetSystemInstruction: {reason: "the setter of Python's settable system_instruction property"}
 
 # Golden exemptions (G5): round-trip cases whose encode needs a Language enum on tts. The decode
 # part stays checked (Python's decoded renders the tag as plain "hi").

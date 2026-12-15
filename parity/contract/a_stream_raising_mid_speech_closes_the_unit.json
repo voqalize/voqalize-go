@@ -1,0 +1,48 @@
+{
+  "name": "a_stream_raising_mid_speech_closes_the_unit",
+  "about": "The model stream raises between two chunks of speech: what reaches Voqalize, what the context keeps, and the next turn still runs.",
+  "clause": "1",
+  "hops": [
+    [
+      {
+        "say": [
+          "Let me "
+        ]
+      },
+      {
+        "raise": "connection reset"
+      },
+      {
+        "say": [
+          "never said."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "Let me"
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

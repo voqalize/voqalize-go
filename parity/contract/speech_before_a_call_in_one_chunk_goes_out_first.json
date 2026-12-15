@@ -1,0 +1,81 @@
+{
+  "name": "speech_before_a_call_in_one_chunk_goes_out_first",
+  "about": "Speech and an awaited call in the same Gemini chunk: the speech reaches Voqalize before the tool runs (the gated tool lag holds the turn there for 5 s, which its tool step reports), then the follow-up speaks.",
+  "clause": "1",
+  "engines": [
+    "gemini"
+  ],
+  "brain": {
+    "gated_tools": true
+  },
+  "hops": [
+    [
+      {
+        "chunk": [
+          {
+            "say": [
+              "Checking."
+            ]
+          },
+          {
+            "call": "lag"
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "It is late."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "advance": 5
+    },
+    {
+      "open": "tool"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "Checking."
+      }
+    },
+    {
+      "finalize": {
+        "unit": 2,
+        "heard": "It is late."
+      }
+    }
+  ],
+  "assert": [
+    {
+      "check": "shape",
+      "step": 1,
+      "equals": [
+        "[",
+        "Checking."
+      ]
+    },
+    {
+      "check": "tools",
+      "equals": [
+        "lag {}"
+      ]
+    },
+    {
+      "check": "turn_steps",
+      "equals": [
+        "tool lag",
+        "model",
+        "model"
+      ]
+    }
+  ]
+}

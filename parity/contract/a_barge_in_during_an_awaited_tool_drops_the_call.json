@@ -1,0 +1,79 @@
+{
+  "name": "a_barge_in_during_an_awaited_tool_drops_the_call",
+  "about": "A barge-in while an awaited tool is still running (the gated tool lag), the clock moved on meanwhile: the tool is cancelled, its call leaves the context unanswered by nobody, and the next turn runs.",
+  "clause": "2",
+  "brain": {
+    "gated_tools": true
+  },
+  "hops": [
+    [
+      {
+        "say": [
+          "Checking. "
+        ]
+      },
+      {
+        "call": "lag"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Late."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "advance": 30
+    },
+    {
+      "interrupt": true
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "Checking."
+      }
+    },
+    {
+      "open": "tool"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "unanswered"
+    },
+    {
+      "check": "said",
+      "equals": [
+        "Checking.",
+        "Late."
+      ]
+    },
+    {
+      "check": "tools",
+      "equals": [
+        "lag {}"
+      ]
+    },
+    {
+      "check": "calls_in_context",
+      "equals": []
+    }
+  ]
+}

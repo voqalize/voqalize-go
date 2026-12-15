@@ -1,0 +1,68 @@
+{
+  "name": "interleaved_reasoning_survives_a_cut_unit",
+  "about": "Reasoning parts interleaved with speech and calls over two hops, the first unit cut off: what goes back and what the context keeps.",
+  "clause": "8",
+  "brain": {
+    "reasoning": "low"
+  },
+  "hops": [
+    [
+      {
+        "thought": "t1"
+      },
+      {
+        "say": [
+          "Let me look."
+        ]
+      },
+      {
+        "thought": "t2"
+      },
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "thought": "t3"
+      },
+      {
+        "say": [
+          "Pong."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "Let me"
+      }
+    },
+    {
+      "finalize": {
+        "unit": 2,
+        "heard": ""
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

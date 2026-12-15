@@ -1,0 +1,46 @@
+{
+  "name": "speech_and_a_leaked_call_in_one_chunk_is_cut",
+  "about": "Speech and a call written as text in the same chunk: the words before the call are spoken and kept, none of the call is, and the turn asks once more.",
+  "clause": "1",
+  "hops": [
+    [
+      {
+        "say": [
+          "Opening it now. default_api:show(name='glucose')"
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Done."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    },
+    {
+      "check": "requests",
+      "equals": 2
+    },
+    {
+      "check": "retry_note",
+      "request": 2
+    },
+    {
+      "check": "said",
+      "equals": [
+        "Opening it now. ",
+        "Done."
+      ]
+    }
+  ]
+}

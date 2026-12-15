@@ -1,0 +1,39 @@
+{
+  "name": "the_declarations_go_with_every_request",
+  "about": "Every request of the turn declares the same three tools, in order.",
+  "clause": "5",
+  "test": "test_the_declarations_go_with_every_request",
+  "hops": [
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Pong."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "declared_every_request",
+      "equals": [
+        "show",
+        "ping",
+        "boom"
+      ]
+    },
+    {
+      "check": "requests",
+      "min": 1
+    }
+  ]
+}

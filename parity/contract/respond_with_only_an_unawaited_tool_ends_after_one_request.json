@@ -1,0 +1,43 @@
+{
+  "name": "respond_with_only_an_unawaited_tool_ends_after_one_request",
+  "about": "respond_with(tools=only(show)): the model must call show, which is not awaited, so the turn ends after one request.",
+  "clause": "4",
+  "brain": {
+    "respond_with": "only:show"
+  },
+  "hops": [
+    [
+      {
+        "say": [
+          "Here."
+        ]
+      },
+      {
+        "call": "show",
+        "args": {
+          "name": "meals"
+        }
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

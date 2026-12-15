@@ -1,0 +1,41 @@
+{
+  "name": "respond_with_only_an_awaited_tool_calls_it_until_the_budget",
+  "about": "respond_with(tools=only(ping)) with max_tool_hops=2: every request must call ping until the budget is spent, and the last may call nothing.",
+  "clause": "4",
+  "brain": {
+    "respond_with": "only:ping",
+    "max_tool_hops": 2
+  },
+  "hops": [
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Done."
+        ]
+      },
+      {
+        "call": "ping"
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

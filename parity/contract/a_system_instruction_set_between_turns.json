@@ -1,0 +1,37 @@
+{
+  "name": "a_system_instruction_set_between_turns",
+  "about": "The system instruction set between turns goes with every later request, and the earlier request keeps the old one.",
+  "clause": "9",
+  "hops": [
+    [
+      {
+        "say": [
+          "Hi."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Bye."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "set_system": "be kind"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

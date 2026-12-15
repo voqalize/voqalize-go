@@ -1,0 +1,40 @@
+{
+  "name": "a_call_leaked_after_speech_is_cut",
+  "about": "A call written as text after speech began: the words before it are spoken and kept, none of the call is, and the turn asks once more.",
+  "clause": "1",
+  "hops": [
+    [
+      {
+        "say": [
+          "Opening it now. ",
+          "default_api:show(name='glucose')"
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Done."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    },
+    {
+      "check": "requests",
+      "equals": 2
+    },
+    {
+      "check": "retry_note",
+      "request": 2
+    }
+  ]
+}

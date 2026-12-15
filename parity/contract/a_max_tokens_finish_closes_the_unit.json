@@ -1,0 +1,50 @@
+{
+  "name": "a_max_tokens_finish_closes_the_unit",
+  "about": "A Gemini response that ends MAX_TOKENS mid-sentence: the unit closes with what was said, and the next turn runs.",
+  "clause": "1",
+  "engines": [
+    "gemini"
+  ],
+  "hops": [
+    {
+      "items": [
+        {
+          "say": [
+            "The meals for today are "
+          ]
+        }
+      ],
+      "finish": "MAX_TOKENS",
+      "usage": {
+        "input": 5,
+        "output": 7
+      }
+    },
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "The meals for today are"
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

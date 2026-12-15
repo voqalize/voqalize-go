@@ -1,0 +1,23 @@
+{
+  "name": "a_sync_tool_is_refused",
+  "about": "A tool that is not a coroutine is refused when the tools are declared.",
+  "clause": "6",
+  "test": "test_a_sync_tool_is_refused",
+  "brain": {
+    "sync_tool": true
+  },
+  "python_only": "Go has no synchronous/asynchronous split: every voice.Tool's Fn runs in the turn's goroutine and takes its ctx, so a tool that would hold the event loop cannot be written.",
+  "hops": [],
+  "steps": [
+    {
+      "declare": true
+    }
+  ],
+  "assert": [
+    {
+      "check": "raised",
+      "step": 1,
+      "contains": "must be `async def`"
+    }
+  ]
+}

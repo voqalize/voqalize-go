@@ -1,0 +1,59 @@
+{
+  "name": "a_malformed_reply_after_speech_keeps_the_words",
+  "about": "A response that speaks and then ends MALFORMED_FUNCTION_CALL: the words stay said, and the turn asks once more with the note.",
+  "clause": "1",
+  "engines": [
+    "gemini"
+  ],
+  "hops": [
+    {
+      "items": [
+        {
+          "say": [
+            "Sure, "
+          ]
+        }
+      ],
+      "finish": "malformed"
+    },
+    [
+      {
+        "say": [
+          "Here."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "Sure,"
+      }
+    },
+    {
+      "finalize": {
+        "unit": 2,
+        "heard": "Here."
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

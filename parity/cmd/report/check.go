@@ -131,6 +131,14 @@ type Result struct {
 	// Layer 4: nil when parity/calls/results.json is absent.
 	Calls *calltrace.Results
 
+	// Layer 5 (adapter contract).
+	ContractRead      bool
+	ContractPythonRun bool
+	ContractGoRun     bool
+	ContractRows      []ContractRow
+	ContractCounts    map[string]int
+	ContractNotes     []string
+
 	Problems []Problem
 }
 
@@ -245,7 +253,10 @@ func analyze(in *Inputs) *Result {
 		case StatusSame, StatusDiffers:
 			if !inGo {
 				add(1, ClassMissingInGo, id, "go target %s (status %s) is not in go.json", e.Go, e.Status)
-			} else if anc := goOnlyAncestor(e.Go, goItems, in.Map.GoOnly); anc != "" {
+			} else if anc := goOnlyAncestor(e.Go, goItems, in.Map.GoOnly); anc != "" && goItems[anc].Kind != "interface" {
+				// A go_only interface stands for the type only: a method
+				// of it may map a Python item (parity/CONTRACT.md,
+				// "go_only interfaces"); its other members inherit.
 				add(1, ClassConflict, id, "go target %s (status %s) is under go_only %s", e.Go, e.Status, anc)
 			}
 			if pit, ok := py[id]; ok && inGo {
@@ -316,6 +327,7 @@ func analyze(in *Inputs) *Result {
 	analyzeCases(in, r, add)
 	analyzeStage(in, r, add)
 	analyzeCalls(in, r, add)
+	analyzeContract(in, r, add)
 
 	sort.SliceStable(r.Problems, func(i, j int) bool {
 		a, b := r.Problems[i], r.Problems[j]

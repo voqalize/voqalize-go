@@ -1,0 +1,48 @@
+{
+  "name": "a_gemini_call_without_its_args_is_answered",
+  "about": "A Gemini call to a tool with an argument model that sends no args, extra top-level keys, a whole float and an unknown field: each answered as google-genai's own loop answers it.",
+  "clause": "2",
+  "go_differs": {
+    "gemini": "Accepted difference: Go has no brain class, so the error reads show() where Python reads Tools.show(); and genai's Go client decodes call arguments into a map of floats, so the context line shows 1.0 where Python shows 1."
+  },
+  "engines": [
+    "gemini"
+  ],
+  "hops": [
+    [
+      {
+        "call": "show",
+        "raw_args": "{}"
+      },
+      {
+        "call": "show",
+        "raw_args": "{\"args\": {\"name\": \"meals\"}, \"other\": 1}"
+      },
+      {
+        "call": "show",
+        "raw_args": "{\"args\": {\"name\": \"meals\", \"x\": 2.0}}"
+      },
+      {
+        "call": "ping",
+        "raw_args": "{\"x\": 1}"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

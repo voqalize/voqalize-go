@@ -1,0 +1,47 @@
+{
+  "name": "speech_after_a_call_in_one_hop_is_one_unit",
+  "about": "A response that calls a tool first and speaks after it in the same response: one unit, opened by the call, speaking after the tool ran.",
+  "clause": "1",
+  "hops": [
+    [
+      {
+        "call": "show",
+        "args": {
+          "name": "glucose"
+        }
+      },
+      {
+        "say": [
+          "Done, ",
+          "here it is."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "Done,"
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "name": "reasoning_goes_back_unspoken",
+  "about": "A thought part is never spoken, stays in the context, and goes back with the next request (OpenAI: reasoning low, encrypted content included).",
+  "clause": "9",
+  "brain": {
+    "reasoning": "low"
+  },
+  "hops": [
+    [
+      {
+        "thought": "plan-1"
+      },
+      {
+        "say": [
+          "Hi."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Bye."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "first"
+    },
+    {
+      "user": "second"
+    }
+  ],
+  "assert": [
+    {
+      "check": "shape",
+      "step": 1,
+      "equals": [
+        "[",
+        "Hi.",
+        "]"
+      ]
+    },
+    {
+      "check": "requests_extend",
+      "order": [
+        "first",
+        "second"
+      ]
+    }
+  ]
+}

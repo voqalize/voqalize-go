@@ -1,0 +1,43 @@
+{
+  "name": "a_tool_result_of_null",
+  "about": "A tool that returns None / nil: the result the model reads is null.",
+  "clause": "2",
+  "brain": {
+    "show_returns": null
+  },
+  "hops": [
+    [
+      {
+        "say": [
+          "Opening."
+        ]
+      },
+      {
+        "call": "show",
+        "args": {
+          "name": "glucose"
+        }
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "a_call_leaked_twice_ends_the_turn",
+  "about": "A call written as text twice in a row: retried once, then the turn ends with nothing spoken.",
+  "clause": "1",
+  "hops": [
+    [
+      {
+        "say": [
+          "default_api:ping()"
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "default_api:ping()"
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

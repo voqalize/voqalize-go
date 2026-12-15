@@ -1,0 +1,34 @@
+{
+  "name": "an_incomplete_response_closes_the_unit",
+  "about": "An OpenAI response that ends response.incomplete closes the unit like a completed one, with its usage.",
+  "clause": "1",
+  "engines": [
+    "openai"
+  ],
+  "hops": [
+    {
+      "items": [
+        {
+          "say": [
+            "Half a sen"
+          ]
+        }
+      ],
+      "finish": "incomplete",
+      "usage": {
+        "input": 3,
+        "output": 2
+      }
+    }
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

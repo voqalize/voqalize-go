@@ -1,0 +1,52 @@
+{
+  "name": "a_remembered_say_line_is_cut_to_what_was_heard",
+  "about": "say_line with remember: in the context as the model's words, cut to what was heard.",
+  "clause": "8",
+  "brain": {
+    "say_line": {
+      "line": "One moment.",
+      "remember": true
+    }
+  },
+  "hops": [
+    [
+      {
+        "say": [
+          "Hi."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Bye."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "One"
+      }
+    },
+    {
+      "finalize": {
+        "unit": 2,
+        "heard": "Hi."
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

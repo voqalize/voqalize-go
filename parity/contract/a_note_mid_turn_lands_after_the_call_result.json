@@ -1,0 +1,59 @@
+{
+  "name": "a_note_mid_turn_lands_after_the_call_result",
+  "about": "A note appended while a response streams, before its call: the call's result is filed right after the call, ahead of the note.",
+  "clause": "2",
+  "hops": [
+    [
+      {
+        "say": [
+          "Opening."
+        ]
+      },
+      {
+        "wait": "g"
+      },
+      {
+        "call": "show",
+        "args": {
+          "name": "meals"
+        }
+      },
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Done."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "append_note": "(They scrolled.)"
+    },
+    {
+      "open": "g"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

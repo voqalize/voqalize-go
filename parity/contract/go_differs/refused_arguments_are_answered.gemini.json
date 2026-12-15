@@ -1,0 +1,106 @@
+{
+  "name": "refused_arguments_are_answered",
+  "engine": "gemini",
+  "steps": [
+    {
+      "frames": [],
+      "tools": [],
+      "requests": [],
+      "context": [],
+      "tools_read": 0
+    },
+    {
+      "frames": [
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "tool",
+            "name": "show"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "model",
+            "name": "gemini-3.5-flash",
+            "provider": "google",
+            "first_output_ms": 0
+          }
+        }
+      ],
+      "tools": [],
+      "requests": [
+        {
+          "config": {
+            "systemInstruction": "be brief",
+            "thinkingConfig": {
+              "thinkingLevel": "MINIMAL"
+            },
+            "tools": [
+              {
+                "description": "Put a section of the screen in front of the caller.",
+                "name": "show",
+                "parametersJsonSchema": {
+                  "properties": {
+                    "args": {
+                      "description": "Which part of the screen to show.",
+                      "properties": {
+                        "name": {
+                          "description": "Section to show.",
+                          "enum": [
+                            "glucose",
+                            "meals"
+                          ],
+                          "title": "Name",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "title": "_Section",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "args"
+                  ],
+                  "type": "object"
+                },
+                "responseJsonSchema": {
+                  "type": "string"
+                }
+              },
+              {
+                "description": "Say hello to nothing in particular.",
+                "name": "ping"
+              },
+              {
+                "description": "Fail.",
+                "name": "boom"
+              }
+            ]
+          },
+          "contents": [
+            {
+              "parts": [
+                {
+                  "text": "hello"
+                }
+              ],
+              "role": "user"
+            }
+          ],
+          "model": "gemini-3.5-flash"
+        }
+      ],
+      "context": [
+        "user: hello",
+        "call: show{\"args\": {\"name\": \"sleep\"}}",
+        "result: show -> Failed to parse parameter args for function show from function call part because function call argument value {'name': 'sleep'} is not compatible with parameter annotation <class 'github.com/voqalize/voqalize-go/parity/internal/contract._Section'>, due to error _Section: 'name': input should be 'glucose' or 'meals'"
+      ],
+      "tools_read": 1
+    }
+  ],
+  "ended": "ok"
+}

@@ -2198,6 +2198,378 @@
       "signature": "map[string]bool"
     },
     {
+      "id": "voqalize/gemini",
+      "kind": "module",
+      "parent": null,
+      "signature": ""
+    },
+    {
+      "id": "voqalize/gemini.DefaultModel",
+      "kind": "attribute",
+      "parent": "voqalize/gemini",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/gemini.GeminiBrain",
+      "kind": "struct",
+      "parent": "voqalize/gemini",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/gemini.GeminiBrain.AppendNote",
+      "kind": "method",
+      "parent": "voqalize/gemini.GeminiBrain",
+      "signature": "(*GeminiBrain) func(text string)"
+    },
+    {
+      "id": "voqalize/gemini.GeminiBrain.AppendToContext",
+      "kind": "method",
+      "parent": "voqalize/gemini.GeminiBrain",
+      "signature": "(*GeminiBrain) func(content *google.golang.org/genai.Content) error"
+    },
+    {
+      "id": "voqalize/gemini.GeminiBrain.Greet",
+      "kind": "method",
+      "parent": "voqalize/gemini.GeminiBrain",
+      "signature": "(*GeminiBrain) func(ctx context.Context, s *voqalize.Session) (string, error)"
+    },
+    {
+      "id": "voqalize/gemini.GeminiBrain.Model",
+      "kind": "method",
+      "parent": "voqalize/gemini.GeminiBrain",
+      "signature": "(*GeminiBrain) func() string"
+    },
+    {
+      "id": "voqalize/gemini.GeminiBrain.OnError",
+      "kind": "method",
+      "parent": "voqalize/gemini.GeminiBrain",
+      "signature": "(*GeminiBrain) func(ctx context.Context, s *voqalize.Session, e voqalize.Error) error"
+    },
+    {
+      "id": "voqalize/gemini.GeminiBrain.OnFinalize",
+      "kind": "method",
+      "parent": "voqalize/gemini.GeminiBrain",
+      "signature": "(*GeminiBrain) func(ctx context.Context, s *voqalize.Session, fin voqalize.Finalize) error"
+    },
+    {
+      "id": "voqalize/gemini.GeminiBrain.OnRTVI",
+      "kind": "method",
+      "parent": "voqalize/gemini.GeminiBrain",
+      "signature": "(*GeminiBrain) func(ctx context.Context, s *voqalize.Session, msg voqalize.RTVIMessage) error"
+    },
+    {
+      "id": "voqalize/gemini.GeminiBrain.OnSessionEnd",
+      "kind": "method",
+      "parent": "voqalize/gemini.GeminiBrain",
+      "signature": "(*GeminiBrain) func(ctx context.Context, s *voqalize.Session) error"
+    },
+    {
+      "id": "voqalize/gemini.GeminiBrain.OnSessionStart",
+      "kind": "method",
+      "parent": "voqalize/gemini.GeminiBrain",
+      "signature": "(*GeminiBrain) func(ctx context.Context, s *voqalize.Session) error"
+    },
+    {
+      "id": "voqalize/gemini.GeminiBrain.OnUserIdle",
+      "kind": "method",
+      "parent": "voqalize/gemini.GeminiBrain",
+      "signature": "(*GeminiBrain) func(ctx context.Context, s *voqalize.Session, idle voqalize.UserIdle, out voqalize.Speaker) error"
+    },
+    {
+      "id": "voqalize/gemini.GeminiBrain.OnUserMessage",
+      "kind": "method",
+      "parent": "voqalize/gemini.GeminiBrain",
+      "signature": "(*GeminiBrain) func(ctx context.Context, s *voqalize.Session, msg voqalize.UserMessage, out voqalize.Speaker) error"
+    },
+    {
+      "id": "voqalize/gemini.GeminiBrain.ProviderName",
+      "kind": "method",
+      "parent": "voqalize/gemini.GeminiBrain",
+      "signature": "(*GeminiBrain) func() string"
+    },
+    {
+      "id": "voqalize/gemini.GeminiBrain.Respond",
+      "kind": "method",
+      "parent": "voqalize/gemini.GeminiBrain",
+      "signature": "(*GeminiBrain) func(ctx context.Context, s *voqalize.Session, out voqalize.Speaker) error"
+    },
+    {
+      "id": "voqalize/gemini.GeminiBrain.RespondWith",
+      "kind": "method",
+      "parent": "voqalize/gemini.GeminiBrain",
+      "signature": "(*GeminiBrain) func(ctx context.Context, s *voqalize.Session, out voqalize.Speaker, tools voqalize/voice.ToolChoice) error"
+    },
+    {
+      "id": "voqalize/gemini.GeminiBrain.SayLine",
+      "kind": "method",
+      "parent": "voqalize/gemini.GeminiBrain",
+      "signature": "(*GeminiBrain) func(out voqalize.Speaker, line string, opts voqalize/voice.SayLineOptions) error"
+    },
+    {
+      "id": "voqalize/gemini.GeminiBrain.SetSystemInstruction",
+      "kind": "method",
+      "parent": "voqalize/gemini.GeminiBrain",
+      "signature": "(*GeminiBrain) func(text string)"
+    },
+    {
+      "id": "voqalize/gemini.GeminiBrain.SystemInstruction",
+      "kind": "method",
+      "parent": "voqalize/gemini.GeminiBrain",
+      "signature": "(*GeminiBrain) func() string"
+    },
+    {
+      "id": "voqalize/gemini.GeminiBrain.Tools",
+      "kind": "method",
+      "parent": "voqalize/gemini.GeminiBrain",
+      "signature": "(*GeminiBrain) func() []voqalize/voice.Tool"
+    },
+    {
+      "id": "voqalize/gemini.Models",
+      "kind": "interface",
+      "parent": "voqalize/gemini",
+      "signature": "interface"
+    },
+    {
+      "id": "voqalize/gemini.Models.GenerateContentStream",
+      "kind": "method",
+      "parent": "voqalize/gemini.Models",
+      "signature": "func(ctx context.Context, model string, contents []*google.golang.org/genai.Content, config *google.golang.org/genai.GenerateContentConfig) iter.Seq2[*google.golang.org/genai.GenerateContentResponse, error]"
+    },
+    {
+      "id": "voqalize/gemini.New",
+      "kind": "function",
+      "parent": "voqalize/gemini",
+      "signature": "func(models Models, opts Options) *GeminiBrain"
+    },
+    {
+      "id": "voqalize/gemini.Options",
+      "kind": "struct",
+      "parent": "voqalize/gemini",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/gemini.Options.MaxToolHops",
+      "kind": "field",
+      "parent": "voqalize/gemini.Options",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize/gemini.Options.Model",
+      "kind": "field",
+      "parent": "voqalize/gemini.Options",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/gemini.Options.NoReportSteps",
+      "kind": "field",
+      "parent": "voqalize/gemini.Options",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize/gemini.Options.SystemInstruction",
+      "kind": "field",
+      "parent": "voqalize/gemini.Options",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/gemini.Options.Thinking",
+      "kind": "field",
+      "parent": "voqalize/gemini.Options",
+      "signature": "*google.golang.org/genai.ThinkingConfig"
+    },
+    {
+      "id": "voqalize/gemini.Options.Tools",
+      "kind": "field",
+      "parent": "voqalize/gemini.Options",
+      "signature": "func() []voqalize/voice.Tool"
+    },
+    {
+      "id": "voqalize/gemini.VoiceThinking",
+      "kind": "attribute",
+      "parent": "voqalize/gemini",
+      "signature": "google.golang.org/genai.ThinkingConfig"
+    },
+    {
+      "id": "voqalize/openai",
+      "kind": "module",
+      "parent": null,
+      "signature": ""
+    },
+    {
+      "id": "voqalize/openai.New",
+      "kind": "function",
+      "parent": "voqalize/openai",
+      "signature": "func(client Responses, opts Options) *OpenAIBrain"
+    },
+    {
+      "id": "voqalize/openai.OpenAIBrain",
+      "kind": "struct",
+      "parent": "voqalize/openai",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/openai.OpenAIBrain.AppendNote",
+      "kind": "method",
+      "parent": "voqalize/openai.OpenAIBrain",
+      "signature": "(*OpenAIBrain) func(text string)"
+    },
+    {
+      "id": "voqalize/openai.OpenAIBrain.Greet",
+      "kind": "method",
+      "parent": "voqalize/openai.OpenAIBrain",
+      "signature": "(*OpenAIBrain) func(ctx context.Context, s *voqalize.Session) (string, error)"
+    },
+    {
+      "id": "voqalize/openai.OpenAIBrain.Model",
+      "kind": "method",
+      "parent": "voqalize/openai.OpenAIBrain",
+      "signature": "(*OpenAIBrain) func() string"
+    },
+    {
+      "id": "voqalize/openai.OpenAIBrain.OnError",
+      "kind": "method",
+      "parent": "voqalize/openai.OpenAIBrain",
+      "signature": "(*OpenAIBrain) func(ctx context.Context, s *voqalize.Session, e voqalize.Error) error"
+    },
+    {
+      "id": "voqalize/openai.OpenAIBrain.OnFinalize",
+      "kind": "method",
+      "parent": "voqalize/openai.OpenAIBrain",
+      "signature": "(*OpenAIBrain) func(ctx context.Context, s *voqalize.Session, fin voqalize.Finalize) error"
+    },
+    {
+      "id": "voqalize/openai.OpenAIBrain.OnRTVI",
+      "kind": "method",
+      "parent": "voqalize/openai.OpenAIBrain",
+      "signature": "(*OpenAIBrain) func(ctx context.Context, s *voqalize.Session, msg voqalize.RTVIMessage) error"
+    },
+    {
+      "id": "voqalize/openai.OpenAIBrain.OnSessionEnd",
+      "kind": "method",
+      "parent": "voqalize/openai.OpenAIBrain",
+      "signature": "(*OpenAIBrain) func(ctx context.Context, s *voqalize.Session) error"
+    },
+    {
+      "id": "voqalize/openai.OpenAIBrain.OnSessionStart",
+      "kind": "method",
+      "parent": "voqalize/openai.OpenAIBrain",
+      "signature": "(*OpenAIBrain) func(ctx context.Context, s *voqalize.Session) error"
+    },
+    {
+      "id": "voqalize/openai.OpenAIBrain.OnUserIdle",
+      "kind": "method",
+      "parent": "voqalize/openai.OpenAIBrain",
+      "signature": "(*OpenAIBrain) func(ctx context.Context, s *voqalize.Session, idle voqalize.UserIdle, out voqalize.Speaker) error"
+    },
+    {
+      "id": "voqalize/openai.OpenAIBrain.OnUserMessage",
+      "kind": "method",
+      "parent": "voqalize/openai.OpenAIBrain",
+      "signature": "(*OpenAIBrain) func(ctx context.Context, s *voqalize.Session, msg voqalize.UserMessage, out voqalize.Speaker) error"
+    },
+    {
+      "id": "voqalize/openai.OpenAIBrain.ProviderName",
+      "kind": "method",
+      "parent": "voqalize/openai.OpenAIBrain",
+      "signature": "(*OpenAIBrain) func() string"
+    },
+    {
+      "id": "voqalize/openai.OpenAIBrain.Respond",
+      "kind": "method",
+      "parent": "voqalize/openai.OpenAIBrain",
+      "signature": "(*OpenAIBrain) func(ctx context.Context, s *voqalize.Session, out voqalize.Speaker) error"
+    },
+    {
+      "id": "voqalize/openai.OpenAIBrain.RespondWith",
+      "kind": "method",
+      "parent": "voqalize/openai.OpenAIBrain",
+      "signature": "(*OpenAIBrain) func(ctx context.Context, s *voqalize.Session, out voqalize.Speaker, tools voqalize/voice.ToolChoice) error"
+    },
+    {
+      "id": "voqalize/openai.OpenAIBrain.SayLine",
+      "kind": "method",
+      "parent": "voqalize/openai.OpenAIBrain",
+      "signature": "(*OpenAIBrain) func(out voqalize.Speaker, line string, opts voqalize/voice.SayLineOptions) error"
+    },
+    {
+      "id": "voqalize/openai.OpenAIBrain.SetSystemInstruction",
+      "kind": "method",
+      "parent": "voqalize/openai.OpenAIBrain",
+      "signature": "(*OpenAIBrain) func(text string)"
+    },
+    {
+      "id": "voqalize/openai.OpenAIBrain.SystemInstruction",
+      "kind": "method",
+      "parent": "voqalize/openai.OpenAIBrain",
+      "signature": "(*OpenAIBrain) func() string"
+    },
+    {
+      "id": "voqalize/openai.OpenAIBrain.Tools",
+      "kind": "method",
+      "parent": "voqalize/openai.OpenAIBrain",
+      "signature": "(*OpenAIBrain) func() []voqalize/voice.Tool"
+    },
+    {
+      "id": "voqalize/openai.Options",
+      "kind": "struct",
+      "parent": "voqalize/openai",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/openai.Options.MaxToolHops",
+      "kind": "field",
+      "parent": "voqalize/openai.Options",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize/openai.Options.Model",
+      "kind": "field",
+      "parent": "voqalize/openai.Options",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/openai.Options.NoReportSteps",
+      "kind": "field",
+      "parent": "voqalize/openai.Options",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize/openai.Options.Reasoning",
+      "kind": "field",
+      "parent": "voqalize/openai.Options",
+      "signature": "github.com/openai/openai-go/v4/shared.ReasoningEffort"
+    },
+    {
+      "id": "voqalize/openai.Options.RequestOptions",
+      "kind": "field",
+      "parent": "voqalize/openai.Options",
+      "signature": "[]github.com/openai/openai-go/v4/option.RequestOption"
+    },
+    {
+      "id": "voqalize/openai.Options.SystemInstruction",
+      "kind": "field",
+      "parent": "voqalize/openai.Options",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/openai.Options.Tools",
+      "kind": "field",
+      "parent": "voqalize/openai.Options",
+      "signature": "func() []voqalize/voice.Tool"
+    },
+    {
+      "id": "voqalize/openai.Responses",
+      "kind": "interface",
+      "parent": "voqalize/openai",
+      "signature": "interface"
+    },
+    {
+      "id": "voqalize/openai.Responses.NewStreaming",
+      "kind": "method",
+      "parent": "voqalize/openai.Responses",
+      "signature": "func(ctx context.Context, body github.com/openai/openai-go/v4/responses.ResponseNewParams, opts ...github.com/openai/openai-go/v4/option.RequestOption) *github.com/openai/openai-go/v4/packages/ssestream.Stream[github.com/openai/openai-go/v4/responses.ResponseStreamEventUnion]"
+    },
+    {
       "id": "voqalize/stage",
       "kind": "module",
       "parent": null,
@@ -4653,6 +5025,598 @@
       "parent": "voqalize/stage",
       "signature": "untyped int",
       "value": "20"
+    },
+    {
+      "id": "voqalize/voice",
+      "kind": "module",
+      "parent": null,
+      "signature": ""
+    },
+    {
+      "id": "voqalize/voice.ArgumentsError",
+      "kind": "exception",
+      "parent": "voqalize/voice",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/voice.ArgumentsError.Err",
+      "kind": "field",
+      "parent": "voqalize/voice.ArgumentsError",
+      "signature": "error"
+    },
+    {
+      "id": "voqalize/voice.ArgumentsError.Error",
+      "kind": "method",
+      "parent": "voqalize/voice.ArgumentsError",
+      "signature": "(*ArgumentsError) func() string"
+    },
+    {
+      "id": "voqalize/voice.ArgumentsError.Type",
+      "kind": "field",
+      "parent": "voqalize/voice.ArgumentsError",
+      "signature": "reflect.Type"
+    },
+    {
+      "id": "voqalize/voice.ArgumentsError.Unwrap",
+      "kind": "method",
+      "parent": "voqalize/voice.ArgumentsError",
+      "signature": "(*ArgumentsError) func() error"
+    },
+    {
+      "id": "voqalize/voice.ChoiceAuto",
+      "kind": "constant",
+      "parent": "voqalize/voice",
+      "signature": "ChoiceMode",
+      "value": "\"auto\""
+    },
+    {
+      "id": "voqalize/voice.ChoiceMode",
+      "kind": "type",
+      "parent": "voqalize/voice",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/voice.ChoiceNone",
+      "kind": "constant",
+      "parent": "voqalize/voice",
+      "signature": "ChoiceMode",
+      "value": "\"none\""
+    },
+    {
+      "id": "voqalize/voice.ChoiceOnly",
+      "kind": "constant",
+      "parent": "voqalize/voice",
+      "signature": "ChoiceMode",
+      "value": "\"only\""
+    },
+    {
+      "id": "voqalize/voice.DefaultMaxToolHops",
+      "kind": "constant",
+      "parent": "voqalize/voice",
+      "signature": "untyped int",
+      "value": "6"
+    },
+    {
+      "id": "voqalize/voice.KindCall",
+      "kind": "constant",
+      "parent": "voqalize/voice",
+      "signature": "PartKind",
+      "value": "\"call\""
+    },
+    {
+      "id": "voqalize/voice.KindOther",
+      "kind": "constant",
+      "parent": "voqalize/voice",
+      "signature": "PartKind",
+      "value": "\"other\""
+    },
+    {
+      "id": "voqalize/voice.KindText",
+      "kind": "constant",
+      "parent": "voqalize/voice",
+      "signature": "PartKind",
+      "value": "\"text\""
+    },
+    {
+      "id": "voqalize/voice.KindThought",
+      "kind": "constant",
+      "parent": "voqalize/voice",
+      "signature": "PartKind",
+      "value": "\"thought\""
+    },
+    {
+      "id": "voqalize/voice.ModelChunk",
+      "kind": "struct",
+      "parent": "voqalize/voice",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/voice.ModelChunk.Finished",
+      "kind": "field",
+      "parent": "voqalize/voice.ModelChunk",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize/voice.ModelChunk.Malformed",
+      "kind": "field",
+      "parent": "voqalize/voice.ModelChunk",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize/voice.ModelChunk.Parts",
+      "kind": "field",
+      "parent": "voqalize/voice.ModelChunk",
+      "signature": "[]ModelPart"
+    },
+    {
+      "id": "voqalize/voice.ModelChunk.Usage",
+      "kind": "field",
+      "parent": "voqalize/voice.ModelChunk",
+      "signature": "*ModelUsage"
+    },
+    {
+      "id": "voqalize/voice.ModelPart",
+      "kind": "struct",
+      "parent": "voqalize/voice",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/voice.ModelPart.Call",
+      "kind": "field",
+      "parent": "voqalize/voice.ModelPart",
+      "signature": "any"
+    },
+    {
+      "id": "voqalize/voice.ModelPart.Kind",
+      "kind": "field",
+      "parent": "voqalize/voice.ModelPart",
+      "signature": "PartKind"
+    },
+    {
+      "id": "voqalize/voice.ModelPart.Raw",
+      "kind": "field",
+      "parent": "voqalize/voice.ModelPart",
+      "signature": "any"
+    },
+    {
+      "id": "voqalize/voice.ModelPart.Text",
+      "kind": "field",
+      "parent": "voqalize/voice.ModelPart",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/voice.ModelUsage",
+      "kind": "struct",
+      "parent": "voqalize/voice",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/voice.ModelUsage.Add",
+      "kind": "method",
+      "parent": "voqalize/voice.ModelUsage",
+      "signature": "(ModelUsage) func(o ModelUsage) ModelUsage"
+    },
+    {
+      "id": "voqalize/voice.ModelUsage.CacheWrite",
+      "kind": "field",
+      "parent": "voqalize/voice.ModelUsage",
+      "signature": "*int64"
+    },
+    {
+      "id": "voqalize/voice.ModelUsage.CachedInput",
+      "kind": "field",
+      "parent": "voqalize/voice.ModelUsage",
+      "signature": "*int64"
+    },
+    {
+      "id": "voqalize/voice.ModelUsage.Counts",
+      "kind": "method",
+      "parent": "voqalize/voice.ModelUsage",
+      "signature": "(ModelUsage) func() map[string]int64"
+    },
+    {
+      "id": "voqalize/voice.ModelUsage.Input",
+      "kind": "field",
+      "parent": "voqalize/voice.ModelUsage",
+      "signature": "*int64"
+    },
+    {
+      "id": "voqalize/voice.ModelUsage.Output",
+      "kind": "field",
+      "parent": "voqalize/voice.ModelUsage",
+      "signature": "*int64"
+    },
+    {
+      "id": "voqalize/voice.ModelUsage.Reasoning",
+      "kind": "field",
+      "parent": "voqalize/voice.ModelUsage",
+      "signature": "*int64"
+    },
+    {
+      "id": "voqalize/voice.NeedsResultNow",
+      "kind": "function",
+      "parent": "voqalize/voice",
+      "signature": "func(t Tool) Tool"
+    },
+    {
+      "id": "voqalize/voice.New",
+      "kind": "function",
+      "parent": "voqalize/voice",
+      "signature": "func[M comparable, R any](p Provider[M, R], opts Options) *VoiceCore[M, R]"
+    },
+    {
+      "id": "voqalize/voice.NewTool",
+      "kind": "function",
+      "parent": "voqalize/voice",
+      "signature": "func[A, R any](name string, description string, fn func(ctx context.Context, s *voqalize.Session, args A) (R, error)) Tool"
+    },
+    {
+      "id": "voqalize/voice.Options",
+      "kind": "struct",
+      "parent": "voqalize/voice",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/voice.Options.MaxToolHops",
+      "kind": "field",
+      "parent": "voqalize/voice.Options",
+      "signature": "int"
+    },
+    {
+      "id": "voqalize/voice.Options.Model",
+      "kind": "field",
+      "parent": "voqalize/voice.Options",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/voice.Options.NoReportSteps",
+      "kind": "field",
+      "parent": "voqalize/voice.Options",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize/voice.Options.ProviderName",
+      "kind": "field",
+      "parent": "voqalize/voice.Options",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/voice.Options.Tools",
+      "kind": "field",
+      "parent": "voqalize/voice.Options",
+      "signature": "func() []Tool"
+    },
+    {
+      "id": "voqalize/voice.PartKind",
+      "kind": "type",
+      "parent": "voqalize/voice",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/voice.Provider",
+      "kind": "interface",
+      "parent": "voqalize/voice",
+      "signature": "[M comparable, R any] interface"
+    },
+    {
+      "id": "voqalize/voice.Provider.AnswerNowRequest",
+      "kind": "method",
+      "parent": "voqalize/voice.Provider",
+      "signature": "func(request R) R"
+    },
+    {
+      "id": "voqalize/voice.Provider.CallName",
+      "kind": "method",
+      "parent": "voqalize/voice.Provider",
+      "signature": "func(call any) string"
+    },
+    {
+      "id": "voqalize/voice.Provider.ModelStream",
+      "kind": "method",
+      "parent": "voqalize/voice.Provider",
+      "signature": "func(ctx context.Context, contents []M, request R) iter.Seq2[ModelChunk, error]"
+    },
+    {
+      "id": "voqalize/voice.Provider.NewModelTurn",
+      "kind": "method",
+      "parent": "voqalize/voice.Provider",
+      "signature": "func(parts []any) M"
+    },
+    {
+      "id": "voqalize/voice.Provider.NewResultsTurn",
+      "kind": "method",
+      "parent": "voqalize/voice.Provider",
+      "signature": "func() M"
+    },
+    {
+      "id": "voqalize/voice.Provider.NewTextPart",
+      "kind": "method",
+      "parent": "voqalize/voice.Provider",
+      "signature": "func(text string) any"
+    },
+    {
+      "id": "voqalize/voice.Provider.NewUserTurn",
+      "kind": "method",
+      "parent": "voqalize/voice.Provider",
+      "signature": "func(text string) M"
+    },
+    {
+      "id": "voqalize/voice.Provider.PartIsCall",
+      "kind": "method",
+      "parent": "voqalize/voice.Provider",
+      "signature": "func(part any) bool"
+    },
+    {
+      "id": "voqalize/voice.Provider.PartIsThought",
+      "kind": "method",
+      "parent": "voqalize/voice.Provider",
+      "signature": "func(part any) bool"
+    },
+    {
+      "id": "voqalize/voice.Provider.PartText",
+      "kind": "method",
+      "parent": "voqalize/voice.Provider",
+      "signature": "func(part any) string"
+    },
+    {
+      "id": "voqalize/voice.Provider.RequestTools",
+      "kind": "method",
+      "parent": "voqalize/voice.Provider",
+      "signature": "func(request R) map[string]Tool"
+    },
+    {
+      "id": "voqalize/voice.Provider.RetryNoteTurn",
+      "kind": "method",
+      "parent": "voqalize/voice.Provider",
+      "signature": "func() M"
+    },
+    {
+      "id": "voqalize/voice.Provider.Run",
+      "kind": "method",
+      "parent": "voqalize/voice.Provider",
+      "signature": "func(ctx context.Context, s *voqalize.Session, tool *Tool, call any) any"
+    },
+    {
+      "id": "voqalize/voice.Provider.SetPartText",
+      "kind": "method",
+      "parent": "voqalize/voice.Provider",
+      "signature": "func(part any, text string)"
+    },
+    {
+      "id": "voqalize/voice.Provider.SetTurnParts",
+      "kind": "method",
+      "parent": "voqalize/voice.Provider",
+      "signature": "func(turn M, parts []any)"
+    },
+    {
+      "id": "voqalize/voice.Provider.TurnParts",
+      "kind": "method",
+      "parent": "voqalize/voice.Provider",
+      "signature": "func(turn M) []any"
+    },
+    {
+      "id": "voqalize/voice.Provider.TurnRequest",
+      "kind": "method",
+      "parent": "voqalize/voice.Provider",
+      "signature": "func(tools []Tool, choice ToolChoice) R"
+    },
+    {
+      "id": "voqalize/voice.RetryText",
+      "kind": "constant",
+      "parent": "voqalize/voice",
+      "signature": "untyped string",
+      "value": "\"Your last reply tried to call a function but wrote the call as text, or wrote it malformed. No function ran, and the user heard none of that text: only the words before it, if there were any, which are above as your own. Make the call through function calling now, or answer in speech, and do not say again what was already said. Do not mention this note.\""
+    },
+    {
+      "id": "voqalize/voice.SayLineOptions",
+      "kind": "struct",
+      "parent": "voqalize/voice",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/voice.SayLineOptions.Remember",
+      "kind": "field",
+      "parent": "voqalize/voice.SayLineOptions",
+      "signature": "bool"
+    },
+    {
+      "id": "voqalize/voice.Tool",
+      "kind": "struct",
+      "parent": "voqalize/voice",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/voice.Tool.Args",
+      "kind": "field",
+      "parent": "voqalize/voice.Tool",
+      "signature": "any"
+    },
+    {
+      "id": "voqalize/voice.Tool.Call",
+      "kind": "method",
+      "parent": "voqalize/voice.Tool",
+      "signature": "(Tool) func(ctx context.Context, s *voqalize.Session, arguments encoding/json.RawMessage) (any, error)"
+    },
+    {
+      "id": "voqalize/voice.Tool.Description",
+      "kind": "field",
+      "parent": "voqalize/voice.Tool",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/voice.Tool.Fn",
+      "kind": "field",
+      "parent": "voqalize/voice.Tool",
+      "signature": "func(ctx context.Context, s *voqalize.Session, args encoding/json.RawMessage) (any, error)"
+    },
+    {
+      "id": "voqalize/voice.Tool.Name",
+      "kind": "field",
+      "parent": "voqalize/voice.Tool",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/voice.Tool.Parameters",
+      "kind": "field",
+      "parent": "voqalize/voice.Tool",
+      "signature": "voqalize/wire.JSON"
+    },
+    {
+      "id": "voqalize/voice.Tool.Result",
+      "kind": "field",
+      "parent": "voqalize/voice.Tool",
+      "signature": "any"
+    },
+    {
+      "id": "voqalize/voice.ToolBudget",
+      "kind": "constant",
+      "parent": "voqalize/voice",
+      "signature": "time.Duration",
+      "value": "20000000"
+    },
+    {
+      "id": "voqalize/voice.ToolChoice",
+      "kind": "struct",
+      "parent": "voqalize/voice",
+      "signature": "struct"
+    },
+    {
+      "id": "voqalize/voice.ToolChoice.Mode",
+      "kind": "field",
+      "parent": "voqalize/voice.ToolChoice",
+      "signature": "ChoiceMode"
+    },
+    {
+      "id": "voqalize/voice.ToolChoice.Name",
+      "kind": "field",
+      "parent": "voqalize/voice.ToolChoice",
+      "signature": "string"
+    },
+    {
+      "id": "voqalize/voice.ToolChoiceAuto",
+      "kind": "attribute",
+      "parent": "voqalize/voice",
+      "signature": "ToolChoice"
+    },
+    {
+      "id": "voqalize/voice.ToolChoiceNone",
+      "kind": "attribute",
+      "parent": "voqalize/voice",
+      "signature": "ToolChoice"
+    },
+    {
+      "id": "voqalize/voice.ToolChoiceOnly",
+      "kind": "function",
+      "parent": "voqalize/voice",
+      "signature": "func(name string) ToolChoice"
+    },
+    {
+      "id": "voqalize/voice.VoiceCore",
+      "kind": "struct",
+      "parent": "voqalize/voice",
+      "signature": "[M comparable, R any] struct"
+    },
+    {
+      "id": "voqalize/voice.VoiceCore.AppendNote",
+      "kind": "method",
+      "parent": "voqalize/voice.VoiceCore",
+      "signature": "(*VoiceCore) func(text string)"
+    },
+    {
+      "id": "voqalize/voice.VoiceCore.AppendTurn",
+      "kind": "method",
+      "parent": "voqalize/voice.VoiceCore",
+      "signature": "(*VoiceCore) func(turn M)"
+    },
+    {
+      "id": "voqalize/voice.VoiceCore.Greet",
+      "kind": "method",
+      "parent": "voqalize/voice.VoiceCore",
+      "signature": "(*VoiceCore) func(ctx context.Context, s *voqalize.Session) (string, error)"
+    },
+    {
+      "id": "voqalize/voice.VoiceCore.InvokeTool",
+      "kind": "method",
+      "parent": "voqalize/voice.VoiceCore",
+      "signature": "(*VoiceCore) func(ctx context.Context, tool *Tool, name string, run func() (any, error)) map[string]any"
+    },
+    {
+      "id": "voqalize/voice.VoiceCore.Model",
+      "kind": "method",
+      "parent": "voqalize/voice.VoiceCore",
+      "signature": "(*VoiceCore) func() string"
+    },
+    {
+      "id": "voqalize/voice.VoiceCore.OnError",
+      "kind": "method",
+      "parent": "voqalize/voice.VoiceCore",
+      "signature": "(*VoiceCore) func(ctx context.Context, s *voqalize.Session, e voqalize.Error) error"
+    },
+    {
+      "id": "voqalize/voice.VoiceCore.OnFinalize",
+      "kind": "method",
+      "parent": "voqalize/voice.VoiceCore",
+      "signature": "(*VoiceCore) func(ctx context.Context, s *voqalize.Session, fin voqalize.Finalize) error"
+    },
+    {
+      "id": "voqalize/voice.VoiceCore.OnRTVI",
+      "kind": "method",
+      "parent": "voqalize/voice.VoiceCore",
+      "signature": "(*VoiceCore) func(ctx context.Context, s *voqalize.Session, msg voqalize.RTVIMessage) error"
+    },
+    {
+      "id": "voqalize/voice.VoiceCore.OnSessionEnd",
+      "kind": "method",
+      "parent": "voqalize/voice.VoiceCore",
+      "signature": "(*VoiceCore) func(ctx context.Context, s *voqalize.Session) error"
+    },
+    {
+      "id": "voqalize/voice.VoiceCore.OnSessionStart",
+      "kind": "method",
+      "parent": "voqalize/voice.VoiceCore",
+      "signature": "(*VoiceCore) func(ctx context.Context, s *voqalize.Session) error"
+    },
+    {
+      "id": "voqalize/voice.VoiceCore.OnUserIdle",
+      "kind": "method",
+      "parent": "voqalize/voice.VoiceCore",
+      "signature": "(*VoiceCore) func(ctx context.Context, s *voqalize.Session, idle voqalize.UserIdle, out voqalize.Speaker) error"
+    },
+    {
+      "id": "voqalize/voice.VoiceCore.OnUserMessage",
+      "kind": "method",
+      "parent": "voqalize/voice.VoiceCore",
+      "signature": "(*VoiceCore) func(ctx context.Context, s *voqalize.Session, msg voqalize.UserMessage, out voqalize.Speaker) error"
+    },
+    {
+      "id": "voqalize/voice.VoiceCore.ProviderName",
+      "kind": "method",
+      "parent": "voqalize/voice.VoiceCore",
+      "signature": "(*VoiceCore) func() string"
+    },
+    {
+      "id": "voqalize/voice.VoiceCore.Respond",
+      "kind": "method",
+      "parent": "voqalize/voice.VoiceCore",
+      "signature": "(*VoiceCore) func(ctx context.Context, s *voqalize.Session, out voqalize.Speaker) error"
+    },
+    {
+      "id": "voqalize/voice.VoiceCore.RespondWith",
+      "kind": "method",
+      "parent": "voqalize/voice.VoiceCore",
+      "signature": "(*VoiceCore) func(ctx context.Context, s *voqalize.Session, out voqalize.Speaker, tools ToolChoice) error"
+    },
+    {
+      "id": "voqalize/voice.VoiceCore.SayLine",
+      "kind": "method",
+      "parent": "voqalize/voice.VoiceCore",
+      "signature": "(*VoiceCore) func(out voqalize.Speaker, line string, opts SayLineOptions) error"
+    },
+    {
+      "id": "voqalize/voice.VoiceCore.Tools",
+      "kind": "method",
+      "parent": "voqalize/voice.VoiceCore",
+      "signature": "(*VoiceCore) func() []Tool"
     },
     {
       "id": "voqalize/wire",

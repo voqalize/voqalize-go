@@ -1,0 +1,59 @@
+{
+  "name": "a_call_after_its_unit_was_dropped_ends_the_turn",
+  "about": "A unit heard by nobody is dropped while its response still streams, and the response then calls an awaited tool: the tool runs, nothing is filed, no follow-up goes out, and the next turn still runs.",
+  "clause": "8",
+  "hops": [
+    [
+      {
+        "say": [
+          "Let me check. "
+        ]
+      },
+      {
+        "wait": "g"
+      },
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Pong."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": ""
+      }
+    },
+    {
+      "open": "g"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "unanswered"
+    },
+    {
+      "check": "tools",
+      "equals": [
+        "ping {}"
+      ]
+    },
+    {
+      "check": "requests",
+      "equals": 2
+    }
+  ]
+}

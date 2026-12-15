@@ -1,0 +1,55 @@
+{
+  "name": "the_last_hop_must_answer",
+  "about": "max_tool_hops=1: the second request may not call a tool (Gemini tool_config NONE, OpenAI tool_choice none), so the model answers.",
+  "clause": "4",
+  "brain": {
+    "max_tool_hops": 1
+  },
+  "hops": [
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      },
+      {
+        "say": [
+          "Done."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "tools",
+      "equals": [
+        "ping {}"
+      ]
+    },
+    {
+      "check": "requests",
+      "equals": 2
+    },
+    {
+      "check": "answer_now",
+      "request": 2
+    },
+    {
+      "check": "shape",
+      "step": 1,
+      "equals": [
+        "[",
+        "Done.",
+        "]"
+      ]
+    }
+  ]
+}

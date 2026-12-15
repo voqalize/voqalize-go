@@ -1,0 +1,72 @@
+{
+  "name": "finalizes_across_tool_hops_each_rewrite_their_unit",
+  "about": "Three units over two awaited tool hops, heard in full, in part and not at all: each finalize rewrites its own unit.",
+  "clause": "8",
+  "hops": [
+    [
+      {
+        "say": [
+          "First part."
+        ]
+      },
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Second part."
+        ]
+      },
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Third part."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "First part."
+      }
+    },
+    {
+      "finalize": {
+        "unit": 2,
+        "heard": "Second"
+      }
+    },
+    {
+      "finalize": {
+        "unit": 3,
+        "heard": ""
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "name": "finalizes_are_matched_to_units_in_order",
+  "about": "Finalizes are matched to units first in, first out, a silent call between them.",
+  "clause": "8",
+  "test": "test_finalizes_are_matched_to_units_in_order",
+  "hops": [
+    [
+      {
+        "say": [
+          "let me look that up"
+        ]
+      },
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "there are three options this morning"
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "let me look that up"
+      }
+    },
+    {
+      "finalize": {
+        "unit": 2,
+        "heard": "there are three"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "check": "said",
+      "equals": [
+        "let me look that up",
+        "there are three"
+      ]
+    }
+  ]
+}

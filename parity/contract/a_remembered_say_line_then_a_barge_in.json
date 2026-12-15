@@ -1,0 +1,52 @@
+{
+  "name": "a_remembered_say_line_then_a_barge_in",
+  "about": "say_line with remember, then a barge-in before the model's reply produced anything: the line is finalized, the reply never opened.",
+  "clause": "8",
+  "brain": {
+    "say_line": {
+      "line": "One moment.",
+      "remember": true
+    }
+  },
+  "hops": [
+    [
+      {
+        "wait": "g"
+      },
+      {
+        "say": [
+          "Hi."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Bye."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "interrupt": true
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "One moment."
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

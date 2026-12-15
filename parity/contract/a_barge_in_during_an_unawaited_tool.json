@@ -1,0 +1,65 @@
+{
+  "name": "a_barge_in_during_an_unawaited_tool",
+  "about": "A barge-in while an unawaited tool is still running (the gated tool slow): what the call, the context and the next turn keep.",
+  "clause": "2",
+  "brain": {
+    "gated_tools": true
+  },
+  "hops": [
+    [
+      {
+        "say": [
+          "Opening. "
+        ]
+      },
+      {
+        "call": "slow"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "interrupt": true
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "Opening."
+      }
+    },
+    {
+      "open": "tool"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "unanswered"
+    },
+    {
+      "check": "said",
+      "equals": [
+        "Opening.",
+        "Ok."
+      ]
+    },
+    {
+      "check": "tools",
+      "equals": [
+        "slow {}"
+      ]
+    }
+  ]
+}

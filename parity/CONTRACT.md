@@ -22,16 +22,20 @@ release the bench compares against is pinned in `parity/PIN`
 | `parity/stage/cases/go_differs/*.json` | Go test `TestStageResults` with `PARITY_PIN_GO=1` (`make parity-stage-pin`), run deliberately | yes |
 | `parity/stage/results/python.json` | `parity/python/stage_runner.py --write` (`make parity-stage`) | no (CI artifact) |
 | `parity/stage/results/go.json` | Go test `TestStageResults` in `parity/internal/stagecases` (`make parity-stage`) | no (CI artifact) |
+| `parity/contract/*.json` | people | yes |
+| `parity/contract/go_differs/*.json` | Go test `TestContractResults` with `PARITY_PIN_GO=1` (`make parity-contract-pin`), run deliberately | yes |
+| `parity/contract/results/python.json` | `parity/python/contract_runner.py --write` (`make parity-contract`) | no (CI artifact) |
+| `parity/contract/results/go.json` | Go test `TestContractResults` in `parity/internal/contract` (`make parity-contract`) | no (CI artifact) |
 | `parity/calls/results.json`, `parity/calls/traces/` | `parity/cmd/calls` (`make parity-calls`) | no (CI artifact) |
 | `parity/report.md` | `parity/cmd/report` (`make parity`) | no (CI artifact + job summary) |
 
 `make check` regenerates the generated files (`go-results.json` too, once the
 Go test exists), fails if they differ from the committed ones, runs the
 layer 3 cases (`make parity-cases`), the layer 3s Stage cases (`make
-parity-stage`) and the layer 4 calls (`make
-parity-calls`) when `parity/.venv` exists (it always does in CI, where `make
+parity-stage`), the layer 4 calls (`make
+parity-calls`) and the layer 5 contract scripts (`make parity-contract`) when `parity/.venv` exists (it always does in CI, where `make
 parity-python` creates it; without it the old results are removed and
-layers 3, 3s and 4 read "not run"), then runs the report. `make parity` regenerates `go.json` before reporting, so a local run
+layers 3, 3s, 4 and 5 read "not run"), then runs the report. `make parity` regenerates `go.json` before reporting, so a local run
 cannot pass on a stale `go.json`. CI (`.github/workflows/parity.yml`) runs
 `make check` on every pull request and on pushes to `main`.
 
@@ -485,7 +489,12 @@ golden:
 - A `go_only` key may not be a package (a `go.json` item of kind `module`):
   list the package's items instead (**schema** error).
 - A `same`/`differs` entry's `go` may not be, or be under (by `parent`
-  chain in `go.json`), a `go_only` key (**conflict**).
+  chain in `go.json`), a `go_only` key (**conflict**). Exception, **go_only
+  interfaces**: when the nearest `go_only` ancestor is an `interface` (a Go
+  method set with no single Python item, such as `voqalize/voice.Provider`,
+  whose methods are Python's `VoiceCore._*` provider-layer hooks), a member
+  of it may be the `go` of a `same`/`differs` entry; its other members still
+  inherit `go_only`. The interface itself still may not be a `go` target.
 - At most one entry may be `same` for a given `go` target; other entries
   mapping to the same Go item must be `differs`, with their reason
   (**conflict**).
@@ -522,12 +531,15 @@ go run ./cmd/report [-root DIR] [-python parity/surface/python.json] [-go parity
   [-cases-python parity/cases/results/python.json] [-cases-go parity/cases/results/go.json]
   [-stage parity/stage/cases] [-stage-python parity/stage/results/python.json]
   [-stage-go parity/stage/results/go.json]
+  [-contract parity/contract] [-contract-python parity/contract/results/python.json]
+  [-contract-go parity/contract/results/go.json]
   [-calls parity/calls/results.json] [-out parity/report.md]
 ```
 
 Paths are relative to `-root` (default: the nearest directory at or above the
 working directory that contains `parity/go.mod`). `-out ""` writes no file;
-`-cases ""` reads no layer 3; `-stage ""` reads no layer 3s.
+`-cases ""` reads no layer 3; `-stage ""` reads no layer 3s; `-contract ""`
+reads no layer 5.
 
 Errors (each fails the run):
 
@@ -541,7 +553,8 @@ Errors (each fails the run):
   - **stale go_only key**: a `go_only` key not in `go.json`.
   - **conflict**: a non-`not_in_go` entry under a `not_in_go` ancestor; a
     `go_only` key that is also a `go` target; a `same`/`differs` `go` target
-    that is, or is under, a `go_only` key; a Go item that is the `go` of more
+    that is, or is under, a `go_only` key (except a member of a `go_only`
+    interface, see above); a Go item that is the `go` of more
     than one `same` entry.
   - **pending but in Go**: a `pending` entry whose `go` exists in `go.json`.
   - **schema**: a `surface.yaml` entry breaking the table above, a reason
@@ -610,6 +623,29 @@ Errors (each fails the run):
   - **stage topic without case**: a topic of the fixed list no case covers.
   - A case file breaking the schema, or a results file that does not decode,
     is unreadable input (exit 1, no report).
+- Layer 5 (see "Layer 5: adapter contract")
+  - **contract python fails**: Python's run of a script on an engine fails
+    one of the script's assertions (Python is the reference: the script is
+    wrong, or the pin moved).
+  - **contract differs**: Go's run differs from Python's (the comparison
+    rule), and the script has no `go_differs` for that engine; the message
+    is every difference, then the assertions Go's run fails.
+  - **contract go_differs but same**, **contract differs from its pin**,
+    **contract go_differs without pin**, **stale contract pin**: as layer
+    3's classes of the same name, per script engine
+    (`go_differs/<name>.<engine>.json`).
+  - **missing contract result**: a results file exists but has no run of a
+    script engine (for Go: neither a run nor a `pending` entry; a
+    `python_only` script needs none).
+  - **stale contract result**: a run or pending entry naming no script
+    engine, or a Go run of a `python_only` script.
+  - **contract source**: `results/python.json` `source` differs from
+    `python.json`'s.
+  - **contract test without script**: one of the 21 tests of
+    `test_brain_contract.py` no script carries, or more than one does.
+  - **contract clause without script**: a clause no script is the test of.
+  - A script breaking the schema, or a results file or pin that does not
+    decode, is unreadable input (exit 1, no report).
 - Layer 4 (only when `parity/calls/results.json` exists; see "Layer 4")
   - **call differs**: one per `differs` cell, named `<group>/<scenario>`,
     its message the aspect and the detail.
@@ -648,7 +684,12 @@ Output:
   differ, the kit runs (passed / failed / skipped / exit), one table per
   brain group (scenario × aspect: `same`, `differs`, `n/a`), and the relay's
   notes.
-- Layer 5: "not started".
+- Layer 5: how many script runs Python passes; how many Go runs are
+  pending; per Go result (`same`, `differs`, `exempt`, `pending`, `not run`,
+  `n/a`: a `python_only` script) a count; one row per script and engine
+  (script, engine, clause, Python `pass`/`FAIL`/`not run`, Go result, and
+  whether Go's run passes the script's assertions); then each `exempt` run
+  with its reason and the differences, and each `n/a` with its reason.
 - Each layer lists its errors.
 - Exit 1 on any error (or unreadable input), else 0. `parity/report.md` is
   written even when there are errors, so CI can show it.
@@ -1205,3 +1246,359 @@ step by step, `events` and `log` are equal and in order. A `go_differs`
 case's Go result is pinned in `parity/stage/cases/go_differs/<name>.json`
 (`make parity-stage-pin`, run deliberately after reading the difference) and
 held to the pin by the same rule, as in layer 3.
+
+## Layer 5: adapter contract (`make parity-contract`)
+
+Layer 5 holds both SDKs' model brains — GeminiBrain and OpenAIBrain — to
+what every brain owes Voqalize: the nine clauses of the Python SDK's
+`tests/contract/test_brain_contract.py` (21 tests, run there per engine by
+`tests/contract/engines.py`), plus the scripts below them. Each clause is a
+shared script of neutral hops; each script runs on both SDKs' brains with a
+scripted model client one level below the brain, through a real session, and
+the bench records everything observable: the frames sent to Voqalize, every
+tool invocation with its arguments, every model request (normalized, below),
+the context after each step, how often the tools were read. Python is the
+reference: its run must pass every assertion of its script, and Go's run must
+equal Python's run (the comparison rule); a Go run that differs is a finding
+(reported, or accepted by `go_differs` and pinned), never a reason to edit
+the script.
+
+The nine clauses (`test_brain_contract.py`'s docstring), and `steps`:
+
+1. A unit of speech opens lazily and always closes.
+2. Every call is answered.
+3. A tool that raises is answered with the failure, not dropped.
+4. A turn ends (`max_tool_hops`).
+5. The method is the declaration (name and description reach the model).
+6. A tool runs in the turn, with the session (and, in Python, `async def`
+   or refused).
+7. `tools` is read once per turn.
+8. Heard truth: cut off keeps the delivered prefix; heard by nobody drops
+   the unit; finalizes match units first in, first out; a finalize with
+   nothing awaiting is the greeting.
+9. Every request extends the last.
+- `steps`: every request reports a model TurnStep and every tool a tool
+  TurnStep, with the API's usage counts (the plan's gate names TurnSteps;
+  the Python suite does not).
+
+### The pieces
+
+- `parity/contract/<name>.json`: one script per file (below). The 21 tests
+  are the scripts whose `test` names them; the rest go beyond the suite
+  where a clause was thin (several calls in one hop after speech, the
+  answer-now request at `max_tool_hops`, `max_tool_hops=0`, the default
+  `max_tool_hops`, a call written as text before and after speech began
+  (in its own chunk or the speech's, twice in a row, after a malformed
+  reply), a malformed reply, a stream that never finishes, fails, raises
+  mid-speech, ends `response.incomplete` or `MAX_TOKENS`, barge-ins at
+  every point of a turn (mid-unit, on a held opening, before a call runs,
+  while an awaited or unawaited tool runs, during a follow-up), several
+  parts in one Gemini chunk, an empty reply, an unknown tool, arguments
+  the schema refuses or that are not an object, tool results of every
+  JSON shape (large numbers, NaN and infinities, nested unicode, null),
+  usage counts and tool steps, report steps off, reasoning parts and
+  Gemini thought signatures carried back, `respond_with`, `say_line`,
+  notes and the system instruction changed between and inside turns).
+- Python runner `parity/python/contract_runner.py` (`--write`, `--script
+  NAME`, `--engine E`, `--show`): each script on each engine is one
+  `run_session(channel, brain=..., session_id="s", allow_unverified=True)`
+  over layer 3's in-memory channel and virtual clock (`cases_runner.py`),
+  with `voqalize.sdk.brain.time` and `voqalize.sdk.voice.time` both reading
+  that clock. Gemini: `GeminiBrain(client=…, system_instruction="be
+  brief")` (the model is `DEFAULT_MODEL`; the runner clears `$VOQAL*`) over
+  a fake `client.aio.models` that is `engines.py`'s `_GeminiModels` (one hop
+  per request, one chunk per part, a final chunk with the finish reason;
+  automatic function calling must be off). OpenAI (Python's contract suite
+  has no OpenAI engine): `OpenAIBrain(client=…, system_instruction="be
+  brief", model="gpt-x")` over a fake `client.responses.create` in
+  `test_openai_brain.py`'s style, except that each event is the Responses
+  API's JSON read by the openai package's own lenient constructor
+  (`openai._models.construct_type`), so Python and Go read the same bytes.
+  The brain is `engines.py`'s `Tools` mixed in front of the layer's class.
+- Go runner: the test `TestContractResults` in `parity/internal/contract`
+  (`PARITY_WRITE_RESULTS=1` writes go.json, `PARITY_PIN_GO=1` the pins):
+  each run one `voqalize.RunSession` over an in-memory `Channel` inside a
+  `testing/synctest` bubble (layer 3's arrangement), the brain a struct
+  embedding `*gemini.GeminiBrain` (`gemini.New` over a scripted
+  `gemini.Models`) or `*openai.OpenAIBrain` (`openai.New` over a scripted
+  `openai.Responses` whose stream is `ssestream.NewStream` over a decoder
+  yielding the same event JSON), with `Greet` defined when the script
+  greets. The context is `internal/voicehook.Context` of the embedded
+  brain. A run that reaches something still panicking `voqalize: not
+  implemented` (the constructor, or a hook whose panic the SDK recovers and
+  logs) is listed under `pending` with where it stopped; the report shows
+  it `pending`, so the layer lights up as the phase-4 bodies land. Any
+  other recovered panic is recorded in the step's `panics`.
+- `parity/internal/contract` holds the schema, the assertions, the
+  comparison rule and the pins; the report applies them.
+
+The three tools, in both runners (`engines.py`'s):
+
+| Tool | Arguments | Marked needs-result-now | Returns |
+|---|---|---|---|
+| `show` "Put a section of the screen in front of the caller." | `_Section` "Which part of the screen to show.": `name`, one of `glucose`, `meals`, "Section to show." (Go: struct `_Section`, enum type `Name`, so titles match) | no | `"shown"` |
+| `ping` "Say hello to nothing in particular." | none | yes | `"pong"` |
+| `boom` "Fail." | none | yes | raises / returns the error `kaboom` |
+| `slow` "Take a while." (only with `gated_tools`) | none | no | waits for the gate `tool` (or the turn's cancellation), then `"done"` |
+| `lag` "Take a while, then answer." (only with `gated_tools`) | none | yes | waits for the gate `tool` (or the turn's cancellation), then `"late"` |
+
+`show` returns the script's `show_returns` instead of `"shown"` when it has
+one (Go: as `any`, so the declaration's result type stays the string's), and
+appends `note_in_show` as a note while it runs when the script has one.
+
+Each records `<name> <args as compact sorted JSON> session=<true|false>`
+(whether the session was reachable from inside the tool).
+
+### Script files
+
+```json
+{
+  "name": "a_silent_tool_hop_is_never_reconciled",
+  "about": "A hop that only called a tool awaits no finalize ...",
+  "clause": "8",
+  "test": "test_a_silent_tool_hop_is_never_reconciled",
+  "engines": ["gemini"],
+  "python_only": "why Go cannot run it at all",
+  "go_differs": {"openai": "why Go's run on this engine may differ (Open finding: … until accepted)"},
+  "brain": {"max_tool_hops": 3, "greet": "hi", "no_report_steps": true, "reasoning": "low"},
+  "hops": [[{"call": "ping"}], [{"say": ["there are three options this morning"]}]],
+  "steps": [{"user": "hello"}, {"finalize": {"unit": 1, "heard": "there are three"}}],
+  "assert": [{"check": "calls_in_context", "equals": ["call: ping{}"]},
+             {"check": "said_last", "equals": "there are three"}]
+}
+```
+
+- Required: `name` (the file name), `about`, `clause` (one of `1`…`9`,
+  `steps`), `hops`, `steps` (non-empty), `assert` (non-empty). Each of the
+  21 tests is some script's `test`, exactly once, and every clause has a
+  script. No other keys.
+- `engines`: absent is both. `python_only` (at least 8 characters): Go
+  cannot run the script at all (Go's result `n/a`); with no `go_differs`.
+  `go_differs` (engine → reason, at least 8 characters): as layer 3's, per
+  engine.
+- `brain`: `max_tool_hops` (absent: the default; 0 is Python's 0, Go's
+  negative `MaxToolHops`), `no_report_steps` (Python `report_steps=False`,
+  Go `NoReportSteps`), `greet` (what `greet` returns), `reasoning` (OpenAI
+  only), `sync_tool` (a brain whose one tool is synchronous; Python only),
+  and:
+  - `respond_with`: `none`, `auto` or `only:<tool>`; each user turn then
+    appends the user's text as a note and answers with
+    `respond_with(tools=ToolChoice.NONE | AUTO | only(<tool>))` (Go
+    `RespondWith` with `ToolChoiceNone`, `ToolChoiceAuto`,
+    `ToolChoiceOnly`).
+  - `say_line`: `{"line", "remember"?}`; each user turn then appends the
+    user's text as a note, speaks the line with `say_line(line,
+    remember=…)` (Go `SayLine`), then responds (`respond`, or as
+    `respond_with` says).
+  - `show_returns`: what `show` returns, any JSON. `{"$float": "nan" |
+    "inf" | "-inf"}` stands for that float (JSON has none). A number with
+    a fraction or an exponent is a float on both sides (Go: `float64`); an
+    integer stays as written (Go: `json.Number`, so integers beyond 2^53
+    and int64 survive).
+  - `note_in_show`: a note `show` appends while it runs.
+  - `gated_tools`: adds `slow` and `lag` (the tools table).
+- A **hop** is one model response, used by the next request of the session
+  (hops run out: the empty reply). Either a list of items, or `{"items",
+  "usage"?, "finish"?}`; `finish` is one of:
+  - `stop` (default);
+  - `malformed` (Gemini `MALFORMED_FUNCTION_CALL`);
+  - `none` (the stream ends with no finishing event);
+  - `failed` (OpenAI `response.failed` with error `server_error`; Gemini:
+    the stream raises `stream broke` after the items);
+  - `error` (OpenAI an `error` event, `rate_limit_exceeded`; Gemini: as
+    `failed`);
+  - `incomplete` (OpenAI `response.incomplete`; the script must run on
+    OpenAI only);
+  - any other value in capitals: a raw Gemini finish reason (`MAX_TOKENS`,
+    `SAFETY`, …) on the finishing chunk; the script must run on Gemini
+    only.
+
+  `usage` is `{"input", "cached_input", "output", "reasoning"}` in the
+  voice core's names, reported on the finishing event (Gemini
+  `usage_metadata`: prompt, cached content, candidates, thoughts, a zero
+  count left out, as the API's proto3 JSON leaves it out and as Go's genai,
+  whose counts are plain `int32`, cannot tell it from absent; OpenAI
+  `usage`: `input_tokens`, `cached_tokens`, `output_tokens` = output +
+  reasoning, `reasoning_tokens`, zeros included). Items, exactly one key
+  each (`signature` aside):
+  - `{"say": [chunks]}`: each chunk its own stream event (Gemini: a chunk
+    with one text part, an empty chunk none; OpenAI:
+    `response.output_text.delta`).
+  - `{"call": name, "args"?: {...}}` or `{"call": name, "raw_args":
+    "<json text>"}`: a function call with id `call_<i>_<name>` (`i` the
+    item's index in the hop). The arguments are the tool's own; each engine
+    sends them as its API declares the tool: Gemini wraps non-empty
+    arguments as `{"args": {...}}` (google-genai declares the one model
+    parameter under its name, `args`) and sends `{}` otherwise; OpenAI sends
+    them flat, as compact JSON text with sorted keys. `raw_args` is sent as
+    it is (Gemini: parsed).
+  - `{"thought": text}`: a reasoning part (Gemini `Part(text, thought=True)`;
+    OpenAI a `reasoning` output item with this `encrypted_content`).
+  - `{"wait": gate}`: the stream stops here until a step opens the gate (or
+    the turn is cancelled).
+  - `{"raise": message}`: the stream raises here (Python `RuntimeError`,
+    Go the iterator's / decoder's error); nothing after it is streamed.
+  - `{"chunk": [items]}` (Gemini only): `say`, `call` and `thought` items
+    as the parts of one stream chunk, each string of a `say` one text part,
+    the j-th item's call with id `call_<i>_<j>_<name>`.
+  - `"signature": base64` beside a `say`, `call` or `thought`: the Gemini
+    `thought_signature` of the item's first part (OpenAI ignores it).
+  When a request may not call a tool (Gemini tool config mode `NONE`, OpenAI
+  `tool_choice` `"none"`), the fake drops the hop's calls, as `engines.py`
+  does: the model answers instead. OpenAI's stream starts with
+  `response.created` and ends with `response.completed` (or as `finish`
+  says).
+- A **step**, exactly one key (and an optional `note`). Before the first,
+  each runner sends `session_start` (session `s`, turn 1, wire version 3,
+  capabilities speech_cancel, string_config, turn_steps, redial, late) and
+  records it as step 0.
+  - `{"user": text}`: a `user_message` with the next turn id (2, 3, …).
+  - `{"finalize": {"unit": n, "heard": text}}`: a `finalize` for the n-th
+    unit the session started (in `speech_start` order, the greeting
+    included), or `{"speech_id": id, "heard": text}`.
+  - `{"open": gate}`, `{"interrupt": true}` (an `interruption` through the
+    current turn), `{"declare": true}` (declare the tools as the layer
+    does — Gemini `_ready`, OpenAI `_portable.declare` — and record what it
+    raised; Python only).
+  - `{"set_system": text}`: set the brain's system instruction (Python
+    `brain.system_instruction = text`, Go `SetSystemInstruction`).
+  - `{"append_note": text}`: append a note to the brain's context
+    (`append_note` / `AppendNote`).
+  - `{"advance": seconds}` (positive): move the clock, firing each timer at
+    its own time and settling after each (layer 3's `advance_ms`; Go
+    sleeps inside the bubble).
+  `engines.py`'s direct `speak` and `silent_call` are hops here: a unit
+  spoken is a `say` hop answered by a `finalize` step; a silent call is a
+  `call` hop of an awaited tool, so the turn asks again.
+
+After each step the runner lets the session settle (layer 3's rule) and
+records:
+
+| Key | What |
+|---|---|
+| `frames` | what the brain wrote, as protobuf JSON with proto field names (layer 3's rendering) |
+| `tools` | the tool invocations during the step |
+| `requests` | the model requests during the step, normalized (below) |
+| `context` | the brain's whole context after the step, in `engines.py`'s `Engine.context` lines (`internal/voicehook`): `user: <text>`, `model: <text>` per text part (a thought part with text included, as `engines.py` writes it), `call: <name><json.dumps(args, sort_keys=True)>`, `result: <name> -> <error or result>`, `<kind>: ` for a turn with no parts. OpenAI's turns, which `engines.py` does not cover: a results turn is `user`; a call's arguments are its JSON text parsed and re-dumped; a result is named after the call it answers (by `call_id`); a reasoning item renders nothing |
+| `tools_read` | how many times the brain read its tools during the step |
+| `raised` | a `declare` step's exception, `<Type>: <message>` |
+| `panics` | Go only: panics the SDK recovered from a hook |
+
+and, once the steps are done, closes the channel and records how the session
+`ended` (`ok`, `error`, `hung`), as layer 3.
+
+### Normalization
+
+Times are not normalized: both runners freeze the clock for the whole run
+(Python's virtual loop, and the session's and the voice core's monotonic
+reading it; Go's synctest bubble, which the voice core's real clock reads),
+so every TurnStep's `start_ms` and `duration_ms` are 0 on both sides and
+`first_output_ms` is 0 exactly when a first output came (absent when none).
+Speech ids and turn ids are compared as they are: both runners send the
+same frames.
+
+Model requests are recorded when the fake is called (Python deep-copies by
+serializing then; Go marshals then), so later edits of the context never
+show. Then:
+
+- **OpenAI**: the request body as the API would read it. Python: the keyword
+  arguments of `responses.create`, through `json.dumps` (they are the body).
+  Go: `json.Marshal(params)` (`ResponseNewParams` marshals to the body),
+  plus `"stream": true`, which `NewStreaming` always adds to the body and
+  which the params therefore never carry. Nothing else is touched: OpenAI
+  reads an absent key and a zero value differently (`store`), so a dropped
+  `false` is a real difference. The scripts set no `RequestOptions` /
+  `options` (those patch the body outside the params).
+- **Gemini**: `{"model", "contents", "config"}` in the API's camelCase JSON:
+  Python `model_dump(mode="json", by_alias=True, exclude_none=True)` of each
+  `Content`, Go `json.Marshal` of each `*genai.Content` (genai's JSON tags
+  are the API's names). The config:
+  - `tools`: the function declarations of every tool, flattened into one
+    list. Python hands google-genai callables, which it declares on the way
+    out (`_transformers.t_tools`, `FunctionDeclaration.from_callable(…,
+    use_json_schema=True)`, Gemini API, not Vertex) and merges into one
+    `Tool`; the runner calls that same transformer. Go builds the
+    `*genai.Tool` values itself; how many `Tool` objects carry the
+    declarations is not compared (the API reads them alike). Anything a Go
+    `Tool` holds besides declarations is kept as `{"(other tool)": …}`.
+  - `systemInstruction`: its text (Python keeps a `str`, which google-genai
+    turns into a user Content on the way out; Go holds the `*genai.Content`).
+  - `automaticFunctionCalling` is dropped from Python's: it is google-genai's
+    client-side switch and never reaches the API (Go's genai has no
+    automatic function calling at all). The fake asserts it is off whenever
+    tools are declared, as `engines.py` does.
+  - Every other config field is compared as it is
+    (`thinkingConfig`, `toolConfig`, …).
+  - Then, on both sides, every key whose value is null, `""`, `false`, `{}`
+    or `[]` is dropped: Go's genai types are `omitempty` throughout (a
+    `Part{Text: ""}`, `Thought: false`, a `FunctionCall` with empty `Args`
+    marshal to nothing), and the API reads an absent and an empty field
+    alike. The rule does not reach inside user data — `args`, `response`,
+    `parametersJsonSchema`, `responseJsonSchema` — where a value is the
+    user's and is compared as it is (only the key itself goes when its
+    value is empty).
+- Frames, tool invocations, context lines and the declare error are not
+  normalized.
+
+### Assertions
+
+Each `assert` item is `{"check", …, "engines"?}`; `engines` limits it. The
+checks, evaluated by `parity/internal/contract` on any run (Python's must
+pass them all; the report also shows whether Go's does):
+
+| Check | Fields | Holds when |
+|---|---|---|
+| `shape` | `step`, `equals` | the step's speech, as `engines.py`'s `shape` (`[`, each chunk's text, `]`), equals |
+| `units` | `equals` | the units are balanced (below) and there are that many |
+| `units_balance` | | every `speech_start` has its `speech_end` before the next start, none left open |
+| `tools` | `equals` | the invocations over the run, without the session flag, equal |
+| `tool_count_max` | `name`, `max` | that tool ran at most `max` times |
+| `unanswered` | | in the final context no call lacks a result (`test_brain_contract.py`'s `_unanswered`) |
+| `result_has` | `all` | a `result:` line of the final context contains all the strings |
+| `declare` | `equals` | the first request declares exactly these names with these descriptions |
+| `declared_every_request` | `equals` | every request declares these names, in order (and one went out) |
+| `session_seen` | | a tool ran, and every tool ran with the session |
+| `tools_read` | `step`, `equals` | the tools were read that many times in the step |
+| `said`, `said_last` | `equals` | the final context's `model:` lines equal / end with |
+| `context`, `calls_in_context` | `equals` | the final context / its `call:` lines equal |
+| `requests_extend` | `order` | each request's text (Gemini: every part's text; OpenAI: every input message's content) starts with the previous request's, and the last holds `order` in order (`engines.py`'s `sent_text`) |
+| `requests` | `equals` and/or `min` | the number of requests |
+| `raised` | `step`, `contains` | the step's `raised` contains it |
+| `answer_now` | `request` | that request, and no other, may not call a tool (Gemini tool config `NONE`, OpenAI `tool_choice` `"none"`) |
+| `retry_note` | `request` | that request, and no other, ends with the retry note (`voice.RetryText`), and the note is not in the final context |
+| `turn_steps` | `equals` | the TurnSteps sent, `model` or `tool <name>` each, equal |
+| `step_counts` | `index`, `equals` | the n-th TurnStep's counts equal (protobuf JSON: counts are strings) |
+
+### Results, pins, comparison
+
+`parity/contract/results/{python,go}.json`: `{"source", "runs": [{"name",
+"engine", "steps": [{"frames", "tools", "requests", "context",
+"tools_read", "raised"?, "panics"?}], "ended"}], "pending": [{"name",
+"engine", "why"}]}` (`pending` only from Go), sorted by name and engine; not
+committed (CI uploads them as the `parity-contract` artifact). A Go run
+matches Python's when, step by step, the frames are equal and in order (JSON
+equality), the tool invocations are equal and in order, the requests are
+equal and in order (JSON equality: objects by key, numbers by value), the
+context lines are equal, `tools_read`, `raised` and `panics` are equal; and
+`ended` is equal (a difference in a JSON value names up to four differing
+paths, so one does not hide the next). A `go_differs` engine's Go run is pinned in
+`parity/contract/go_differs/<name>.<engine>.json` (`make
+parity-contract-pin`, run deliberately after reading the difference) and
+held to the pin by the same rule.
+
+### Turns one at a time
+
+A script never sends a user message while the previous turn may still run
+(a `wait` gate not yet opened, a gated tool still waiting) unless an
+`interrupt` ended that turn first. Python runs a session's turns one after
+another; Go runs a turn that starts while another is still there side by
+side, so the order of the two turns' frames, tool invocations and requests
+is not fixed in Go's run (an accepted difference, not something a script
+compares). Go's runner enforces the rule: it counts the turns inside
+`OnUserMessage` and fails the script (`TestContractResults`) when one starts
+while another is still there. A scenario that needs two turns at once would
+compare each turn's records as a multiset; no committed script needs that.
+
+`a_sync_tool_is_refused` is `python_only`: Go has no synchronous/asynchronous
+split (every `voice.Tool`'s `Fn` runs in the turn's goroutine and takes its
+ctx), so a tool that would hold the event loop cannot be written.

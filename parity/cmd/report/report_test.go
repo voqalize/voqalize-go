@@ -223,6 +223,29 @@ func TestErrors(t *testing.T) {
 			want: map[string][]string{ClassConflict: {"voqalize.sdk.Brain.on_greeting"}},
 		},
 		{
+			name: "method of a go_only interface may be a target",
+			mutate: func(in *Inputs) {
+				in.Go.Items = sortItems(append(in.Go.Items,
+					SurfaceItem{ID: "voqalize.Hooks", Kind: "interface", Parent: ptr("voqalize"), Signature: "interface"},
+					SurfaceItem{ID: "voqalize.Hooks.Greeting", Kind: "method", Parent: ptr("voqalize.Hooks"), Signature: "func() string"},
+					SurfaceItem{ID: "voqalize.Hooks.Other", Kind: "method", Parent: ptr("voqalize.Hooks"), Signature: "func()"}))
+				in.Map.GoOnly["voqalize.Hooks"] = GoOnly{Reason: "the set of provider hooks"}
+				in.Map.Items["voqalize.sdk.Brain.on_greeting"] = Entry{Status: StatusDiffers, Go: "voqalize.Hooks.Greeting", Reason: "a method of Hooks"}
+			},
+			// Hooks.Other inherits go_only; Hooks.Greeting is mapped.
+			want: map[string][]string{},
+		},
+		{
+			name: "go_only interface itself still may not be a target",
+			mutate: func(in *Inputs) {
+				in.Go.Items = sortItems(append(in.Go.Items,
+					SurfaceItem{ID: "voqalize.Hooks", Kind: "interface", Parent: ptr("voqalize"), Signature: "interface"}))
+				in.Map.GoOnly["voqalize.Hooks"] = GoOnly{Reason: "the set of provider hooks"}
+				in.Map.Items["voqalize.sdk.Brain.on_greeting"] = Entry{Status: StatusDiffers, Go: "voqalize.Hooks", Reason: "the whole of Hooks"}
+			},
+			want: map[string][]string{ClassConflict: {"voqalize.Hooks"}},
+		},
+		{
 			name: "pending target under go_only is not a conflict",
 			mutate: func(in *Inputs) {
 				in.Map.Items["voqalize.sdk.wire.ErrorCode"] = Entry{Status: StatusPending, Phase: ptr(1), Go: "voqalize.Speaker.Later"}
@@ -297,8 +320,10 @@ func TestErrors(t *testing.T) {
 			mutate: func(in *Inputs) {
 				in.Map.GoOnly["voqalize.Brain"] = GoOnly{Reason: "a Go-only helper"}
 			},
-			// The differs entry on its member now sits under go_only too.
-			want: map[string][]string{ClassConflict: {"voqalize.Brain", "voqalize.sdk.Brain.on_user_message"}},
+			// The differs entry on its method now sits under go_only too,
+			// which is allowed because voqalize.Brain is an interface (a
+			// go_only interface's methods may map Python items).
+			want: map[string][]string{ClassConflict: {"voqalize.Brain"}},
 		},
 		{
 			name: "surface.yaml python version mismatch",
@@ -549,7 +574,7 @@ func TestRunClean(t *testing.T) {
 			"-python", p.Python, "-go", p.Go, "-surface", p.Surface,
 			"-golden", p.Golden, "-go-results", p.GoResults, "-calls", p.Calls, "-out", "report.md",
 			"-cases", p.Cases, "-cases-python", p.CasesPython, "-cases-go", p.CasesGo,
-			"-stage", p.Stage, "-stage-python", p.StagePython, "-stage-go", p.StageGo,
+			"-stage", p.Stage, "-stage-python", p.StagePython, "-stage-go", p.StageGo, "-contract", "",
 		}, extra...)
 	}
 	var stdout, stderr bytes.Buffer
@@ -587,7 +612,7 @@ func TestRunErrorsExit1AndStillWritesReport(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	code := run([]string{"-python", p.Python, "-go", p.Go, "-surface", p.Surface,
 		"-golden", p.Golden, "-go-results", p.GoResults, "-calls", p.Calls, "-out", filepath.Join(dir, "report.md"),
-		"-cases", "", "-stage", ""}, &stdout, &stderr)
+		"-cases", "", "-stage", "", "-contract", ""}, &stdout, &stderr)
 	if code != 1 {
 		t.Fatalf("exit %d, want 1", code)
 	}
@@ -629,7 +654,7 @@ func TestRunUnknownGoResultKeyStillWritesReport(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	code := run([]string{"-python", p.Python, "-go", p.Go, "-surface", p.Surface,
 		"-golden", p.Golden, "-go-results", p.GoResults, "-calls", p.Calls, "-out", filepath.Join(dir, "report.md"),
-		"-cases", "", "-stage", ""}, &stdout, &stderr)
+		"-cases", "", "-stage", "", "-contract", ""}, &stdout, &stderr)
 	if code != 1 {
 		t.Fatalf("exit %d, want 1; stderr: %s", code, stderr.String())
 	}
@@ -668,7 +693,7 @@ func TestRunMissingInputs(t *testing.T) {
 		stdout.Reset()
 		code := run([]string{"-python", p.Python, "-go", p.Go, "-surface", tc.surface,
 			"-golden", p.Golden, "-go-results", filepath.Join(dir, "nope.json"), "-calls", filepath.Join(dir, "nope.json"), "-out", "",
-			"-cases", "", "-stage", ""}, &stdout, &stderr)
+			"-cases", "", "-stage", "", "-contract", ""}, &stdout, &stderr)
 		if code != tc.code {
 			t.Fatalf("%s: exit %d with absent go-results, want %d:\n%s", tc.surface, code, tc.code, stdout.String())
 		}

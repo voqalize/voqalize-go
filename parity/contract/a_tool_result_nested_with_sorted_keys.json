@@ -1,0 +1,54 @@
+{
+  "name": "a_tool_result_nested_with_sorted_keys",
+  "about": "The same nested result with every object's keys sorted: the order residue set apart from the values.",
+  "clause": "2",
+  "brain": {
+    "show_returns": {
+      "a": true,
+      "b": [
+        1,
+        2.0,
+        {
+          "a": null,
+          "z": "नमस्ते"
+        }
+      ],
+      "e": "  😀 \"q\" </x> & \\"
+    }
+  },
+  "hops": [
+    [
+      {
+        "say": [
+          "Opening."
+        ]
+      },
+      {
+        "call": "show",
+        "args": {
+          "name": "glucose"
+        }
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

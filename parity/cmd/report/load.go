@@ -14,6 +14,7 @@ import (
 
 	"github.com/voqalize/voqalize-go/parity/internal/calltrace"
 	"github.com/voqalize/voqalize-go/parity/internal/cases"
+	"github.com/voqalize/voqalize-go/parity/internal/contract"
 	"github.com/voqalize/voqalize-go/parity/internal/stagecases"
 )
 
@@ -219,6 +220,13 @@ type Inputs struct {
 	StagePins map[string]stagecases.Result
 	// Calls is parity/calls/results.json (layer 4); nil when absent.
 	Calls *calltrace.Results
+	// Contract are parity/contract/*.json (layer 5); nil when not read.
+	Contract []contract.Script
+	// ContractPython and ContractGo are the runners' results; nil when absent.
+	ContractPython, ContractGo *contract.Results
+	// ContractPins are the pinned Go runs of go_differs engines, by
+	// "<script>.<engine>".
+	ContractPins map[string]contract.Run
 }
 
 // Paths names the input files.
@@ -230,6 +238,9 @@ type Paths struct {
 	// Layer 3s: the Stage case directory ("" = do not read layer 3s) and the
 	// two results files.
 	Stage, StagePython, StageGo string
+	// Layer 5: the contract script directory ("" = do not read layer 5) and
+	// the two results files.
+	Contract, ContractPython, ContractGo string
 }
 
 func loadInputs(p Paths) (*Inputs, error) {
@@ -275,6 +286,20 @@ func loadInputs(p Paths) (*Inputs, error) {
 			return nil, err
 		}
 		if in.StagePins, err = stagecases.LoadPins(filepath.Join(p.Stage, stagecases.PinDir)); err != nil {
+			return nil, err
+		}
+	}
+	if p.Contract != "" {
+		if in.Contract, err = contract.Load(p.Contract); err != nil {
+			return nil, err
+		}
+		if in.ContractPython, err = contract.LoadResults(p.ContractPython); err != nil {
+			return nil, err
+		}
+		if in.ContractGo, err = contract.LoadResults(p.ContractGo); err != nil {
+			return nil, err
+		}
+		if in.ContractPins, err = contract.LoadPins(filepath.Join(p.Contract, contract.PinDir)); err != nil {
 			return nil, err
 		}
 	}

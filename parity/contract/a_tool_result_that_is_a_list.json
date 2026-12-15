@@ -1,0 +1,49 @@
+{
+  "name": "a_tool_result_that_is_a_list",
+  "about": "A tool returning a bare list: the result is the list.",
+  "clause": "2",
+  "brain": {
+    "show_returns": [
+      null,
+      "",
+      0,
+      -0.5,
+      []
+    ]
+  },
+  "hops": [
+    [
+      {
+        "say": [
+          "Opening."
+        ]
+      },
+      {
+        "call": "show",
+        "args": {
+          "name": "glucose"
+        }
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}

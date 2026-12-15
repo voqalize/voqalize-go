@@ -5,7 +5,8 @@
 // reports golden wire-frame results (layer 2), the shared frame-behavior
 // cases (layer 3, parity/cases and its results), the shared Stage cases
 // (layer 3s, parity/stage/cases and its results) and the conformance-call
-// cross-check from parity/calls/results.json (layer 4), prints a table to stdout,
+// cross-check from parity/calls/results.json (layer 4) and the adapter
+// contract scripts (layer 5, parity/contract and its results), prints a table to stdout,
 // writes parity/report.md and exits 1 on any error. Formats are in
 // parity/CONTRACT.md.
 //
@@ -42,6 +43,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	stageDir := fs.String("stage", "parity/stage/cases", "layer 3s Stage case files (\"\" = do not read layer 3s)")
 	stagePy := fs.String("stage-python", "parity/stage/results/python.json", "layer 3s Python results (optional: absent = not run)")
 	stageGo := fs.String("stage-go", "parity/stage/results/go.json", "layer 3s Go results (optional: absent = not run)")
+	contractDir := fs.String("contract", "parity/contract", "layer 5 contract scripts (\"\" = do not read layer 5)")
+	contractPy := fs.String("contract-python", "parity/contract/results/python.json", "layer 5 Python results (optional: absent = not run)")
+	contractGo := fs.String("contract-go", "parity/contract/results/go.json", "layer 5 Go results (optional: absent = not run)")
 	calls := fs.String("calls", "parity/calls/results.json", "layer 4 results from make parity-calls (optional: absent = not run; \"\" = do not read)")
 	out := fs.String("out", "parity/report.md", "markdown report to write (\"\" = do not write)")
 	if err := fs.Parse(args); err != nil {
@@ -71,6 +75,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		Golden: at(*golden), GoResults: at(*goResults), Calls: at(*calls),
 		Cases: at(*casesDir), CasesPython: at(*casesPy), CasesGo: at(*casesGo),
 		Stage: at(*stageDir), StagePython: at(*stagePy), StageGo: at(*stageGo),
+		Contract: at(*contractDir), ContractPython: at(*contractPy), ContractGo: at(*contractGo),
 	})
 	if err != nil {
 		fmt.Fprintf(stderr, "report: %v\n", err)
