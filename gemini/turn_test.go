@@ -31,6 +31,7 @@ package gemini
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"reflect"
 	"slices"
@@ -436,6 +437,26 @@ func TestWholeNumbersGoBackToIntegers(t *testing.T) {
 	}), any(map[string]any{
 		"a": int64(3), "b": 3.5, "c": []any{int64(1), map[string]any{"d": int64(2)}}, "e": "4",
 	}))
+}
+
+// The conversion is Run's, not only wholeNumbers's: the error text the model
+// reads shows a whole-number float as an int, as google-genai converts the
+// call's arguments before it invokes (and quotes) them.
+func TestTheModelReadsWholeNumberArgumentsAsInts(t *testing.T) {
+	b := New(nil, Options{Model: "m"})
+	var got string
+	hand := voice.Tool{Name: "raw", Fn: func(_ context.Context, _ *voqalize.Session, a json.RawMessage) (any, error) {
+		got = string(a)
+		return nil, errors.New("kaboom")
+	}}
+	part := b.p.Run(context.Background(), nil, &hand, &genai.FunctionCall{Name: "raw", Args: map[string]any{
+		"n": 3.0, "f": 2.5, "l": []any{1.0, map[string]any{"m": 4.0}},
+	}}).(*genai.Part)
+	eq(t, "arguments", got, `{"f":2.5,"l":[1,{"m":4}],"n":3}`)
+	eq(t, "response", part.FunctionResponse.Response, map[string]any{
+		"error": "Failed to invoke function raw with converted arguments {'f': 2.5, 'l': [1, {'m': 4}], 'n': 3} " +
+			"from model returned function call argument {'f': 2.5, 'l': [1, {'m': 4}], 'n': 3} because of error kaboom",
+	})
 }
 
 func TestToolsAreNotSharedBetweenBrains(t *testing.T) {
