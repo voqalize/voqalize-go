@@ -79,4 +79,21 @@
 //     model stream step or a tool: what interleaves at Python's await points
 //     (a finalize, an AppendNote from OnRTVI or from inside a tool) interleaves
 //     at the same points here.
+//
+// Accepted differences from Python, each read and kept:
+//
+//   - Turns that run side by side (a new message while the last turn still
+//     speaks) interleave their frames and steps in an order that varies run
+//     to run; Python's event loop fixes one order. Each turn's own frames and
+//     steps keep their order (accepted since phase 2).
+//   - A barge-in cancels the turn's ctx; a tool that ignores ctx runs to its
+//     end (Python cancels the coroutine at its next await). Its call still
+//     leaves the context, as Python's does.
+//   - An integer argument beyond int64 is refused as a bad argument; Python's
+//     int has no bound.
+//   - A tool result that is a map reaches the model with its keys sorted
+//     (Go maps have no order); a struct keeps its field order.
+//   - The slow-tool warning names the layer (GeminiBrain.<tool>,
+//     OpenAIBrain.<tool>, VoiceCore.<tool> for a layer of your own), not
+//     your brain's type as Python's type(self).__name__ does.
 package voice

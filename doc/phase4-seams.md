@@ -335,3 +335,43 @@ embedding; `NewTool[A, R]` panicking on a bad A (as `regexp.MustCompile`, the
 MCP Go SDK's `AddTool`); `Tool.Args`/`Tool.Result`; the `args` parameter name
 on Gemini; `MaxToolHops` negative = Python's 0; `RequestOptions` for
 Python's `options`; FIFO finalize matching.
+
+## 7. Differences from Python
+
+Accepted differences, each read and kept; they are what a release note lists
+for phase 4. The package docs (`voice`, `gemini`, `openai`) say the same.
+
+The voice core (both layers):
+
+- Turns that run side by side (a new message while the last turn still
+  speaks) interleave their frames and TurnSteps in an order that varies run to
+  run; Python's event loop fixes one. Each turn's own frames and steps keep
+  their order. Accepted since phase 2.
+- A barge-in cancels the turn's ctx, so it cannot stop a tool that ignores ctx:
+  the tool runs to its end (Python cancels the coroutine at its next await).
+  The call still leaves the context, as in Python.
+- An integer tool argument beyond int64 is refused as a bad argument; Python's
+  int has no bound.
+- A tool result that is a map reaches the model with its keys sorted (Go maps
+  have no order); a struct keeps its field order.
+- The slow-tool warning names the layer (`GeminiBrain.<tool>`,
+  `OpenAIBrain.<tool>`, `VoiceCore.<tool>` for another layer), not the brain's
+  own type as Python's `type(self).__name__` does.
+
+Gemini:
+
+- Call arguments are decoded through genai's `map[string]any`: keys sorted
+  (also in the error text the model reads) where Python keeps the model's
+  order, `1.0` and `1` read the same, and integers beyond 2^53 come back rounded.
+- A tool called without its `args` argument answers `show() missing 1 required
+  positional argument: 'args'`; Python's says `Concierge.show()`.
+- A zero usage count reads as not reported: genai's Go types cannot tell a 0
+  from an absent count. A zero prompt or output count is left off the step; a
+  zero cached or thinking count is a zero once the prompt count was reported.
+
+Fixed to match Python in the phase-4 fix pass: a call that arrives after a
+finalize took its unit out of the context (nothing of it heard, the model still
+streaming) runs, files no result, reports no tool step, makes no follow-up
+request and ends the turn with an error; an OpenAI argument string starting
+with U+FEFF answers json.loads's `Unexpected UTF-8 BOM (decode using
+utf-8-sig): line 1 column 1 (char 0)`.

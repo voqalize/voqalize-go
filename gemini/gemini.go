@@ -39,6 +39,25 @@
 // and is the same on every model: package voqalize/voice. This package is
 // only Gemini's half: the request, the stream, and the context in Gemini's
 // own *genai.Content.
+//
+// # Go and Python
+//
+// Python's voqalize.sdk.gemini is the reference; the voice core's differences
+// (package voqalize/voice) hold here too. Gemini's own, each read and kept:
+//
+//   - A call's arguments arrive decoded through genai's map[string]any, not
+//     google-genai's dict: keys are sorted where Python keeps the model's
+//     order (in the error text the model reads, too), 1.0 and 1 read the
+//     same, and an integer beyond 2^53 comes back rounded.
+//   - A tool called without its args argument answers "show() missing 1
+//     required positional argument: 'args'"; Python's names the method,
+//     "Concierge.show()".
+//   - A usage count of zero reads as not reported: genai's Go types cannot
+//     tell a 0 the API sent from one it left out. A zero prompt or output
+//     count is left off the step; a zero cached or thinking count is a zero
+//     once the prompt count was reported, an unknown before.
+//   - A tool result that is a map reaches the model with its keys sorted.
+//   - The slow-tool warning says GeminiBrain.<tool>, not your brain's type.
 package gemini
 
 import (
