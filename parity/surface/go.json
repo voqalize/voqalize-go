@@ -3726,7 +3726,7 @@
       "id": "voqalize/stage.RenderGo",
       "kind": "function",
       "parent": "voqalize/stage",
-      "signature": "func(spec *StageSpec, pkg string, source string, command string) string"
+      "signature": "func(spec *StageSpec, pkg string, source string, command string) (string, error)"
     },
     {
       "id": "voqalize/stage.RenderJSON",
