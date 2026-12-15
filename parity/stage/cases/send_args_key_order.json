@@ -1,0 +1,61 @@
+{
+  "name": "send_args_key_order",
+  "about": "A tool move's arguments travel in the tool's own order, not sorted (seams open question 9).",
+  "topics": [
+    "move_classes"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "page",
+      "class": "navigate",
+      "args": [
+        "path"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "send": {
+        "move": "shop.filter",
+        "args": {
+          "value": "L",
+          "facet": "size"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"shop.filter\", \"args\": {\"value\": \"L\", \"facet\": \"size\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move shop.filter {'value': 'L', 'facet': 'size'} (now)"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "name": "all_topics",
+  "about": "Covers every topic.",
+  "topics": [
+    "cue_streaming",
+    "unknown_verb",
+    "drops",
+    "resolve",
+    "backstop",
+    "move_classes",
+    "policy",
+    "refusals",
+    "result_timeouts",
+    "late",
+    "progress",
+    "abandon",
+    "holding",
+    "watch",
+    "landing",
+    "unkept",
+    "labels",
+    "mirror",
+    "notes",
+    "react",
+    "hello",
+    "dispatch_error"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "x"
+        }
+      },
+      "expect": {
+        "events": [
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1"
+        ]
+      }
+    }
+  ]
+}

@@ -8,7 +8,9 @@ against:
 |---|---|---|
 | `surface.py` | `parity/surface/python.json` | every public module, class, member, function, constant, enum value, CLI command and flag, found by runtime introspection |
 | `golden.py` | `parity/golden/frames.json` | one case per wire frame shape: constructor fields as JSON and the hex bytes `WireSerializer` writes; every case must round-trip through the SDK's own deserializer or the script fails |
+| `stage_gen.py` | `parity/stage/expected/` | the gen fixture set (gate 4 of phase 3): Python's own `voqalize stage gen`, `stage check`, `types --scene` and `stage schema` on every spec of `parity/stage/specs/`, plus each spec's `model_dump` tree and canonical text; `stage/gen_test.go` and `cmd/voqalize/stage_test.go` compare Go byte for byte (`make parity-stage-gen`) |
 | `cases_runner.py` | `parity/cases/results/python.json` (`--write`) | layer 3: runs every `parity/cases/*.json` through `run_session` with the scripted brain (`parity/brains/python/scripted.py`) on a virtual clock; `--record` fills a case's `expect` from what Python did (review the diff). Also a pytest module. See CONTRACT.md, "Layer 3" |
+| `stage_runner.py` | `parity/stage/results/python.json` (`--write`) | layer 3s: runs every `parity/stage/cases/*.json` through the Stage director (`voqalize.sdk.stage.Stage`) on a fake clock, recording speech, dispatches, callbacks, returns and log lines; `--record` fills a case's `expect` from what Python did (review the diff). See CONTRACT.md, "Layer 3s" |
 
 Both are deterministic and hermetic: they delete every `VOQAL*` environment
 variable before importing the SDK, so the same SDK gives byte-identical files

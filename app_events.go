@@ -41,9 +41,10 @@ import (
 // which). Values are read as pydantic reads them by default, so "2" and 2.0
 // fill an int field and 2.5 does not: [AppEvents.Parse] lists the rules.
 // Every field is required unless its json tag says omitempty or omitzero,
-// which makes it
-// optional (Python's field with a default); a pointer field without either is
-// required and may be null (Python's "X | None" with no default).
+// which makes it optional (Python's field with a default); a pointer field
+// without either is required and may be null (Python's "X | None" with no
+// default). A time.Duration (or *time.Duration) field tagged unit:"ms"
+// travels as a whole number of milliseconds (Python's int field of ms).
 type AppEvent any
 
 // appEventNamer is an app event that pins its wire name.
@@ -265,6 +266,10 @@ var clientMessageWarned atomic.Bool
 //     too); and, in any case but with no surrounding whitespace, the strings
 //     "0", "off", "f", "false", "n", "no" and "1", "on", "t", "true", "y",
 //     "yes".
+//   - a time.Duration field tagged unit:"ms" takes what an int field takes,
+//     as milliseconds (a count a Duration cannot hold is refused).
+//   - a wire.JSON (any type registered as raw JSON) takes any value, kept as
+//     the text Python's json.dumps writes for it (NaN and infinities too).
 //   - null fills a pointer field with nil and refuses any other field.
 //   - slices take an array (each item read by these rules); a []byte takes
 //     only a string (its UTF-8 bytes, as Python's bytes field reads a str; an

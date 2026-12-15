@@ -1,0 +1,52 @@
+{
+  "name": "cue_max_args",
+  "about": "A cue carries at most 4 arguments: a 4-argument cue is sent; one written with 5 is not a cue at all (its braces are not spoken, nothing is dropped or sent).",
+  "topics": [
+    "cue_streaming",
+    "drops"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "turn": [
+        [
+          "{show:a|b|c|d} Four here. {show:a|b|c|d|e} Five here."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"{show:a|b|c|d} Four here. {show:a|b|c|d|e} Five here.\"",
+          "dispatch stage_cue {\"call_ref\": \"c1\", \"move\": \"core.show\", \"verb\": \"show\", \"args\": [\"a\", \"b\", \"c\", \"d\"], \"at\": \"Four here. Five\", \"before\": 0, \"unit\": 0}",
+          "speak chunk \" Four here. Five here.\"",
+          "in end",
+          "speak end"
+        ],
+        "log": [
+          "INFO stage: c1 cue {show: a | b | c | d} as core.show ['a', 'b', 'c', 'd'] at 'Four here. Five' before 0 in 'Four here.'"
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    }
+  ]
+}

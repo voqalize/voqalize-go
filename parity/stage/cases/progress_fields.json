@@ -1,0 +1,207 @@
+{
+  "name": "progress_fields",
+  "about": "Progress with ms as float, string, negative, missing, and a phase of the wrong case.",
+  "topics": [
+    "progress"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ],
+      "objects": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "go",
+      "class": "navigate",
+      "args": [
+        "path"
+      ],
+      "claims": [
+        "taking you there"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ],
+      "objects": [
+        "beds"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ],
+      "claims": [
+        "adding it to your cart"
+      ]
+    },
+    {
+      "id": "form.fill",
+      "verb": "fill",
+      "class": "reversible",
+      "args": [
+        "field",
+        "value"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "send": {
+        "move": "core.page",
+        "args": {
+          "path": "/"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.page\", \"args\": {\"path\": \"/\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.page {'path': '/'} (now)"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_progress",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.page",
+          "phase": "loading",
+          "ms": 1.0
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_progress",
+          "on_progress {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"loading\", \"ms\": 1}",
+          "return {\"progress\": {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"loading\", \"ms\": 1}}"
+        ],
+        "log": [
+          "INFO stage: c1 core.page loading at 1 ms on the page"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_progress",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.page",
+          "phase": "loading",
+          "ms": "2"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_progress",
+          "on_progress {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"loading\", \"ms\": 2}",
+          "return {\"progress\": {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"loading\", \"ms\": 2}}"
+        ],
+        "log": [
+          "INFO stage: c1 core.page loading at 2 ms on the page"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_progress",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.page",
+          "phase": "acting",
+          "ms": -3
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_progress",
+          "on_progress {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"acting\", \"ms\": -3}",
+          "return {\"progress\": {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"acting\", \"ms\": -3}}"
+        ],
+        "log": [
+          "INFO stage: c1 core.page acting at -3 ms on the page"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_progress",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.page",
+          "phase": "Loading"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed none"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_progress",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.page",
+          "phase": "ringing"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_progress",
+          "on_progress {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"ringing\", \"ms\": 0}",
+          "return {\"progress\": {\"call_ref\": \"c1\", \"move\": \"core.page\", \"phase\": \"ringing\", \"ms\": 0}}"
+        ],
+        "log": [
+          "INFO stage: c1 core.page ringing at 0 ms on the page"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_progress",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.page",
+          "phase": "acting",
+          "ms": 2.5
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed none"
+        ]
+      }
+    },
+    {
+      "running": true,
+      "expect": {
+        "events": [
+          "return [{\"move\": \"core.page\", \"call_ref\": \"c1\", \"phase\": \"ringing\", \"elapsed_ms\": 0, \"shown\": false}]"
+        ]
+      }
+    }
+  ]
+}

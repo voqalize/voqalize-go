@@ -1,0 +1,145 @@
+{
+  "name": "reenter_dispatch_expire_queue",
+  "about": "Expire sends a queued move whose dispatch answers the expired move late and abandons nothing else.",
+  "topics": [
+    "result_timeouts",
+    "late",
+    "policy"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ],
+      "objects": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "go",
+      "class": "navigate",
+      "args": [
+        "path"
+      ],
+      "claims": [
+        "taking you there"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ],
+      "objects": [
+        "beds"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ],
+      "claims": [
+        "adding it to your cart"
+      ]
+    },
+    {
+      "id": "form.fill",
+      "verb": "fill",
+      "class": "reversible",
+      "args": [
+        "field",
+        "value"
+      ]
+    }
+  ],
+  "options": {
+    "reenter": {
+      "dispatch": [
+        null,
+        {
+          "page": {
+            "event": "stage_result",
+            "payload": {
+              "call_ref": "c1",
+              "move": "core.page",
+              "outcome": "applied"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {
+        "move": "core.page",
+        "args": {
+          "path": "/a"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.page\", \"args\": {\"path\": \"/a\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.page {'path': '/a'} (now)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "shop.filter",
+        "args": {
+          "facet": "a",
+          "value": "1"
+        }
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ],
+        "log": [
+          "INFO stage: shop.filter queued behind core.page (c1)"
+        ]
+      }
+    },
+    {
+      "advance_ms": 25000,
+      "expect": {}
+    },
+    {
+      "expire": true,
+      "expect": {
+        "events": [
+          "return [{\"call_ref\": \"c1\", \"move\": \"core.page\", \"outcome\": \"unknown\", \"detail\": \"the page did not answer in time (so shop.filter, asked for while it ran, was not sent)\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}]"
+        ],
+        "log": [
+          "WARNING stage: c1 core.page never answered (last phase none); unknown",
+          "INFO stage: core.page did not land; the queued shop.filter is dropped"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    }
+  ]
+}

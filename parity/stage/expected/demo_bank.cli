@@ -1,0 +1,12 @@
+$ voqalize stage gen parity/stage/specs/demo_bank.json --ts parity/stage/expected/demo_bank.ts --json parity/stage/expected/demo_bank.json --prompt parity/stage/expected/demo_bank.prompt
+[exit 0]
+15 moves → parity/stage/expected/demo_bank.ts
+15 moves → parity/stage/expected/demo_bank.json
+1 cue line → parity/stage/expected/demo_bank.prompt
+$ voqalize stage check parity/stage/specs/demo_bank.json
+[exit 0]
+$ voqalize stage check --strict parity/stage/specs/demo_bank.json
+[exit 0]
+$ voqalize types --scene parity/stage/specs/demo_bank.json -o /dev/null
+[exit 0]
+15 moves → /dev/null

@@ -1,0 +1,92 @@
+{
+  "name": "watch_poll_zero",
+  "about": "Watch with a poll of zero and with a negative poll.",
+  "topics": [
+    "watch"
+  ],
+  "go_differs": "Accepted difference: Poll 0 means the 250 ms default in Go; Python's 0 is a busy loop",
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ],
+      "objects": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "go",
+      "class": "navigate",
+      "args": [
+        "path"
+      ],
+      "claims": [
+        "taking you there"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ],
+      "objects": [
+        "beds"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ],
+      "claims": [
+        "adding it to your cart"
+      ]
+    },
+    {
+      "id": "form.fill",
+      "verb": "fill",
+      "class": "reversible",
+      "args": [
+        "field",
+        "value"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "watch": {
+        "sleeps": 2,
+        "poll_ms": 0
+      },
+      "expect": {
+        "events": [
+          "sleep 0",
+          "sleep 0"
+        ]
+      }
+    },
+    {
+      "watch": {
+        "sleeps": 1,
+        "poll_ms": -125
+      },
+      "expect": {
+        "events": [
+          "sleep -125"
+        ]
+      }
+    }
+  ]
+}

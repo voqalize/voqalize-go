@@ -1,0 +1,69 @@
+{
+  "name": "send_arg_values",
+  "about": "Tool move argument values of every kind travel as written: int, float, bool, null, a list of strings.",
+  "topics": [
+    "move_classes"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "page",
+      "class": "navigate",
+      "args": [
+        "path"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "send": {
+        "move": "cart.add",
+        "args": {
+          "a": 1,
+          "b": 2.5,
+          "c": true,
+          "d": null,
+          "e": [
+            "x",
+            "y"
+          ],
+          "f": 3.0,
+          "g": "ü"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"cart.add\", \"args\": {\"a\": 1, \"b\": 2.5, \"c\": true, \"d\": null, \"e\": [\"x\", \"y\"], \"f\": 3.0, \"g\": \"\\u00fc\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move cart.add {'a': 1, 'b': 2.5, 'c': True, 'd': None, 'e': ['x', 'y'], 'f': 3.0, 'g': 'ü'} (now)"
+        ]
+      }
+    }
+  ]
+}

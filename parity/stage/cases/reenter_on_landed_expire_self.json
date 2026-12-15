@@ -1,0 +1,152 @@
+{
+  "name": "reenter_on_landed_expire_self",
+  "about": "on_landed for an applied result abandons that same move: Python's director then fails to retire it.",
+  "topics": [
+    "landing",
+    "abandon"
+  ],
+  "go_differs": "Accepted difference: a result settled while OnLanded ran comes back late; Python crashes with KeyError",
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ],
+      "objects": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "go",
+      "class": "navigate",
+      "args": [
+        "path"
+      ],
+      "claims": [
+        "taking you there"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ],
+      "objects": [
+        "beds"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ],
+      "claims": [
+        "adding it to your cart"
+      ]
+    },
+    {
+      "id": "form.fill",
+      "verb": "fill",
+      "class": "reversible",
+      "args": [
+        "field",
+        "value"
+      ]
+    }
+  ],
+  "options": {
+    "on_landed": {
+      "core.show": "Look."
+    },
+    "reenter": {
+      "on_landed": [
+        {
+          "abandon": {
+            "call_ref": "c1"
+          }
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "a"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.show\", \"args\": {\"target\": \"a\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.show {'target': 'a'} (now)"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.show",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "on_landed {\"move\": \"core.show\", \"call_ref\": \"c1\", \"elapsed_ms\": 0, \"result\": {\"call_ref\": \"c1\", \"move\": \"core.show\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}, \"event\": null, \"args\": {\"target\": \"a\"}, \"cue_args\": []} -> \"Look.\"",
+          "nested abandon",
+          "nested return {\"call_ref\": \"c1\", \"move\": \"core.show\", \"outcome\": \"unknown\", \"detail\": \"the app stopped waiting for it\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}",
+          "raised KeyError \"'c1'\""
+        ],
+        "log": [
+          "INFO stage: c1 core.show -> applied [0 ms acting; sent to answered 0 ms]",
+          "WARNING stage: c1 core.show abandoned (last phase none); unknown",
+          "INFO stage: c1 core.show landing line 'Look.'"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": true, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.show",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return {\"result\": {\"call_ref\": \"c1\", \"move\": \"core.show\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": true}}"
+        ],
+        "log": [
+          "INFO stage: c1 core.show -> applied (late) [0 ms acting]"
+        ]
+      }
+    }
+  ]
+}

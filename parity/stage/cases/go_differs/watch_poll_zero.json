@@ -1,0 +1,16 @@
+{
+  "name": "watch_poll_zero",
+  "steps": [
+    {
+      "events": [
+        "sleep 250",
+        "sleep 250"
+      ]
+    },
+    {
+      "events": [
+        "sleep -125"
+      ]
+    }
+  ]
+}

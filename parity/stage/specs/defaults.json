@@ -1,0 +1,17 @@
+{
+  "$schema": null,
+  "stage": 1,
+  "id": "defaults",
+  "languages": [],
+  "kits": [],
+  "moves": [
+    {"id": "a.show", "verb": "show", "class": "look", "say": "{show: X}",
+     "args": [{"name": "x", "type": "string", "items": null, "enum": null, "optional": false, "default": null, "doc": ""}],
+     "claims": [], "objects": [], "doc": "", "notes": []},
+    {"id": "a.go", "verb": null, "class": "navigate", "claims": ["going"]},
+    {"id": "b.go", "class": "navigate", "objects": ["page"], "args": [{"name": "n", "type": "integer", "default": 1.0}, {"name": "m", "type": "number", "default": 1}, {"name": "on", "type": "boolean", "default": 1}]}
+  ],
+  "slices": [{"id": "s", "window": 20, "doc": "", "fields": [{"name": "f", "type": "string", "fields": null, "optional": false, "private": false, "doc": ""}, {"name": "g", "type": "array", "items": {"type": "string"}, "enum": null}]}],
+  "events": [{"id": "s.x", "slice": "s", "op": "merge", "note": "", "react": "note", "ask": "", "doc": ""}],
+  "plugins": [{"name": "p", "major": 1, "side": "page", "class": "look", "args": [], "output": [], "egress": [], "deadline_ms": 10, "pii": false, "doc": ""}]
+}

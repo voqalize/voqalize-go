@@ -1,0 +1,12 @@
+$ voqalize stage gen parity/stage/specs/defaults.json --ts parity/stage/expected/defaults.ts --json parity/stage/expected/defaults.json --prompt parity/stage/expected/defaults.prompt
+[exit 0]
+3 moves → parity/stage/expected/defaults.ts
+3 moves → parity/stage/expected/defaults.json
+1 cue line → parity/stage/expected/defaults.prompt
+$ voqalize stage check parity/stage/specs/defaults.json
+[exit 0]
+$ voqalize stage check --strict parity/stage/specs/defaults.json
+[exit 0]
+$ voqalize types --scene parity/stage/specs/defaults.json -o /dev/null
+[exit 0]
+3 moves → /dev/null

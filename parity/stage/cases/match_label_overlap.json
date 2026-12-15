@@ -1,0 +1,90 @@
+{
+  "name": "match_label_overlap",
+  "about": "MatchLabel: the same words, then the one option the words begin, then the best word overlap when it is at least 0.6 (exactly 0.6 names it) and unshared.",
+  "topics": [
+    "labels"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "note": "3 of 5 words each: Dice 0.6 exactly",
+      "match_label": {
+        "want": "a b c d e",
+        "options": [
+          "a b c x y"
+        ]
+      },
+      "expect": {
+        "events": [
+          "return \"a b c x y\""
+        ]
+      }
+    },
+    {
+      "note": "2 of 4 words each: Dice 0.5",
+      "match_label": {
+        "want": "a b c d",
+        "options": [
+          "a b x y"
+        ]
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ]
+      }
+    },
+    {
+      "note": "two options at the same best overlap",
+      "match_label": {
+        "want": "a b c d e",
+        "options": [
+          "a b c x y",
+          "c d e z w"
+        ]
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ]
+      }
+    },
+    {
+      "match_label": {
+        "want": "el chalten",
+        "options": [
+          "EL CHALTÉN",
+          "El Calafate"
+        ]
+      },
+      "expect": {
+        "events": [
+          "return \"EL CHALT\\u00c9N\""
+        ]
+      }
+    },
+    {
+      "match_label": {
+        "want": "king",
+        "options": [
+          "King room",
+          "Queen room"
+        ]
+      },
+      "expect": {
+        "events": [
+          "return \"King room\""
+        ]
+      }
+    }
+  ]
+}

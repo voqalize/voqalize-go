@@ -1,0 +1,269 @@
+{
+  "name": "hello_versions",
+  "about": "Hellos with a newer, older, zero and negative contract, unicode runtime and url, and fields of the wrong type; the last good hello is kept.",
+  "topics": [
+    "hello"
+  ],
+  "go_differs": "Accepted difference: a hello contract beyond int64 is refused by Go (documented); Python takes any integer",
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ],
+      "objects": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "go",
+      "class": "navigate",
+      "args": [
+        "path"
+      ],
+      "claims": [
+        "taking you there"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ],
+      "objects": [
+        "beds"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ],
+      "claims": [
+        "adding it to your cart"
+      ]
+    },
+    {
+      "id": "form.fill",
+      "verb": "fill",
+      "class": "reversible",
+      "args": [
+        "field",
+        "value"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "page": {
+        "event": "stage_hello",
+        "payload": {
+          "runtime": "Ünï 1.0 😀",
+          "contract": 2,
+          "url": "https://ü.test/ä?q=1"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_hello",
+          "return null"
+        ],
+        "log": [
+          "WARNING stage: the page runs contract 2 (Ünï 1.0 😀), this brain 1"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": false, \"hello\": {\"runtime\": \"\\u00dcn\\u00ef 1.0 \\ud83d\\ude00\", \"contract\": 2, \"url\": \"https://\\u00fc.test/\\u00e4?q=1\", \"title\": \"\"}, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_hello",
+        "payload": {
+          "runtime": "r",
+          "contract": 0
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_hello",
+          "return null"
+        ],
+        "log": [
+          "WARNING stage: the page runs contract 0 (r), this brain 1"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_hello",
+        "payload": {
+          "runtime": "r",
+          "contract": -1,
+          "title": "Ti"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_hello",
+          "return null"
+        ],
+        "log": [
+          "WARNING stage: the page runs contract -1 (r), this brain 1"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_hello",
+        "payload": {
+          "runtime": "r",
+          "contract": "1"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_hello",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: hello from r at "
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_hello",
+        "payload": {
+          "runtime": "r",
+          "contract": 1.0
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_hello",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: hello from r at "
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_hello",
+        "payload": {
+          "runtime": "r",
+          "contract": 1.5
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed none"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_hello",
+        "payload": {
+          "runtime": "r",
+          "contract": true
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_hello",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: hello from r at "
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_hello",
+        "payload": {
+          "runtime": 5,
+          "contract": 1
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed none"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_hello",
+        "payload": {
+          "runtime": "r",
+          "contract": 1,
+          "url": null
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed none"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_hello",
+        "payload": {
+          "runtime": "r",
+          "contract": 99999999999999999999
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_hello",
+          "return null"
+        ],
+        "log": [
+          "WARNING stage: the page runs contract 99999999999999999999 (r), this brain 1"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_hello",
+        "payload": {
+          "contract": 1
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed none"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": false, \"hello\": {\"runtime\": \"r\", \"contract\": 99999999999999999999, \"url\": \"\", \"title\": \"\"}, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    }
+  ]
+}

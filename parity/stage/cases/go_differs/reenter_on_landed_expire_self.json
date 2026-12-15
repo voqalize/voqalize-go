@@ -1,0 +1,43 @@
+{
+  "name": "reenter_on_landed_expire_self",
+  "steps": [
+    {
+      "events": [
+        "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.show\", \"args\": {\"target\": \"a\"}, \"when\": \"now\"}",
+        "return \"c1\""
+      ],
+      "log": [
+        "INFO stage: c1 move core.show {'target': 'a'} (now)"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_result",
+        "on_landed {\"move\": \"core.show\", \"call_ref\": \"c1\", \"elapsed_ms\": 0, \"result\": {\"call_ref\": \"c1\", \"move\": \"core.show\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}, \"event\": null, \"args\": {\"target\": \"a\"}, \"cue_args\": []} -> \"Look.\"",
+        "nested abandon",
+        "nested return {\"call_ref\": \"c1\", \"move\": \"core.show\", \"outcome\": \"unknown\", \"detail\": \"the app stopped waiting for it\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}",
+        "return {\"result\": {\"call_ref\": \"c1\", \"move\": \"core.show\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": true}}"
+      ],
+      "log": [
+        "INFO stage: c1 core.show -> applied [0 ms acting; sent to answered 0 ms]",
+        "WARNING stage: c1 core.show abandoned (last phase none); unknown",
+        "INFO stage: c1 core.show landing line 'Look.'",
+        "INFO stage: c1 core.show -> applied (late) [0 ms acting]"
+      ]
+    },
+    {
+      "events": [
+        "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": true, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_result",
+        "return null"
+      ],
+      "log": [
+        "INFO stage: result for c1 (core.show) after it was answered; ignored"
+      ]
+    }
+  ]
+}

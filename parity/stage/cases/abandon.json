@@ -1,0 +1,175 @@
+{
+  "name": "abandon",
+  "about": "Abandon reports one move unknown now, settles the queue like expire, and its late result comes back once; abandoning what is not in flight is nothing.",
+  "topics": [
+    "abandon",
+    "late"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "page",
+      "class": "navigate",
+      "args": [
+        "path"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "send": {
+        "move": "core.page",
+        "args": {
+          "path": "/a"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.page\", \"args\": {\"path\": \"/a\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.page {'path': '/a'} (now)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "cart.add",
+        "args": {
+          "product": "p"
+        }
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ],
+        "log": [
+          "INFO stage: cart.add queued behind core.page (c1)"
+        ]
+      }
+    },
+    {
+      "abandon": {
+        "call_ref": "c1"
+      },
+      "expect": {
+        "events": [
+          "return {\"call_ref\": \"c1\", \"move\": \"core.page\", \"outcome\": \"unknown\", \"detail\": \"the app stopped waiting for it (so cart.add, asked for while it ran, was not sent)\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}"
+        ],
+        "log": [
+          "WARNING stage: c1 core.page abandoned (last phase none); unknown",
+          "INFO stage: core.page did not land; the queued cart.add is dropped"
+        ]
+      }
+    },
+    {
+      "abandon": {
+        "call_ref": "c1"
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ],
+        "log": [
+          "INFO stage: abandon c1: not in flight; nothing to do"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "x"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c2\", \"move\": \"core.show\", \"args\": {\"target\": \"x\"}, \"when\": \"now\"}",
+          "return \"c2\""
+        ],
+        "log": [
+          "INFO stage: c2 move core.show {'target': 'x'} (now)"
+        ]
+      }
+    },
+    {
+      "abandon": {
+        "call_ref": "c2",
+        "detail": "the runner timed out"
+      },
+      "expect": {
+        "events": [
+          "return {\"call_ref\": \"c2\", \"move\": \"core.show\", \"outcome\": \"unknown\", \"detail\": \"the runner timed out\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}"
+        ],
+        "log": [
+          "WARNING stage: c2 core.show abandoned (last phase none); unknown"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.page",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return {\"result\": {\"call_ref\": \"c1\", \"move\": \"core.page\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": true}}"
+        ],
+        "log": [
+          "INFO stage: c1 core.page -> applied (late) [0 ms acting]"
+        ]
+      }
+    },
+    {
+      "abandon": {
+        "call_ref": "c77"
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ],
+        "log": [
+          "INFO stage: abandon c77: not in flight; nothing to do"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    }
+  ]
+}

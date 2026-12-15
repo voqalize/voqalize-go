@@ -1,0 +1,3465 @@
+[
+ {
+  "text": "{\"$schema\": \"stage.schema.json\", \"stage\": 1, \"id\": \"shop\", \"languages\": [\"en\", \"es\"], \"moves\": [{\"id\": \"core.show\", \"verb\": \"show\", \"class\": \"look\", \"args\": [{\"name\": \"target\", \"doc\": \"A heading, as the page writes it: \\\"Rooms\\\".\"}], \"say\": \"{show: Heading} scrolls to it.\"}, {\"id\": \"shop.filter\", \"class\": \"reversible\", \"args\": [{\"name\": \"category_path\"}, {\"name\": \"color\", \"type\": \"array\", \"optional\": true}, {\"name\": \"sort\", \"enum\": [\"price_asc\", \"price_desc\"], \"optional\": true}, {\"name\": \"qty\", \"type\": \"integer\", \"default\": 1}], \"claims\": [\"filtering the * listing\"], \"objects\": [\"filter\", \"filtro\"], \"doc\": \"Filter a listing.\", \"notes\": [\"Dev call 1: why it is so.\"]}, {\"id\": \"shop.checkout\", \"class\": \"confirmed\"}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"languages\":[\"en\",\"es\"],\"moves\":[{\"args\":[{\"doc\":\"A heading, as the page writes it: \\\"Rooms\\\".\",\"name\":\"target\"}],\"class\":\"look\",\"id\":\"core.show\",\"say\":\"{show: Heading} scrolls to it.\",\"verb\":\"show\"},{\"args\":[{\"name\":\"category_path\"},{\"name\":\"color\",\"optional\":true,\"type\":\"array\"},{\"enum\":[\"price_asc\",\"price_desc\"],\"name\":\"sort\",\"optional\":true},{\"default\":1,\"name\":\"qty\",\"type\":\"integer\"}],\"claims\":[\"filtering the * listing\"],\"class\":\"reversible\",\"doc\":\"Filter a listing.\",\"id\":\"shop.filter\",\"notes\":[\"Dev call 1: why it is so.\"],\"objects\":[\"filter\",\"filtro\"]},{\"class\":\"confirmed\",\"id\":\"shop.checkout\"}],\"stage\":1}",
+   "sha256": "7a3e3e54c856fd9048a891584cf6585d195899daa7265088948bf0e6139c10ee"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\"}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"stage\":1}",
+   "sha256": "e1eab12e1fa0f5eab068b94fa9792821ad511aa5632a7eb544811d5038a674d9"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"$schema\": \"elsewhere.json\"}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"stage\":1}",
+   "sha256": "e1eab12e1fa0f5eab068b94fa9792821ad511aa5632a7eb544811d5038a674d9"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"$schema\": null}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"stage\":1}",
+   "sha256": "e1eab12e1fa0f5eab068b94fa9792821ad511aa5632a7eb544811d5038a674d9"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"$schema\": \"\"}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"stage\":1}",
+   "sha256": "e1eab12e1fa0f5eab068b94fa9792821ad511aa5632a7eb544811d5038a674d9"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"$schema\": 5}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "$schema"
+     ],
+     "type": "string_type",
+     "msg": "Input should be a valid string"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"schema_\": \"x\"}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"stage\":1}",
+   "sha256": "e1eab12e1fa0f5eab068b94fa9792821ad511aa5632a7eb544811d5038a674d9"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"schema_\": \"x\", \"$schema\": \"y\"}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "schema_"
+     ],
+     "type": "extra_forbidden",
+     "msg": "Extra inputs are not permitted"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": 1}]}",
+  "python": {
+   "canonical": "{\"events\":[{\"id\":\"listing.shown\",\"note\":\"{by} opened the listing {title}: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.filtered\",\"note\":\"{by} changed the listing's filters: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.sorted\",\"note\":\"{by} sorted the listing\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"cart.changed\",\"note\":\"{by} changed the cart: {count} items\",\"op\":\"set\",\"slice\":\"cart\"}],\"id\":\"shop\",\"kits\":[{\"id\":\"commerce\",\"major\":1}],\"moves\":[{\"args\":[{\"doc\":\"The filter as the listing names it: Tamaño, Color.\",\"name\":\"facet\"},{\"doc\":\"One option as the listing writes it, or several joined by commas.\",\"name\":\"value\",\"optional\":true},{\"doc\":\"The listing's path, when it is not the one in front; it is opened first.\",\"name\":\"path\",\"optional\":true}],\"claims\":[\"filtering by\",\"filtro por\",\"filtrando por\"],\"class\":\"reversible\",\"doc\":\"Apply one filter of the listing in front, one option or several of it, with the listing's own control.\",\"id\":\"commerce.filter\",\"objects\":[\"filter\",\"filtro\"],\"say\":\"{filter: Facet | Option} as you name a filter of the listing in front, one per sentence; {filter: Facet | Option, Option} for several options of one filter.\",\"verb\":\"filter\"},{\"args\":[{\"enum\":[\"price_asc\",\"price_desc\",\"relevance\",\"newest\"],\"name\":\"order\"},{\"doc\":\"The listing's path, when it is not the one in front; it is opened first.\",\"name\":\"path\",\"optional\":true}],\"claims\":[\"sorting by\",\"ordenando por\",\"ordeno por\"],\"class\":\"reversible\",\"doc\":\"Order the listing in front.\",\"id\":\"commerce.sort\",\"say\":\"{sort: price_asc} as you say how the listing is ordered: price_asc, price_desc, relevance or newest.\",\"verb\":\"sort\"},{\"args\":[{\"doc\":\"The words to type, in the store's language.\",\"name\":\"query\"},{\"doc\":\"Open the suggestion at this place, 0 for the first.\",\"name\":\"open_index\",\"optional\":true,\"type\":\"integer\"}],\"claims\":[\"searching for\",\"buscando\",\"busco\"],\"class\":\"reversible\",\"doc\":\"Type into the store's own search box at a human pace and let its suggestions open; open one when asked.\",\"id\":\"commerce.search\",\"objects\":[\"search\",\"busqueda\"]},{\"args\":[{\"doc\":\"A product card's place in the listing in front, 1 for the first, as the listing slice orders its items (a numeral, \\\"2\\\", is read as 2).\",\"name\":\"first\",\"type\":\"integer\"},{\"doc\":\"Another card's place.\",\"name\":\"second\",\"type\":\"integer\"},{\"doc\":\"A third card's place.\",\"name\":\"third\",\"optional\":true,\"type\":\"integer\"},{\"doc\":\"A fourth card's place.\",\"name\":\"fourth\",\"optional\":true,\"type\":\"integer\"}],\"claims\":[\"i'll compare\",\"let me compare\",\"i'm comparing\",\"comparo\",\"voy a comparar\",\"comparando\"],\"class\":\"look\",\"doc\":\"Ring the named cards of the listing in front side by side, each in its own ring, after scrolling the first into view; a page that can lay them out together may. Nothing on the page changes. Refuses a place the listing does not show, with the places it does.\",\"id\":\"commerce.compare\",\"objects\":[\"comparison\",\"comparación\"],\"say\":\"{compare: 1 | 3} as you set products of the listing side by side, by their place in it, two to four.\",\"verb\":\"compare\"},{\"args\":[{\"doc\":\"The item's path on the store.\",\"name\":\"path\"}],\"claims\":[\"opening the * product\",\"abro el * producto\"],\"class\":\"navigate\",\"doc\":\"Open an item's page.\",\"id\":\"commerce.open_item\",\"objects\":[\"product\",\"producto\"]},{\"args\":[{\"doc\":\"The product's option as its page names it: Talla, Tamaño, Peso, Color.\",\"name\":\"option\"},{\"doc\":\"One value of it as the page writes it: King, 1 kg.\",\"name\":\"value\"}],\"claims\":[\"choosing the * option\",\"choosing the * size\",\"selecting the * size\",\"picking the * size\",\"elijo la talla\",\"elijo el tamaño\",\"elijo la opción\",\"selecciono la talla\",\"selecciono el tamaño\"],\"class\":\"reversible\",\"doc\":\"Pick one value of an option of the product in front (size, weight, color) with the page's own control, so its price and stock follow. Never adds it to the cart. Refuses a value the page does not offer, with those it does.\",\"id\":\"commerce.variant\",\"objects\":[\"variant\",\"variante\"],\"say\":\"{variant: Option | Value} as you pick an option of the product in front, such as its size or weight.\",\"verb\":\"variant\"},{\"args\":[{\"doc\":\"The item's path; it is opened first when it is not in front.\",\"name\":\"path\"},{\"default\":1,\"name\":\"qty\",\"type\":\"integer\"}],\"claims\":[\"adding * to your cart\",\"agrego * al carro\",\"agregando * al carro\"],\"class\":\"confirmed\",\"doc\":\"Add an item to the cart, once the visitor said yes. Never the checkout.\",\"id\":\"commerce.cart_add\",\"objects\":[\"cart\",\"carro\",\"carrito\"]},{\"args\":[{\"name\":\"path\"},{\"doc\":\"0 takes it out.\",\"name\":\"qty\",\"type\":\"integer\"}],\"claims\":[\"changing * in your cart\",\"cambio * en el carro\"],\"class\":\"confirmed\",\"doc\":\"Set how many of a cart line they have, or take it out, once the visitor said yes. Never the checkout.\",\"id\":\"commerce.cart_update\",\"objects\":[\"cart\",\"carro\",\"carrito\"]},{\"args\":[{\"default\":true,\"name\":\"open\",\"type\":\"boolean\"}],\"claims\":[\"opening your cart\",\"opening the cart\",\"abro el carro\",\"abro tu carro\",\"abro el carrito\",\"te muestro el carro\"],\"class\":\"look\",\"doc\":\"Open the cart's drawer or page, or close it. As a cue, {cart} opens it; closing is a tool's.\",\"id\":\"commerce.cart_show\",\"say\":\"{cart} as you point them to their cart; it opens.\",\"verb\":\"cart\"}],\"slices\":[{\"doc\":\"the listing in front: its title, how many it shows, the filters on and offered, the order, the first items\",\"fields\":[{\"name\":\"path\"},{\"name\":\"title\"},{\"name\":\"count\",\"optional\":true,\"type\":\"integer\"},{\"fields\":[{\"name\":\"facet\"},{\"name\":\"on\",\"type\":\"array\"},{\"name\":\"options\",\"type\":\"array\"}],\"name\":\"filters\",\"type\":\"array\"},{\"name\":\"sort\",\"optional\":true},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"},{\"doc\":\"The price before a discount.\",\"name\":\"regular_price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"}],\"id\":\"listing\"},{\"doc\":\"what is in their cart: each line, how many, the subtotal\",\"fields\":[{\"name\":\"count\",\"type\":\"integer\"},{\"name\":\"subtotal\",\"optional\":true,\"type\":\"number\"},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"qty\",\"type\":\"integer\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"},{\"doc\":\"What is left to spend for free shipping, when the store says.\",\"name\":\"free_shipping_left\",\"optional\":true,\"type\":\"number\"}],\"id\":\"cart\"}],\"stage\":1}",
+   "sha256": "bdf1cff46ec495542238952ec816725720ff8c2637ec223accb8a742740f6a4f"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"watch\", \"major\": 1}]}",
+  "python": {
+   "canonical": "{\"events\":[{\"doc\":\"The visitor stayed on another part of the page.\",\"id\":\"view.changed\",\"note\":\"{by} is reading {label}\",\"op\":\"set\",\"react\":\"silent\",\"slice\":\"view\"},{\"doc\":\"The visitor filled or emptied fields of a form, and then paused.\",\"id\":\"form.changed\",\"note\":\"{by} is filling in {form}: {left} required fields left\",\"op\":\"set\",\"slice\":\"form\"}],\"id\":\"shop\",\"kits\":[{\"id\":\"watch\",\"major\":1}],\"slices\":[{\"doc\":\"the part of the page the visitor has stayed on, by its heading\",\"fields\":[{\"name\":\"thing\"},{\"name\":\"label\"}],\"id\":\"view\"},{\"doc\":\"the form the visitor is filling in: which fields hold something and which required ones are still empty, by name, never their values\",\"fields\":[{\"name\":\"form\"},{\"name\":\"filled\",\"type\":\"array\"},{\"name\":\"missing\",\"type\":\"array\"},{\"name\":\"left\",\"type\":\"integer\"},{\"name\":\"done\",\"type\":\"boolean\"}],\"id\":\"form\"}],\"stage\":1}",
+   "sha256": "2e31d4fca6a068d03bfedfe8ba7ba792a506ec83303a6ab652d99b8fc195749c"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": 1}, {\"id\": \"watch\", \"major\": 1}]}",
+  "python": {
+   "canonical": "{\"events\":[{\"id\":\"listing.shown\",\"note\":\"{by} opened the listing {title}: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.filtered\",\"note\":\"{by} changed the listing's filters: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.sorted\",\"note\":\"{by} sorted the listing\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"cart.changed\",\"note\":\"{by} changed the cart: {count} items\",\"op\":\"set\",\"slice\":\"cart\"},{\"doc\":\"The visitor stayed on another part of the page.\",\"id\":\"view.changed\",\"note\":\"{by} is reading {label}\",\"op\":\"set\",\"react\":\"silent\",\"slice\":\"view\"},{\"doc\":\"The visitor filled or emptied fields of a form, and then paused.\",\"id\":\"form.changed\",\"note\":\"{by} is filling in {form}: {left} required fields left\",\"op\":\"set\",\"slice\":\"form\"}],\"id\":\"shop\",\"kits\":[{\"id\":\"commerce\",\"major\":1},{\"id\":\"watch\",\"major\":1}],\"moves\":[{\"args\":[{\"doc\":\"The filter as the listing names it: Tamaño, Color.\",\"name\":\"facet\"},{\"doc\":\"One option as the listing writes it, or several joined by commas.\",\"name\":\"value\",\"optional\":true},{\"doc\":\"The listing's path, when it is not the one in front; it is opened first.\",\"name\":\"path\",\"optional\":true}],\"claims\":[\"filtering by\",\"filtro por\",\"filtrando por\"],\"class\":\"reversible\",\"doc\":\"Apply one filter of the listing in front, one option or several of it, with the listing's own control.\",\"id\":\"commerce.filter\",\"objects\":[\"filter\",\"filtro\"],\"say\":\"{filter: Facet | Option} as you name a filter of the listing in front, one per sentence; {filter: Facet | Option, Option} for several options of one filter.\",\"verb\":\"filter\"},{\"args\":[{\"enum\":[\"price_asc\",\"price_desc\",\"relevance\",\"newest\"],\"name\":\"order\"},{\"doc\":\"The listing's path, when it is not the one in front; it is opened first.\",\"name\":\"path\",\"optional\":true}],\"claims\":[\"sorting by\",\"ordenando por\",\"ordeno por\"],\"class\":\"reversible\",\"doc\":\"Order the listing in front.\",\"id\":\"commerce.sort\",\"say\":\"{sort: price_asc} as you say how the listing is ordered: price_asc, price_desc, relevance or newest.\",\"verb\":\"sort\"},{\"args\":[{\"doc\":\"The words to type, in the store's language.\",\"name\":\"query\"},{\"doc\":\"Open the suggestion at this place, 0 for the first.\",\"name\":\"open_index\",\"optional\":true,\"type\":\"integer\"}],\"claims\":[\"searching for\",\"buscando\",\"busco\"],\"class\":\"reversible\",\"doc\":\"Type into the store's own search box at a human pace and let its suggestions open; open one when asked.\",\"id\":\"commerce.search\",\"objects\":[\"search\",\"busqueda\"]},{\"args\":[{\"doc\":\"A product card's place in the listing in front, 1 for the first, as the listing slice orders its items (a numeral, \\\"2\\\", is read as 2).\",\"name\":\"first\",\"type\":\"integer\"},{\"doc\":\"Another card's place.\",\"name\":\"second\",\"type\":\"integer\"},{\"doc\":\"A third card's place.\",\"name\":\"third\",\"optional\":true,\"type\":\"integer\"},{\"doc\":\"A fourth card's place.\",\"name\":\"fourth\",\"optional\":true,\"type\":\"integer\"}],\"claims\":[\"i'll compare\",\"let me compare\",\"i'm comparing\",\"comparo\",\"voy a comparar\",\"comparando\"],\"class\":\"look\",\"doc\":\"Ring the named cards of the listing in front side by side, each in its own ring, after scrolling the first into view; a page that can lay them out together may. Nothing on the page changes. Refuses a place the listing does not show, with the places it does.\",\"id\":\"commerce.compare\",\"objects\":[\"comparison\",\"comparación\"],\"say\":\"{compare: 1 | 3} as you set products of the listing side by side, by their place in it, two to four.\",\"verb\":\"compare\"},{\"args\":[{\"doc\":\"The item's path on the store.\",\"name\":\"path\"}],\"claims\":[\"opening the * product\",\"abro el * producto\"],\"class\":\"navigate\",\"doc\":\"Open an item's page.\",\"id\":\"commerce.open_item\",\"objects\":[\"product\",\"producto\"]},{\"args\":[{\"doc\":\"The product's option as its page names it: Talla, Tamaño, Peso, Color.\",\"name\":\"option\"},{\"doc\":\"One value of it as the page writes it: King, 1 kg.\",\"name\":\"value\"}],\"claims\":[\"choosing the * option\",\"choosing the * size\",\"selecting the * size\",\"picking the * size\",\"elijo la talla\",\"elijo el tamaño\",\"elijo la opción\",\"selecciono la talla\",\"selecciono el tamaño\"],\"class\":\"reversible\",\"doc\":\"Pick one value of an option of the product in front (size, weight, color) with the page's own control, so its price and stock follow. Never adds it to the cart. Refuses a value the page does not offer, with those it does.\",\"id\":\"commerce.variant\",\"objects\":[\"variant\",\"variante\"],\"say\":\"{variant: Option | Value} as you pick an option of the product in front, such as its size or weight.\",\"verb\":\"variant\"},{\"args\":[{\"doc\":\"The item's path; it is opened first when it is not in front.\",\"name\":\"path\"},{\"default\":1,\"name\":\"qty\",\"type\":\"integer\"}],\"claims\":[\"adding * to your cart\",\"agrego * al carro\",\"agregando * al carro\"],\"class\":\"confirmed\",\"doc\":\"Add an item to the cart, once the visitor said yes. Never the checkout.\",\"id\":\"commerce.cart_add\",\"objects\":[\"cart\",\"carro\",\"carrito\"]},{\"args\":[{\"name\":\"path\"},{\"doc\":\"0 takes it out.\",\"name\":\"qty\",\"type\":\"integer\"}],\"claims\":[\"changing * in your cart\",\"cambio * en el carro\"],\"class\":\"confirmed\",\"doc\":\"Set how many of a cart line they have, or take it out, once the visitor said yes. Never the checkout.\",\"id\":\"commerce.cart_update\",\"objects\":[\"cart\",\"carro\",\"carrito\"]},{\"args\":[{\"default\":true,\"name\":\"open\",\"type\":\"boolean\"}],\"claims\":[\"opening your cart\",\"opening the cart\",\"abro el carro\",\"abro tu carro\",\"abro el carrito\",\"te muestro el carro\"],\"class\":\"look\",\"doc\":\"Open the cart's drawer or page, or close it. As a cue, {cart} opens it; closing is a tool's.\",\"id\":\"commerce.cart_show\",\"say\":\"{cart} as you point them to their cart; it opens.\",\"verb\":\"cart\"}],\"slices\":[{\"doc\":\"the listing in front: its title, how many it shows, the filters on and offered, the order, the first items\",\"fields\":[{\"name\":\"path\"},{\"name\":\"title\"},{\"name\":\"count\",\"optional\":true,\"type\":\"integer\"},{\"fields\":[{\"name\":\"facet\"},{\"name\":\"on\",\"type\":\"array\"},{\"name\":\"options\",\"type\":\"array\"}],\"name\":\"filters\",\"type\":\"array\"},{\"name\":\"sort\",\"optional\":true},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"},{\"doc\":\"The price before a discount.\",\"name\":\"regular_price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"}],\"id\":\"listing\"},{\"doc\":\"what is in their cart: each line, how many, the subtotal\",\"fields\":[{\"name\":\"count\",\"type\":\"integer\"},{\"name\":\"subtotal\",\"optional\":true,\"type\":\"number\"},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"qty\",\"type\":\"integer\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"},{\"doc\":\"What is left to spend for free shipping, when the store says.\",\"name\":\"free_shipping_left\",\"optional\":true,\"type\":\"number\"}],\"id\":\"cart\"},{\"doc\":\"the part of the page the visitor has stayed on, by its heading\",\"fields\":[{\"name\":\"thing\"},{\"name\":\"label\"}],\"id\":\"view\"},{\"doc\":\"the form the visitor is filling in: which fields hold something and which required ones are still empty, by name, never their values\",\"fields\":[{\"name\":\"form\"},{\"name\":\"filled\",\"type\":\"array\"},{\"name\":\"missing\",\"type\":\"array\"},{\"name\":\"left\",\"type\":\"integer\"},{\"name\":\"done\",\"type\":\"boolean\"}],\"id\":\"form\"}],\"stage\":1}",
+   "sha256": "d28ed90db47a428c87ea08f561e7c7a632ed1b330a510986485cd2770f5dab17"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": 1, \"moves\": [\"commerce.sort\"]}]}",
+  "python": {
+   "canonical": "{\"events\":[{\"id\":\"listing.shown\",\"note\":\"{by} opened the listing {title}: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.filtered\",\"note\":\"{by} changed the listing's filters: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.sorted\",\"note\":\"{by} sorted the listing\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"cart.changed\",\"note\":\"{by} changed the cart: {count} items\",\"op\":\"set\",\"slice\":\"cart\"}],\"id\":\"shop\",\"kits\":[{\"id\":\"commerce\",\"major\":1,\"moves\":[\"commerce.sort\"]}],\"moves\":[{\"args\":[{\"enum\":[\"price_asc\",\"price_desc\",\"relevance\",\"newest\"],\"name\":\"order\"},{\"doc\":\"The listing's path, when it is not the one in front; it is opened first.\",\"name\":\"path\",\"optional\":true}],\"claims\":[\"sorting by\",\"ordenando por\",\"ordeno por\"],\"class\":\"reversible\",\"doc\":\"Order the listing in front.\",\"id\":\"commerce.sort\",\"say\":\"{sort: price_asc} as you say how the listing is ordered: price_asc, price_desc, relevance or newest.\",\"verb\":\"sort\"}],\"slices\":[{\"doc\":\"the listing in front: its title, how many it shows, the filters on and offered, the order, the first items\",\"fields\":[{\"name\":\"path\"},{\"name\":\"title\"},{\"name\":\"count\",\"optional\":true,\"type\":\"integer\"},{\"fields\":[{\"name\":\"facet\"},{\"name\":\"on\",\"type\":\"array\"},{\"name\":\"options\",\"type\":\"array\"}],\"name\":\"filters\",\"type\":\"array\"},{\"name\":\"sort\",\"optional\":true},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"},{\"doc\":\"The price before a discount.\",\"name\":\"regular_price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"}],\"id\":\"listing\"},{\"doc\":\"what is in their cart: each line, how many, the subtotal\",\"fields\":[{\"name\":\"count\",\"type\":\"integer\"},{\"name\":\"subtotal\",\"optional\":true,\"type\":\"number\"},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"qty\",\"type\":\"integer\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"},{\"doc\":\"What is left to spend for free shipping, when the store says.\",\"name\":\"free_shipping_left\",\"optional\":true,\"type\":\"number\"}],\"id\":\"cart\"}],\"stage\":1}",
+   "sha256": "af2773a8e0a539922ac46b32d4ba4260cf837ffad680c63990be53fd133e876e"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": 1, \"moves\": []}]}",
+  "python": {
+   "canonical": "{\"events\":[{\"id\":\"listing.shown\",\"note\":\"{by} opened the listing {title}: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.filtered\",\"note\":\"{by} changed the listing's filters: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.sorted\",\"note\":\"{by} sorted the listing\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"cart.changed\",\"note\":\"{by} changed the cart: {count} items\",\"op\":\"set\",\"slice\":\"cart\"}],\"id\":\"shop\",\"kits\":[{\"id\":\"commerce\",\"major\":1,\"moves\":[]}],\"slices\":[{\"doc\":\"the listing in front: its title, how many it shows, the filters on and offered, the order, the first items\",\"fields\":[{\"name\":\"path\"},{\"name\":\"title\"},{\"name\":\"count\",\"optional\":true,\"type\":\"integer\"},{\"fields\":[{\"name\":\"facet\"},{\"name\":\"on\",\"type\":\"array\"},{\"name\":\"options\",\"type\":\"array\"}],\"name\":\"filters\",\"type\":\"array\"},{\"name\":\"sort\",\"optional\":true},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"},{\"doc\":\"The price before a discount.\",\"name\":\"regular_price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"}],\"id\":\"listing\"},{\"doc\":\"what is in their cart: each line, how many, the subtotal\",\"fields\":[{\"name\":\"count\",\"type\":\"integer\"},{\"name\":\"subtotal\",\"optional\":true,\"type\":\"number\"},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"qty\",\"type\":\"integer\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"},{\"doc\":\"What is left to spend for free shipping, when the store says.\",\"name\":\"free_shipping_left\",\"optional\":true,\"type\":\"number\"}],\"id\":\"cart\"}],\"stage\":1}",
+   "sha256": "aedee48666f3396b924c569b45d6bd7b16f9cd8503bd6ddc5151169ca4616fcf"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": 1, \"moves\": []}, {\"id\": \"commerce\", \"major\": 1}]}",
+  "python": {
+   "canonical": "{\"events\":[{\"id\":\"listing.shown\",\"note\":\"{by} opened the listing {title}: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.filtered\",\"note\":\"{by} changed the listing's filters: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.sorted\",\"note\":\"{by} sorted the listing\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"cart.changed\",\"note\":\"{by} changed the cart: {count} items\",\"op\":\"set\",\"slice\":\"cart\"}],\"id\":\"shop\",\"kits\":[{\"id\":\"commerce\",\"major\":1,\"moves\":[]},{\"id\":\"commerce\",\"major\":1}],\"moves\":[{\"args\":[{\"doc\":\"The filter as the listing names it: Tamaño, Color.\",\"name\":\"facet\"},{\"doc\":\"One option as the listing writes it, or several joined by commas.\",\"name\":\"value\",\"optional\":true},{\"doc\":\"The listing's path, when it is not the one in front; it is opened first.\",\"name\":\"path\",\"optional\":true}],\"claims\":[\"filtering by\",\"filtro por\",\"filtrando por\"],\"class\":\"reversible\",\"doc\":\"Apply one filter of the listing in front, one option or several of it, with the listing's own control.\",\"id\":\"commerce.filter\",\"objects\":[\"filter\",\"filtro\"],\"say\":\"{filter: Facet | Option} as you name a filter of the listing in front, one per sentence; {filter: Facet | Option, Option} for several options of one filter.\",\"verb\":\"filter\"},{\"args\":[{\"enum\":[\"price_asc\",\"price_desc\",\"relevance\",\"newest\"],\"name\":\"order\"},{\"doc\":\"The listing's path, when it is not the one in front; it is opened first.\",\"name\":\"path\",\"optional\":true}],\"claims\":[\"sorting by\",\"ordenando por\",\"ordeno por\"],\"class\":\"reversible\",\"doc\":\"Order the listing in front.\",\"id\":\"commerce.sort\",\"say\":\"{sort: price_asc} as you say how the listing is ordered: price_asc, price_desc, relevance or newest.\",\"verb\":\"sort\"},{\"args\":[{\"doc\":\"The words to type, in the store's language.\",\"name\":\"query\"},{\"doc\":\"Open the suggestion at this place, 0 for the first.\",\"name\":\"open_index\",\"optional\":true,\"type\":\"integer\"}],\"claims\":[\"searching for\",\"buscando\",\"busco\"],\"class\":\"reversible\",\"doc\":\"Type into the store's own search box at a human pace and let its suggestions open; open one when asked.\",\"id\":\"commerce.search\",\"objects\":[\"search\",\"busqueda\"]},{\"args\":[{\"doc\":\"A product card's place in the listing in front, 1 for the first, as the listing slice orders its items (a numeral, \\\"2\\\", is read as 2).\",\"name\":\"first\",\"type\":\"integer\"},{\"doc\":\"Another card's place.\",\"name\":\"second\",\"type\":\"integer\"},{\"doc\":\"A third card's place.\",\"name\":\"third\",\"optional\":true,\"type\":\"integer\"},{\"doc\":\"A fourth card's place.\",\"name\":\"fourth\",\"optional\":true,\"type\":\"integer\"}],\"claims\":[\"i'll compare\",\"let me compare\",\"i'm comparing\",\"comparo\",\"voy a comparar\",\"comparando\"],\"class\":\"look\",\"doc\":\"Ring the named cards of the listing in front side by side, each in its own ring, after scrolling the first into view; a page that can lay them out together may. Nothing on the page changes. Refuses a place the listing does not show, with the places it does.\",\"id\":\"commerce.compare\",\"objects\":[\"comparison\",\"comparación\"],\"say\":\"{compare: 1 | 3} as you set products of the listing side by side, by their place in it, two to four.\",\"verb\":\"compare\"},{\"args\":[{\"doc\":\"The item's path on the store.\",\"name\":\"path\"}],\"claims\":[\"opening the * product\",\"abro el * producto\"],\"class\":\"navigate\",\"doc\":\"Open an item's page.\",\"id\":\"commerce.open_item\",\"objects\":[\"product\",\"producto\"]},{\"args\":[{\"doc\":\"The product's option as its page names it: Talla, Tamaño, Peso, Color.\",\"name\":\"option\"},{\"doc\":\"One value of it as the page writes it: King, 1 kg.\",\"name\":\"value\"}],\"claims\":[\"choosing the * option\",\"choosing the * size\",\"selecting the * size\",\"picking the * size\",\"elijo la talla\",\"elijo el tamaño\",\"elijo la opción\",\"selecciono la talla\",\"selecciono el tamaño\"],\"class\":\"reversible\",\"doc\":\"Pick one value of an option of the product in front (size, weight, color) with the page's own control, so its price and stock follow. Never adds it to the cart. Refuses a value the page does not offer, with those it does.\",\"id\":\"commerce.variant\",\"objects\":[\"variant\",\"variante\"],\"say\":\"{variant: Option | Value} as you pick an option of the product in front, such as its size or weight.\",\"verb\":\"variant\"},{\"args\":[{\"doc\":\"The item's path; it is opened first when it is not in front.\",\"name\":\"path\"},{\"default\":1,\"name\":\"qty\",\"type\":\"integer\"}],\"claims\":[\"adding * to your cart\",\"agrego * al carro\",\"agregando * al carro\"],\"class\":\"confirmed\",\"doc\":\"Add an item to the cart, once the visitor said yes. Never the checkout.\",\"id\":\"commerce.cart_add\",\"objects\":[\"cart\",\"carro\",\"carrito\"]},{\"args\":[{\"name\":\"path\"},{\"doc\":\"0 takes it out.\",\"name\":\"qty\",\"type\":\"integer\"}],\"claims\":[\"changing * in your cart\",\"cambio * en el carro\"],\"class\":\"confirmed\",\"doc\":\"Set how many of a cart line they have, or take it out, once the visitor said yes. Never the checkout.\",\"id\":\"commerce.cart_update\",\"objects\":[\"cart\",\"carro\",\"carrito\"]},{\"args\":[{\"default\":true,\"name\":\"open\",\"type\":\"boolean\"}],\"claims\":[\"opening your cart\",\"opening the cart\",\"abro el carro\",\"abro tu carro\",\"abro el carrito\",\"te muestro el carro\"],\"class\":\"look\",\"doc\":\"Open the cart's drawer or page, or close it. As a cue, {cart} opens it; closing is a tool's.\",\"id\":\"commerce.cart_show\",\"say\":\"{cart} as you point them to their cart; it opens.\",\"verb\":\"cart\"}],\"slices\":[{\"doc\":\"the listing in front: its title, how many it shows, the filters on and offered, the order, the first items\",\"fields\":[{\"name\":\"path\"},{\"name\":\"title\"},{\"name\":\"count\",\"optional\":true,\"type\":\"integer\"},{\"fields\":[{\"name\":\"facet\"},{\"name\":\"on\",\"type\":\"array\"},{\"name\":\"options\",\"type\":\"array\"}],\"name\":\"filters\",\"type\":\"array\"},{\"name\":\"sort\",\"optional\":true},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"},{\"doc\":\"The price before a discount.\",\"name\":\"regular_price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"}],\"id\":\"listing\"},{\"doc\":\"what is in their cart: each line, how many, the subtotal\",\"fields\":[{\"name\":\"count\",\"type\":\"integer\"},{\"name\":\"subtotal\",\"optional\":true,\"type\":\"number\"},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"qty\",\"type\":\"integer\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"},{\"doc\":\"What is left to spend for free shipping, when the store says.\",\"name\":\"free_shipping_left\",\"optional\":true,\"type\":\"number\"}],\"id\":\"cart\"}],\"stage\":1}",
+   "sha256": "759dced77fd7436c6fd44c5b03e65b4d7e1ef419070d759a1ef322a97eb5dd97"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"bank\", \"major\": 1}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, no kit 'bank'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": 2}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, kit 'commerce' is version 1.2.0; the spec wants 2.x"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": 1, \"moves\": [\"commerce.teleport\", \"commerce.fly\"]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, kit 'commerce' has no move commerce.fly, commerce.teleport"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": 1, \"events\": {\"nope.x\": {\"react\": \"note\"}}}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, kit 'commerce' has no event nope.x"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": 1}], \"moves\": [{\"id\": \"commerce.sort\", \"verb\": \"sort\", \"class\": \"look\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, 'commerce.sort' is kit 'commerce''s; the spec declares it otherwise"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": 1}], \"moves\": [{\"id\": \"shop.sort\", \"verb\": \"sort\", \"class\": \"reversible\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, moves 'shop.sort' and 'commerce.sort' share the verb 'sort'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": 1}], \"moves\": {}}",
+  "python": {
+   "canonical": "{\"events\":[{\"id\":\"listing.shown\",\"note\":\"{by} opened the listing {title}: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.filtered\",\"note\":\"{by} changed the listing's filters: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.sorted\",\"note\":\"{by} sorted the listing\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"cart.changed\",\"note\":\"{by} changed the cart: {count} items\",\"op\":\"set\",\"slice\":\"cart\"}],\"id\":\"shop\",\"kits\":[{\"id\":\"commerce\",\"major\":1}],\"moves\":[{\"args\":[{\"doc\":\"The filter as the listing names it: Tamaño, Color.\",\"name\":\"facet\"},{\"doc\":\"One option as the listing writes it, or several joined by commas.\",\"name\":\"value\",\"optional\":true},{\"doc\":\"The listing's path, when it is not the one in front; it is opened first.\",\"name\":\"path\",\"optional\":true}],\"claims\":[\"filtering by\",\"filtro por\",\"filtrando por\"],\"class\":\"reversible\",\"doc\":\"Apply one filter of the listing in front, one option or several of it, with the listing's own control.\",\"id\":\"commerce.filter\",\"objects\":[\"filter\",\"filtro\"],\"say\":\"{filter: Facet | Option} as you name a filter of the listing in front, one per sentence; {filter: Facet | Option, Option} for several options of one filter.\",\"verb\":\"filter\"},{\"args\":[{\"enum\":[\"price_asc\",\"price_desc\",\"relevance\",\"newest\"],\"name\":\"order\"},{\"doc\":\"The listing's path, when it is not the one in front; it is opened first.\",\"name\":\"path\",\"optional\":true}],\"claims\":[\"sorting by\",\"ordenando por\",\"ordeno por\"],\"class\":\"reversible\",\"doc\":\"Order the listing in front.\",\"id\":\"commerce.sort\",\"say\":\"{sort: price_asc} as you say how the listing is ordered: price_asc, price_desc, relevance or newest.\",\"verb\":\"sort\"},{\"args\":[{\"doc\":\"The words to type, in the store's language.\",\"name\":\"query\"},{\"doc\":\"Open the suggestion at this place, 0 for the first.\",\"name\":\"open_index\",\"optional\":true,\"type\":\"integer\"}],\"claims\":[\"searching for\",\"buscando\",\"busco\"],\"class\":\"reversible\",\"doc\":\"Type into the store's own search box at a human pace and let its suggestions open; open one when asked.\",\"id\":\"commerce.search\",\"objects\":[\"search\",\"busqueda\"]},{\"args\":[{\"doc\":\"A product card's place in the listing in front, 1 for the first, as the listing slice orders its items (a numeral, \\\"2\\\", is read as 2).\",\"name\":\"first\",\"type\":\"integer\"},{\"doc\":\"Another card's place.\",\"name\":\"second\",\"type\":\"integer\"},{\"doc\":\"A third card's place.\",\"name\":\"third\",\"optional\":true,\"type\":\"integer\"},{\"doc\":\"A fourth card's place.\",\"name\":\"fourth\",\"optional\":true,\"type\":\"integer\"}],\"claims\":[\"i'll compare\",\"let me compare\",\"i'm comparing\",\"comparo\",\"voy a comparar\",\"comparando\"],\"class\":\"look\",\"doc\":\"Ring the named cards of the listing in front side by side, each in its own ring, after scrolling the first into view; a page that can lay them out together may. Nothing on the page changes. Refuses a place the listing does not show, with the places it does.\",\"id\":\"commerce.compare\",\"objects\":[\"comparison\",\"comparación\"],\"say\":\"{compare: 1 | 3} as you set products of the listing side by side, by their place in it, two to four.\",\"verb\":\"compare\"},{\"args\":[{\"doc\":\"The item's path on the store.\",\"name\":\"path\"}],\"claims\":[\"opening the * product\",\"abro el * producto\"],\"class\":\"navigate\",\"doc\":\"Open an item's page.\",\"id\":\"commerce.open_item\",\"objects\":[\"product\",\"producto\"]},{\"args\":[{\"doc\":\"The product's option as its page names it: Talla, Tamaño, Peso, Color.\",\"name\":\"option\"},{\"doc\":\"One value of it as the page writes it: King, 1 kg.\",\"name\":\"value\"}],\"claims\":[\"choosing the * option\",\"choosing the * size\",\"selecting the * size\",\"picking the * size\",\"elijo la talla\",\"elijo el tamaño\",\"elijo la opción\",\"selecciono la talla\",\"selecciono el tamaño\"],\"class\":\"reversible\",\"doc\":\"Pick one value of an option of the product in front (size, weight, color) with the page's own control, so its price and stock follow. Never adds it to the cart. Refuses a value the page does not offer, with those it does.\",\"id\":\"commerce.variant\",\"objects\":[\"variant\",\"variante\"],\"say\":\"{variant: Option | Value} as you pick an option of the product in front, such as its size or weight.\",\"verb\":\"variant\"},{\"args\":[{\"doc\":\"The item's path; it is opened first when it is not in front.\",\"name\":\"path\"},{\"default\":1,\"name\":\"qty\",\"type\":\"integer\"}],\"claims\":[\"adding * to your cart\",\"agrego * al carro\",\"agregando * al carro\"],\"class\":\"confirmed\",\"doc\":\"Add an item to the cart, once the visitor said yes. Never the checkout.\",\"id\":\"commerce.cart_add\",\"objects\":[\"cart\",\"carro\",\"carrito\"]},{\"args\":[{\"name\":\"path\"},{\"doc\":\"0 takes it out.\",\"name\":\"qty\",\"type\":\"integer\"}],\"claims\":[\"changing * in your cart\",\"cambio * en el carro\"],\"class\":\"confirmed\",\"doc\":\"Set how many of a cart line they have, or take it out, once the visitor said yes. Never the checkout.\",\"id\":\"commerce.cart_update\",\"objects\":[\"cart\",\"carro\",\"carrito\"]},{\"args\":[{\"default\":true,\"name\":\"open\",\"type\":\"boolean\"}],\"claims\":[\"opening your cart\",\"opening the cart\",\"abro el carro\",\"abro tu carro\",\"abro el carrito\",\"te muestro el carro\"],\"class\":\"look\",\"doc\":\"Open the cart's drawer or page, or close it. As a cue, {cart} opens it; closing is a tool's.\",\"id\":\"commerce.cart_show\",\"say\":\"{cart} as you point them to their cart; it opens.\",\"verb\":\"cart\"}],\"slices\":[{\"doc\":\"the listing in front: its title, how many it shows, the filters on and offered, the order, the first items\",\"fields\":[{\"name\":\"path\"},{\"name\":\"title\"},{\"name\":\"count\",\"optional\":true,\"type\":\"integer\"},{\"fields\":[{\"name\":\"facet\"},{\"name\":\"on\",\"type\":\"array\"},{\"name\":\"options\",\"type\":\"array\"}],\"name\":\"filters\",\"type\":\"array\"},{\"name\":\"sort\",\"optional\":true},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"},{\"doc\":\"The price before a discount.\",\"name\":\"regular_price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"}],\"id\":\"listing\"},{\"doc\":\"what is in their cart: each line, how many, the subtotal\",\"fields\":[{\"name\":\"count\",\"type\":\"integer\"},{\"name\":\"subtotal\",\"optional\":true,\"type\":\"number\"},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"qty\",\"type\":\"integer\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"},{\"doc\":\"What is left to spend for free shipping, when the store says.\",\"name\":\"free_shipping_left\",\"optional\":true,\"type\":\"number\"}],\"id\":\"cart\"}],\"stage\":1}",
+   "sha256": "bdf1cff46ec495542238952ec816725720ff8c2637ec223accb8a742740f6a4f"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": 1}], \"moves\": \"\"}",
+  "python": {
+   "canonical": "{\"events\":[{\"id\":\"listing.shown\",\"note\":\"{by} opened the listing {title}: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.filtered\",\"note\":\"{by} changed the listing's filters: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.sorted\",\"note\":\"{by} sorted the listing\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"cart.changed\",\"note\":\"{by} changed the cart: {count} items\",\"op\":\"set\",\"slice\":\"cart\"}],\"id\":\"shop\",\"kits\":[{\"id\":\"commerce\",\"major\":1}],\"moves\":[{\"args\":[{\"doc\":\"The filter as the listing names it: Tamaño, Color.\",\"name\":\"facet\"},{\"doc\":\"One option as the listing writes it, or several joined by commas.\",\"name\":\"value\",\"optional\":true},{\"doc\":\"The listing's path, when it is not the one in front; it is opened first.\",\"name\":\"path\",\"optional\":true}],\"claims\":[\"filtering by\",\"filtro por\",\"filtrando por\"],\"class\":\"reversible\",\"doc\":\"Apply one filter of the listing in front, one option or several of it, with the listing's own control.\",\"id\":\"commerce.filter\",\"objects\":[\"filter\",\"filtro\"],\"say\":\"{filter: Facet | Option} as you name a filter of the listing in front, one per sentence; {filter: Facet | Option, Option} for several options of one filter.\",\"verb\":\"filter\"},{\"args\":[{\"enum\":[\"price_asc\",\"price_desc\",\"relevance\",\"newest\"],\"name\":\"order\"},{\"doc\":\"The listing's path, when it is not the one in front; it is opened first.\",\"name\":\"path\",\"optional\":true}],\"claims\":[\"sorting by\",\"ordenando por\",\"ordeno por\"],\"class\":\"reversible\",\"doc\":\"Order the listing in front.\",\"id\":\"commerce.sort\",\"say\":\"{sort: price_asc} as you say how the listing is ordered: price_asc, price_desc, relevance or newest.\",\"verb\":\"sort\"},{\"args\":[{\"doc\":\"The words to type, in the store's language.\",\"name\":\"query\"},{\"doc\":\"Open the suggestion at this place, 0 for the first.\",\"name\":\"open_index\",\"optional\":true,\"type\":\"integer\"}],\"claims\":[\"searching for\",\"buscando\",\"busco\"],\"class\":\"reversible\",\"doc\":\"Type into the store's own search box at a human pace and let its suggestions open; open one when asked.\",\"id\":\"commerce.search\",\"objects\":[\"search\",\"busqueda\"]},{\"args\":[{\"doc\":\"A product card's place in the listing in front, 1 for the first, as the listing slice orders its items (a numeral, \\\"2\\\", is read as 2).\",\"name\":\"first\",\"type\":\"integer\"},{\"doc\":\"Another card's place.\",\"name\":\"second\",\"type\":\"integer\"},{\"doc\":\"A third card's place.\",\"name\":\"third\",\"optional\":true,\"type\":\"integer\"},{\"doc\":\"A fourth card's place.\",\"name\":\"fourth\",\"optional\":true,\"type\":\"integer\"}],\"claims\":[\"i'll compare\",\"let me compare\",\"i'm comparing\",\"comparo\",\"voy a comparar\",\"comparando\"],\"class\":\"look\",\"doc\":\"Ring the named cards of the listing in front side by side, each in its own ring, after scrolling the first into view; a page that can lay them out together may. Nothing on the page changes. Refuses a place the listing does not show, with the places it does.\",\"id\":\"commerce.compare\",\"objects\":[\"comparison\",\"comparación\"],\"say\":\"{compare: 1 | 3} as you set products of the listing side by side, by their place in it, two to four.\",\"verb\":\"compare\"},{\"args\":[{\"doc\":\"The item's path on the store.\",\"name\":\"path\"}],\"claims\":[\"opening the * product\",\"abro el * producto\"],\"class\":\"navigate\",\"doc\":\"Open an item's page.\",\"id\":\"commerce.open_item\",\"objects\":[\"product\",\"producto\"]},{\"args\":[{\"doc\":\"The product's option as its page names it: Talla, Tamaño, Peso, Color.\",\"name\":\"option\"},{\"doc\":\"One value of it as the page writes it: King, 1 kg.\",\"name\":\"value\"}],\"claims\":[\"choosing the * option\",\"choosing the * size\",\"selecting the * size\",\"picking the * size\",\"elijo la talla\",\"elijo el tamaño\",\"elijo la opción\",\"selecciono la talla\",\"selecciono el tamaño\"],\"class\":\"reversible\",\"doc\":\"Pick one value of an option of the product in front (size, weight, color) with the page's own control, so its price and stock follow. Never adds it to the cart. Refuses a value the page does not offer, with those it does.\",\"id\":\"commerce.variant\",\"objects\":[\"variant\",\"variante\"],\"say\":\"{variant: Option | Value} as you pick an option of the product in front, such as its size or weight.\",\"verb\":\"variant\"},{\"args\":[{\"doc\":\"The item's path; it is opened first when it is not in front.\",\"name\":\"path\"},{\"default\":1,\"name\":\"qty\",\"type\":\"integer\"}],\"claims\":[\"adding * to your cart\",\"agrego * al carro\",\"agregando * al carro\"],\"class\":\"confirmed\",\"doc\":\"Add an item to the cart, once the visitor said yes. Never the checkout.\",\"id\":\"commerce.cart_add\",\"objects\":[\"cart\",\"carro\",\"carrito\"]},{\"args\":[{\"name\":\"path\"},{\"doc\":\"0 takes it out.\",\"name\":\"qty\",\"type\":\"integer\"}],\"claims\":[\"changing * in your cart\",\"cambio * en el carro\"],\"class\":\"confirmed\",\"doc\":\"Set how many of a cart line they have, or take it out, once the visitor said yes. Never the checkout.\",\"id\":\"commerce.cart_update\",\"objects\":[\"cart\",\"carro\",\"carrito\"]},{\"args\":[{\"default\":true,\"name\":\"open\",\"type\":\"boolean\"}],\"claims\":[\"opening your cart\",\"opening the cart\",\"abro el carro\",\"abro tu carro\",\"abro el carrito\",\"te muestro el carro\"],\"class\":\"look\",\"doc\":\"Open the cart's drawer or page, or close it. As a cue, {cart} opens it; closing is a tool's.\",\"id\":\"commerce.cart_show\",\"say\":\"{cart} as you point them to their cart; it opens.\",\"verb\":\"cart\"}],\"slices\":[{\"doc\":\"the listing in front: its title, how many it shows, the filters on and offered, the order, the first items\",\"fields\":[{\"name\":\"path\"},{\"name\":\"title\"},{\"name\":\"count\",\"optional\":true,\"type\":\"integer\"},{\"fields\":[{\"name\":\"facet\"},{\"name\":\"on\",\"type\":\"array\"},{\"name\":\"options\",\"type\":\"array\"}],\"name\":\"filters\",\"type\":\"array\"},{\"name\":\"sort\",\"optional\":true},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"},{\"doc\":\"The price before a discount.\",\"name\":\"regular_price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"}],\"id\":\"listing\"},{\"doc\":\"what is in their cart: each line, how many, the subtotal\",\"fields\":[{\"name\":\"count\",\"type\":\"integer\"},{\"name\":\"subtotal\",\"optional\":true,\"type\":\"number\"},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"qty\",\"type\":\"integer\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"},{\"doc\":\"What is left to spend for free shipping, when the store says.\",\"name\":\"free_shipping_left\",\"optional\":true,\"type\":\"number\"}],\"id\":\"cart\"}],\"stage\":1}",
+   "sha256": "bdf1cff46ec495542238952ec816725720ff8c2637ec223accb8a742740f6a4f"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": 1}], \"moves\": null}",
+  "python": {
+   "exception": "TypeError"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": 1}], \"slices\": 5}",
+  "python": {
+   "exception": "TypeError"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": 1, \"cls\": 1}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "cls"
+     ],
+     "type": "extra_forbidden",
+     "msg": "Extra inputs are not permitted"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": \"1\"}]}",
+  "python": {
+   "canonical": "{\"events\":[{\"id\":\"listing.shown\",\"note\":\"{by} opened the listing {title}: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.filtered\",\"note\":\"{by} changed the listing's filters: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.sorted\",\"note\":\"{by} sorted the listing\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"cart.changed\",\"note\":\"{by} changed the cart: {count} items\",\"op\":\"set\",\"slice\":\"cart\"}],\"id\":\"shop\",\"kits\":[{\"id\":\"commerce\",\"major\":1}],\"moves\":[{\"args\":[{\"doc\":\"The filter as the listing names it: Tamaño, Color.\",\"name\":\"facet\"},{\"doc\":\"One option as the listing writes it, or several joined by commas.\",\"name\":\"value\",\"optional\":true},{\"doc\":\"The listing's path, when it is not the one in front; it is opened first.\",\"name\":\"path\",\"optional\":true}],\"claims\":[\"filtering by\",\"filtro por\",\"filtrando por\"],\"class\":\"reversible\",\"doc\":\"Apply one filter of the listing in front, one option or several of it, with the listing's own control.\",\"id\":\"commerce.filter\",\"objects\":[\"filter\",\"filtro\"],\"say\":\"{filter: Facet | Option} as you name a filter of the listing in front, one per sentence; {filter: Facet | Option, Option} for several options of one filter.\",\"verb\":\"filter\"},{\"args\":[{\"enum\":[\"price_asc\",\"price_desc\",\"relevance\",\"newest\"],\"name\":\"order\"},{\"doc\":\"The listing's path, when it is not the one in front; it is opened first.\",\"name\":\"path\",\"optional\":true}],\"claims\":[\"sorting by\",\"ordenando por\",\"ordeno por\"],\"class\":\"reversible\",\"doc\":\"Order the listing in front.\",\"id\":\"commerce.sort\",\"say\":\"{sort: price_asc} as you say how the listing is ordered: price_asc, price_desc, relevance or newest.\",\"verb\":\"sort\"},{\"args\":[{\"doc\":\"The words to type, in the store's language.\",\"name\":\"query\"},{\"doc\":\"Open the suggestion at this place, 0 for the first.\",\"name\":\"open_index\",\"optional\":true,\"type\":\"integer\"}],\"claims\":[\"searching for\",\"buscando\",\"busco\"],\"class\":\"reversible\",\"doc\":\"Type into the store's own search box at a human pace and let its suggestions open; open one when asked.\",\"id\":\"commerce.search\",\"objects\":[\"search\",\"busqueda\"]},{\"args\":[{\"doc\":\"A product card's place in the listing in front, 1 for the first, as the listing slice orders its items (a numeral, \\\"2\\\", is read as 2).\",\"name\":\"first\",\"type\":\"integer\"},{\"doc\":\"Another card's place.\",\"name\":\"second\",\"type\":\"integer\"},{\"doc\":\"A third card's place.\",\"name\":\"third\",\"optional\":true,\"type\":\"integer\"},{\"doc\":\"A fourth card's place.\",\"name\":\"fourth\",\"optional\":true,\"type\":\"integer\"}],\"claims\":[\"i'll compare\",\"let me compare\",\"i'm comparing\",\"comparo\",\"voy a comparar\",\"comparando\"],\"class\":\"look\",\"doc\":\"Ring the named cards of the listing in front side by side, each in its own ring, after scrolling the first into view; a page that can lay them out together may. Nothing on the page changes. Refuses a place the listing does not show, with the places it does.\",\"id\":\"commerce.compare\",\"objects\":[\"comparison\",\"comparación\"],\"say\":\"{compare: 1 | 3} as you set products of the listing side by side, by their place in it, two to four.\",\"verb\":\"compare\"},{\"args\":[{\"doc\":\"The item's path on the store.\",\"name\":\"path\"}],\"claims\":[\"opening the * product\",\"abro el * producto\"],\"class\":\"navigate\",\"doc\":\"Open an item's page.\",\"id\":\"commerce.open_item\",\"objects\":[\"product\",\"producto\"]},{\"args\":[{\"doc\":\"The product's option as its page names it: Talla, Tamaño, Peso, Color.\",\"name\":\"option\"},{\"doc\":\"One value of it as the page writes it: King, 1 kg.\",\"name\":\"value\"}],\"claims\":[\"choosing the * option\",\"choosing the * size\",\"selecting the * size\",\"picking the * size\",\"elijo la talla\",\"elijo el tamaño\",\"elijo la opción\",\"selecciono la talla\",\"selecciono el tamaño\"],\"class\":\"reversible\",\"doc\":\"Pick one value of an option of the product in front (size, weight, color) with the page's own control, so its price and stock follow. Never adds it to the cart. Refuses a value the page does not offer, with those it does.\",\"id\":\"commerce.variant\",\"objects\":[\"variant\",\"variante\"],\"say\":\"{variant: Option | Value} as you pick an option of the product in front, such as its size or weight.\",\"verb\":\"variant\"},{\"args\":[{\"doc\":\"The item's path; it is opened first when it is not in front.\",\"name\":\"path\"},{\"default\":1,\"name\":\"qty\",\"type\":\"integer\"}],\"claims\":[\"adding * to your cart\",\"agrego * al carro\",\"agregando * al carro\"],\"class\":\"confirmed\",\"doc\":\"Add an item to the cart, once the visitor said yes. Never the checkout.\",\"id\":\"commerce.cart_add\",\"objects\":[\"cart\",\"carro\",\"carrito\"]},{\"args\":[{\"name\":\"path\"},{\"doc\":\"0 takes it out.\",\"name\":\"qty\",\"type\":\"integer\"}],\"claims\":[\"changing * in your cart\",\"cambio * en el carro\"],\"class\":\"confirmed\",\"doc\":\"Set how many of a cart line they have, or take it out, once the visitor said yes. Never the checkout.\",\"id\":\"commerce.cart_update\",\"objects\":[\"cart\",\"carro\",\"carrito\"]},{\"args\":[{\"default\":true,\"name\":\"open\",\"type\":\"boolean\"}],\"claims\":[\"opening your cart\",\"opening the cart\",\"abro el carro\",\"abro tu carro\",\"abro el carrito\",\"te muestro el carro\"],\"class\":\"look\",\"doc\":\"Open the cart's drawer or page, or close it. As a cue, {cart} opens it; closing is a tool's.\",\"id\":\"commerce.cart_show\",\"say\":\"{cart} as you point them to their cart; it opens.\",\"verb\":\"cart\"}],\"slices\":[{\"doc\":\"the listing in front: its title, how many it shows, the filters on and offered, the order, the first items\",\"fields\":[{\"name\":\"path\"},{\"name\":\"title\"},{\"name\":\"count\",\"optional\":true,\"type\":\"integer\"},{\"fields\":[{\"name\":\"facet\"},{\"name\":\"on\",\"type\":\"array\"},{\"name\":\"options\",\"type\":\"array\"}],\"name\":\"filters\",\"type\":\"array\"},{\"name\":\"sort\",\"optional\":true},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"},{\"doc\":\"The price before a discount.\",\"name\":\"regular_price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"}],\"id\":\"listing\"},{\"doc\":\"what is in their cart: each line, how many, the subtotal\",\"fields\":[{\"name\":\"count\",\"type\":\"integer\"},{\"name\":\"subtotal\",\"optional\":true,\"type\":\"number\"},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"qty\",\"type\":\"integer\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"},{\"doc\":\"What is left to spend for free shipping, when the store says.\",\"name\":\"free_shipping_left\",\"optional\":true,\"type\":\"number\"}],\"id\":\"cart\"}],\"stage\":1}",
+   "sha256": "bdf1cff46ec495542238952ec816725720ff8c2637ec223accb8a742740f6a4f"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": \"x\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "major"
+     ],
+     "type": "int_parsing",
+     "msg": "Input should be a valid integer, unable to parse string as an integer"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": true}]}",
+  "python": {
+   "canonical": "{\"events\":[{\"id\":\"listing.shown\",\"note\":\"{by} opened the listing {title}: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.filtered\",\"note\":\"{by} changed the listing's filters: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.sorted\",\"note\":\"{by} sorted the listing\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"cart.changed\",\"note\":\"{by} changed the cart: {count} items\",\"op\":\"set\",\"slice\":\"cart\"}],\"id\":\"shop\",\"kits\":[{\"id\":\"commerce\",\"major\":1}],\"moves\":[{\"args\":[{\"doc\":\"The filter as the listing names it: Tamaño, Color.\",\"name\":\"facet\"},{\"doc\":\"One option as the listing writes it, or several joined by commas.\",\"name\":\"value\",\"optional\":true},{\"doc\":\"The listing's path, when it is not the one in front; it is opened first.\",\"name\":\"path\",\"optional\":true}],\"claims\":[\"filtering by\",\"filtro por\",\"filtrando por\"],\"class\":\"reversible\",\"doc\":\"Apply one filter of the listing in front, one option or several of it, with the listing's own control.\",\"id\":\"commerce.filter\",\"objects\":[\"filter\",\"filtro\"],\"say\":\"{filter: Facet | Option} as you name a filter of the listing in front, one per sentence; {filter: Facet | Option, Option} for several options of one filter.\",\"verb\":\"filter\"},{\"args\":[{\"enum\":[\"price_asc\",\"price_desc\",\"relevance\",\"newest\"],\"name\":\"order\"},{\"doc\":\"The listing's path, when it is not the one in front; it is opened first.\",\"name\":\"path\",\"optional\":true}],\"claims\":[\"sorting by\",\"ordenando por\",\"ordeno por\"],\"class\":\"reversible\",\"doc\":\"Order the listing in front.\",\"id\":\"commerce.sort\",\"say\":\"{sort: price_asc} as you say how the listing is ordered: price_asc, price_desc, relevance or newest.\",\"verb\":\"sort\"},{\"args\":[{\"doc\":\"The words to type, in the store's language.\",\"name\":\"query\"},{\"doc\":\"Open the suggestion at this place, 0 for the first.\",\"name\":\"open_index\",\"optional\":true,\"type\":\"integer\"}],\"claims\":[\"searching for\",\"buscando\",\"busco\"],\"class\":\"reversible\",\"doc\":\"Type into the store's own search box at a human pace and let its suggestions open; open one when asked.\",\"id\":\"commerce.search\",\"objects\":[\"search\",\"busqueda\"]},{\"args\":[{\"doc\":\"A product card's place in the listing in front, 1 for the first, as the listing slice orders its items (a numeral, \\\"2\\\", is read as 2).\",\"name\":\"first\",\"type\":\"integer\"},{\"doc\":\"Another card's place.\",\"name\":\"second\",\"type\":\"integer\"},{\"doc\":\"A third card's place.\",\"name\":\"third\",\"optional\":true,\"type\":\"integer\"},{\"doc\":\"A fourth card's place.\",\"name\":\"fourth\",\"optional\":true,\"type\":\"integer\"}],\"claims\":[\"i'll compare\",\"let me compare\",\"i'm comparing\",\"comparo\",\"voy a comparar\",\"comparando\"],\"class\":\"look\",\"doc\":\"Ring the named cards of the listing in front side by side, each in its own ring, after scrolling the first into view; a page that can lay them out together may. Nothing on the page changes. Refuses a place the listing does not show, with the places it does.\",\"id\":\"commerce.compare\",\"objects\":[\"comparison\",\"comparación\"],\"say\":\"{compare: 1 | 3} as you set products of the listing side by side, by their place in it, two to four.\",\"verb\":\"compare\"},{\"args\":[{\"doc\":\"The item's path on the store.\",\"name\":\"path\"}],\"claims\":[\"opening the * product\",\"abro el * producto\"],\"class\":\"navigate\",\"doc\":\"Open an item's page.\",\"id\":\"commerce.open_item\",\"objects\":[\"product\",\"producto\"]},{\"args\":[{\"doc\":\"The product's option as its page names it: Talla, Tamaño, Peso, Color.\",\"name\":\"option\"},{\"doc\":\"One value of it as the page writes it: King, 1 kg.\",\"name\":\"value\"}],\"claims\":[\"choosing the * option\",\"choosing the * size\",\"selecting the * size\",\"picking the * size\",\"elijo la talla\",\"elijo el tamaño\",\"elijo la opción\",\"selecciono la talla\",\"selecciono el tamaño\"],\"class\":\"reversible\",\"doc\":\"Pick one value of an option of the product in front (size, weight, color) with the page's own control, so its price and stock follow. Never adds it to the cart. Refuses a value the page does not offer, with those it does.\",\"id\":\"commerce.variant\",\"objects\":[\"variant\",\"variante\"],\"say\":\"{variant: Option | Value} as you pick an option of the product in front, such as its size or weight.\",\"verb\":\"variant\"},{\"args\":[{\"doc\":\"The item's path; it is opened first when it is not in front.\",\"name\":\"path\"},{\"default\":1,\"name\":\"qty\",\"type\":\"integer\"}],\"claims\":[\"adding * to your cart\",\"agrego * al carro\",\"agregando * al carro\"],\"class\":\"confirmed\",\"doc\":\"Add an item to the cart, once the visitor said yes. Never the checkout.\",\"id\":\"commerce.cart_add\",\"objects\":[\"cart\",\"carro\",\"carrito\"]},{\"args\":[{\"name\":\"path\"},{\"doc\":\"0 takes it out.\",\"name\":\"qty\",\"type\":\"integer\"}],\"claims\":[\"changing * in your cart\",\"cambio * en el carro\"],\"class\":\"confirmed\",\"doc\":\"Set how many of a cart line they have, or take it out, once the visitor said yes. Never the checkout.\",\"id\":\"commerce.cart_update\",\"objects\":[\"cart\",\"carro\",\"carrito\"]},{\"args\":[{\"default\":true,\"name\":\"open\",\"type\":\"boolean\"}],\"claims\":[\"opening your cart\",\"opening the cart\",\"abro el carro\",\"abro tu carro\",\"abro el carrito\",\"te muestro el carro\"],\"class\":\"look\",\"doc\":\"Open the cart's drawer or page, or close it. As a cue, {cart} opens it; closing is a tool's.\",\"id\":\"commerce.cart_show\",\"say\":\"{cart} as you point them to their cart; it opens.\",\"verb\":\"cart\"}],\"slices\":[{\"doc\":\"the listing in front: its title, how many it shows, the filters on and offered, the order, the first items\",\"fields\":[{\"name\":\"path\"},{\"name\":\"title\"},{\"name\":\"count\",\"optional\":true,\"type\":\"integer\"},{\"fields\":[{\"name\":\"facet\"},{\"name\":\"on\",\"type\":\"array\"},{\"name\":\"options\",\"type\":\"array\"}],\"name\":\"filters\",\"type\":\"array\"},{\"name\":\"sort\",\"optional\":true},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"},{\"doc\":\"The price before a discount.\",\"name\":\"regular_price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"}],\"id\":\"listing\"},{\"doc\":\"what is in their cart: each line, how many, the subtotal\",\"fields\":[{\"name\":\"count\",\"type\":\"integer\"},{\"name\":\"subtotal\",\"optional\":true,\"type\":\"number\"},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"qty\",\"type\":\"integer\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"},{\"doc\":\"What is left to spend for free shipping, when the store says.\",\"name\":\"free_shipping_left\",\"optional\":true,\"type\":\"number\"}],\"id\":\"cart\"}],\"stage\":1}",
+   "sha256": "bdf1cff46ec495542238952ec816725720ff8c2637ec223accb8a742740f6a4f"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": []}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"stage\":1}",
+   "sha256": "e1eab12e1fa0f5eab068b94fa9792821ad511aa5632a7eb544811d5038a674d9"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": null}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "kits"
+     ],
+     "type": "tuple_type",
+     "msg": "Input should be a valid array"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": \"\"}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "kits"
+     ],
+     "type": "tuple_type",
+     "msg": "Input should be a valid array"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": \"commerce\"}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "model_type",
+     "msg": "Input should be an object"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": {\"id\": \"commerce\"}}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "model_type",
+     "msg": "Input should be an object"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": 5}",
+  "python": {
+   "exception": "TypeError"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": true}",
+  "python": {
+   "exception": "TypeError"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": 0}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "kits"
+     ],
+     "type": "tuple_type",
+     "msg": "Input should be a valid array"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"watch\", \"major\": 1, \"events\": {\"view.changed\": {\"react\": \"speak\", \"ask\": \"Help with {label}\"}}}]}",
+  "python": {
+   "canonical": "{\"events\":[{\"ask\":\"Help with {label}\",\"doc\":\"The visitor stayed on another part of the page.\",\"id\":\"view.changed\",\"note\":\"{by} is reading {label}\",\"op\":\"set\",\"react\":\"speak\",\"slice\":\"view\"},{\"doc\":\"The visitor filled or emptied fields of a form, and then paused.\",\"id\":\"form.changed\",\"note\":\"{by} is filling in {form}: {left} required fields left\",\"op\":\"set\",\"slice\":\"form\"}],\"id\":\"shop\",\"kits\":[{\"events\":{\"view.changed\":{\"ask\":\"Help with {label}\",\"react\":\"speak\"}},\"id\":\"watch\",\"major\":1}],\"slices\":[{\"doc\":\"the part of the page the visitor has stayed on, by its heading\",\"fields\":[{\"name\":\"thing\"},{\"name\":\"label\"}],\"id\":\"view\"},{\"doc\":\"the form the visitor is filling in: which fields hold something and which required ones are still empty, by name, never their values\",\"fields\":[{\"name\":\"form\"},{\"name\":\"filled\",\"type\":\"array\"},{\"name\":\"missing\",\"type\":\"array\"},{\"name\":\"left\",\"type\":\"integer\"},{\"name\":\"done\",\"type\":\"boolean\"}],\"id\":\"form\"}],\"stage\":1}",
+   "sha256": "b5e31324d18bfa3e1e3cfc82b5a0e194bd3e3758264c1b8a717e87c78bac56ee"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"watch\", \"major\": 1, \"events\": {\"view.changed\": {\"react\": \"speak\", \"ask\": \"Help with {nope}\"}}}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, event 'view.changed': its note names {nope}, which is not one of 'view''s plain, public fields (label, thing)"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"watch\", \"major\": 1, \"events\": {\"view.changed\": {\"react\": \"speak\"}}}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, event 'view.changed' speaks: say what about, in 'ask'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"watch\", \"major\": 1, \"events\": {\"view.changed\": {\"react\": \"loud\"}}}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "events",
+      "view.changed",
+      "react"
+     ],
+     "type": "literal_error",
+     "msg": "Input should be 'silent', 'note' or 'speak'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"watch\", \"major\": 1, \"events\": {\"view.changed\": {\"react\": \"silent\", \"ask\": \"x\"}}}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, event 'view.changed': 'ask' is only for react 'speak'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"watch\", \"major\": 1, \"events\": []}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "events"
+     ],
+     "type": "dict_type",
+     "msg": "Input should be an object"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": 1, \"moves\": [\"commerce.cart_add\"]}], \"moves\": [{\"id\": \"commerce.cart_add\", \"class\": \"confirmed\", \"args\": [{\"name\": \"path\", \"doc\": \"The item's path; it is opened first when it is not in front.\"}, {\"name\": \"qty\", \"type\": \"integer\", \"default\": true}], \"claims\": [\"adding * to your cart\", \"agrego * al carro\", \"agregando * al carro\"], \"objects\": [\"cart\", \"carro\", \"carrito\"], \"doc\": \"Add an item to the cart, once the visitor said yes. Never the checkout.\"}]}",
+  "python": {
+   "canonical": "{\"events\":[{\"id\":\"listing.shown\",\"note\":\"{by} opened the listing {title}: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.filtered\",\"note\":\"{by} changed the listing's filters: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.sorted\",\"note\":\"{by} sorted the listing\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"cart.changed\",\"note\":\"{by} changed the cart: {count} items\",\"op\":\"set\",\"slice\":\"cart\"}],\"id\":\"shop\",\"kits\":[{\"id\":\"commerce\",\"major\":1,\"moves\":[\"commerce.cart_add\"]}],\"moves\":[{\"args\":[{\"doc\":\"The item's path; it is opened first when it is not in front.\",\"name\":\"path\"},{\"default\":true,\"name\":\"qty\",\"type\":\"integer\"}],\"claims\":[\"adding * to your cart\",\"agrego * al carro\",\"agregando * al carro\"],\"class\":\"confirmed\",\"doc\":\"Add an item to the cart, once the visitor said yes. Never the checkout.\",\"id\":\"commerce.cart_add\",\"objects\":[\"cart\",\"carro\",\"carrito\"]}],\"slices\":[{\"doc\":\"the listing in front: its title, how many it shows, the filters on and offered, the order, the first items\",\"fields\":[{\"name\":\"path\"},{\"name\":\"title\"},{\"name\":\"count\",\"optional\":true,\"type\":\"integer\"},{\"fields\":[{\"name\":\"facet\"},{\"name\":\"on\",\"type\":\"array\"},{\"name\":\"options\",\"type\":\"array\"}],\"name\":\"filters\",\"type\":\"array\"},{\"name\":\"sort\",\"optional\":true},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"},{\"doc\":\"The price before a discount.\",\"name\":\"regular_price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"}],\"id\":\"listing\"},{\"doc\":\"what is in their cart: each line, how many, the subtotal\",\"fields\":[{\"name\":\"count\",\"type\":\"integer\"},{\"name\":\"subtotal\",\"optional\":true,\"type\":\"number\"},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"qty\",\"type\":\"integer\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"},{\"doc\":\"What is left to spend for free shipping, when the store says.\",\"name\":\"free_shipping_left\",\"optional\":true,\"type\":\"number\"}],\"id\":\"cart\"}],\"stage\":1}",
+   "sha256": "d30ac5f87c87c339480a656f75677d8a001eeefa4718261b53d7c2706b25b276"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": 1, \"moves\": [\"commerce.cart_add\"]}], \"moves\": [{\"id\": \"commerce.cart_add\", \"class\": \"confirmed\", \"args\": [{\"name\": \"path\", \"doc\": \"The item's path; it is opened first when it is not in front.\"}, {\"name\": \"qty\", \"type\": \"integer\", \"default\": 1.0}], \"claims\": [\"adding * to your cart\", \"agrego * al carro\", \"agregando * al carro\"], \"objects\": [\"cart\", \"carro\", \"carrito\"], \"doc\": \"Add an item to the cart, once the visitor said yes. Never the checkout.\"}]}",
+  "python": {
+   "canonical": "{\"events\":[{\"id\":\"listing.shown\",\"note\":\"{by} opened the listing {title}: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.filtered\",\"note\":\"{by} changed the listing's filters: {count} products\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"listing.sorted\",\"note\":\"{by} sorted the listing\",\"op\":\"set\",\"slice\":\"listing\"},{\"id\":\"cart.changed\",\"note\":\"{by} changed the cart: {count} items\",\"op\":\"set\",\"slice\":\"cart\"}],\"id\":\"shop\",\"kits\":[{\"id\":\"commerce\",\"major\":1,\"moves\":[\"commerce.cart_add\"]}],\"moves\":[{\"args\":[{\"doc\":\"The item's path; it is opened first when it is not in front.\",\"name\":\"path\"},{\"default\":1.0,\"name\":\"qty\",\"type\":\"integer\"}],\"claims\":[\"adding * to your cart\",\"agrego * al carro\",\"agregando * al carro\"],\"class\":\"confirmed\",\"doc\":\"Add an item to the cart, once the visitor said yes. Never the checkout.\",\"id\":\"commerce.cart_add\",\"objects\":[\"cart\",\"carro\",\"carrito\"]}],\"slices\":[{\"doc\":\"the listing in front: its title, how many it shows, the filters on and offered, the order, the first items\",\"fields\":[{\"name\":\"path\"},{\"name\":\"title\"},{\"name\":\"count\",\"optional\":true,\"type\":\"integer\"},{\"fields\":[{\"name\":\"facet\"},{\"name\":\"on\",\"type\":\"array\"},{\"name\":\"options\",\"type\":\"array\"}],\"name\":\"filters\",\"type\":\"array\"},{\"name\":\"sort\",\"optional\":true},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"},{\"doc\":\"The price before a discount.\",\"name\":\"regular_price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"}],\"id\":\"listing\"},{\"doc\":\"what is in their cart: each line, how many, the subtotal\",\"fields\":[{\"name\":\"count\",\"type\":\"integer\"},{\"name\":\"subtotal\",\"optional\":true,\"type\":\"number\"},{\"fields\":[{\"name\":\"path\"},{\"name\":\"name\"},{\"name\":\"qty\",\"type\":\"integer\"},{\"name\":\"price\",\"optional\":true,\"type\":\"number\"}],\"name\":\"items\",\"type\":\"array\"},{\"doc\":\"What is left to spend for free shipping, when the store says.\",\"name\":\"free_shipping_left\",\"optional\":true,\"type\":\"number\"}],\"id\":\"cart\"}],\"stage\":1}",
+   "sha256": "ce9a41c2cdac4fea99f7b81960f13a4b65001385332ba3fd2e87348c00442b27"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": 1, \"moves\": [\"commerce.cart_add\"]}], \"moves\": [{\"id\": \"commerce.cart_add\", \"class\": \"confirmed\", \"args\": [{\"name\": \"path\"}, {\"name\": \"qty\", \"type\": \"integer\", \"default\": 2}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, 'commerce.cart_add' is kit 'commerce''s; the spec declares it otherwise"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": 1}], \"moves\": [{\"id\": \"commerce.sort\", \"verb\": \"Sort\", \"class\": \"reversible\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, move 'commerce.sort': verb 'Sort' must be one lowercase word of 2 to 12 letters, with no digit, underscore or dot"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"kits\": [{\"id\": \"commerce\", \"major\": 1}], \"moves\": [5, {\"id\": \"x.y\", \"class\": \"look\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "model_type",
+     "msg": "Input should be an object"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"verb\": \"Show\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b': verb 'Show' must be one lowercase word of 2 to 12 letters, with no digit, underscore or dot"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"verb\": \"s\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b': verb 's' must be one lowercase word of 2 to 12 letters, with no digit, underscore or dot"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"verb\": \"show_it\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b': verb 'show_it' must be one lowercase word of 2 to 12 letters, with no digit, underscore or dot"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"verb\": \"show2\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b': verb 'show2' must be one lowercase word of 2 to 12 letters, with no digit, underscore or dot"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"verb\": \"core.show\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b': verb 'core.show' must be one lowercase word of 2 to 12 letters, with no digit, underscore or dot"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"verb\": \"averyveryverylongverb\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b': verb 'averyveryverylongverb' must be one lowercase word of 2 to 12 letters, with no digit, underscore or dot"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"verb\": \"\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b': verb '' must be one lowercase word of 2 to 12 letters, with no digit, underscore or dot"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"verb\": null}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "482530df7b78aa4a4ce5563dd1f57af1f4d19faaef47f63849064e734d7e113c"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"verb\": 5}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "verb"
+     ],
+     "type": "string_type",
+     "msg": "Input should be a valid string"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"verb\": true}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "verb"
+     ],
+     "type": "string_type",
+     "msg": "Input should be a valid string"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"verb\": \"name\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b': 'name' names a function call, and a reply that writes it is held back as one; choose another verb"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"verb\": \"function\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b': 'function' names a function call, and a reply that writes it is held back as one; choose another verb"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"verb\": \"arguments\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b': 'arguments' names a function call, and a reply that writes it is held back as one; choose another verb"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"verb\": \"parameters\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b': 'parameters' names a function call, and a reply that writes it is held back as one; choose another verb"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"verb\": \"show\", \"args\": [{\"name\": \"a\"}, {\"name\": \"b\"}, {\"name\": \"c\"}, {\"name\": \"d\"}, {\"name\": \"e\"}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b' is a cue and takes 5 arguments; a cue carries at most 4"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"a\"}, {\"name\": \"b\"}, {\"name\": \"c\"}, {\"name\": \"d\"}, {\"name\": \"e\"}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"name\":\"a\"},{\"name\":\"b\"},{\"name\":\"c\"},{\"name\":\"d\"},{\"name\":\"e\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "3a2ac1ba7df28e23104afd1abc1e447dfd9ea27954c0e24ad08f08679b94e1d2"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"a\"}, {\"name\": \"b\"}, {\"name\": \"c\"}, {\"name\": \"d\"}, {\"name\": \"e\"}, {\"name\": \"f\"}, {\"name\": \"g\"}, {\"name\": \"h\"}, {\"name\": \"i\"}, {\"name\": \"j\"}, {\"name\": \"k\"}, {\"name\": \"l\"}, {\"name\": \"m\"}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b' takes 13 arguments; at most 12"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"verb\": \"show\", \"args\": [{\"name\": \"a\", \"type\": \"array\"}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b' is a cue; a cue's arguments are words"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"a\"}, {\"name\": \"a\"}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b' names an argument twice"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"confirmed\", \"verb\": \"add\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b' is confirmed, which is only ever made by a tool; give it no verb"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"commit\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "class"
+     ],
+     "type": "enum",
+     "msg": "Input should be 'look', 'navigate', 'reversible' or 'confirmed'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"Look\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "class"
+     ],
+     "type": "enum",
+     "msg": "Input should be 'look', 'navigate', 'reversible' or 'confirmed'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \" look\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "class"
+     ],
+     "type": "enum",
+     "msg": "Input should be 'look', 'navigate', 'reversible' or 'confirmed'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": 5}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "class"
+     ],
+     "type": "enum",
+     "msg": "Input should be 'look', 'navigate', 'reversible' or 'confirmed'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"surprise\": 1}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "surprise"
+     ],
+     "type": "extra_forbidden",
+     "msg": "Extra inputs are not permitted"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"Id\": \"x\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "Id"
+     ],
+     "type": "extra_forbidden",
+     "msg": "Extra inputs are not permitted"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"cls\": \"look\"}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "482530df7b78aa4a4ce5563dd1f57af1f4d19faaef47f63849064e734d7e113c"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"cls\": \"look\", \"class\": \"navigate\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "cls"
+     ],
+     "type": "extra_forbidden",
+     "msg": "Extra inputs are not permitted"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "class"
+     ],
+     "type": "missing",
+     "msg": "Field required"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"A.b\", \"class\": \"look\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "id"
+     ],
+     "type": "string_pattern_mismatch",
+     "msg": "String should match pattern '^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a..b\", \"class\": \"look\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "id"
+     ],
+     "type": "string_pattern_mismatch",
+     "msg": "String should match pattern '^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\\n\", \"class\": \"look\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "id"
+     ],
+     "type": "string_pattern_mismatch",
+     "msg": "String should match pattern '^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"claims\": [\"opening the * calendar\"]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"claims\":[\"opening the * calendar\"],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "89cc1281d04038e58c70c4eb45c8890935c9a3dbbc86a2793e9cce7bb0ae0181"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"claims\": [\"*\"]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b': claim '*' needs words, with a '*' only between two of them"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"claims\": [\"opening *\"]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b': claim 'opening *' needs words, with a '*' only between two of them"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"claims\": [\"\"]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b': claim '' needs words, with a '*' only between two of them"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"objects\": [\"room\"]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"class\":\"look\",\"id\":\"a.b\",\"objects\":[\"room\"]}],\"stage\":1}",
+   "sha256": "58fa9f3d85d76d56c759b781c1e8f08d4ecbc56ad1098aea2faa0429e968055a"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"objects\": [\"...\"]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b': object '...' needs a word"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"objects\": [\"\"]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'a.b': object '' needs a word"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"claims\": \"ab\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "claims"
+     ],
+     "type": "tuple_type",
+     "msg": "Input should be a valid array"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"claims\": {\"ab\": 1}}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "claims"
+     ],
+     "type": "tuple_type",
+     "msg": "Input should be a valid array"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"claims\": null}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "claims"
+     ],
+     "type": "tuple_type",
+     "msg": "Input should be a valid array"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"claims\": [1]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "claims",
+      "0"
+     ],
+     "type": "string_type",
+     "msg": "Input should be a valid string"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"claims\": []}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "482530df7b78aa4a4ce5563dd1f57af1f4d19faaef47f63849064e734d7e113c"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"core.show\", \"verb\": \"show\", \"class\": \"look\", \"args\": [{\"name\": \"target\", \"doc\": \"A heading, as the page writes it: \\\"Rooms\\\".\"}], \"say\": \"{show: Heading} scrolls to it.\"}, {\"id\": \"core.show\", \"verb\": \"show\", \"class\": \"look\", \"args\": [{\"name\": \"target\", \"doc\": \"A heading, as the page writes it: \\\"Rooms\\\".\"}], \"say\": \"{show: Heading} scrolls to it.\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, two moves have the id 'core.show'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"core.show\", \"verb\": \"show\", \"class\": \"look\", \"args\": [{\"name\": \"target\", \"doc\": \"A heading, as the page writes it: \\\"Rooms\\\".\"}], \"say\": \"{show: Heading} scrolls to it.\"}, {\"id\": \"core.show2\", \"verb\": \"show\", \"class\": \"look\", \"args\": [{\"name\": \"target\", \"doc\": \"A heading, as the page writes it: \\\"Rooms\\\".\"}], \"say\": \"{show: Heading} scrolls to it.\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, moves 'core.show' and 'core.show2' share the verb 'show'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"core.show\", \"verb\": \"show\", \"class\": \"look\", \"args\": [{\"name\": \"target\", \"doc\": \"A heading, as the page writes it: \\\"Rooms\\\".\"}], \"say\": \"{show: Heading} scrolls to it.\"}, {\"id\": \"core.show\", \"class\": \"look\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, two moves have the id 'core.show'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"core.show\", \"verb\": \"Show\", \"class\": \"look\", \"args\": [{\"name\": \"target\", \"doc\": \"A heading, as the page writes it: \\\"Rooms\\\".\"}], \"say\": \"{show: Heading} scrolls to it.\"}, {\"id\": \"x.y\", \"verb\": \"name\", \"class\": \"look\", \"args\": [{\"name\": \"target\", \"doc\": \"A heading, as the page writes it: \\\"Rooms\\\".\"}], \"say\": \"{show: Heading} scrolls to it.\"}], \"slices\": [{\"id\": \"X\", \"fields\": []}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'core.show': verb 'Show' must be one lowercase word of 2 to 12 letters, with no digit, underscore or dot"
+    },
+    {
+     "loc": [
+      "moves",
+      "1"
+     ],
+     "type": "value_error",
+     "msg": "Value error, move 'x.y': 'name' names a function call, and a reply that writes it is held back as one; choose another verb"
+    },
+    {
+     "loc": [
+      "slices",
+      "0",
+      "id"
+     ],
+     "type": "string_pattern_mismatch",
+     "msg": "String should match pattern '^[a-z][a-z0-9_]*$'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": null}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves"
+     ],
+     "type": "tuple_type",
+     "msg": "Input should be a valid array"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": 5}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves"
+     ],
+     "type": "tuple_type",
+     "msg": "Input should be a valid array"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"languages\": \"en\"}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "languages"
+     ],
+     "type": "tuple_type",
+     "msg": "Input should be a valid array"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"languages\": [\"en\", 5]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "languages",
+      "1"
+     ],
+     "type": "string_type",
+     "msg": "Input should be a valid string"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"optional\": \"true\"}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"name\":\"x\",\"optional\":true}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "16397db31e9749f48a2ec082920ea1ae880906ec2c9afe02e0ccda0215bbb196"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"optional\": 1}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"name\":\"x\",\"optional\":true}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "16397db31e9749f48a2ec082920ea1ae880906ec2c9afe02e0ccda0215bbb196"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"optional\": \"yes\"}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"name\":\"x\",\"optional\":true}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "16397db31e9749f48a2ec082920ea1ae880906ec2c9afe02e0ccda0215bbb196"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"optional\": \"TRUE\"}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"name\":\"x\",\"optional\":true}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "16397db31e9749f48a2ec082920ea1ae880906ec2c9afe02e0ccda0215bbb196"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"optional\": \"off\"}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "492973a925b18cc40b4636344f0cda0825e9dda3e63a6c67592ffd6eb87fa00d"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"optional\": 2}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "optional"
+     ],
+     "type": "bool_parsing",
+     "msg": "Input should be a valid boolean, unable to interpret input"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"optional\": 1.0}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"name\":\"x\",\"optional\":true}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "16397db31e9749f48a2ec082920ea1ae880906ec2c9afe02e0ccda0215bbb196"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"optional\": 0.0}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "492973a925b18cc40b4636344f0cda0825e9dda3e63a6c67592ffd6eb87fa00d"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"optional\": 1.5}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "optional"
+     ],
+     "type": "bool_type",
+     "msg": "Input should be a valid boolean"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"optional\": null}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "optional"
+     ],
+     "type": "bool_type",
+     "msg": "Input should be a valid boolean"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"optional\": \" true \"}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "optional"
+     ],
+     "type": "bool_parsing",
+     "msg": "Input should be a valid boolean, unable to interpret input"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"optional\": \"\"}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "optional"
+     ],
+     "type": "bool_parsing",
+     "msg": "Input should be a valid boolean, unable to interpret input"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"optional\": []}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "optional"
+     ],
+     "type": "bool_type",
+     "msg": "Input should be a valid boolean"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"doc\": 5}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "doc"
+     ],
+     "type": "string_type",
+     "msg": "Input should be a valid string"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"doc\": null}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "doc"
+     ],
+     "type": "string_type",
+     "msg": "Input should be a valid string"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"doc\": \"x\"}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"doc\":\"x\",\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "b03af460f59f17ca972a3d23a016bd5e3edfae1660f8fdc6f9fc3052709d2514"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"doc\": \"Tamaño — ñ 日本    \\u0001\"}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"doc\":\"Tamaño — ñ 日本    \\u0001\",\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "88d190dfb97848207476ebf447dd371d3bf0f194f9ca84797cd5bfed24f754bd"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"default\": 1}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"default\":1,\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "2f71fbaca9c92a0eb3e76585d61b415e64c82e088bac4cd7ac4dfd85c30b122c"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"default\": 1.0}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"default\":1.0,\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "5a91ac2fdc377d36c7b4a4f22125672b9d4872db7fb4fcc898c6225c0df8e812"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"default\": true}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"default\":true,\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "c63852be0ee589a560717dae19de01eec32a0112a4d7edf5bb0e67c9117e5ddb"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"default\": false}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"default\":false,\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "25a22f4e7906251564b31c1b45132e8e5a3c478b4f5a5e12cbf28bae32c2e4b3"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"default\": 0}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"default\":0,\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "7455c99b0cb2e68586fd3d93a572a61764ada8736c9d8df09eebabf5cc4da006"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"default\": \"1\"}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"default\":\"1\",\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "d7f9063bfff0632a24d64309f5af41a78e839a046c62cdd2f67bef1d74cfd822"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"default\": [1]}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "default",
+      "str"
+     ],
+     "type": "string_type",
+     "msg": "Input should be a valid string"
+    },
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "default",
+      "int"
+     ],
+     "type": "int_type",
+     "msg": "Input should be a valid integer"
+    },
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "default",
+      "float"
+     ],
+     "type": "float_type",
+     "msg": "Input should be a valid number"
+    },
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "default",
+      "bool"
+     ],
+     "type": "bool_type",
+     "msg": "Input should be a valid boolean"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"default\": {}}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "default",
+      "str"
+     ],
+     "type": "string_type",
+     "msg": "Input should be a valid string"
+    },
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "default",
+      "int"
+     ],
+     "type": "int_type",
+     "msg": "Input should be a valid integer"
+    },
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "default",
+      "float"
+     ],
+     "type": "float_type",
+     "msg": "Input should be a valid number"
+    },
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "default",
+      "bool"
+     ],
+     "type": "bool_type",
+     "msg": "Input should be a valid boolean"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"default\": Infinity}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"default\":Infinity,\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "c78db95d0bdbd6b7786f64c146006c1fc07626fceb4a034bb0f89edf8548d384"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"default\": -Infinity}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"default\":-Infinity,\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "8dda56943dde7d9657a807d202ba98a9d50467311d84dc75abf4d2f442e12452"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"default\": NaN}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"default\":NaN,\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "7006bd5eb11f507b26c44f5fc38f91fd3e251b8a78bd01750521eaeb63fc0ade"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"default\": -0.0}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"default\":-0.0,\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "031ccd516d936d0821b52f2817afd29b0c0aabd45f11cb85734efa2ee8cfac3d"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"default\": 1.5e+300}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"default\":1.5e+300,\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "968f13860090e42908ac47d585d73e8c4f160c64f0f675c710fda389bb047da5"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"default\": 1e+16}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"default\":1e+16,\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "e025072b31e2fd402d251685007ce949ea4c99806fc1c9dd5acdb9f811adfe0b"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"default\": 1e-07}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"default\":1e-07,\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "fafeae9d93bb717476a821b576c0e328ea9a811775b5f2f60fa71551b04315d8"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"default\": 0.1}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"default\":0.1,\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "0aead70feeaea385119acd501633635eeb2381a22eed148048267ee75a5a2897"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"default\": 123456789.125}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"default\":123456789.125,\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "8abe94bb07afaa1825d3ca6b97f12f5e4834caee65d01a7e74cfc510c3a706a5"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"default\": \"\"}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"default\":\"\",\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "734b5f78258e33b9eb60b046e569e3760900568796e9ad73c69d6e611836d56c"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"default\": \"x\", \"optional\": true}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, argument 'x': a default already makes it optional; drop 'optional'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"default\": null, \"optional\": true}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"name\":\"x\",\"optional\":true}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "16397db31e9749f48a2ec082920ea1ae880906ec2c9afe02e0ccda0215bbb196"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"type\": \"integer\", \"enum\": [\"1\"]}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, argument 'x': only a string takes an enum"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"enum\": []}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"enum\":[],\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "f18d87d8e902900f073cf5befde81462f1e04af293efa15b6c335d419b6dbb85"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"enum\": null}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "492973a925b18cc40b4636344f0cda0825e9dda3e63a6c67592ffd6eb87fa00d"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"items\": null}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "492973a925b18cc40b4636344f0cda0825e9dda3e63a6c67592ffd6eb87fa00d"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"items\": {}}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, argument 'x': only an array has items"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"type\": \"array\", \"items\": {\"type\": \"integer\"}}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"items\":{\"type\":\"integer\"},\"name\":\"x\",\"type\":\"array\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "9c54614d0ac15e5a4d55447d9bf50f0d02bc7016165153093bd705807a64bbf8"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"items\": {\"type\": \"integer\"}}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, argument 'x': only an array has items"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"type\": \"array\", \"items\": {\"type\": \"integer\", \"x\": 1}}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "items",
+      "x"
+     ],
+     "type": "extra_forbidden",
+     "msg": "Extra inputs are not permitted"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"type\": \"array\", \"items\": {\"enum\": [\"a\"]}}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"items\":{\"enum\":[\"a\"]},\"name\":\"x\",\"type\":\"array\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "dc6ea431f535ff87b8aebc2777b6776d6938be1de8baa1924e1952323bb57828"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"type\": \"array\", \"items\": {\"type\": \"array\"}}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "items",
+      "type"
+     ],
+     "type": "literal_error",
+     "msg": "Input should be 'string', 'integer', 'number' or 'boolean'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"type\": \"object\"}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "type",
+      "literal['string','integer','number','boolean']"
+     ],
+     "type": "literal_error",
+     "msg": "Input should be 'string', 'integer', 'number' or 'boolean'"
+    },
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "type",
+      "literal['array']"
+     ],
+     "type": "literal_error",
+     "msg": "Input should be 'array'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"x\", \"type\": \"String\"}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "type",
+      "literal['string','integer','number','boolean']"
+     ],
+     "type": "literal_error",
+     "msg": "Input should be 'string', 'integer', 'number' or 'boolean'"
+    },
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "type",
+      "literal['array']"
+     ],
+     "type": "literal_error",
+     "msg": "Input should be 'array'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"from\"}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"name\":\"from\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "0a33ad6c6db4906e5ad659e8be450f3b740806e9d68ecadb3d5db90d3e5da427"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"X\"}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "name"
+     ],
+     "type": "string_pattern_mismatch",
+     "msg": "String should match pattern '^[a-z][a-z0-9_]*$'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"a b\"}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "name"
+     ],
+     "type": "string_pattern_mismatch",
+     "msg": "String should match pattern '^[a-z][a-z0-9_]*$'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"moves\": [{\"id\": \"a.b\", \"class\": \"look\", \"args\": [{\"name\": \"\"}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "moves",
+      "0",
+      "args",
+      "0",
+      "name"
+     ],
+     "type": "string_pattern_mismatch",
+     "msg": "String should match pattern '^[a-z][a-z0-9_]*$'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \"5\"}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"a\"}],\"id\":\"c\",\"window\":5}],\"stage\":1}",
+   "sha256": "1c55f3ef85c479e0e0df5baa61c0107982f61f02389693cf8e08bdf6eff945b9"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \" 5 \"}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"a\"}],\"id\":\"c\",\"window\":5}],\"stage\":1}",
+   "sha256": "1c55f3ef85c479e0e0df5baa61c0107982f61f02389693cf8e08bdf6eff945b9"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \"5.0\"}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"a\"}],\"id\":\"c\",\"window\":5}],\"stage\":1}",
+   "sha256": "1c55f3ef85c479e0e0df5baa61c0107982f61f02389693cf8e08bdf6eff945b9"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \"5.00\"}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"a\"}],\"id\":\"c\",\"window\":5}],\"stage\":1}",
+   "sha256": "1c55f3ef85c479e0e0df5baa61c0107982f61f02389693cf8e08bdf6eff945b9"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \"5.\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "int_parsing",
+     "msg": "Input should be a valid integer, unable to parse string as an integer"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \".5\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "int_parsing",
+     "msg": "Input should be a valid integer, unable to parse string as an integer"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \"5.5\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "int_parsing",
+     "msg": "Input should be a valid integer, unable to parse string as an integer"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \"+5\"}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"a\"}],\"id\":\"c\",\"window\":5}],\"stage\":1}",
+   "sha256": "1c55f3ef85c479e0e0df5baa61c0107982f61f02389693cf8e08bdf6eff945b9"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \"-5\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "greater_than_equal",
+     "msg": "Input should be greater than or equal to 1"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \"0x5\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "int_parsing",
+     "msg": "Input should be a valid integer, unable to parse string as an integer"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \"1_0\"}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"a\"}],\"id\":\"c\",\"window\":10}],\"stage\":1}",
+   "sha256": "0c15f5e65522627a0fdf44534d809fdad09776f768c1f5e854a3a545d4365a4e"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \"1__0\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "int_parsing",
+     "msg": "Input should be a valid integer, unable to parse string as an integer"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \"_1\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "int_parsing",
+     "msg": "Input should be a valid integer, unable to parse string as an integer"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \"1_\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "int_parsing",
+     "msg": "Input should be a valid integer, unable to parse string as an integer"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \"５\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "int_parsing",
+     "msg": "Input should be a valid integer, unable to parse string as an integer"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \"٥\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "int_parsing",
+     "msg": "Input should be a valid integer, unable to parse string as an integer"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \" 5\"}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"a\"}],\"id\":\"c\",\"window\":5}],\"stage\":1}",
+   "sha256": "1c55f3ef85c479e0e0df5baa61c0107982f61f02389693cf8e08bdf6eff945b9"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \"　5\"}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"a\"}],\"id\":\"c\",\"window\":5}],\"stage\":1}",
+   "sha256": "1c55f3ef85c479e0e0df5baa61c0107982f61f02389693cf8e08bdf6eff945b9"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \"\\u001c5\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "int_parsing",
+     "msg": "Input should be a valid integer, unable to parse string as an integer"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \"5e0\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "int_parsing",
+     "msg": "Input should be a valid integer, unable to parse string as an integer"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \"5_0.0\"}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"a\"}],\"id\":\"c\",\"window\":50}],\"stage\":1}",
+   "sha256": "a554e97dc22e169cdcad692db3a6a19e1741894d096177c0c423e489e1afa6f0"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \"05\"}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"a\"}],\"id\":\"c\",\"window\":5}],\"stage\":1}",
+   "sha256": "1c55f3ef85c479e0e0df5baa61c0107982f61f02389693cf8e08bdf6eff945b9"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": \"-0\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "greater_than_equal",
+     "msg": "Input should be greater than or equal to 1"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": 5.0}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"a\"}],\"id\":\"c\",\"window\":5}],\"stage\":1}",
+   "sha256": "1c55f3ef85c479e0e0df5baa61c0107982f61f02389693cf8e08bdf6eff945b9"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": 5.5}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "int_from_float",
+     "msg": "Input should be a valid integer, got a number with a fractional part"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": true}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"a\"}],\"id\":\"c\",\"window\":1}],\"stage\":1}",
+   "sha256": "a3369515fc928110758d46f54b15209b11bb67349a973509baa3d34e60408d99"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": false}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "greater_than_equal",
+     "msg": "Input should be greater than or equal to 1"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": null}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "int_type",
+     "msg": "Input should be a valid integer"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": 1e+300}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "int_parsing_size",
+     "msg": "Unable to parse input string as an integer, exceeded maximum size"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": NaN}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "finite_number",
+     "msg": "Input should be a finite number"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": Infinity}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "finite_number",
+     "msg": "Input should be a finite number"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": 1000000000000000000000000000000}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "less_than_equal",
+     "msg": "Input should be less than or equal to 100"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": 0}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "greater_than_equal",
+     "msg": "Input should be greater than or equal to 1"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": 1}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"a\"}],\"id\":\"c\",\"window\":1}],\"stage\":1}",
+   "sha256": "a3369515fc928110758d46f54b15209b11bb67349a973509baa3d34e60408d99"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": 100}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"a\"}],\"id\":\"c\",\"window\":100}],\"stage\":1}",
+   "sha256": "569dcf9c389905f1f99319be25b7bfa460e9d7e99480a64eff8557f7b6f0117c"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": 101}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "less_than_equal",
+     "msg": "Input should be less than or equal to 100"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": 20}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"a\"}],\"id\":\"c\"}],\"stage\":1}",
+   "sha256": "a99ddd4966e403224209534a45d97629bfcbd0819da542eee1df7ae17cf7f632"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}], \"window\": []}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "window"
+     ],
+     "type": "int_type",
+     "msg": "Input should be a valid integer"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\", \"type\": \"object\"}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "fields",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, field 'a': an object needs its fields"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\", \"type\": \"object\", \"fields\": []}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "fields",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, field 'a': an object needs its fields"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\", \"type\": \"object\", \"fields\": [{\"name\": \"b\"}]}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"slices\":[{\"fields\":[{\"fields\":[{\"name\":\"b\"}],\"name\":\"a\",\"type\":\"object\"}],\"id\":\"c\"}],\"stage\":1}",
+   "sha256": "570b8651b2511a3cb4bee5079f4c081d033ac9f3be06d9f3652ddb436fd80f06"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\", \"type\": \"array\", \"fields\": [{\"name\": \"b\"}]}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"slices\":[{\"fields\":[{\"fields\":[{\"name\":\"b\"}],\"name\":\"a\",\"type\":\"array\"}],\"id\":\"c\"}],\"stage\":1}",
+   "sha256": "d9f80e778fd76bb66ca83b3a238a4c283d0cf6a26b97cb96d4313a0e8a8bc8bc"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\", \"type\": \"string\", \"fields\": [{\"name\": \"b\"}]}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "fields",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, field 'a': only an object or an array has fields"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\", \"type\": \"array\", \"fields\": [{\"name\": \"b\"}], \"items\": {\"type\": \"integer\"}}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "fields",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, field 'a': an array holds items or fields, not both"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\", \"items\": {\"type\": \"integer\"}}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "fields",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, field 'a': only an array has items"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\", \"type\": \"integer\", \"enum\": [\"a\"]}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "fields",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, field 'a': only a string takes an enum"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\", \"type\": \"object\", \"fields\": [{\"name\": \"b\"}, {\"name\": \"b\"}]}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "fields",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, field 'a' names a field twice"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\", \"type\": \"object\", \"fields\": [{\"name\": \"b\", \"type\": \"object\"}]}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "fields",
+      "0",
+      "fields",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, field 'b': an object needs its fields"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\", \"private\": \"yes\"}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"a\",\"private\":true}],\"id\":\"c\"}],\"stage\":1}",
+   "sha256": "d167b027f00295fbd568e4e670eff9fd1b7f6e7086d992960999f8db77481ad2"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}, {\"name\": \"a\"}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, slice 'c' names a field twice"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": []}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"slices\":[{\"fields\":[],\"id\":\"c\"}],\"stage\":1}",
+   "sha256": "a1b759a83938561818b16344d06bf7f22f1291a6c6031d51dff131bc65289f00"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "slices",
+      "0",
+      "fields"
+     ],
+     "type": "missing",
+     "msg": "Field required"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"c\", \"fields\": [{\"name\": \"a\"}]}, {\"id\": \"c\", \"fields\": [{\"name\": \"b\"}]}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, two slices have one id"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\"}]}",
+  "python": {
+   "canonical": "{\"events\":[{\"id\":\"cart.changed\",\"slice\":\"cart\"}],\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"count\",\"type\":\"integer\"},{\"name\":\"secret\",\"private\":true},{\"fields\":[{\"name\":\"path\"}],\"name\":\"items\",\"type\":\"array\"}],\"id\":\"cart\"}],\"stage\":1}",
+   "sha256": "fd687085a6c3e9bec13a5b8c0da2e6f16a68a75c17dab39cd7bb8cd0d2bb47ef"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"op\": \"set\"}]}",
+  "python": {
+   "canonical": "{\"events\":[{\"id\":\"cart.changed\",\"op\":\"set\",\"slice\":\"cart\"}],\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"count\",\"type\":\"integer\"},{\"name\":\"secret\",\"private\":true},{\"fields\":[{\"name\":\"path\"}],\"name\":\"items\",\"type\":\"array\"}],\"id\":\"cart\"}],\"stage\":1}",
+   "sha256": "a45972fe122280204f87ef1b8f8d29dc56c29af82c3b73c3f9d132d75c911b48"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"op\": \"Merge\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "events",
+      "0",
+      "op"
+     ],
+     "type": "literal_error",
+     "msg": "Input should be 'set', 'merge' or 'clear'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"op\": null}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "events",
+      "0",
+      "op"
+     ],
+     "type": "literal_error",
+     "msg": "Input should be 'set', 'merge' or 'clear'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"note\": \"{by} changed the cart: {count} items\"}]}",
+  "python": {
+   "canonical": "{\"events\":[{\"id\":\"cart.changed\",\"note\":\"{by} changed the cart: {count} items\",\"slice\":\"cart\"}],\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"count\",\"type\":\"integer\"},{\"name\":\"secret\",\"private\":true},{\"fields\":[{\"name\":\"path\"}],\"name\":\"items\",\"type\":\"array\"}],\"id\":\"cart\"}],\"stage\":1}",
+   "sha256": "28e58c7023de8b3e28522a39b271c9467b0f3c7f04f22e9ed0f596ec06f6f53a"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"note\": \"{by} saw {secret}\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, event 'cart.changed': its note names {secret}, which is not one of 'cart''s plain, public fields (count)"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"note\": \"{by} saw {items}\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, event 'cart.changed': its note names {items}, which is not one of 'cart''s plain, public fields (count)"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"note\": \"{by} saw {nope}\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, event 'cart.changed': its note names {nope}, which is not one of 'cart''s plain, public fields (count)"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"note\": \"{{count}} and {Count}\"}]}",
+  "python": {
+   "canonical": "{\"events\":[{\"id\":\"cart.changed\",\"note\":\"{{count}} and {Count}\",\"slice\":\"cart\"}],\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"count\",\"type\":\"integer\"},{\"name\":\"secret\",\"private\":true},{\"fields\":[{\"name\":\"path\"}],\"name\":\"items\",\"type\":\"array\"}],\"id\":\"cart\"}],\"stage\":1}",
+   "sha256": "3ec24a48b71ba77f76601e439f0a1c4ea5ba80447c034b543f78483258c42b98"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"note\": \"{by{}}\"}]}",
+  "python": {
+   "canonical": "{\"events\":[{\"id\":\"cart.changed\",\"note\":\"{by{}}\",\"slice\":\"cart\"}],\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"count\",\"type\":\"integer\"},{\"name\":\"secret\",\"private\":true},{\"fields\":[{\"name\":\"path\"}],\"name\":\"items\",\"type\":\"array\"}],\"id\":\"cart\"}],\"stage\":1}",
+   "sha256": "1a13c33fe206b993ee3b1c45beebd2a176f140de6e6e44e7ead28ac45e0894fe"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"note\": \"{count{nope}}\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, event 'cart.changed': its note names {nope}, which is not one of 'cart''s plain, public fields (count)"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"note\": \"{count{items}}\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, event 'cart.changed': its note names {items}, which is not one of 'cart''s plain, public fields (count)"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"react\": \"speak\", \"ask\": \"{by{count}}\"}]}",
+  "python": {
+   "canonical": "{\"events\":[{\"ask\":\"{by{count}}\",\"id\":\"cart.changed\",\"react\":\"speak\",\"slice\":\"cart\"}],\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"count\",\"type\":\"integer\"},{\"name\":\"secret\",\"private\":true},{\"fields\":[{\"name\":\"path\"}],\"name\":\"items\",\"type\":\"array\"}],\"id\":\"cart\"}],\"stage\":1}",
+   "sha256": "fb435df1a39c271a67d0adf81e80fa094dc11139c8a5e29d6e882afc334ed006"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"react\": \"speak\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "events",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, event 'cart.changed' speaks: say what about, in 'ask'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"react\": \"speak\", \"ask\": \"  \"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "events",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, event 'cart.changed' speaks: say what about, in 'ask'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"react\": \"speak\", \"ask\": \"Offer help with {count}\"}]}",
+  "python": {
+   "canonical": "{\"events\":[{\"ask\":\"Offer help with {count}\",\"id\":\"cart.changed\",\"react\":\"speak\",\"slice\":\"cart\"}],\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"count\",\"type\":\"integer\"},{\"name\":\"secret\",\"private\":true},{\"fields\":[{\"name\":\"path\"}],\"name\":\"items\",\"type\":\"array\"}],\"id\":\"cart\"}],\"stage\":1}",
+   "sha256": "39b985c7beb0ad51b2c723e18cc0a50e7baab05843fab1fce3c9274801c66bce"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"react\": \"silent\", \"ask\": \"x\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "events",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, event 'cart.changed': 'ask' is only for react 'speak'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"ask\": \"x\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "events",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, event 'cart.changed': 'ask' is only for react 'speak'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"cart.changed\", \"slice\": \"cart\", \"react\": \"loud\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "events",
+      "0",
+      "react"
+     ],
+     "type": "literal_error",
+     "msg": "Input should be 'silent', 'note' or 'speak'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"events\": [{\"id\": \"e.x\", \"slice\": \"nope\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, event 'e.x' changes slice 'nope', which is not declared"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"cart\", \"fields\": [{\"name\": \"count\", \"type\": \"integer\"}, {\"name\": \"secret\", \"private\": true}, {\"name\": \"items\", \"type\": \"array\", \"fields\": [{\"name\": \"path\"}]}]}], \"events\": [{\"id\": \"e.x\", \"slice\": \"cart\"}, {\"id\": \"e.x\", \"slice\": \"cart\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, two events have one id"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"slices\": [{\"id\": \"v\", \"fields\": [{\"name\": \"p\", \"private\": true}]}], \"events\": [{\"id\": \"e.x\", \"slice\": \"v\", \"note\": \"{p}\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, event 'e.x': its note names {p}, which is not one of 'v''s plain, public fields (none)"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"page\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://www.cannonhome.cl\"], \"deadline_ms\": 3000}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"plugins\":[{\"args\":[{\"name\":\"paths\",\"type\":\"array\"}],\"class\":\"look\",\"deadline_ms\":3000,\"egress\":[\"https://www.cannonhome.cl\"],\"major\":1,\"name\":\"magento.prices\",\"output\":[{\"name\":\"path\"},{\"name\":\"price\",\"type\":\"number\"}],\"side\":\"page\"}],\"stage\":1}",
+   "sha256": "9577f44717e51289fb731221bc75762113e92a3f4f38b5036cc4308e5b5be777"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"page\", \"class\": \"confirmed\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://www.cannonhome.cl\"], \"deadline_ms\": 3000}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "plugins",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, plugin 'magento.prices': a page plugin may be look, navigate, reversible, not confirmed"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"brain\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [], \"deadline_ms\": 20}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"plugins\":[{\"args\":[{\"name\":\"paths\",\"type\":\"array\"}],\"class\":\"look\",\"deadline_ms\":20,\"major\":1,\"name\":\"magento.prices\",\"output\":[{\"name\":\"path\"},{\"name\":\"price\",\"type\":\"number\"}],\"side\":\"brain\"}],\"stage\":1}",
+   "sha256": "a93ef72e33770b997fd25a272a19b3532258b419adae4110ee43f4ded6fd5d6e"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"brain\", \"class\": \"reversible\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [], \"deadline_ms\": 3000}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "plugins",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, plugin 'magento.prices': a brain plugin may be look, not reversible"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"brain\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://www.cannonhome.cl\"], \"deadline_ms\": 20}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "plugins",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, plugin 'magento.prices': a brain plugin never reaches a customer's site; a read of the site runs on the page"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"page\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://www.cannonhome.cl\"], \"deadline_ms\": 9000}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "plugins",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, plugin 'magento.prices': a page plugin answers within 5000 ms, not 9000"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"brain\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [], \"deadline_ms\": 50}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "plugins",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, plugin 'magento.prices': a brain plugin answers within 20 ms, not 50"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"page\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"http://www.cannonhome.cl\"], \"deadline_ms\": 3000}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "plugins",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, plugin 'magento.prices': egress 'http://www.cannonhome.cl' must be an https origin, with no path"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"page\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://www.cannonhome.cl/graphql\"], \"deadline_ms\": 3000}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "plugins",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, plugin 'magento.prices': egress 'https://www.cannonhome.cl/graphql' must be an https origin, with no path"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"page\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://a.b:8080\"], \"deadline_ms\": 3000}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"plugins\":[{\"args\":[{\"name\":\"paths\",\"type\":\"array\"}],\"class\":\"look\",\"deadline_ms\":3000,\"egress\":[\"https://a.b:8080\"],\"major\":1,\"name\":\"magento.prices\",\"output\":[{\"name\":\"path\"},{\"name\":\"price\",\"type\":\"number\"}],\"side\":\"page\"}],\"stage\":1}",
+   "sha256": "7334a8cc2414e0ea7d2a3a633ea5a44c8d684bde59f38453ebffccd03116a086"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"page\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://a.b:٨٠\"], \"deadline_ms\": 3000}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"plugins\":[{\"args\":[{\"name\":\"paths\",\"type\":\"array\"}],\"class\":\"look\",\"deadline_ms\":3000,\"egress\":[\"https://a.b:٨٠\"],\"major\":1,\"name\":\"magento.prices\",\"output\":[{\"name\":\"path\"},{\"name\":\"price\",\"type\":\"number\"}],\"side\":\"page\"}],\"stage\":1}",
+   "sha256": "a5b658ea0fa01d91c3bc3f37867bc3b0408033e995a6d3083fe583f450f26dcf"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"page\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://a.b\\n\"], \"deadline_ms\": 3000}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "plugins",
+      "0"
+     ],
+     "type": "value_error",
+     "msg": "Value error, plugin 'magento.prices': egress 'https://a.b\\n' must be an https origin, with no path"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"page\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://www.cannonhome.cl\"], \"deadline_ms\": \"5\"}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"plugins\":[{\"args\":[{\"name\":\"paths\",\"type\":\"array\"}],\"class\":\"look\",\"deadline_ms\":5,\"egress\":[\"https://www.cannonhome.cl\"],\"major\":1,\"name\":\"magento.prices\",\"output\":[{\"name\":\"path\"},{\"name\":\"price\",\"type\":\"number\"}],\"side\":\"page\"}],\"stage\":1}",
+   "sha256": "edf0ff564ae3c5552e5f3a90b540def5194bb56ebd4a4fc0bbd6499aec45edae"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"page\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://www.cannonhome.cl\"], \"deadline_ms\": 5.0}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"plugins\":[{\"args\":[{\"name\":\"paths\",\"type\":\"array\"}],\"class\":\"look\",\"deadline_ms\":5,\"egress\":[\"https://www.cannonhome.cl\"],\"major\":1,\"name\":\"magento.prices\",\"output\":[{\"name\":\"path\"},{\"name\":\"price\",\"type\":\"number\"}],\"side\":\"page\"}],\"stage\":1}",
+   "sha256": "edf0ff564ae3c5552e5f3a90b540def5194bb56ebd4a4fc0bbd6499aec45edae"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"page\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://www.cannonhome.cl\"], \"deadline_ms\": 0}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "plugins",
+      "0",
+      "deadline_ms"
+     ],
+     "type": "greater_than_equal",
+     "msg": "Input should be greater than or equal to 1"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"page\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://www.cannonhome.cl\"], \"deadline_ms\": 5000}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"plugins\":[{\"args\":[{\"name\":\"paths\",\"type\":\"array\"}],\"class\":\"look\",\"deadline_ms\":5000,\"egress\":[\"https://www.cannonhome.cl\"],\"major\":1,\"name\":\"magento.prices\",\"output\":[{\"name\":\"path\"},{\"name\":\"price\",\"type\":\"number\"}],\"side\":\"page\"}],\"stage\":1}",
+   "sha256": "072981ea2f6a72863d1e4a7775be4945b7c97e96bd2e1e683e68e6d9f502ed5a"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": \"2\", \"side\": \"page\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://www.cannonhome.cl\"], \"deadline_ms\": 3000}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"plugins\":[{\"args\":[{\"name\":\"paths\",\"type\":\"array\"}],\"class\":\"look\",\"deadline_ms\":3000,\"egress\":[\"https://www.cannonhome.cl\"],\"major\":2,\"name\":\"magento.prices\",\"output\":[{\"name\":\"path\"},{\"name\":\"price\",\"type\":\"number\"}],\"side\":\"page\"}],\"stage\":1}",
+   "sha256": "93092b87414bc6a9ff7f2c0ac0fed485caf2bc60620d25d06aed7837f55591b1"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 9.2e+18, \"side\": \"page\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://www.cannonhome.cl\"], \"deadline_ms\": 3000}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"plugins\":[{\"args\":[{\"name\":\"paths\",\"type\":\"array\"}],\"class\":\"look\",\"deadline_ms\":3000,\"egress\":[\"https://www.cannonhome.cl\"],\"major\":9200000000000000000,\"name\":\"magento.prices\",\"output\":[{\"name\":\"path\"},{\"name\":\"price\",\"type\":\"number\"}],\"side\":\"page\"}],\"stage\":1}",
+   "sha256": "3e13430a9600941c203d006010f0ad160b5b32fa86cbc94fc5bae2d415b99b7a"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": -1.0, \"side\": \"page\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://www.cannonhome.cl\"], \"deadline_ms\": 3000}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "plugins",
+      "0",
+      "major"
+     ],
+     "type": "greater_than_equal",
+     "msg": "Input should be greater than or equal to 1"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"page\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://www.cannonhome.cl\"], \"deadline_ms\": 3000, \"cls\": \"look\"}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "plugins",
+      "0",
+      "cls"
+     ],
+     "type": "extra_forbidden",
+     "msg": "Extra inputs are not permitted"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"cloud\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://www.cannonhome.cl\"], \"deadline_ms\": 3000}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "plugins",
+      "0",
+      "side"
+     ],
+     "type": "literal_error",
+     "msg": "Input should be 'brain' or 'page'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"page\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://www.cannonhome.cl\"], \"deadline_ms\": 3000, \"pii\": \"no\"}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"plugins\":[{\"args\":[{\"name\":\"paths\",\"type\":\"array\"}],\"class\":\"look\",\"deadline_ms\":3000,\"egress\":[\"https://www.cannonhome.cl\"],\"major\":1,\"name\":\"magento.prices\",\"output\":[{\"name\":\"path\"},{\"name\":\"price\",\"type\":\"number\"}],\"side\":\"page\"}],\"stage\":1}",
+   "sha256": "9577f44717e51289fb731221bc75762113e92a3f4f38b5036cc4308e5b5be777"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"page\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://www.cannonhome.cl\"], \"deadline_ms\": 3000, \"pii\": true}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"plugins\":[{\"args\":[{\"name\":\"paths\",\"type\":\"array\"}],\"class\":\"look\",\"deadline_ms\":3000,\"egress\":[\"https://www.cannonhome.cl\"],\"major\":1,\"name\":\"magento.prices\",\"output\":[{\"name\":\"path\"},{\"name\":\"price\",\"type\":\"number\"}],\"pii\":true,\"side\":\"page\"}],\"stage\":1}",
+   "sha256": "d7cb2ce966f125388ab8f336f8c633185cad124fd73d6d96ba3714e996b2201c"
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"shop\", \"plugins\": [{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"page\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://www.cannonhome.cl\"], \"deadline_ms\": 3000}, {\"name\": \"magento.prices\", \"major\": 1, \"side\": \"page\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://www.cannonhome.cl\"], \"deadline_ms\": 3000}]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "value_error",
+     "msg": "Value error, two plugins have one name"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"name\": \"magento.prices\", \"major\": 1, \"side\": \"page\", \"class\": \"look\", \"args\": [{\"name\": \"paths\", \"type\": \"array\"}], \"output\": [{\"name\": \"path\"}, {\"name\": \"price\", \"type\": \"number\"}], \"egress\": [\"https://www.cannonhome.cl\"], \"stage\": 1}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "id"
+     ],
+     "type": "missing",
+     "msg": "Field required"
+    },
+    {
+     "loc": [
+      "name"
+     ],
+     "type": "extra_forbidden",
+     "msg": "Extra inputs are not permitted"
+    },
+    {
+     "loc": [
+      "major"
+     ],
+     "type": "extra_forbidden",
+     "msg": "Extra inputs are not permitted"
+    },
+    {
+     "loc": [
+      "side"
+     ],
+     "type": "extra_forbidden",
+     "msg": "Extra inputs are not permitted"
+    },
+    {
+     "loc": [
+      "class"
+     ],
+     "type": "extra_forbidden",
+     "msg": "Extra inputs are not permitted"
+    },
+    {
+     "loc": [
+      "args"
+     ],
+     "type": "extra_forbidden",
+     "msg": "Extra inputs are not permitted"
+    },
+    {
+     "loc": [
+      "output"
+     ],
+     "type": "extra_forbidden",
+     "msg": "Extra inputs are not permitted"
+    },
+    {
+     "loc": [
+      "egress"
+     ],
+     "type": "extra_forbidden",
+     "msg": "Extra inputs are not permitted"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": \"1\", \"id\": \"shop\"}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "stage"
+     ],
+     "type": "literal_error",
+     "msg": "Input should be 1"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1.0, \"id\": \"shop\"}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"stage\":1}",
+   "sha256": "e1eab12e1fa0f5eab068b94fa9792821ad511aa5632a7eb544811d5038a674d9"
+  }
+ },
+ {
+  "text": "{\"stage\": true, \"id\": \"shop\"}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"stage\":1}",
+   "sha256": "e1eab12e1fa0f5eab068b94fa9792821ad511aa5632a7eb544811d5038a674d9"
+  }
+ },
+ {
+  "text": "{\"stage\": 2, \"id\": \"shop\"}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "stage"
+     ],
+     "type": "literal_error",
+     "msg": "Input should be 1"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": null, \"id\": \"shop\"}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "stage"
+     ],
+     "type": "literal_error",
+     "msg": "Input should be 1"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"id\": \"shop\"}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "stage"
+     ],
+     "type": "missing",
+     "msg": "Field required"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "id"
+     ],
+     "type": "missing",
+     "msg": "Field required"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": 5}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "id"
+     ],
+     "type": "string_type",
+     "msg": "Input should be a valid string"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"x\\n\"}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "id"
+     ],
+     "type": "string_pattern_mismatch",
+     "msg": "String should match pattern '^[a-z][a-z0-9_]*$'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\": 1, \"id\": \"Shop\"}",
+  "python": {
+   "errors": [
+    {
+     "loc": [
+      "id"
+     ],
+     "type": "string_pattern_mismatch",
+     "msg": "String should match pattern '^[a-z][a-z0-9_]*$'"
+    }
+   ]
+  }
+ },
+ {
+  "text": "[]",
+  "python": {
+   "exception": "not a JSON object (Python reads it as a path)"
+  }
+ },
+ {
+  "text": "5",
+  "python": {
+   "exception": "not a JSON object (Python reads it as a path)"
+  }
+ },
+ {
+  "text": "\"x\"",
+  "python": {
+   "exception": "not a JSON object (Python reads it as a path)"
+  }
+ },
+ {
+  "text": "null",
+  "python": {
+   "exception": "not a JSON object (Python reads it as a path)"
+  }
+ },
+ {
+  "text": "{\"stage\":1,\"id\":\"shop\",\"id\":\"other\"}",
+  "python": {
+   "canonical": "{\"id\":\"other\",\"stage\":1}",
+   "sha256": "aac9b19527a1ba310d62fc03a97fee519b3782e5327e3691414e2278d45a1574"
+  }
+ },
+ {
+  "text": "{\"stage\":1,\"id\":\"sh\\ud800op\"}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "json_invalid",
+     "msg": "Invalid JSON: unexpected end of hex escape at line 1 column 26"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\":1,\"id\":\"shop\",\"languages\":[\"\\udc00\"]}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "json_invalid",
+     "msg": "Invalid JSON: lone leading surrogate in hex escape at line 1 column 43"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\":1,\"id\":\"shop\",\"languages\":[\"\\ud83d\\ude00\"]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"languages\":[\"😀\"],\"stage\":1}",
+   "sha256": "0ef9df9e16a6e45dbbf687c63e3fb2c4f4e5de16eefa30214ac98cff91de4625"
+  }
+ },
+ {
+  "text": "{\"stage\":1,\"id\":\"shop\"} ",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"stage\":1}",
+   "sha256": "e1eab12e1fa0f5eab068b94fa9792821ad511aa5632a7eb544811d5038a674d9"
+  }
+ },
+ {
+  "text": "{\"stage\":1,\"id\":\"shop\",}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "json_invalid",
+     "msg": "Invalid JSON: trailing comma at line 1 column 24"
+    }
+   ]
+  }
+ },
+ {
+  "text": "{\"stage\":1,\"id\":\"shop\",\"languages\":[\"a\\u0000\"]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"languages\":[\"a\\u0000\"],\"stage\":1}",
+   "sha256": "c28fa5cb10c55185c8a704eeeeaf81880a4b20e2da4637a8f86ec145b4984505"
+  }
+ },
+ {
+  "text": "{\"stage\":1,\"id\":\"shop\",\"moves\":[{\"id\":\"a.b\",\"class\":\"look\",\"args\":[{\"name\":\"x\",\"default\":-0}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"default\":0,\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "7455c99b0cb2e68586fd3d93a572a61764ada8736c9d8df09eebabf5cc4da006"
+  }
+ },
+ {
+  "text": "{\"stage\":1,\"id\":\"shop\",\"moves\":[{\"id\":\"a.b\",\"class\":\"look\",\"args\":[{\"name\":\"x\",\"default\":1E2}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"default\":100.0,\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "9c1dc7a1e6e4a82da5d9d2e5b63f5cda9cbd6c2a641492875dc2fa31e08acf87"
+  }
+ },
+ {
+  "text": "{\"stage\":1,\"id\":\"shop\",\"moves\":[{\"id\":\"a.b\",\"class\":\"look\",\"args\":[{\"name\":\"x\",\"default\":1.50}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"default\":1.5,\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "19498e5ce1cb63bba23e185d532f86e007e22524996f585a006d309046a9595a"
+  }
+ },
+ {
+  "text": "{\"stage\":1,\"id\":\"shop\",\"moves\":[{\"id\":\"a.b\",\"class\":\"look\",\"args\":[{\"name\":\"x\",\"default\":-Infinity}]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"args\":[{\"default\":-Infinity,\"name\":\"x\"}],\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "8dda56943dde7d9657a807d202ba98a9d50467311d84dc75abf4d2f442e12452"
+  }
+ },
+ {
+  "text": "{\"stage\":1,\"id\":\"shop\",\"slices\":[{\"id\":\"c\",\"fields\":[{\"name\":\"a\"}],\"window\":2E1}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"slices\":[{\"fields\":[{\"name\":\"a\"}],\"id\":\"c\"}],\"stage\":1}",
+   "sha256": "a99ddd4966e403224209534a45d97629bfcbd0819da542eee1df7ae17cf7f632"
+  }
+ },
+ {
+  "text": "{\"stage\":1,\"id\":\"shop\",\"moves\":[{\"id\":\"a.b\",\"class\":\"look\",\"claims\":[\"a\"],\"claims\":[]}]}",
+  "python": {
+   "canonical": "{\"id\":\"shop\",\"moves\":[{\"class\":\"look\",\"id\":\"a.b\"}],\"stage\":1}",
+   "sha256": "482530df7b78aa4a4ce5563dd1f57af1f4d19faaef47f63849064e734d7e113c"
+  }
+ },
+ {
+  "text": "{\"stage\":1,\"id\":\"shop\"}{}",
+  "python": {
+   "errors": [
+    {
+     "loc": [],
+     "type": "json_invalid",
+     "msg": "Invalid JSON: trailing characters at line 1 column 24"
+    }
+   ]
+  }
+ },
+ {
+  "text": "",
+  "python": {
+   "exception": "not a JSON object (Python reads it as a path)"
+  }
+ }
+]

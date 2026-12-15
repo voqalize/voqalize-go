@@ -1,0 +1,101 @@
+{
+  "name": "unkept_question_skipped",
+  "about": "A question is an offer, not a claim: a sentence ending in '?' or the fullwidth '？' is never unkept; the same claim said plainly is.",
+  "topics": [
+    "unkept"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "turn": [
+        [
+          "Shall I be showing you the rooms?"
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"Shall I be showing you the rooms?\"",
+          "speak chunk \"Shall I be showing you the rooms?\"",
+          "in end",
+          "speak end"
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    },
+    {
+      "turn": [
+        [
+          "Shall I keep showing you the rooms？"
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"Shall I keep showing you the rooms\\uff1f\"",
+          "speak chunk \"Shall I keep showing you the rooms\\uff1f\"",
+          "in end",
+          "speak end"
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    },
+    {
+      "turn": [
+        [
+          "Now showing you the rooms."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"Now showing you the rooms.\"",
+          "speak chunk \"Now showing you the rooms.\"",
+          "in end",
+          "speak end"
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "on_unkept {\"move\": \"core.show\", \"phrase\": \"showing you\", \"sentence\": \"Now showing you the rooms.\"}",
+          "return [{\"move\": \"core.show\", \"phrase\": \"showing you\", \"sentence\": \"Now showing you the rooms.\"}]"
+        ],
+        "log": [
+          "INFO stage: unkept core.show: the turn said 'showing you' and never sent it, in 'Now showing you the rooms.'"
+        ]
+      }
+    }
+  ]
+}

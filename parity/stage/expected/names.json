@@ -1,0 +1,82 @@
+{
+  "stage": 1,
+  "id": "type",
+  "moves": [
+    {
+      "id": "a.open",
+      "verb": "open",
+      "class": "navigate",
+      "args": [
+        {
+          "name": "page"
+        }
+      ]
+    },
+    {
+      "id": "b.open",
+      "class": "navigate"
+    },
+    {
+      "id": "moves",
+      "class": "look"
+    },
+    {
+      "id": "spec",
+      "class": "look"
+    },
+    {
+      "id": "x.sort",
+      "verb": "sort",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "order",
+          "enum": [
+            "a-b",
+            "a_b",
+            "AB",
+            "x 1",
+            "x1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sort_order",
+      "class": "look",
+      "args": [
+        {
+          "name": "x_1"
+        },
+        {
+          "name": "x1"
+        }
+      ]
+    },
+    {
+      "id": "read_request",
+      "class": "look"
+    }
+  ],
+  "slices": [
+    {
+      "id": "i_d",
+      "fields": [
+        {
+          "name": "x"
+        }
+      ]
+    },
+    {
+      "id": "id",
+      "fields": []
+    }
+  ],
+  "events": [
+    {
+      "id": "i_d.set",
+      "slice": "i_d",
+      "op": "set"
+    }
+  ]
+}

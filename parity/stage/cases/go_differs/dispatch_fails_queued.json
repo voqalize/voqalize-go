@@ -1,0 +1,45 @@
+{
+  "name": "dispatch_fails_queued",
+  "steps": [
+    {
+      "events": [
+        "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.page\", \"args\": {\"path\": \"/a\"}, \"when\": \"now\"}",
+        "return \"c1\""
+      ],
+      "log": [
+        "INFO stage: c1 move core.page {'path': '/a'} (now)"
+      ]
+    },
+    {
+      "events": [
+        "return null"
+      ],
+      "log": [
+        "INFO stage: shop.filter queued behind core.page (c1)"
+      ]
+    },
+    {
+      "events": [
+        "parsed stage_result",
+        "dispatch stage_move {\"call_ref\": \"c2\", \"move\": \"shop.filter\", \"args\": {\"facet\": \"a\", \"value\": \"1\"}, \"when\": \"now\"}",
+        "return {\"result\": {\"call_ref\": \"c1\", \"move\": \"core.page\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}"
+      ],
+      "log": [
+        "INFO stage: c1 core.page -> applied [0 ms acting; sent to answered 0 ms]",
+        "INFO stage: core.page landed; sending the queued shop.filter",
+        "INFO stage: c2 move shop.filter {'facet': 'a', 'value': '1'} (now)",
+        "ERROR stage: the queued shop.filter was not sent: dispatch failed"
+      ]
+    },
+    {
+      "events": [
+        "return {\"busy\": \"shop.filter\", \"queued\": null, \"next_deadline_ms\": 20000, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+      ]
+    },
+    {
+      "events": [
+        "return [{\"move\": \"shop.filter\", \"call_ref\": \"c2\", \"phase\": null, \"elapsed_ms\": 0, \"shown\": false}]"
+      ]
+    }
+  ]
+}

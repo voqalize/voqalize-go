@@ -1,0 +1,162 @@
+{
+  "name": "hello",
+  "about": "A hello is kept; a contract that differs is logged as a warning; the page events parse every Stage message and refuse a wrong one.",
+  "topics": [
+    "hello"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "page",
+      "class": "navigate",
+      "args": [
+        "path"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_hello",
+        "payload": {
+          "runtime": "@voqalize/stage 1.2.0",
+          "contract": 1,
+          "url": "https://x.test/rooms"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_hello",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: hello from @voqalize/stage 1.2.0 at https://x.test/rooms"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": false, \"hello\": {\"runtime\": \"@voqalize/stage 1.2.0\", \"contract\": 1, \"url\": \"https://x.test/rooms\", \"title\": \"\"}, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_hello",
+        "payload": {
+          "runtime": "old",
+          "contract": 2,
+          "title": "T"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_hello",
+          "return null"
+        ],
+        "log": [
+          "WARNING stage: the page runs contract 2 (old), this brain 1"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": false, \"hello\": {\"runtime\": \"old\", \"contract\": 2, \"url\": \"\", \"title\": \"T\"}, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "m",
+          "outcome": "maybe"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed none"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_progress",
+        "payload": {
+          "call_ref": "c1",
+          "move": "m",
+          "phase": "sleeping"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed none"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_nothing",
+        "payload": {}
+      },
+      "expect": {
+        "events": [
+          "parsed none"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "m",
+          "outcome": "applied",
+          "extra": 1
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed none"
+        ]
+      }
+    }
+  ]
+}

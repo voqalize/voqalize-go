@@ -12,11 +12,12 @@ import (
 )
 
 // typesFlags are `voqalize types`' flags, named and documented as in
-// Python's `voqalize types` (all but --scene, which writes a Stage Spec's
-// moves and comes with the Stage tools).
+// Python's `voqalize types`. --scene writes a Stage Spec's moves as Go, as
+// `voqalize stage gen --go` does.
 type typesFlags struct {
 	pkg            string
 	out            string
+	scene          string
 	unionName      string
 	eventUnionName string
 	// unrecognized are the arguments it does not take, in order; the
@@ -27,7 +28,7 @@ type typesFlags struct {
 const typesProg = "voqalize types"
 
 // typesUsage and typesHelp are argparse's, for prog "voqalize types".
-const typesUsage = `usage: voqalize types [-h] [-o OUT] [--union-name UNION_NAME]
+const typesUsage = `usage: voqalize types [-h] [--scene SCENE] [-o OUT] [--union-name UNION_NAME]
                       [--event-union-name EVENT_UNION_NAME]
                       [package]
 `
@@ -39,6 +40,8 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
+  --scene SCENE         a Stage Spec (JSON): write its moves as Go instead
+                        (` + "`voqalize stage gen --go`" + `)
   -o OUT, --out OUT     file to write; stdout when omitted
   --union-name UNION_NAME
                         name of the action union
@@ -50,7 +53,7 @@ when it has an ActionName or EventName method, is passed to Dispatch,
 ActionPayload or NewAppEvents in the package, or its doc comment holds
 //voqalize:action or //voqalize:event; time.Duration is a number
 (nanoseconds); two structs of one name are an error; a field is optional
-exactly when tagged omitempty or omitzero. See "go doc
+exactly when tagged omitempty or omitzero; --scene writes Go. See "go doc
 github.com/voqalize/voqalize-go/cmd/voqalize".
 `
 
@@ -74,8 +77,9 @@ func parseTypes(args []string) (*typesFlags, error) {
 	fs.StringVar(&f.out, "out", "", "file to write; stdout when omitted")
 	fs.StringVar(&f.unionName, "union-name", "UiAction", "name of the action union")
 	fs.StringVar(&f.eventUnionName, "event-union-name", "AppEvent", "name of the app-event union")
+	fs.StringVar(&f.scene, "scene", "", "a Stage Spec (JSON): write its moves as Go instead (`voqalize stage gen --go`)")
 
-	options := []string{"--help", "--out", "--union-name", "--event-union-name"}
+	options := []string{"--help", "--scene", "--out", "--union-name", "--event-union-name"}
 	// rest holds the positionals and the unrecognized options in the order
 	// given: the first positional is the package, the others are
 	// unrecognized, reported in that order as argparse does.
@@ -167,7 +171,9 @@ var generate = tsgen.Generate
 
 // runTypes writes the TypeScript half of the app contract: the package's
 // actions as a union over command, its app events as a union over event,
-// as Python's `voqalize types <module>` does for a Python module. Errors
+// as Python's `voqalize types <module>` does for a Python module; or, with
+// --scene, a Stage Spec's moves as Go (`voqalize stage gen SCENE --go OUT`,
+// where Python writes Python). Errors
 // Python raises as SystemExit (a message, exit 1) are "voqalize types: ..."
 // on stderr, exit 1.
 func runTypes(args, topUnknown []string, stdout, stderr io.Writer) int {
@@ -182,6 +188,14 @@ func runTypes(args, topUnknown []string, stdout, stderr io.Writer) int {
 	}
 	if code := unrecognized(stderr, topUnknown, f.unrecognized); code >= 0 {
 		return code
+	}
+	if f.scene != "" {
+		// Python's `types --scene`: `stage gen SCENE --py OUT`; here --go.
+		if f.out == "" {
+			fmt.Fprintf(stderr, "%s --scene: say where with -o\n", typesProg)
+			return 1
+		}
+		return stageGen(&stageGenFlags{spec: f.scene, goOut: f.out}, stderr)
 	}
 	if f.pkg == "" {
 		fmt.Fprintf(stderr, "%s: name the package declaring your actions\n", typesProg)

@@ -31,6 +31,8 @@ import (
 //
 // Every field is sent, nil ones as null: don't use omitempty, so the wire
 // shape is a function of the type, not of which fields one value set.
+// A time.Duration field tagged unit:"ms" is sent as whole milliseconds
+// (truncated toward zero), as Python's int field of ms.
 type Action any
 
 // ActionPayload returns an action's fields as the app receives them (Python's

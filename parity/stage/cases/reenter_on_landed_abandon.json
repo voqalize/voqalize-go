@@ -1,0 +1,163 @@
+{
+  "name": "reenter_on_landed_abandon",
+  "about": "on_landed for an event abandons a different running move and reads running; the landed move keeps its line.",
+  "topics": [
+    "landing",
+    "abandon"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ],
+      "objects": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "go",
+      "class": "navigate",
+      "args": [
+        "path"
+      ],
+      "claims": [
+        "taking you there"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ],
+      "objects": [
+        "beds"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ],
+      "claims": [
+        "adding it to your cart"
+      ]
+    },
+    {
+      "id": "form.fill",
+      "verb": "fill",
+      "class": "reversible",
+      "args": [
+        "field",
+        "value"
+      ]
+    }
+  ],
+  "options": {
+    "on_landed": {
+      "core.show": "Look."
+    },
+    "reenter": {
+      "on_landed": [
+        {
+          "abandon": {
+            "call_ref": "c2"
+          }
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "send": {
+        "move": "core.show",
+        "args": {
+          "target": "a"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.show\", \"args\": {\"target\": \"a\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.show {'target': 'a'} (now)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "shop.filter",
+        "args": {
+          "facet": "a",
+          "value": "1"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c2\", \"move\": \"shop.filter\", \"args\": {\"facet\": \"a\", \"value\": \"1\"}, \"when\": \"now\"}",
+          "return \"c2\""
+        ],
+        "log": [
+          "INFO stage: c2 move shop.filter {'facet': 'a', 'value': '1'} (now)"
+        ]
+      }
+    },
+    {
+      "landed": {
+        "moves": [
+          "core.show"
+        ],
+        "event": "e"
+      },
+      "expect": {
+        "events": [
+          "on_landed {\"move\": \"core.show\", \"call_ref\": \"c1\", \"elapsed_ms\": 0, \"result\": null, \"event\": \"e\", \"args\": {\"target\": \"a\"}, \"cue_args\": []} -> \"Look.\"",
+          "nested abandon",
+          "nested return {\"call_ref\": \"c2\", \"move\": \"shop.filter\", \"outcome\": \"unknown\", \"detail\": \"the app stopped waiting for it\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}",
+          "return \"Look.\""
+        ],
+        "log": [
+          "INFO stage: c1 core.show shown on the page at 0 ms (str)",
+          "WARNING stage: c2 shop.filter abandoned (last phase none); unknown",
+          "INFO stage: c1 core.show landing line 'Look.'"
+        ]
+      }
+    },
+    {
+      "running": true,
+      "expect": {
+        "events": [
+          "return [{\"move\": \"core.show\", \"call_ref\": \"c1\", \"phase\": null, \"elapsed_ms\": 0, \"shown\": true}]"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": 10000, \"lines_waiting\": true, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "take_lines": true,
+      "expect": {
+        "events": [
+          "return [\"Look.\"]"
+        ]
+      }
+    }
+  ]
+}

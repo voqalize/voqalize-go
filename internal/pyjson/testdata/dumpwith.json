@@ -1,0 +1,532 @@
+[
+ {
+  "in": "{\"b\":[1,2.0,{\"z\":null,\"a\":true}],\"a\":{},\"c\":[],\"\u00e9\":\"\u00f1\\u2028\\u007f\\u0001\\t\\\"\\\\\",\"d\":[[]],\"0\":-0.0,\"big\":123456789012345678901234567890,\"f\":1e16,\"Z\":NaN,\"\u00e4\":\"x\",\"\\ud83d\\ude00\":1}",
+  "opts": {
+   "indent": 0,
+   "compact": false,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "{\"b\": [1, 2.0, {\"z\": null, \"a\": true}], \"a\": {}, \"c\": [], \"\\u00e9\": \"\\u00f1\\u2028\\u007f\\u0001\\t\\\"\\\\\", \"d\": [[]], \"0\": -0.0, \"big\": 123456789012345678901234567890, \"f\": 1e+16, \"Z\": NaN, \"\\u00e4\": \"x\", \"\\ud83d\\ude00\": 1}"
+ },
+ {
+  "in": "{\"b\":[1,2.0,{\"z\":null,\"a\":true}],\"a\":{},\"c\":[],\"\u00e9\":\"\u00f1\\u2028\\u007f\\u0001\\t\\\"\\\\\",\"d\":[[]],\"0\":-0.0,\"big\":123456789012345678901234567890,\"f\":1e16,\"Z\":NaN,\"\u00e4\":\"x\",\"\\ud83d\\ude00\":1}",
+  "opts": {
+   "indent": 2,
+   "compact": false,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "{\n  \"b\": [\n    1,\n    2.0,\n    {\n      \"z\": null,\n      \"a\": true\n    }\n  ],\n  \"a\": {},\n  \"c\": [],\n  \"\\u00e9\": \"\\u00f1\\u2028\\u007f\\u0001\\t\\\"\\\\\",\n  \"d\": [\n    []\n  ],\n  \"0\": -0.0,\n  \"big\": 123456789012345678901234567890,\n  \"f\": 1e+16,\n  \"Z\": NaN,\n  \"\\u00e4\": \"x\",\n  \"\\ud83d\\ude00\": 1\n}"
+ },
+ {
+  "in": "{\"b\":[1,2.0,{\"z\":null,\"a\":true}],\"a\":{},\"c\":[],\"\u00e9\":\"\u00f1\\u2028\\u007f\\u0001\\t\\\"\\\\\",\"d\":[[]],\"0\":-0.0,\"big\":123456789012345678901234567890,\"f\":1e16,\"Z\":NaN,\"\u00e4\":\"x\",\"\\ud83d\\ude00\":1}",
+  "opts": {
+   "indent": 2,
+   "compact": false,
+   "noascii": true,
+   "sort": false
+  },
+  "want": "{\n  \"b\": [\n    1,\n    2.0,\n    {\n      \"z\": null,\n      \"a\": true\n    }\n  ],\n  \"a\": {},\n  \"c\": [],\n  \"\u00e9\": \"\u00f1\u2028\u007f\\u0001\\t\\\"\\\\\",\n  \"d\": [\n    []\n  ],\n  \"0\": -0.0,\n  \"big\": 123456789012345678901234567890,\n  \"f\": 1e+16,\n  \"Z\": NaN,\n  \"\u00e4\": \"x\",\n  \"\ud83d\ude00\": 1\n}"
+ },
+ {
+  "in": "{\"b\":[1,2.0,{\"z\":null,\"a\":true}],\"a\":{},\"c\":[],\"\u00e9\":\"\u00f1\\u2028\\u007f\\u0001\\t\\\"\\\\\",\"d\":[[]],\"0\":-0.0,\"big\":123456789012345678901234567890,\"f\":1e16,\"Z\":NaN,\"\u00e4\":\"x\",\"\\ud83d\\ude00\":1}",
+  "opts": {
+   "indent": 0,
+   "compact": true,
+   "noascii": true,
+   "sort": true
+  },
+  "want": "{\"0\":-0.0,\"Z\":NaN,\"a\":{},\"b\":[1,2.0,{\"a\":true,\"z\":null}],\"big\":123456789012345678901234567890,\"c\":[],\"d\":[[]],\"f\":1e+16,\"\u00e4\":\"x\",\"\u00e9\":\"\u00f1\u2028\u007f\\u0001\\t\\\"\\\\\",\"\ud83d\ude00\":1}"
+ },
+ {
+  "in": "{\"b\":[1,2.0,{\"z\":null,\"a\":true}],\"a\":{},\"c\":[],\"\u00e9\":\"\u00f1\\u2028\\u007f\\u0001\\t\\\"\\\\\",\"d\":[[]],\"0\":-0.0,\"big\":123456789012345678901234567890,\"f\":1e16,\"Z\":NaN,\"\u00e4\":\"x\",\"\\ud83d\\ude00\":1}",
+  "opts": {
+   "indent": 4,
+   "compact": false,
+   "noascii": false,
+   "sort": true
+  },
+  "want": "{\n    \"0\": -0.0,\n    \"Z\": NaN,\n    \"a\": {},\n    \"b\": [\n        1,\n        2.0,\n        {\n            \"a\": true,\n            \"z\": null\n        }\n    ],\n    \"big\": 123456789012345678901234567890,\n    \"c\": [],\n    \"d\": [\n        []\n    ],\n    \"f\": 1e+16,\n    \"\\u00e4\": \"x\",\n    \"\\u00e9\": \"\\u00f1\\u2028\\u007f\\u0001\\t\\\"\\\\\",\n    \"\\ud83d\\ude00\": 1\n}"
+ },
+ {
+  "in": "{\"b\":[1,2.0,{\"z\":null,\"a\":true}],\"a\":{},\"c\":[],\"\u00e9\":\"\u00f1\\u2028\\u007f\\u0001\\t\\\"\\\\\",\"d\":[[]],\"0\":-0.0,\"big\":123456789012345678901234567890,\"f\":1e16,\"Z\":NaN,\"\u00e4\":\"x\",\"\\ud83d\\ude00\":1}",
+  "opts": {
+   "indent": 0,
+   "compact": true,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "{\"b\":[1,2.0,{\"z\":null,\"a\":true}],\"a\":{},\"c\":[],\"\\u00e9\":\"\\u00f1\\u2028\\u007f\\u0001\\t\\\"\\\\\",\"d\":[[]],\"0\":-0.0,\"big\":123456789012345678901234567890,\"f\":1e+16,\"Z\":NaN,\"\\u00e4\":\"x\",\"\\ud83d\\ude00\":1}"
+ },
+ {
+  "in": "{\"b\":[1,2.0,{\"z\":null,\"a\":true}],\"a\":{},\"c\":[],\"\u00e9\":\"\u00f1\\u2028\\u007f\\u0001\\t\\\"\\\\\",\"d\":[[]],\"0\":-0.0,\"big\":123456789012345678901234567890,\"f\":1e16,\"Z\":NaN,\"\u00e4\":\"x\",\"\\ud83d\\ude00\":1}",
+  "opts": {
+   "indent": 1,
+   "compact": true,
+   "noascii": true,
+   "sort": false
+  },
+  "want": "{\n \"b\":[\n  1,\n  2.0,\n  {\n   \"z\":null,\n   \"a\":true\n  }\n ],\n \"a\":{},\n \"c\":[],\n \"\u00e9\":\"\u00f1\u2028\u007f\\u0001\\t\\\"\\\\\",\n \"d\":[\n  []\n ],\n \"0\":-0.0,\n \"big\":123456789012345678901234567890,\n \"f\":1e+16,\n \"Z\":NaN,\n \"\u00e4\":\"x\",\n \"\ud83d\ude00\":1\n}"
+ },
+ {
+  "in": "[]",
+  "opts": {
+   "indent": 0,
+   "compact": false,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "[]"
+ },
+ {
+  "in": "[]",
+  "opts": {
+   "indent": 2,
+   "compact": false,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "[]"
+ },
+ {
+  "in": "[]",
+  "opts": {
+   "indent": 2,
+   "compact": false,
+   "noascii": true,
+   "sort": false
+  },
+  "want": "[]"
+ },
+ {
+  "in": "[]",
+  "opts": {
+   "indent": 0,
+   "compact": true,
+   "noascii": true,
+   "sort": true
+  },
+  "want": "[]"
+ },
+ {
+  "in": "[]",
+  "opts": {
+   "indent": 4,
+   "compact": false,
+   "noascii": false,
+   "sort": true
+  },
+  "want": "[]"
+ },
+ {
+  "in": "[]",
+  "opts": {
+   "indent": 0,
+   "compact": true,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "[]"
+ },
+ {
+  "in": "[]",
+  "opts": {
+   "indent": 1,
+   "compact": true,
+   "noascii": true,
+   "sort": false
+  },
+  "want": "[]"
+ },
+ {
+  "in": "{}",
+  "opts": {
+   "indent": 0,
+   "compact": false,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "{}"
+ },
+ {
+  "in": "{}",
+  "opts": {
+   "indent": 2,
+   "compact": false,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "{}"
+ },
+ {
+  "in": "{}",
+  "opts": {
+   "indent": 2,
+   "compact": false,
+   "noascii": true,
+   "sort": false
+  },
+  "want": "{}"
+ },
+ {
+  "in": "{}",
+  "opts": {
+   "indent": 0,
+   "compact": true,
+   "noascii": true,
+   "sort": true
+  },
+  "want": "{}"
+ },
+ {
+  "in": "{}",
+  "opts": {
+   "indent": 4,
+   "compact": false,
+   "noascii": false,
+   "sort": true
+  },
+  "want": "{}"
+ },
+ {
+  "in": "{}",
+  "opts": {
+   "indent": 0,
+   "compact": true,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "{}"
+ },
+ {
+  "in": "{}",
+  "opts": {
+   "indent": 1,
+   "compact": true,
+   "noascii": true,
+   "sort": false
+  },
+  "want": "{}"
+ },
+ {
+  "in": "\"x\"",
+  "opts": {
+   "indent": 0,
+   "compact": false,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "\"x\""
+ },
+ {
+  "in": "\"x\"",
+  "opts": {
+   "indent": 2,
+   "compact": false,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "\"x\""
+ },
+ {
+  "in": "\"x\"",
+  "opts": {
+   "indent": 2,
+   "compact": false,
+   "noascii": true,
+   "sort": false
+  },
+  "want": "\"x\""
+ },
+ {
+  "in": "\"x\"",
+  "opts": {
+   "indent": 0,
+   "compact": true,
+   "noascii": true,
+   "sort": true
+  },
+  "want": "\"x\""
+ },
+ {
+  "in": "\"x\"",
+  "opts": {
+   "indent": 4,
+   "compact": false,
+   "noascii": false,
+   "sort": true
+  },
+  "want": "\"x\""
+ },
+ {
+  "in": "\"x\"",
+  "opts": {
+   "indent": 0,
+   "compact": true,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "\"x\""
+ },
+ {
+  "in": "\"x\"",
+  "opts": {
+   "indent": 1,
+   "compact": true,
+   "noascii": true,
+   "sort": false
+  },
+  "want": "\"x\""
+ },
+ {
+  "in": "[1,[2,[3]]]",
+  "opts": {
+   "indent": 0,
+   "compact": false,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "[1, [2, [3]]]"
+ },
+ {
+  "in": "[1,[2,[3]]]",
+  "opts": {
+   "indent": 2,
+   "compact": false,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "[\n  1,\n  [\n    2,\n    [\n      3\n    ]\n  ]\n]"
+ },
+ {
+  "in": "[1,[2,[3]]]",
+  "opts": {
+   "indent": 2,
+   "compact": false,
+   "noascii": true,
+   "sort": false
+  },
+  "want": "[\n  1,\n  [\n    2,\n    [\n      3\n    ]\n  ]\n]"
+ },
+ {
+  "in": "[1,[2,[3]]]",
+  "opts": {
+   "indent": 0,
+   "compact": true,
+   "noascii": true,
+   "sort": true
+  },
+  "want": "[1,[2,[3]]]"
+ },
+ {
+  "in": "[1,[2,[3]]]",
+  "opts": {
+   "indent": 4,
+   "compact": false,
+   "noascii": false,
+   "sort": true
+  },
+  "want": "[\n    1,\n    [\n        2,\n        [\n            3\n        ]\n    ]\n]"
+ },
+ {
+  "in": "[1,[2,[3]]]",
+  "opts": {
+   "indent": 0,
+   "compact": true,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "[1,[2,[3]]]"
+ },
+ {
+  "in": "[1,[2,[3]]]",
+  "opts": {
+   "indent": 1,
+   "compact": true,
+   "noascii": true,
+   "sort": false
+  },
+  "want": "[\n 1,\n [\n  2,\n  [\n   3\n  ]\n ]\n]"
+ },
+ {
+  "in": "{\"k\":{\"k\":{\"k\":[{}]}}}",
+  "opts": {
+   "indent": 0,
+   "compact": false,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "{\"k\": {\"k\": {\"k\": [{}]}}}"
+ },
+ {
+  "in": "{\"k\":{\"k\":{\"k\":[{}]}}}",
+  "opts": {
+   "indent": 2,
+   "compact": false,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "{\n  \"k\": {\n    \"k\": {\n      \"k\": [\n        {}\n      ]\n    }\n  }\n}"
+ },
+ {
+  "in": "{\"k\":{\"k\":{\"k\":[{}]}}}",
+  "opts": {
+   "indent": 2,
+   "compact": false,
+   "noascii": true,
+   "sort": false
+  },
+  "want": "{\n  \"k\": {\n    \"k\": {\n      \"k\": [\n        {}\n      ]\n    }\n  }\n}"
+ },
+ {
+  "in": "{\"k\":{\"k\":{\"k\":[{}]}}}",
+  "opts": {
+   "indent": 0,
+   "compact": true,
+   "noascii": true,
+   "sort": true
+  },
+  "want": "{\"k\":{\"k\":{\"k\":[{}]}}}"
+ },
+ {
+  "in": "{\"k\":{\"k\":{\"k\":[{}]}}}",
+  "opts": {
+   "indent": 4,
+   "compact": false,
+   "noascii": false,
+   "sort": true
+  },
+  "want": "{\n    \"k\": {\n        \"k\": {\n            \"k\": [\n                {}\n            ]\n        }\n    }\n}"
+ },
+ {
+  "in": "{\"k\":{\"k\":{\"k\":[{}]}}}",
+  "opts": {
+   "indent": 0,
+   "compact": true,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "{\"k\":{\"k\":{\"k\":[{}]}}}"
+ },
+ {
+  "in": "{\"k\":{\"k\":{\"k\":[{}]}}}",
+  "opts": {
+   "indent": 1,
+   "compact": true,
+   "noascii": true,
+   "sort": false
+  },
+  "want": "{\n \"k\":{\n  \"k\":{\n   \"k\":[\n    {}\n   ]\n  }\n }\n}"
+ },
+ {
+  "in": "\"\\ud83d\\ude00 \\u00e9 \\ud800\"",
+  "opts": {
+   "indent": 0,
+   "compact": false,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "\"\\ud83d\\ude00 \\u00e9 \\ud800\""
+ },
+ {
+  "in": "\"\\ud83d\\ude00 \\u00e9 \\ud800\"",
+  "opts": {
+   "indent": 2,
+   "compact": false,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "\"\\ud83d\\ude00 \\u00e9 \\ud800\""
+ },
+ {
+  "in": "\"\\ud83d\\ude00 \\u00e9 \\ud800\"",
+  "opts": {
+   "indent": 4,
+   "compact": false,
+   "noascii": false,
+   "sort": true
+  },
+  "want": "\"\\ud83d\\ude00 \\u00e9 \\ud800\""
+ },
+ {
+  "in": "\"\\ud83d\\ude00 \\u00e9 \\ud800\"",
+  "opts": {
+   "indent": 0,
+   "compact": true,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "\"\\ud83d\\ude00 \\u00e9 \\ud800\""
+ },
+ {
+  "in": "1.5e-7",
+  "opts": {
+   "indent": 0,
+   "compact": false,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "1.5e-07"
+ },
+ {
+  "in": "1.5e-7",
+  "opts": {
+   "indent": 2,
+   "compact": false,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "1.5e-07"
+ },
+ {
+  "in": "1.5e-7",
+  "opts": {
+   "indent": 2,
+   "compact": false,
+   "noascii": true,
+   "sort": false
+  },
+  "want": "1.5e-07"
+ },
+ {
+  "in": "1.5e-7",
+  "opts": {
+   "indent": 0,
+   "compact": true,
+   "noascii": true,
+   "sort": true
+  },
+  "want": "1.5e-07"
+ },
+ {
+  "in": "1.5e-7",
+  "opts": {
+   "indent": 4,
+   "compact": false,
+   "noascii": false,
+   "sort": true
+  },
+  "want": "1.5e-07"
+ },
+ {
+  "in": "1.5e-7",
+  "opts": {
+   "indent": 0,
+   "compact": true,
+   "noascii": false,
+   "sort": false
+  },
+  "want": "1.5e-07"
+ },
+ {
+  "in": "1.5e-7",
+  "opts": {
+   "indent": 1,
+   "compact": true,
+   "noascii": true,
+   "sort": false
+  },
+  "want": "1.5e-07"
+ }
+]

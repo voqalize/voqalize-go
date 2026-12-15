@@ -1,0 +1,20 @@
+{
+  "name": "note_brace_in_name",
+  "steps": [
+    {
+      "events": [
+        "parsed stage_event",
+        "return {\"folded\": {\"slice\": \"form\", \"version\": 1, \"note\": null, \"changed\": true, \"ask\": null}}"
+      ],
+      "log": [
+        "ERROR stage: form.odd: its note cannot be written: unexpected '{' in field name",
+        "INFO stage: form.odd by visitor -> form v1"
+      ]
+    },
+    {
+      "events": [
+        "return {\"slices\": [\"cart\", \"form\"], \"version\": 1, \"value\": \"{\\\"label\\\": \\\"a\\\", \\\"n\\\": 1}\", \"read\": \"The form, as the page last reported it (version 1):\\nlabel: a\\nn: 1\"}"
+      ]
+    }
+  ]
+}

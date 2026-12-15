@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 	"unicode"
 	"unicode/utf8"
 )
@@ -21,7 +22,9 @@ import (
 // tags in declaration order, maps with keys sorted, json.Marshaler and
 // json.RawMessage values parsed as JSON) as Python's json.dumps writes the
 // equivalent Python value. Floats (float32/float64) are written as Python
-// floats (repr), integer types as integers, NaN/±Inf as NaN/Infinity.
+// floats (repr), integer types as integers, NaN/±Inf as NaN/Infinity. A
+// time.Duration (or *time.Duration) struct field tagged unit:"ms" is written
+// as whole milliseconds, truncated toward zero (Python's int field of ms).
 func Marshal(v any) ([]byte, error) {
 	tree, err := ToTree(v)
 	if err != nil {
@@ -50,6 +53,9 @@ func RegisterRaw(t reflect.Type) {
 	rawTypes[t] = true
 }
 
+// IsRaw reports whether t was registered with RegisterRaw.
+func IsRaw(t reflect.Type) bool { return isRaw(t) }
+
 func isRaw(t reflect.Type) bool {
 	rawTypesMu.RLock()
 	defer rawTypesMu.RUnlock()
@@ -63,7 +69,33 @@ var (
 	numberType        = reflect.TypeFor[Number]()
 	objectType        = reflect.TypeFor[Object]()
 	rawMessageType    = reflect.TypeFor[json.RawMessage]()
+	durationType      = reflect.TypeFor[time.Duration]()
 )
+
+// IsMillis reports whether a struct field travels as whole milliseconds: a
+// time.Duration or *time.Duration tagged unit:"ms".
+func IsMillis(sf reflect.StructField) bool {
+	if sf.Tag.Get("unit") != "ms" {
+		return false
+	}
+	t := sf.Type
+	if t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	return t == durationType
+}
+
+// millisTree is a unit:"ms" field's value: the duration truncated toward
+// zero to whole milliseconds, an integer; nil for a nil pointer.
+func millisTree(v reflect.Value) any {
+	if v.Kind() == reflect.Pointer {
+		if v.IsNil() {
+			return nil
+		}
+		v = v.Elem()
+	}
+	return Number(strconv.FormatInt(time.Duration(v.Int()).Milliseconds(), 10))
+}
 
 func toTree(v reflect.Value, depth int) (any, error) {
 	if depth > MaxDepth {
@@ -218,6 +250,10 @@ func toTree(v reflect.Value, depth int) (any, error) {
 			}
 			var e any
 			var err error
+			if f.millis {
+				obj = append(obj, Member{Key: f.name, Value: millisTree(fv)})
+				continue
+			}
 			if f.quoted {
 				e, err = quotedTree(fv)
 			} else {
@@ -352,6 +388,7 @@ type field struct {
 	omitEmpty bool
 	omitZero  bool
 	quoted    bool
+	millis    bool
 }
 
 var fieldCache sync.Map // reflect.Type -> []field
@@ -363,6 +400,7 @@ type Field struct {
 	OmitEmpty bool   // json:",omitempty"
 	OmitZero  bool   // json:",omitzero"
 	Quoted    bool   // json:",string" on a bool, number or string
+	Millis    bool   // a time.Duration tagged unit:"ms": whole milliseconds
 }
 
 // Fields is the JSON fields of struct type t in the order encoding/json (and
@@ -372,7 +410,7 @@ func Fields(t reflect.Type) []Field {
 	fs := cachedFields(t)
 	out := make([]Field, len(fs))
 	for i, f := range fs {
-		out[i] = Field{Name: f.name, Index: slices.Clone(f.index), OmitEmpty: f.omitEmpty, OmitZero: f.omitZero, Quoted: f.quoted}
+		out[i] = Field{Name: f.name, Index: slices.Clone(f.index), OmitEmpty: f.omitEmpty, OmitZero: f.omitZero, Quoted: f.quoted, Millis: f.millis}
 	}
 	return out
 }
@@ -454,6 +492,7 @@ func typeFields(t reflect.Type) []field {
 					fields = append(fields, field{
 						name: name, tagged: tagged, index: index, typ: ft,
 						omitEmpty: hasOpt(opts, "omitempty"), omitZero: hasOpt(opts, "omitzero"), quoted: quoted,
+						millis: IsMillis(sf),
 					})
 					if count[q.typ] > 1 {
 						// Two copies at the same level annihilate each other.

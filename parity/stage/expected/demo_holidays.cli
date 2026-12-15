@@ -1,0 +1,12 @@
+$ voqalize stage gen parity/stage/specs/demo_holidays.json --ts parity/stage/expected/demo_holidays.ts --json parity/stage/expected/demo_holidays.json --prompt parity/stage/expected/demo_holidays.prompt
+[exit 0]
+12 moves → parity/stage/expected/demo_holidays.ts
+12 moves → parity/stage/expected/demo_holidays.json
+3 cue lines → parity/stage/expected/demo_holidays.prompt
+$ voqalize stage check parity/stage/specs/demo_holidays.json
+[exit 0]
+$ voqalize stage check --strict parity/stage/specs/demo_holidays.json
+[exit 0]
+$ voqalize types --scene parity/stage/specs/demo_holidays.json -o /dev/null
+[exit 0]
+12 moves → /dev/null

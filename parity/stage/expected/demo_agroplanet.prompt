@@ -1,0 +1,9 @@
+{page: /path} at the start of the sentence that takes them there.
+{show: Heading} as you start talking about a part of the page.
+{faq: Question} as you answer from one of the page's panels.
+{menu: Category} as you walk them through what a top category holds.
+{tab: specs} as you talk about the product's specifications; details (Detalle del Producto), photos, zoom (the big photo), price, docs (its Hoja de Seguridad and Ficha Técnica) or related (Complemente su compra) likewise.
+{store: Name} as you talk about one of the stores.
+{filter: Facet | Option} as you name a filter of the listing in front, one per sentence; {filter: Facet | Option, Option} for several options of one filter.
+{sort: price_asc} as you say how the listing is ordered: price_asc, price_desc, relevance or newest.
+{cart} as you point them to their cart; it opens.

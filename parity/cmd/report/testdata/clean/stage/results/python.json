@@ -1,0 +1,38 @@
+{
+  "source": "voqalize-agent-sdk 0.18.0",
+  "cases": [
+    {
+      "name": "all_topics",
+      "steps": [
+        {
+          "events": [
+            "return \"c1\""
+          ],
+          "log": [
+            "INFO stage: c1"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "key_order",
+      "steps": [
+        {
+          "events": [
+            "return {\"b\": 1, \"a\": 2}"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "later",
+      "steps": [
+        {
+          "events": [
+            "return []"
+          ]
+        }
+      ]
+    }
+  ]
+}

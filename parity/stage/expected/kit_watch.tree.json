@@ -1,0 +1,66 @@
+{
+  "stage": 1,
+  "id": "watch_kit",
+  "kits": [
+    {
+      "id": "watch",
+      "major": 1
+    }
+  ],
+  "slices": [
+    {
+      "id": "view",
+      "fields": [
+        {
+          "name": "thing"
+        },
+        {
+          "name": "label"
+        }
+      ],
+      "doc": "the part of the page the visitor has stayed on, by its heading"
+    },
+    {
+      "id": "form",
+      "fields": [
+        {
+          "name": "form"
+        },
+        {
+          "name": "filled",
+          "type": "array"
+        },
+        {
+          "name": "missing",
+          "type": "array"
+        },
+        {
+          "name": "left",
+          "type": "integer"
+        },
+        {
+          "name": "done",
+          "type": "boolean"
+        }
+      ],
+      "doc": "the form the visitor is filling in: which fields hold something and which required ones are still empty, by name, never their values"
+    }
+  ],
+  "events": [
+    {
+      "id": "view.changed",
+      "slice": "view",
+      "op": "set",
+      "note": "{by} is reading {label}",
+      "react": "silent",
+      "doc": "The visitor stayed on another part of the page."
+    },
+    {
+      "id": "form.changed",
+      "slice": "form",
+      "op": "set",
+      "note": "{by} is filling in {form}: {left} required fields left",
+      "doc": "The visitor filled or emptied fields of a form, and then paused."
+    }
+  ]
+}

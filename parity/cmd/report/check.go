@@ -79,9 +79,9 @@ type Problem struct {
 
 func (p Problem) String() string {
 	if p.ID == "" {
-		return fmt.Sprintf("[layer %d] %s: %s", p.Layer, p.Class, p.Msg)
+		return fmt.Sprintf("[layer %s] %s: %s", layerName(p.Layer), p.Class, p.Msg)
 	}
-	return fmt.Sprintf("[layer %d] %s: %s: %s", p.Layer, p.Class, p.ID, p.Msg)
+	return fmt.Sprintf("[layer %s] %s: %s: %s", layerName(p.Layer), p.Class, p.ID, p.Msg)
 }
 
 // Result is everything the report prints.
@@ -119,6 +119,14 @@ type Result struct {
 	CaseRows       []CaseRow
 	CaseCounts     map[string]int // Go result -> cases
 	CaseNotes      []string       // go_differs cases that differ, with the reason and the detail
+
+	// Layer 3s (Stage cases): as layer 3.
+	StageRead      bool
+	StagePythonRun bool
+	StageGoRun     bool
+	StageRows      []StageRow
+	StageCounts    map[string]int
+	StageNotes     []string
 
 	// Layer 4: nil when parity/calls/results.json is absent.
 	Calls *calltrace.Results
@@ -306,12 +314,13 @@ func analyze(in *Inputs) *Result {
 
 	analyzeGolden(in, r, add)
 	analyzeCases(in, r, add)
+	analyzeStage(in, r, add)
 	analyzeCalls(in, r, add)
 
 	sort.SliceStable(r.Problems, func(i, j int) bool {
 		a, b := r.Problems[i], r.Problems[j]
 		if a.Layer != b.Layer {
-			return a.Layer < b.Layer
+			return layerRank(a.Layer) < layerRank(b.Layer)
 		}
 		if a.Class != b.Class {
 			return a.Class < b.Class

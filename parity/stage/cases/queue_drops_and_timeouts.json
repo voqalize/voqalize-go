@@ -1,0 +1,399 @@
+{
+  "name": "queue_drops_and_timeouts",
+  "about": "The serial queue across a refused running move, a timeout, an abandon and a dropped cue: each queued move is replaced, dropped with a note, or sent exactly once.",
+  "topics": [
+    "policy",
+    "result_timeouts",
+    "abandon",
+    "drops"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ],
+      "objects": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "go",
+      "class": "navigate",
+      "args": [
+        "path"
+      ],
+      "claims": [
+        "taking you there"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ],
+      "objects": [
+        "beds"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ],
+      "claims": [
+        "adding it to your cart"
+      ]
+    },
+    {
+      "id": "form.fill",
+      "verb": "fill",
+      "class": "reversible",
+      "args": [
+        "field",
+        "value"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "send": {
+        "move": "core.page",
+        "args": {
+          "path": "/a"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"core.page\", \"args\": {\"path\": \"/a\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move core.page {'path': '/a'} (now)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "shop.filter",
+        "args": {
+          "facet": "x",
+          "value": "1"
+        }
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ],
+        "log": [
+          "INFO stage: shop.filter queued behind core.page (c1)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "shop.filter",
+        "args": {
+          "facet": "x",
+          "value": "1"
+        }
+      },
+      "expect": {
+        "events": [
+          "return {\"error\": \"refused\", \"move\": \"shop.filter\", \"call_ref\": null, \"why\": \"queued\", \"message\": \"shop.filter is already queued\"}"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "cart.add",
+        "args": {
+          "product": "p"
+        }
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ],
+        "log": [
+          "INFO stage: cart.add replaces shop.filter in the queue",
+          "INFO stage: cart.add queued behind core.page (c1)"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": \"core.page\", \"queued\": \"cart.add\", \"next_deadline_ms\": 25000, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "core.page",
+          "outcome": "refused",
+          "detail": "no such page",
+          "refused": [
+            {
+              "arg": "path",
+              "why": "unknown",
+              "options": [
+                "/b",
+                "/c"
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return {\"result\": {\"call_ref\": \"c1\", \"move\": \"core.page\", \"outcome\": \"refused\", \"detail\": \"no such page (so cart.add, asked for while it ran, was not sent)\", \"refused\": [{\"arg\": \"path\", \"why\": \"unknown\", \"options\": [\"/b\", \"/c\"]}], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}"
+        ],
+        "log": [
+          "INFO stage: c1 core.page -> refused: no such page refused ['path'] [0 ms acting; sent to answered 0 ms]",
+          "INFO stage: core.page did not land; the queued cart.add is dropped"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.page",
+        "args": {
+          "path": "/b"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c2\", \"move\": \"core.page\", \"args\": {\"path\": \"/b\"}, \"when\": \"now\"}",
+          "return \"c2\""
+        ],
+        "log": [
+          "INFO stage: c2 move core.page {'path': '/b'} (now)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "cart.add",
+        "args": {
+          "product": "q",
+          "qty": 2
+        }
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ],
+        "log": [
+          "INFO stage: cart.add queued behind core.page (c2)"
+        ]
+      }
+    },
+    {
+      "abandon": {
+        "call_ref": "c2"
+      },
+      "expect": {
+        "events": [
+          "return {\"call_ref\": \"c2\", \"move\": \"core.page\", \"outcome\": \"unknown\", \"detail\": \"the app stopped waiting for it (so cart.add, asked for while it ran, was not sent)\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}"
+        ],
+        "log": [
+          "WARNING stage: c2 core.page abandoned (last phase none); unknown",
+          "INFO stage: core.page did not land; the queued cart.add is dropped"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "shop.filter",
+        "args": {
+          "facet": "y",
+          "value": "2"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c3\", \"move\": \"shop.filter\", \"args\": {\"facet\": \"y\", \"value\": \"2\"}, \"when\": \"now\"}",
+          "return \"c3\""
+        ],
+        "log": [
+          "INFO stage: c3 move shop.filter {'facet': 'y', 'value': '2'} (now)"
+        ]
+      }
+    },
+    {
+      "advance_ms": 20000,
+      "expect": {}
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": 20000, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "form.fill",
+        "args": {
+          "field": "n",
+          "value": "v"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c4\", \"move\": \"form.fill\", \"args\": {\"field\": \"n\", \"value\": \"v\"}, \"when\": \"now\"}",
+          "return \"c4\""
+        ],
+        "log": [
+          "INFO stage: c4 move form.fill {'field': 'n', 'value': 'v'} (now)"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": \"form.fill\", \"queued\": null, \"next_deadline_ms\": 20000, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "expire": true,
+      "expect": {
+        "events": [
+          "return [{\"call_ref\": \"c3\", \"move\": \"shop.filter\", \"outcome\": \"unknown\", \"detail\": \"the page did not answer in time\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}]"
+        ],
+        "log": [
+          "WARNING stage: c3 shop.filter never answered (last phase none); unknown"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": \"form.fill\", \"queued\": null, \"next_deadline_ms\": 40000, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c3",
+          "move": "core.page",
+          "outcome": "partial"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return {\"result\": {\"call_ref\": \"c3\", \"move\": \"shop.filter\", \"outcome\": \"partial\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": true}}"
+        ],
+        "log": [
+          "INFO stage: c3 shop.filter -> partial (late) [0 ms acting]"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": \"form.fill\", \"queued\": null, \"next_deadline_ms\": 40000, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "cue": {
+        "verb": "nope",
+        "args": [],
+        "at": "x"
+      },
+      "expect": {
+        "events": [
+          "on_drop {\"cue\": {\"verb\": \"nope\", \"args\": [], \"at\": \"x\", \"before\": 0, \"unit\": 0, \"auto\": false, \"resolved\": null, \"sentence\": \"\"}, \"why\": \"unknown_verb\"}",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: dropped {nope} (unknown_verb) in ''"
+        ]
+      }
+    },
+    {
+      "cue": {
+        "verb": "show",
+        "args": [
+          "a",
+          "b"
+        ],
+        "at": "x"
+      },
+      "expect": {
+        "events": [
+          "on_drop {\"cue\": {\"verb\": \"show\", \"args\": [\"a\", \"b\"], \"at\": \"x\", \"before\": 0, \"unit\": 0, \"auto\": false, \"resolved\": null, \"sentence\": \"\"}, \"why\": \"too_many_args\"}",
+          "return null"
+        ],
+        "log": [
+          "INFO stage: dropped {show: a | b} (too_many_args) in ''"
+        ]
+      }
+    },
+    {
+      "advance_ms": 30000,
+      "expect": {}
+    },
+    {
+      "expire": true,
+      "expect": {
+        "events": [
+          "return [{\"call_ref\": \"c4\", \"move\": \"form.fill\", \"outcome\": \"unknown\", \"detail\": \"the page did not answer in time\", \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}]"
+        ],
+        "log": [
+          "WARNING stage: c4 form.fill never answered (last phase none); unknown"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": null, \"queued\": null, \"next_deadline_ms\": null, \"lines_waiting\": false, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    }
+  ]
+}

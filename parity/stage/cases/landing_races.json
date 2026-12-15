@@ -1,0 +1,258 @@
+{
+  "name": "landing_races",
+  "about": "An event and a result race for the same move: whichever comes first lands it, the other adds nothing; a queued move sent on landing can land at once; the after-result window holds across two moves.",
+  "topics": [
+    "landing",
+    "policy"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "claims": [
+        "showing you"
+      ],
+      "objects": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "go",
+      "class": "navigate",
+      "args": [
+        "path"
+      ],
+      "claims": [
+        "taking you there"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ],
+      "objects": [
+        "beds"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product",
+        "qty"
+      ],
+      "claims": [
+        "adding it to your cart"
+      ]
+    },
+    {
+      "id": "form.fill",
+      "verb": "fill",
+      "class": "reversible",
+      "args": [
+        "field",
+        "value"
+      ]
+    }
+  ],
+  "options": {
+    "on_landed": {
+      "shop.filter": "Filtered.",
+      "core.page": "Here it is."
+    }
+  },
+  "steps": [
+    {
+      "send": {
+        "move": "shop.filter",
+        "args": {
+          "facet": "a",
+          "value": "1"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"shop.filter\", \"args\": {\"facet\": \"a\", \"value\": \"1\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move shop.filter {'facet': 'a', 'value': '1'} (now)"
+        ]
+      }
+    },
+    {
+      "send": {
+        "move": "core.page",
+        "args": {
+          "path": "/x"
+        }
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ],
+        "log": [
+          "INFO stage: core.page queued behind shop.filter (c1)"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "shop.filter",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "on_landed {\"move\": \"shop.filter\", \"call_ref\": \"c1\", \"elapsed_ms\": 0, \"result\": {\"call_ref\": \"c1\", \"move\": \"shop.filter\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}, \"event\": null, \"args\": {\"facet\": \"a\", \"value\": \"1\"}, \"cue_args\": []} -> \"Filtered.\"",
+          "dispatch stage_move {\"call_ref\": \"c2\", \"move\": \"core.page\", \"args\": {\"path\": \"/x\"}, \"when\": \"now\"}",
+          "return {\"result\": {\"call_ref\": \"c1\", \"move\": \"shop.filter\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}"
+        ],
+        "log": [
+          "INFO stage: c1 shop.filter -> applied [0 ms acting; sent to answered 0 ms]",
+          "INFO stage: c1 shop.filter landing line 'Filtered.'",
+          "INFO stage: shop.filter landed; sending the queued core.page",
+          "INFO stage: c2 move core.page {'path': '/x'} (now)"
+        ]
+      }
+    },
+    {
+      "landed": {
+        "moves": [
+          "shop.filter",
+          "core.page"
+        ],
+        "event": "listing"
+      },
+      "expect": {
+        "events": [
+          "on_landed {\"move\": \"core.page\", \"call_ref\": \"c2\", \"elapsed_ms\": 0, \"result\": null, \"event\": \"listing\", \"args\": {\"path\": \"/x\"}, \"cue_args\": []} -> \"Here it is.\"",
+          "return \"Here it is.\""
+        ],
+        "log": [
+          "INFO stage: c2 core.page shown on the page at 0 ms (str)",
+          "INFO stage: c2 core.page landing line 'Here it is.'"
+        ]
+      }
+    },
+    {
+      "landed": {
+        "moves": [
+          "core.page"
+        ],
+        "event": null
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ]
+      }
+    },
+    {
+      "advance_ms": 1000,
+      "expect": {}
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c2",
+          "move": "core.page",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return {\"result\": {\"call_ref\": \"c2\", \"move\": \"core.page\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}"
+        ],
+        "log": [
+          "INFO stage: c2 core.page -> applied [0 ms acting; sent to answered 1000 ms]"
+        ]
+      }
+    },
+    {
+      "landed": {
+        "moves": [
+          "core.page",
+          "shop.filter"
+        ],
+        "event": [
+          1,
+          2
+        ]
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ]
+      }
+    },
+    {
+      "advance_ms": 3000,
+      "expect": {}
+    },
+    {
+      "landed": {
+        "moves": [
+          "core.page"
+        ],
+        "event": 3
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ]
+      }
+    },
+    {
+      "shown": "c1",
+      "expect": {
+        "events": [
+          "return true"
+        ]
+      }
+    },
+    {
+      "shown": "c2",
+      "expect": {
+        "events": [
+          "return true"
+        ]
+      }
+    },
+    {
+      "take_lines": true,
+      "expect": {
+        "events": [
+          "return [\"Filtered.\", \"Here it is.\"]"
+        ]
+      }
+    },
+    {
+      "advance_ms": 125,
+      "expect": {}
+    },
+    {
+      "take_lines": true,
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    }
+  ]
+}

@@ -21,6 +21,9 @@ func copyClean(t *testing.T) (string, Paths) {
 			t.Fatal(err)
 		}
 	}
+	if err := os.CopyFS(filepath.Join(dir, "stage"), os.DirFS(filepath.Join(cleanDir, "stage"))); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.CopyFS(filepath.Join(dir, "cases"), os.DirFS(filepath.Join(cleanDir, "cases"))); err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +35,8 @@ func runPaths(t *testing.T, dir string, p Paths) (int, string, string) {
 	var stdout, stderr bytes.Buffer
 	code := run([]string{"-python", p.Python, "-go", p.Go, "-surface", p.Surface, "-golden", p.Golden,
 		"-go-results", p.GoResults, "-calls", p.Calls, "-out", filepath.Join(dir, "report.md"),
-		"-cases", p.Cases, "-cases-python", p.CasesPython, "-cases-go", p.CasesGo}, &stdout, &stderr)
+		"-cases", p.Cases, "-cases-python", p.CasesPython, "-cases-go", p.CasesGo,
+		"-stage", p.Stage, "-stage-python", p.StagePython, "-stage-go", p.StageGo}, &stdout, &stderr)
 	md, _ := os.ReadFile(filepath.Join(dir, "report.md"))
 	return code, string(md), stderr.String()
 }

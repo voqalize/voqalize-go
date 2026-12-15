@@ -1,0 +1,3 @@
+{show: Heading} scrolls to that part of the page and rings it.
+{filter: Facet | Option} as you name a filter of the listing in front, one per sentence; {filter: Facet | Option, Option} for several options of one filter.
+{compare: 1 | 3} as you set products of the listing side by side, by their place in it, two to four.

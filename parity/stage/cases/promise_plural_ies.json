@@ -1,0 +1,111 @@
+{
+  "name": "promise_plural_ies",
+  "about": "A promise names an object by its plural too: 'categories' for 'category' (-ies), as 'boxes' for 'box' (-es) and 'beds' for 'bed' (-s).",
+  "topics": [
+    "unkept"
+  ],
+  "moves": [
+    {
+      "id": "shop.open",
+      "verb": "open",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "objects": [
+        "category",
+        "box",
+        "bed"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "turn": [
+        [
+          "I'll open the categories."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"I'll open the categories.\"",
+          "speak chunk \"I'll open the categories.\"",
+          "in end",
+          "speak end"
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "on_unkept {\"move\": \"shop.open\", \"phrase\": \"open the categories\", \"sentence\": \"I'll open the categories.\"}",
+          "return [{\"move\": \"shop.open\", \"phrase\": \"open the categories\", \"sentence\": \"I'll open the categories.\"}]"
+        ],
+        "log": [
+          "INFO stage: unkept shop.open: the turn said 'open the categories' and never sent it, in \"I'll open the categories.\""
+        ]
+      }
+    },
+    {
+      "turn": [
+        [
+          "I'll open the boxes."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"I'll open the boxes.\"",
+          "speak chunk \"I'll open the boxes.\"",
+          "in end",
+          "speak end"
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "on_unkept {\"move\": \"shop.open\", \"phrase\": \"open the boxes\", \"sentence\": \"I'll open the boxes.\"}",
+          "return [{\"move\": \"shop.open\", \"phrase\": \"open the boxes\", \"sentence\": \"I'll open the boxes.\"}]"
+        ],
+        "log": [
+          "INFO stage: unkept shop.open: the turn said 'open the boxes' and never sent it, in \"I'll open the boxes.\""
+        ]
+      }
+    },
+    {
+      "turn": [
+        [
+          "I'll open the beds."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"I'll open the beds.\"",
+          "speak chunk \"I'll open the beds.\"",
+          "in end",
+          "speak end"
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "on_unkept {\"move\": \"shop.open\", \"phrase\": \"open the beds\", \"sentence\": \"I'll open the beds.\"}",
+          "return [{\"move\": \"shop.open\", \"phrase\": \"open the beds\", \"sentence\": \"I'll open the beds.\"}]"
+        ],
+        "log": [
+          "INFO stage: unkept shop.open: the turn said 'open the beds' and never sent it, in \"I'll open the beds.\""
+        ]
+      }
+    }
+  ]
+}

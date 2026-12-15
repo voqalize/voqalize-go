@@ -1,10 +1,20 @@
-// Command voqalize is the Go SDK's command line. It has two subcommands.
+// Command voqalize is the Go SDK's command line. It has three subcommands.
 //
 // types writes the TypeScript half of your app contract from the Action and
 // AppEvent types of a Go package, the same file Python's `voqalize types`
 // writes for the equivalent Python module, byte for byte:
 //
 //	voqalize types ./brain -o frontend/src/actions.gen.ts
+//
+// stage reads Stage Specs, as Python's `voqalize stage` does: gen writes a
+// spec out as the page's TypeScript (--ts), the page's JSON (--json) and the
+// prompt's cue lines (--prompt), byte for byte Python's, and the brain's
+// moves as Go (--go, --go-package; Python's --py writes Python); check lints
+// specs with Python's findings, output and exit codes; schema prints
+// stage.schema.json:
+//
+//	voqalize stage gen scene.json --go stagegen/moves.go --ts web/scene.gen.ts
+//	voqalize stage check scene.json
 //
 // conformance runs the conformance suite against a running brain and prints
 // a pass/fail report, with the same flags, output and exit code as the Python
@@ -20,7 +30,9 @@
 //	voqalize conformance --self-test
 //
 // The exit code is 0 unless a scenario fails (skips do not fail), 1 when one
-// does, and 2 for a usage error.
+// does, and 2 for a usage error. With --fail-on-skip (Go only, for now) a
+// skipped scenario fails the run too: after the report, one line on stderr
+// names the skipped scenarios, and the exit code is 1.
 //
 // Where the Python kit dies with a traceback (exit 1), this command prints one
 // line instead, "voqalize conformance: error: <cause>", on stderr and exits
@@ -46,7 +58,9 @@
 //     ActionName/EventName returns, else the type name in snake_case
 //     (OpenURL is open_url), as Python names a class.
 //   - time.Duration is a number (integer nanoseconds, as encoding/json
-//     writes it), where Python's timedelta is a string.
+//     writes it), where Python's timedelta is a string; a Duration field
+//     tagged unit:"ms" is a number of whole milliseconds on the wire (the
+//     SDK reads and writes it so), as the Stage messages' timings are.
 //   - Two structs of one name in different packages are an error ("two
 //     types are named ..."), where pydantic qualifies the names with their
 //     modules. Rename one.
@@ -58,7 +72,8 @@
 //   - Descriptions come from doc comments, and gofmt turns a doc comment's
 //     pair of backquotes into a curly quote: write one backquote (`x`)
 //     where a Python docstring writes two.
-//   - There is no --scene yet (it comes with the Stage tools).
+//   - --scene writes the Stage Spec's moves as Go (stage gen --go), where
+//     Python's writes them as Python.
 //
 // An instantiated generic struct is named as pydantic names the Python
 // generic model, by its type arguments' Python names (Box[string] is
@@ -86,20 +101,21 @@ func main() {
 }
 
 // rootUsage and rootHelp are argparse's for Python's `voqalize` parser,
-// with Go's two commands.
-const rootUsage = "usage: voqalize [-h] {types,conformance} ...\n"
+// with Go's three commands.
+const rootUsage = "usage: voqalize [-h] {types,stage,conformance} ...\n"
 
 const rootHelp = rootUsage + `
 Voqalize agent SDK developer tools.
 
 positional arguments:
-  {types,conformance}
-    types              generate TypeScript action and event types from a brain
-                       package
-    conformance        run the conformance suite against a brain
+  {types,stage,conformance}
+    types               generate TypeScript action and event types from a
+                        brain package
+    stage               Stage Spec tools: generate, check, schema
+    conformance         run the conformance suite against a brain
 
 options:
-  -h, --help           show this help message and exit
+  -h, --help            show this help message and exit
 `
 
 // run is the whole command, for tests: it returns the exit code.
@@ -109,7 +125,7 @@ options:
 // root help and exits 0; any other option is unrecognized, reported (after
 // the command's own arguments are parsed, with the command's unrecognized
 // ones) as "voqalize: error: unrecognized arguments: ..." under the root
-// usage, exit 2; no command, or one that is not types or conformance, is a
+// usage, exit 2; no command, or one that is not types, stage or conformance, is a
 // root usage error too.
 func run(args []string, stdout, stderr io.Writer) int {
 	var unknown []string
@@ -143,8 +159,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runConformance(args[i+1:], unknown, stdout, stderr)
 	case "types":
 		return runTypes(args[i+1:], unknown, stdout, stderr)
+	case "stage":
+		return runStage(args[i+1:], unknown, stdout, stderr)
 	default:
-		return rootFail(stderr, fmt.Sprintf("argument command: invalid choice: %s (choose from 'types', 'conformance')", pyRepr(args[i])))
+		return rootFail(stderr, fmt.Sprintf("argument command: invalid choice: %s (choose from 'types', 'stage', 'conformance')", pyRepr(args[i])))
 	}
 }
 
@@ -177,6 +195,7 @@ type conformanceFlags struct {
 	only        string
 	timeout     float64
 	selfTest    bool
+	failOnSkip  bool
 }
 
 const prog = "voqalize conformance"
@@ -185,7 +204,7 @@ const prog = "voqalize conformance"
 const usage = `usage: voqalize conformance [-h] [--brain-url BRAIN_URL]
                             [--private-key PRIVATE_KEY] [--no-auth]
                             [--no-reference] [--reference] [--only ONLY]
-                            [--timeout TIMEOUT] [--self-test]
+                            [--timeout TIMEOUT] [--self-test] [--fail-on-skip]
 `
 
 const help = usage + `
@@ -207,6 +226,7 @@ options:
   --timeout TIMEOUT     per-wait timeout (s)
   --self-test           host the bundled reference brain and run the full
                         catalog against it
+  --fail-on-skip        exit 1 when a scenario is skipped
 `
 
 // usageError is argparse's parser.error: usage and the message on stderr,
@@ -235,11 +255,13 @@ func parseConformance(args []string) (*conformanceFlags, error) {
 	fs.StringVar(&f.only, "only", "", "comma-separated scenario names to run")
 	fs.Float64Var(&f.timeout, "timeout", 5.0, "per-wait timeout (s)")
 	fs.BoolVar(&f.selfTest, "self-test", false, "host the bundled reference brain and run the full catalog against it")
+	// Go only (owner 2026-12-14); the Python kit's flag is a follow-up.
+	fs.BoolVar(&f.failOnSkip, "fail-on-skip", false, "exit 1 when a scenario is skipped")
 
 	// argparse's option order: -h/--help first, then as declared. An
 	// ambiguous prefix lists its matches in this order.
 	options := []string{"--help"}
-	for _, name := range []string{"brain-url", "private-key", "no-auth", "no-reference", "reference", "only", "timeout", "self-test"} {
+	for _, name := range []string{"brain-url", "private-key", "no-auth", "no-reference", "reference", "only", "timeout", "self-test", "fail-on-skip"} {
 		options = append(options, "--"+name)
 	}
 
@@ -400,7 +422,7 @@ func runConformance(args, topUnknown []string, stdout, stderr io.Writer) int {
 	var runErr error
 	if f.selfTest {
 		var setupErr error
-		report, runErr, setupErr = selfTest(ctx, timeout)
+		report, runErr, setupErr = selfTest(ctx, timeout, f.failOnSkip)
 		if setupErr != nil {
 			fmt.Fprintf(stderr, "%s: %v\n", prog, setupErr)
 			return 1
@@ -440,6 +462,7 @@ func runConformance(args, topUnknown []string, stdout, stderr io.Writer) int {
 			NoAuth:         f.noAuth,
 			Only:           only,
 			DefaultTimeout: timeout,
+			FailOnSkip:     f.failOnSkip,
 		})
 	}
 	if runErr != nil {
@@ -449,16 +472,26 @@ func runConformance(args, topUnknown []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	fmt.Fprintln(stdout, report.Summary())
-	if report.OK() {
-		return 0
+	if !report.OK() {
+		return 1
 	}
-	return 1
+	if f.failOnSkip && report.Skipped() > 0 {
+		var names []string
+		for _, res := range report.Results {
+			if res.Skipped {
+				names = append(names, res.Name)
+			}
+		}
+		fmt.Fprintf(stderr, "%s: --fail-on-skip: %d scenario(s) skipped: %s\n", prog, len(names), strings.Join(names, ", "))
+		return 1
+	}
+	return 0
 }
 
 // selfTest hosts the bundled reference brain on an ephemeral port and runs
 // the full catalog against it: proof the driver and checks are consistent.
 // runErr is the suite's (the run stopped); setupErr is hosting the brain's.
-func selfTest(ctx context.Context, timeout time.Duration) (report *conformance.Report, runErr, setupErr error) {
+func selfTest(ctx context.Context, timeout time.Duration, failOnSkip bool) (report *conformance.Report, runErr, setupErr error) {
 	kp, err := conformance.GenerateKeypair()
 	if err != nil {
 		return nil, nil, err
@@ -473,6 +506,7 @@ func selfTest(ctx context.Context, timeout time.Duration) (report *conformance.R
 		PrivateKeyPEM:    kp.PrivatePEM,
 		IncludeReference: ptr(true),
 		DefaultTimeout:   timeout,
+		FailOnSkip:       failOnSkip,
 	})
 	return report, runErr, nil
 }

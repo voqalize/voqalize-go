@@ -253,8 +253,8 @@ func TestRootIsArgparses(t *testing.T) {
 	}{
 		{nil, "the following arguments are required: command"},
 		{[]string{"--bogus"}, "the following arguments are required: command"},
-		{[]string{"nope"}, "argument command: invalid choice: 'nope' (choose from 'types', 'conformance')"},
-		{[]string{"--", "types"}, "argument command: invalid choice: '--' (choose from 'types', 'conformance')"},
+		{[]string{"nope"}, "argument command: invalid choice: 'nope' (choose from 'types', 'stage', 'conformance')"},
+		{[]string{"--", "types"}, "argument command: invalid choice: '--' (choose from 'types', 'stage', 'conformance')"},
 		{[]string{"-h=x"}, "argument -h/--help: ignored explicit argument 'x'"},
 		{[]string{"--help="}, "argument -h/--help: ignored explicit argument ''"},
 		{[]string{"--bogus", "-x", "types", "pkg", "--y", "extra"}, "unrecognized arguments: --bogus -x --y extra"},
@@ -295,6 +295,14 @@ func TestRootAndTypesUsageMatchPython(t *testing.T) {
 		{"types", "--union-name", "X", "--", "a", "b"},
 		{"types", "-o"}, {"types", "--ou"}, {"types", "--union-name"}, {"types", "--help=1"}, {"types", "--he="},
 		{"types", "-h=x"}, {"types", "-hh=x"},
+		{"types", "--scene", "s"}, {"types", "--scene"}, {"types", "--sc", "nofile", "x", "-o", "y"},
+		{"stage"}, {"stage", "x"}, {"stage", "--", "gen"}, {"stage", "--he=x"}, {"stage", "gen"}, {"stage", "-y", "gen"},
+		{"stage", "gen", "s", "--j"}, {"stage", "gen", "--ts", "--", "s"}, {"stage", "gen", "--help=x"},
+		{"stage", "gen", "a", "b"}, {"--x", "stage", "-y", "gen", "nofile", "--zz"}, {"stage", "gen", "-ts", "x", "s"},
+		{"stage", "gen", "s", "--", "x"}, {"stage", "gen", "--", "--", "x"}, {"stage", "gen", "nofile", "--ts", "x"},
+		{"stage", "gen", "--", "--ts"}, {"stage", "check"}, {"stage", "check", "--budget", "x", "s"},
+		{"stage", "check", "--strict=1", "s"}, {"stage", "check", "a", "--budget"}, {"stage", "check", "s", "s", "--strict", "s"},
+		{"stage", "check", "--bu=1_0", "nofile", "--", "--", "b"},
 	} {
 		cmd := exec.Command(py, append([]string{"-I", "-m", "voqalize.sdk.cli"}, args...)...)
 		var pyErr bytes.Buffer
@@ -311,5 +319,54 @@ func TestRootAndTypesUsageMatchPython(t *testing.T) {
 		if lastLine(errOut) != lastLine(pyErr.String()) {
 			t.Errorf("%q: %q, Python %q", args, lastLine(errOut), lastLine(pyErr.String()))
 		}
+	}
+}
+
+// --fail-on-skip (Go only): a skipped scenario fails the run, with one line
+// on stderr naming the skipped scenarios after the report.
+func TestFailOnSkip(t *testing.T) {
+	skipped := &conformance.Report{Results: []conformance.ScenarioResult{
+		{Name: "greeting", Passed: true},
+		{Name: "barge_in", Skipped: true, SkipReason: "r"},
+		{Name: "reject_bad_token", Skipped: true, SkipReason: "a"},
+	}}
+	_, opts := fakeSuite(t, skipped)
+	code, out, errOut := runCLI("conformance", "--brain-url", "ws://b", "--no-auth", "--fail-on-skip")
+	if code != 1 || out != skipped.Summary()+"\n" || !opts.FailOnSkip ||
+		errOut != "voqalize conformance: --fail-on-skip: 2 scenario(s) skipped: barge_in, reject_bad_token\n" {
+		t.Fatalf("exit %d stdout %q stderr %q opts %+v", code, out, errOut, *opts)
+	}
+	// Without the flag the same report passes; a prefix works.
+	_, opts = fakeSuite(t, skipped)
+	if code, _, errOut := runCLI("conformance", "--brain-url", "ws://b", "--no-auth"); code != 0 || errOut != "" || opts.FailOnSkip {
+		t.Fatalf("without the flag: exit %d stderr %q", code, errOut)
+	}
+	passed := &conformance.Report{Results: []conformance.ScenarioResult{{Name: "greeting", Passed: true}}}
+	_, opts = fakeSuite(t, passed)
+	if code, _, errOut := runCLI("conformance", "--brain-url", "ws://b", "--no-auth", "--fail"); code != 0 || errOut != "" || !opts.FailOnSkip {
+		t.Fatalf("nothing skipped: exit %d stderr %q", code, errOut)
+	}
+	// A failure is a failure first: no extra line.
+	failed := &conformance.Report{Results: []conformance.ScenarioResult{
+		{Name: "greeting", Error: "ConformanceError: x"}, {Name: "barge_in", Skipped: true, SkipReason: "r"},
+	}}
+	fakeSuite(t, failed)
+	if code, _, errOut := runCLI("conformance", "--brain-url", "ws://b", "--no-auth", "--fail-on-skip"); code != 1 || errOut != "" {
+		t.Fatalf("failed run: exit %d stderr %q", code, errOut)
+	}
+	// It reaches the self-test's suite too.
+	_, opts = fakeSuite(t, passed)
+	if code, _, _ := runCLI("conformance", "--self-test", "--fail-on-skip"); code != 0 || !opts.FailOnSkip {
+		t.Fatalf("self-test: exit %d opts %+v", code, *opts)
+	}
+	// A bool flag takes no value, as argparse's store_true.
+	if code, _, errOut := runCLI("conformance", "--fail-on-skip=yes"); code != 2 ||
+		!strings.Contains(errOut, "argument --fail-on-skip: ignored explicit argument 'yes'") {
+		t.Fatalf("explicit value: exit %d stderr %q", code, errOut)
+	}
+	if code, out, _ := runCLI("conformance", "-h"); code != 0 ||
+		!strings.Contains(out, "[--self-test] [--fail-on-skip]\n") ||
+		!strings.Contains(out, "  --fail-on-skip        exit 1 when a scenario is skipped\n") {
+		t.Fatalf("help: %q", out)
 	}
 }

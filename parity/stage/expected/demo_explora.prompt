@@ -1,0 +1,2 @@
+{show: Heading} scrolls to a heading on the page they are on, or are taken to by a page cue, and rings it. Use the heading exactly as the site pages list or the screen lines spell it. With the label of one of the page's tabs or accordions ("Patagonia [Argentina + Chile]"), it opens it. With words that are not a heading, it rings those words: a room, an exploration, a lodge's name.
+{faq: Question} opens that question's accordion on the page and rings it.

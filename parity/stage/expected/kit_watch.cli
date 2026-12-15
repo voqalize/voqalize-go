@@ -1,0 +1,12 @@
+$ voqalize stage gen parity/stage/specs/kit_watch.json --ts parity/stage/expected/kit_watch.ts --json parity/stage/expected/kit_watch.json --prompt parity/stage/expected/kit_watch.prompt
+[exit 0]
+0 moves → parity/stage/expected/kit_watch.ts
+0 moves → parity/stage/expected/kit_watch.json
+0 cue lines → parity/stage/expected/kit_watch.prompt
+$ voqalize stage check parity/stage/specs/kit_watch.json
+[exit 0]
+$ voqalize stage check --strict parity/stage/specs/kit_watch.json
+[exit 0]
+$ voqalize types --scene parity/stage/specs/kit_watch.json -o /dev/null
+[exit 0]
+0 moves → /dev/null

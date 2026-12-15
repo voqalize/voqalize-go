@@ -1,0 +1,101 @@
+{
+  "name": "promise_negated",
+  "about": "A negation right before a promise's verb ('No abro el calendario') is no promise; the same verb without it is, and is unkept.",
+  "topics": [
+    "unkept"
+  ],
+  "moves": [
+    {
+      "id": "cal.open",
+      "verb": "abrir",
+      "class": "look",
+      "args": [
+        "target"
+      ],
+      "objects": [
+        "calendario"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "turn": [
+        [
+          "No abro el calendario."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"No abro el calendario.\"",
+          "speak chunk \"No abro el calendario.\"",
+          "in end",
+          "speak end"
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    },
+    {
+      "turn": [
+        [
+          "Nunca abro el calendario."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"Nunca abro el calendario.\"",
+          "speak chunk \"Nunca abro el calendario.\"",
+          "in end",
+          "speak end"
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    },
+    {
+      "turn": [
+        [
+          "Abro el calendario."
+        ]
+      ],
+      "expect": {
+        "events": [
+          "in start",
+          "speak start",
+          "in chunk \"Abro el calendario.\"",
+          "speak chunk \"Abro el calendario.\"",
+          "in end",
+          "speak end"
+        ]
+      }
+    },
+    {
+      "end_turn": true,
+      "expect": {
+        "events": [
+          "on_unkept {\"move\": \"cal.open\", \"phrase\": \"abro el calendario\", \"sentence\": \"Abro el calendario.\"}",
+          "return [{\"move\": \"cal.open\", \"phrase\": \"abro el calendario\", \"sentence\": \"Abro el calendario.\"}]"
+        ],
+        "log": [
+          "INFO stage: unkept cal.open: the turn said 'abro el calendario' and never sent it, in 'Abro el calendario.'"
+        ]
+      }
+    }
+  ]
+}

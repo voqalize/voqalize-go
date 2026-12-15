@@ -1,0 +1,280 @@
+{
+  "$schema": "../../sdk/js/stage/stage.schema.json",
+  "stage": 1,
+  "id": "pcfactory",
+  "languages": ["es", "en"],
+  "kits": [
+    {
+      "id": "commerce",
+      "major": 1,
+      "moves": [
+        "commerce.filter",
+        "commerce.sort",
+        "commerce.search",
+        "commerce.cart_add",
+        "commerce.cart_update",
+        "commerce.cart_show"
+      ]
+    }
+  ],
+  "moves": [
+    {
+      "id": "page.open",
+      "verb": "page",
+      "class": "navigate",
+      "args": [{ "name": "path", "doc": "A path on www.pcfactory.cl: /, /tiendas, /centro-de-ayuda/..., /categoria/..., /producto/<id>." }],
+      "say": "{page: /path} at the start of the sentence that takes them there.",
+      "claims": ["te llevo a", "vamos a", "abro la página", "taking you to", "opening the page"],
+      "objects": ["page", "página"],
+      "doc": "Open a page of the store (a full load)."
+    },
+    {
+      "id": "page.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        { "name": "target", "doc": "A heading, section or card title exactly as the page writes it." },
+        { "name": "path", "optional": true, "doc": "The page it is on, when it is not the one in front; it is opened first." }
+      ],
+      "say": "{show: Heading} as you start talking about a part of the page.",
+      "doc": "Scroll to a heading, section or card on the page in front and ring it."
+    },
+    {
+      "id": "page.faq",
+      "verb": "faq",
+      "class": "look",
+      "args": [
+        { "name": "question", "doc": "The question as the page writes it." },
+        { "name": "path", "optional": true }
+      ],
+      "say": "{faq: Question} as you answer one of the page's questions.",
+      "doc": "Open one question of the page's FAQ (Centro de ayuda, Cyber, Gamer) and ring its answer."
+    },
+    {
+      "id": "product.tab",
+      "verb": "tab",
+      "class": "look",
+      "args": [{ "name": "tab", "enum": ["about", "specs", "warranty", "stock", "photos", "zoom", "pickup", "price_note"] }],
+      "say": "{tab: specs} as you talk about the product's specifications; about, warranty, stock (by store), photos, zoom (the big photos), pickup (which stores have it for pickup) or price_note (what Transferencia means) likewise.",
+      "doc": "On the product page in front, open a tab (Sobre este producto, Especificaciones, Garantía), scroll to the stock by store (Disponibilidad), step through the gallery, open the big photos (zoom, the gallery's own lightbox), open \"Disponibilidad de retiro en tienda\" (pickup, only when a store has it) or the ⓘ beside Transferencia / Débito (price_note), and ring it."
+    },
+    {
+      "id": "filter_listing",
+      "class": "reversible",
+      "args": [
+        { "name": "category_path", "doc": "/categoria/... from the category list, or /busqueda-avanzada?search=... for a search." },
+        {
+          "name": "filters",
+          "type": "array",
+          "optional": true,
+          "doc": "Each \"Facet: Option\" exactly as the listing writes them (\"Marcas: Lenovo\", \"RAM: 16GB\", \"Tiendas: Costanera Center\"); several options of one facet as separate entries."
+        },
+        { "name": "min_price", "type": "integer", "optional": true, "doc": "Pesos, for Rango de precios." },
+        { "name": "max_price", "type": "integer", "optional": true, "doc": "Pesos, for Rango de precios." },
+        { "name": "sort", "enum": ["price_asc", "price_desc", "relevance"], "optional": true },
+        {
+          "name": "remove",
+          "type": "array",
+          "optional": true,
+          "doc": "Filters to take off, each \"Facet: Option\" as it is on (\"Marcas: Lenovo\"): its chip's ⊗ under Filtros, in place."
+        },
+        { "name": "clear", "type": "boolean", "optional": true, "doc": "True to take every filter off with the listing's own \"Limpiar todos\", in place." },
+        { "name": "page", "type": "integer", "optional": true, "doc": "The listing's page to show, 1 for the first (a full load, by its own page links)." },
+        { "name": "size", "type": "integer", "optional": true, "doc": "How many products per page: 12, 24 or 32, with \"Productos por página\", in place." }
+      ],
+      "claims": ["filtrando por", "filtro por", "filtering by"],
+      "objects": ["filter", "filtro", "filtros"],
+      "doc": "Go to the listing at category_path (a full load, if it is not the one in front; a category, a search, or a /busqueda?productos=… list), take off the filters asked (its chips, or Limpiar todos), then apply each filter with the listing's own checkbox, one at a time, waiting for the grid; then the price range, the sort, the page size and the page. A filter already on stays on. Reports listing.shown and listing.filtered."
+    },
+    {
+      "id": "open_product",
+      "class": "navigate",
+      "args": [
+        { "name": "path", "doc": "/producto/<id> or /producto/<id>-<slug>." },
+        { "name": "tab", "enum": ["about", "specs", "warranty", "stock", "photos"], "optional": true }
+      ],
+      "claims": ["abro el producto", "te muestro el", "opening the", "let me open"],
+      "objects": ["product", "producto"],
+      "doc": "Open the product at path (a full load), then the tab named. Reports product.shown, then product.checked from the store's live price and stock."
+    },
+    {
+      "id": "find_products",
+      "class": "look",
+      "args": [
+        { "name": "query", "optional": true, "doc": "Words to search the catalogue for, in Spanish: \"notebook gamer rtx 4060\"." },
+        { "name": "category_id", "type": "integer", "optional": true, "doc": "A category id from the category list." },
+        { "name": "brand", "optional": true },
+        { "name": "min_price", "type": "integer", "optional": true },
+        { "name": "max_price", "type": "integer", "optional": true },
+        { "name": "sort", "enum": ["price_asc", "price_desc", "relevance"], "optional": true }
+      ],
+      "doc": "Read the store's own catalogue search in the visitor's browser, without moving the page: up to eight products with their live prices and stock, and how many match. Reports products_found."
+    },
+    {
+      "id": "check_prices",
+      "class": "look",
+      "args": [{ "name": "paths", "type": "array", "doc": "Up to six /producto/<id> paths." }],
+      "doc": "Read the live price (transferencia, otros medios, referencia) and the online stock of these products in the visitor's browser. Moves nothing. Reports prices_read."
+    },
+    {
+      "id": "check_stock",
+      "class": "look",
+      "args": [
+        { "name": "path", "doc": "/producto/<id>." },
+        { "name": "store", "optional": true, "doc": "A store's name as the store list writes it, or a comuna or city." }
+      ],
+      "doc": "Read the product's stock in every store (and Internet) in the visitor's browser; on its page, scroll to Disponibilidad and ring the store asked about. Reports stock_read."
+    },
+    {
+      "id": "stores.show",
+      "verb": "store",
+      "class": "look",
+      "args": [{ "name": "name", "doc": "A store's name as /tiendas writes it." }],
+      "say": "{store: Name} as you talk about one of the stores.",
+      "doc": "On /tiendas (opened first if needed), find the store, scroll to it, ring it and open its map card (address and hours). Reports store_shown."
+    },
+    {
+      "id": "compare.add",
+      "class": "reversible",
+      "args": [
+        {
+          "name": "paths",
+          "type": "array",
+          "doc": "Two or three /producto/<id> paths of one category; those not on the page in front are opened to tick them."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "default": true,
+          "doc": "Press the comparator's own Comparar once it holds two or more (the default), which opens the comparison page."
+        }
+      ],
+      "claims": ["comparo", "comparando", "te los comparo", "abro la comparación", "comparing", "opening the comparison"],
+      "objects": ["comparador", "comparación", "comparator", "comparison"],
+      "doc": "Tick the store's own Comparar box on each product (the card's box on a listing, the Comparar button on a product page), so the comparator's bar comes up; then ring its Comparar, press it, and finish on /comparador (a full load), reading the table. Refuses a fourth product or one of another category with the comparator's own reason. Reports compare_shown for the bar and compare.shown for the comparison page."
+    },
+    {
+      "id": "compare.show",
+      "verb": "compare",
+      "class": "look",
+      "args": [
+        {
+          "name": "row",
+          "doc": "A row of the comparison table by its label as the table writes it (\"RAM\", \"Procesador\", \"Pantalla\"), or \"diferencias\" for Destacar diferencias, or \"precio\" for the prices."
+        }
+      ],
+      "say": "{compare: RAM} on the comparison page as you contrast one spec across the products; {compare: diferencias} as you say what changes between them.",
+      "doc": "On /comparador, scroll one spec row under the products' cards and ring it across them; with diferencias, switch on Destacar diferencias and ring the first row that differs; with precio, ring the prices."
+    },
+    {
+      "id": "compare.remove",
+      "class": "reversible",
+      "args": [
+        { "name": "path", "optional": true, "doc": "The /producto/<id> to take out of the comparator." },
+        { "name": "all", "type": "boolean", "optional": true, "doc": "True to empty the comparator with its own Limpiar selección." }
+      ],
+      "claims": ["lo saco de la comparación", "limpio el comparador", "quito del comparador", "removing it from the comparison", "clearing the comparator"],
+      "objects": ["comparador", "comparación", "comparator", "comparison"],
+      "doc": "Take one product out of the comparator (its ✕ on the comparison page or on the bar), or empty it with Limpiar selección. Reports compare_shown, and compare.shown on the comparison page."
+    },
+    {
+      "id": "menu.open",
+      "verb": "menu",
+      "class": "look",
+      "args": [{ "name": "category", "optional": true, "doc": "A top category as the Categorías menu writes it (\"Computación\", \"Partes y Piezas / Componentes\")." }],
+      "say": "{menu: Categoría} as you walk them through what the store sells, one top category per sentence.",
+      "doc": "Open the header's Categorías menu and show that category's panel (its sub-categories), ringed; left open until the next move."
+    },
+    {
+      "id": "apply_coupon",
+      "class": "confirmed",
+      "args": [{ "name": "code", "doc": "The coupon code as the site writes it (LEN50)." }],
+      "claims": ["aplico el cupón", "applying the coupon"],
+      "objects": ["cupón", "coupon"],
+      "doc": "On the cart (/carro, opened first), type the code into Cupón de descuento and press Aplicar, once the visitor said yes. Reports cart.changed and the store's message."
+    },
+    {
+      "id": "start_checkout",
+      "class": "confirmed",
+      "claims": ["te llevo al checkout", "vamos a pagar", "taking you to checkout"],
+      "objects": ["checkout", "pago"],
+      "doc": "From the cart (/carro, opened first) press Continuar, then Continuar como invitado (never a login or Crear nueva cuenta), and stop on Tipo de entrega, where the visitor chooses store pickup or delivery. Reports checkout.changed. Nothing past that step."
+    }
+  ],
+  "slices": [
+    {
+      "id": "product",
+      "doc": "the product page in front: its name, three prices, stock and specifications",
+      "fields": [
+        { "name": "path" },
+        { "name": "id", "type": "integer", "optional": true },
+        { "name": "name" },
+        { "name": "brand", "optional": true },
+        { "name": "price", "type": "number", "optional": true, "doc": "Transferencia / Débito, the headline price." },
+        { "name": "card_price", "type": "number", "optional": true, "doc": "Otros medios de pago (credit card)." },
+        { "name": "regular_price", "type": "number", "optional": true, "doc": "The struck reference price the discount is computed against." },
+        { "name": "online_stock", "optional": true, "doc": "Units for delivery, as the store writes them (\"+100\", \"2\")." },
+        { "name": "stores_with_stock", "type": "integer", "optional": true },
+        { "name": "warranty", "optional": true },
+        { "name": "promo_until", "optional": true },
+        {
+          "name": "specs",
+          "type": "array",
+          "fields": [{ "name": "label" }, { "name": "value" }],
+          "doc": "The Especificaciones tab, in order."
+        },
+        { "name": "source", "enum": ["page", "api"], "doc": "page: read from the HTML; api: the store's live read." }
+      ]
+    },
+    {
+      "id": "checkout",
+      "doc": "where they are in the checkout: the step and the delivery options it offers",
+      "fields": [
+        { "name": "step", "enum": ["login", "delivery", "payment", "other"] },
+        { "name": "options", "type": "array", "optional": true },
+        { "name": "chosen", "optional": true }
+      ]
+    },
+    {
+      "id": "compare",
+      "doc": "the comparison page in front (/comparador): its products with their prices, and the specification rows side by side",
+      "fields": [
+        { "name": "path" },
+        { "name": "category", "optional": true },
+        {
+          "name": "items",
+          "type": "array",
+          "fields": [
+            { "name": "path" },
+            { "name": "name" },
+            { "name": "brand", "optional": true },
+            { "name": "price", "type": "number", "optional": true, "doc": "Transferencia." },
+            { "name": "card_price", "type": "number", "optional": true, "doc": "Otros medios de pago." },
+            { "name": "regular_price", "type": "number", "optional": true }
+          ],
+          "doc": "The products, left to right."
+        },
+        {
+          "name": "rows",
+          "type": "array",
+          "fields": [{ "name": "group" }, { "name": "label" }, { "name": "values", "type": "array" }],
+          "doc": "Each row with a value, in the table's order; values left to right, \"\" where a product has none."
+        },
+        { "name": "differs", "type": "array", "doc": "The labels of the rows whose values differ." },
+        { "name": "highlighted", "type": "boolean", "optional": true, "doc": "Whether Destacar diferencias is on." }
+      ]
+    }
+  ],
+  "events": [
+    { "id": "product.shown", "slice": "product", "op": "set", "note": "{by} opened the product {name}", "doc": "A product page came up, read from the page." },
+    { "id": "product.checked", "slice": "product", "op": "set", "doc": "The store's live read of the product in front: its prices and stock now." },
+    { "id": "checkout.changed", "slice": "checkout", "op": "set", "doc": "The checkout step on load and after a change; the brain writes its own line." },
+    {
+      "id": "compare.shown",
+      "slice": "compare",
+      "op": "set",
+      "note": "{by} opened the comparison",
+      "doc": "The comparison page came up, or a product left it, or Destacar diferencias changed: the table read from the page."
+    }
+  ]
+}

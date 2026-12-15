@@ -1,0 +1,185 @@
+{
+  "name": "landed_event",
+  "about": "A site event for the running move gives its line once, marks it shown (no holding line), and its later applied result adds nothing; take_lines hands the lines out once.",
+  "topics": [
+    "landing",
+    "holding"
+  ],
+  "moves": [
+    {
+      "id": "core.show",
+      "verb": "show",
+      "class": "look",
+      "args": [
+        "target"
+      ]
+    },
+    {
+      "id": "core.page",
+      "verb": "page",
+      "class": "navigate",
+      "args": [
+        "path"
+      ]
+    },
+    {
+      "id": "shop.filter",
+      "verb": "filter",
+      "class": "reversible",
+      "args": [
+        "facet",
+        "value"
+      ]
+    },
+    {
+      "id": "cart.add",
+      "class": "confirmed",
+      "args": [
+        "product"
+      ]
+    }
+  ],
+  "options": {
+    "on_landed": {
+      "shop.filter": "Here are the King beds.",
+      "core.show": "There they are.",
+      "cart.add": null
+    }
+  },
+  "steps": [
+    {
+      "send": {
+        "move": "shop.filter",
+        "args": {
+          "facet": "brand",
+          "value": "King"
+        }
+      },
+      "expect": {
+        "events": [
+          "dispatch stage_move {\"call_ref\": \"c1\", \"move\": \"shop.filter\", \"args\": {\"facet\": \"brand\", \"value\": \"King\"}, \"when\": \"now\"}",
+          "return \"c1\""
+        ],
+        "log": [
+          "INFO stage: c1 move shop.filter {'facet': 'brand', 'value': 'King'} (now)"
+        ]
+      }
+    },
+    {
+      "landed": {
+        "moves": [
+          "shop.filter"
+        ],
+        "event": {
+          "kind": "listing",
+          "count": 8
+        }
+      },
+      "expect": {
+        "events": [
+          "on_landed {\"move\": \"shop.filter\", \"call_ref\": \"c1\", \"elapsed_ms\": 0, \"result\": null, \"event\": {\"kind\": \"listing\", \"count\": 8}, \"args\": {\"facet\": \"brand\", \"value\": \"King\"}, \"cue_args\": []} -> \"Here are the King beds.\"",
+          "return \"Here are the King beds.\""
+        ],
+        "log": [
+          "INFO stage: c1 shop.filter shown on the page at 0 ms (dict)",
+          "INFO stage: c1 shop.filter landing line 'Here are the King beds.'"
+        ]
+      }
+    },
+    {
+      "landed": {
+        "moves": [
+          "shop.filter"
+        ]
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ]
+      }
+    },
+    {
+      "state": true,
+      "expect": {
+        "events": [
+          "return {\"busy\": \"shop.filter\", \"queued\": null, \"next_deadline_ms\": 20000, \"lines_waiting\": true, \"hello\": null, \"timeouts_ms\": {\"look\": 10000, \"navigate\": 25000, \"reversible\": 20000, \"confirmed\": 30000}}"
+        ]
+      }
+    },
+    {
+      "advance_ms": 7000,
+      "expect": {}
+    },
+    {
+      "holding": {},
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    },
+    {
+      "shown": "c1",
+      "expect": {
+        "events": [
+          "return true"
+        ]
+      }
+    },
+    {
+      "page": {
+        "event": "stage_result",
+        "payload": {
+          "call_ref": "c1",
+          "move": "shop.filter",
+          "outcome": "applied"
+        }
+      },
+      "expect": {
+        "events": [
+          "parsed stage_result",
+          "return {\"result\": {\"call_ref\": \"c1\", \"move\": \"shop.filter\", \"outcome\": \"applied\", \"detail\": null, \"refused\": [], \"moved\": false, \"ms\": 0, \"fired\": null, \"received_ms\": null, \"queued_ms\": null, \"fired_ms\": null, \"ringed_ms\": null, \"lag_ms\": null, \"late\": false}}"
+        ],
+        "log": [
+          "INFO stage: c1 shop.filter -> applied [0 ms acting; sent to answered 7000 ms]"
+        ]
+      }
+    },
+    {
+      "shown": "c1",
+      "expect": {
+        "events": [
+          "return true"
+        ]
+      }
+    },
+    {
+      "take_lines": true,
+      "expect": {
+        "events": [
+          "return [\"Here are the King beds.\"]"
+        ]
+      }
+    },
+    {
+      "take_lines": true,
+      "expect": {
+        "events": [
+          "return []"
+        ]
+      }
+    },
+    {
+      "landed": {
+        "moves": [
+          "core.page"
+        ]
+      },
+      "expect": {
+        "events": [
+          "return null"
+        ]
+      }
+    }
+  ]
+}
