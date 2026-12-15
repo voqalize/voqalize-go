@@ -10,7 +10,7 @@ import (
 
 	"github.com/voqalize/voqalize-go/internal/callguard"
 	"github.com/voqalize/voqalize-go/internal/pystr"
-	"github.com/voqalize/voqalize-go/internal/transport"
+	"github.com/voqalize/voqalize-go/internal/pyunicode"
 )
 
 // The moves a brain knows, checked once when they are declared (Python's
@@ -83,8 +83,9 @@ var verbPattern = regexp.MustCompile(`^[a-z]{2,12}$`)
 // while Tokens is not built (doc/phase3-seams.md, section 1).
 var moveTokens = Tokens
 
-// repr is Python's repr of a str, for the messages Python formats with !r.
-func repr(s string) string { return transport.PyStrRepr(s) }
+// repr is Python's repr of a str, for the messages Python formats with !r
+// (Unicode 15.0.0's printable set, as the pinned Python).
+func repr(s string) string { return pyunicode.Repr(s) }
 
 // validate is Move.__post_init__. hasVerb is Python's verb is not None: a
 // spec's "verb": "" is a verb (and refused), where Move's "" is None.

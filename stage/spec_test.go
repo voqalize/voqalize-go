@@ -3,6 +3,7 @@ package stage
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"os"
 	"os/exec"
@@ -284,5 +285,54 @@ func TestPluginDeadlineIsWholeMilliseconds(t *testing.T) {
 	}
 	if !strings.Contains(spec.Canonical(), `"deadline_ms":1500`) {
 		t.Fatal(spec.Canonical())
+	}
+}
+
+// A refused spec's whole message is pydantic's (less its [type=...] and URL
+// lines): a path part holding a dot in backticks, bool_parsing against
+// bool_type for numbers, a JSON int beyond int64 for stage, and values
+// quoted with Python's Unicode 15 printable set.
+func TestSpecErrorTextIsPydantics(t *testing.T) {
+	var texts []string
+	for _, v := range []string{"2", "2.0", "-1.0", "0.5", "1E2", "1e30", "1e400", "99999999999999999999",
+		"-99999999999999999999", "9223372036854775807", "9223372036854775808", "-9223372036854775808",
+		"9223372036854775807.0", "-9223372036854775808.0", `"maybe"`, `"2"`, "[]"} {
+		texts = append(texts, `{"stage": 1, "id": "a", "moves": [{"id": "a.go", "class": "look", "args": [{"name": "t", "optional": `+v+`}]}]}`)
+	}
+	for _, v := range []string{"99999999999999999999", "-99999999999999999999", "9223372036854775808", "-9223372036854775809",
+		"9223372036854775807", "1e400", "1e30", "2", "1.5", "true", `"1"`, "0"} {
+		texts = append(texts, `{"stage": `+v+`, "id": "a"}`)
+	}
+	texts = append(texts,
+		`{"stage": 1, "id": "a", "kits": [{"id": "commerce", "major": 1, "events": {"form.changed": {"react": "loud"}}}]}`,
+		`{"stage": 1, "id": "a", "x.y": 1}`,
+		`{"stage": 1, "id": "a", "slices": [{"id": "s", "fields": [{"name": "f"}]}], "events": [{"id": "s.c", "slice": "nope🫩"}]}`,
+		`{"stage": 1, "id": "a", "moves": [{"id": "a.go", "class": "look", "objects": ["🫩"]}]}`,
+	)
+	tj, _ := json.Marshal(texts)
+	out := python(t, fmt.Sprintf(`
+import json, re
+from voqalize.sdk.stage import load_spec
+for t in json.loads(%q):
+    try:
+        load_spec(t)
+        print(json.dumps("ok"))
+    except Exception as e:
+        s = "\n".join(l for l in str(e).split("\n") if not l.startswith("    For further information"))
+        print(json.dumps(re.sub(r" \[type=[^\n]*", "", s)))
+`, tj))
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	for i, text := range texts {
+		var want string
+		if err := json.Unmarshal([]byte(lines[i]), &want); err != nil {
+			t.Fatal(err)
+		}
+		got := "ok"
+		if _, err := LoadSpec([]byte(text)); err != nil {
+			got = err.Error()
+		}
+		if got != want {
+			t.Errorf("%s\ngo:\n%s\npython:\n%s", text, got, want)
+		}
 	}
 }

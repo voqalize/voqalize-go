@@ -751,7 +751,16 @@ func (e *specError) Error() string {
 	}
 	for _, v := range e.errs {
 		if len(v.loc) > 0 {
-			b.WriteString("\n" + strings.Join(v.loc, "."))
+			// pydantic writes a path part that holds a dot in backticks:
+			// events.`form.changed`.react.
+			parts := make([]string, len(v.loc))
+			for i, p := range v.loc {
+				parts[i] = p
+				if strings.Contains(p, ".") {
+					parts[i] = "`" + p + "`"
+				}
+			}
+			b.WriteString("\n" + strings.Join(parts, "."))
 		}
 		b.WriteString("\n  " + v.msg)
 	}
@@ -912,6 +921,10 @@ func (c *checker) value(t *ftype, raw any, loc []string) (any, bool) {
 		if isOne(raw) {
 			return int64(1), true
 		}
+		if beyondInt64(raw) {
+			c.fail(loc, "Unable to parse input string as an integer, exceeded maximum size")
+			break
+		}
 		c.fail(loc, "Input should be 1")
 	case kEnum:
 		if s, ok := raw.(string); ok {
@@ -998,6 +1011,18 @@ func orList(values []string) string {
 
 // isOne is Literal[1] in lax mode: 1, 1.0 or true (Python's 1 == 1.0 ==
 // True), never "1".
+//
+// beyondInt64 is a JSON int pydantic cannot read as an int at all, which
+// it refuses with its own message rather than "Input should be 1".
+func beyondInt64(raw any) bool {
+	x, ok := raw.(pyjson.Number)
+	if !ok || !x.IsInt() {
+		return false
+	}
+	_, err := strconv.ParseInt(string(x), 10, 64)
+	return err != nil
+}
+
 func isOne(raw any) bool {
 	switch x := raw.(type) {
 	case bool:
@@ -1018,11 +1043,23 @@ func laxBool(raw any) (value, ok, parsing bool) {
 	case bool:
 		return x, true, false
 	case pyjson.Number:
+		if x.IsInt() {
+			// An int beyond int64 is pydantic's BigInt: bool_type.
+			n, err := strconv.ParseInt(string(x), 10, 64)
+			if err != nil {
+				return false, false, false
+			}
+			return n == 1, n == 0 || n == 1, n != 0 && n != 1
+		}
 		f, err := x.Float64()
 		if err == nil && (f == 0 || f == 1) {
 			return f == 1, true, false
 		}
-		return false, false, x.IsInt()
+		// A whole float strictly within ±2**63 is read as an int, then
+		// refused as one (bool_parsing); a fraction, NaN, ±inf or a float
+		// beyond is bool_type.
+		whole := err == nil && f == math.Trunc(f) && f > -9223372036854775808.0 && f < 9223372036854775808.0
+		return false, false, whole
 	case string:
 		switch strings.ToLower(x) {
 		case "0", "off", "f", "false", "n", "no":
