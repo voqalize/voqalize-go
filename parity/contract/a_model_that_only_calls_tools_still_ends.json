@@ -1,0 +1,126 @@
+{
+  "name": "a_model_that_only_calls_tools_still_ends",
+  "about": "A model that calls an awaited tool on every hop is stopped by max_tool_hops=3.",
+  "clause": "4",
+  "test": "test_a_model_that_only_calls_tools_still_ends",
+  "brain": {
+    "max_tool_hops": 3
+  },
+  "hops": [
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "tool_count_max",
+      "name": "ping",
+      "max": 3
+    },
+    {
+      "check": "units_balance"
+    }
+  ]
+}

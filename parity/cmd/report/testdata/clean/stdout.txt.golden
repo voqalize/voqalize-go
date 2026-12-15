@@ -111,8 +111,7 @@ Layer 4: full calls (conformance)
   greeting                 same     same                      same                  same                         same
   barge_in                 same     n/a                       n/a                   n/a                          n/a
 
-Layer 5
--------
-  Layer                          Status
-  5 Adapters (contract clauses)  not started
+Layer 5: adapter contract
+-------------------------
+Not read (-contract "").
 

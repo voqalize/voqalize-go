@@ -1,0 +1,45 @@
+{
+  "name": "a_malformed_reply_is_retried",
+  "about": "A response that ends MALFORMED_FUNCTION_CALL speaks nothing and is asked once more.",
+  "clause": "1",
+  "engines": [
+    "gemini"
+  ],
+  "hops": [
+    {
+      "items": [],
+      "finish": "malformed"
+    },
+    [
+      {
+        "say": [
+          "Sorry, once more?"
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "shape",
+      "step": 1,
+      "equals": [
+        "[",
+        "Sorry, once more?",
+        "]"
+      ]
+    },
+    {
+      "check": "requests",
+      "equals": 2
+    },
+    {
+      "check": "retry_note",
+      "request": 2
+    }
+  ]
+}

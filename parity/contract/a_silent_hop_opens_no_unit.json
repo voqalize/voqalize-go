@@ -1,0 +1,36 @@
+{
+  "name": "a_silent_hop_opens_no_unit",
+  "about": "A hop that only calls a tool mints no unit; the reply after it is the turn's only unit.",
+  "clause": "1",
+  "test": "test_a_silent_hop_opens_no_unit",
+  "hops": [
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Pong."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "shape",
+      "step": 1,
+      "equals": [
+        "[",
+        "Pong.",
+        "]"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "name": "a_unit_cut_off_keeps_only_what_was_delivered",
+  "about": "A unit cut off keeps only the delivered prefix.",
+  "clause": "8",
+  "test": "test_a_unit_cut_off_keeps_only_what_was_delivered",
+  "hops": [
+    [
+      {
+        "say": [
+          "the flight leaves at nine and connects through frankfurt"
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "the flight leaves at"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "check": "said",
+      "equals": [
+        "the flight leaves at"
+      ]
+    }
+  ]
+}

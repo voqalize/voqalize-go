@@ -1,0 +1,104 @@
+{
+  "name": "refused_arguments_are_answered",
+  "engine": "openai",
+  "steps": [
+    {
+      "frames": [],
+      "tools": [],
+      "requests": [],
+      "context": [],
+      "tools_read": 0
+    },
+    {
+      "frames": [
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "tool",
+            "name": "show"
+          }
+        },
+        {
+          "turn_step": {
+            "turn_id": "2",
+            "kind": "model",
+            "name": "gpt-x",
+            "provider": "openai",
+            "first_output_ms": 0
+          }
+        }
+      ],
+      "tools": [],
+      "requests": [
+        {
+          "input": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "instructions": "be brief",
+          "model": "gpt-x",
+          "store": false,
+          "stream": true,
+          "tool_choice": "auto",
+          "tools": [
+            {
+              "description": "Put a section of the screen in front of the caller.",
+              "name": "show",
+              "parameters": {
+                "description": "Which part of the screen to show.",
+                "properties": {
+                  "name": {
+                    "description": "Section to show.",
+                    "enum": [
+                      "glucose",
+                      "meals"
+                    ],
+                    "title": "Name",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              },
+              "strict": false,
+              "type": "function"
+            },
+            {
+              "description": "Say hello to nothing in particular.",
+              "name": "ping",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              },
+              "strict": false,
+              "type": "function"
+            },
+            {
+              "description": "Fail.",
+              "name": "boom",
+              "parameters": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              },
+              "strict": false,
+              "type": "function"
+            }
+          ]
+        }
+      ],
+      "context": [
+        "user: hello",
+        "call: show{\"name\": \"sleep\"}",
+        "result: show -> _Section.name: \"sleep\" is not one of \"glucose\", \"meals\""
+      ],
+      "tools_read": 1
+    }
+  ],
+  "ended": "ok"
+}

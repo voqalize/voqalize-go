@@ -1,0 +1,47 @@
+{
+  "name": "calls_run_in_the_order_the_model_produced_them",
+  "about": "Three calls in one hop run one at a time, in stream order.",
+  "clause": "2",
+  "test": "test_calls_run_in_the_order_the_model_produced_them",
+  "hops": [
+    [
+      {
+        "call": "show",
+        "args": {
+          "name": "glucose"
+        }
+      },
+      {
+        "call": "ping"
+      },
+      {
+        "call": "show",
+        "args": {
+          "name": "meals"
+        }
+      }
+    ],
+    [
+      {
+        "say": [
+          "Done."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "tools",
+      "equals": [
+        "show {\"name\":\"glucose\"}",
+        "ping {}",
+        "show {\"name\":\"meals\"}"
+      ]
+    }
+  ]
+}

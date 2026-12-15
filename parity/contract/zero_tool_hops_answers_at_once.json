@@ -1,0 +1,39 @@
+{
+  "name": "zero_tool_hops_answers_at_once",
+  "about": "max_tool_hops=0 (Go: a negative MaxToolHops): the first request already may not call a tool.",
+  "clause": "4",
+  "brain": {
+    "max_tool_hops": 0
+  },
+  "hops": [
+    [
+      {
+        "call": "ping"
+      },
+      {
+        "say": [
+          "Hi."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "tools",
+      "equals": []
+    },
+    {
+      "check": "requests",
+      "equals": 1
+    },
+    {
+      "check": "answer_now",
+      "request": 1
+    }
+  ]
+}

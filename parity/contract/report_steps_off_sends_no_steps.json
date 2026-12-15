@@ -1,0 +1,33 @@
+{
+  "name": "report_steps_off_sends_no_steps",
+  "about": "With report steps off (Python report_steps=False, Go NoReportSteps) no TurnStep goes out.",
+  "clause": "steps",
+  "brain": {
+    "no_report_steps": true
+  },
+  "hops": [
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Pong."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "turn_steps",
+      "equals": []
+    }
+  ]
+}

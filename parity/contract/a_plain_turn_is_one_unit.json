@@ -1,0 +1,33 @@
+{
+  "name": "a_plain_turn_is_one_unit",
+  "about": "A turn that only speaks is one unit: Start, its chunks as the stream delivered them, End.",
+  "clause": "1",
+  "test": "test_a_plain_turn_is_one_unit",
+  "hops": [
+    [
+      {
+        "say": [
+          "Good ",
+          "evening."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "shape",
+      "step": 1,
+      "equals": [
+        "[",
+        "Good ",
+        "evening.",
+        "]"
+      ]
+    }
+  ]
+}

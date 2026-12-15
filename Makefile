@@ -15,11 +15,15 @@
 #                          -> parity/stage/results/{python,go}.json (needs parity/.venv)
 #   make parity-stage-pin  pin Go's result of every go_differs Stage case -> parity/stage/cases/go_differs/
 #                          (committed; run only after reading the difference)
+#   make parity-contract   layer 5: the shared adapter contract scripts (parity/contract) on both SDKs' GeminiBrain
+#                          and OpenAIBrain -> parity/contract/results/{python,go}.json (needs parity/.venv)
+#   make parity-contract-pin  pin Go's run of every go_differs script engine -> parity/contract/go_differs/
+#                          (committed; run only after reading the difference)
 #   make parity-calls      layer 4: both kits x both brains through the relay -> parity/calls/results.json + traces/
 #                          (needs parity/.venv; REPEAT=N runs the matrix N times and compares the repeats)
 #   make generate          regenerate Go code from proto (scripts/generate.sh)
 #   make check             regenerate everything, fail if committed outputs changed, run parity-cases
-#                          parity-stage and parity-calls when parity/.venv exists, then report
+#                          parity-stage, parity-calls and parity-contract when parity/.venv exists, then report
 
 GO     ?= go
 UV     ?= uv
@@ -31,7 +35,7 @@ OUTPUTS := parity/surface parity/golden parity/stage/expected
 
 REPEAT ?= 1
 
-.PHONY: parity parity-python parity-stage-gen parity-go parity-go-golden parity-cases parity-cases-pin parity-stage parity-stage-pin parity-calls generate check
+.PHONY: parity parity-python parity-stage-gen parity-go parity-go-golden parity-cases parity-cases-pin parity-stage parity-stage-pin parity-calls parity-contract parity-contract-pin generate check
 
 # Depends on parity-go so a local run cannot pass on a stale go.json.
 parity: parity-go
@@ -98,6 +102,20 @@ parity-stage-pin:
 parity-calls: $(VENV)/.installed
 	cd parity && $(GO) run ./cmd/calls -root "$(CURDIR)" -python "$(CURDIR)/$(VENV_PY)" -repeat $(REPEAT)
 
+# Layer 5 (parity/CONTRACT.md, "Layer 5: adapter contract"). Writes
+# parity/contract/results/ (not committed): each SDK's run of every script on
+# GeminiBrain and OpenAIBrain, never a verdict. A run Go cannot do yet (a
+# phase-4 body still a stub) is listed pending in go.json.
+parity-contract: $(VENV)/.installed
+	rm -f parity/contract/results/python.json parity/contract/results/go.json
+	$(VENV_PY) -I parity/python/contract_runner.py --write
+	cd parity && PARITY_WRITE_RESULTS=1 $(GO) test -count=1 -run '^TestContractResults$$' ./internal/contract
+
+# Pins Go's run of each go_differs script engine (deliberate: the pins are
+# committed, and the report holds Go to them).
+parity-contract-pin:
+	cd parity && PARITY_PIN_GO=1 $(GO) test -count=1 -run '^TestContractResults$$' ./internal/contract
+
 generate:
 	./scripts/generate.sh
 
@@ -111,4 +129,5 @@ check: parity-python parity-stage-gen parity-go parity-go-golden
 	@if [ -d $(VENV) ]; then $(MAKE) parity-cases; else rm -f parity/cases/results/*.json; echo "No $(VENV): layer 3 not run"; fi
 	@if [ -d $(VENV) ]; then $(MAKE) parity-stage; else rm -f parity/stage/results/*.json; echo "No $(VENV): layer 3s not run"; fi
 	@if [ -d $(VENV) ]; then $(MAKE) parity-calls; else rm -f parity/calls/results.json; echo "No $(VENV): layer 4 not run"; fi
+	@if [ -d $(VENV) ]; then $(MAKE) parity-contract; else rm -f parity/contract/results/*.json; echo "No $(VENV): layer 5 not run"; fi
 	$(MAKE) parity

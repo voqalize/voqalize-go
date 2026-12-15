@@ -1,0 +1,34 @@
+{
+  "name": "a_unit_heard_in_full_stays_as_it_was",
+  "about": "A unit heard to the end stays in the context as generated.",
+  "clause": "8",
+  "test": "test_a_unit_heard_in_full_stays_as_it_was",
+  "hops": [
+    [
+      {
+        "say": [
+          "the flight leaves at nine"
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "the flight leaves at nine"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "check": "said",
+      "equals": [
+        "the flight leaves at nine"
+      ]
+    }
+  ]
+}

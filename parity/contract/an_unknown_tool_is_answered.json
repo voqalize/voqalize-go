@@ -1,0 +1,33 @@
+{
+  "name": "an_unknown_tool_is_answered",
+  "about": "A call to a tool not declared this turn is answered with an error, not dropped.",
+  "clause": "2",
+  "hops": [
+    [
+      {
+        "call": "nope"
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "unanswered"
+    },
+    {
+      "check": "result_has",
+      "all": [
+        "nope",
+        "no tool named"
+      ]
+    },
+    {
+      "check": "tools",
+      "equals": []
+    }
+  ]
+}
