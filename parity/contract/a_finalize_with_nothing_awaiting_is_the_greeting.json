@@ -1,0 +1,26 @@
+{
+  "name": "a_finalize_with_nothing_awaiting_is_the_greeting",
+  "about": "The greeting's finalize, with no unit awaiting, goes into the context as the model's words.",
+  "clause": "8",
+  "test": "test_a_finalize_with_nothing_awaiting_is_the_greeting",
+  "brain": {
+    "greet": "hi, travel desk here"
+  },
+  "hops": [],
+  "steps": [
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "hi, travel desk here"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "check": "said",
+      "equals": [
+        "hi, travel desk here"
+      ]
+    }
+  ]
+}

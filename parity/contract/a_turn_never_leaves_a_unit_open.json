@@ -1,0 +1,31 @@
+{
+  "name": "a_turn_never_leaves_a_unit_open",
+  "about": "Every SpeechStart has its SpeechEnd, and a silent hop adds no unit.",
+  "clause": "1",
+  "test": "test_a_turn_never_leaves_a_unit_open",
+  "hops": [
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Pong."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units",
+      "equals": 1
+    }
+  ]
+}

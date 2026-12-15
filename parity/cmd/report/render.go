@@ -15,10 +15,6 @@ var pythonStatusOrder = []string{
 
 var goldenOrder = []string{GoldenSame, GoldenDiffers, GoldenExempt, GoldenPending}
 
-var laterLayers = [][2]string{
-	{"5", "Adapters (contract clauses)"},
-}
-
 type table struct {
 	head []string
 	rows [][]string
@@ -145,11 +141,7 @@ func buildSections(r *Result) []section {
 	secs = append(secs, callsSection(r))
 
 	// Layer 5.
-	lt := &table{head: []string{"Layer", "Status"}}
-	for _, l := range laterLayers {
-		lt.add(l[0]+" "+l[1], "not started")
-	}
-	secs = append(secs, section{title: "Layer 5", tables: []*table{lt}})
+	secs = append(secs, contractSection(r))
 	return secs
 }
 

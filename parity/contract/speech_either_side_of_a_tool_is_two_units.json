@@ -1,0 +1,44 @@
+{
+  "name": "speech_either_side_of_a_tool_is_two_units",
+  "about": "Speech before a call and speech after it are two units, so the runtime can stop between them.",
+  "clause": "1",
+  "test": "test_speech_either_side_of_a_tool_is_two_units",
+  "hops": [
+    [
+      {
+        "say": [
+          "Let me look."
+        ]
+      },
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Found it."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "shape",
+      "step": 1,
+      "equals": [
+        "[",
+        "Let me look.",
+        "]",
+        "[",
+        "Found it.",
+        "]"
+      ]
+    }
+  ]
+}

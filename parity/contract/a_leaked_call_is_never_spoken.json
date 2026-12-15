@@ -1,0 +1,51 @@
+{
+  "name": "a_leaked_call_is_never_spoken",
+  "about": "A reply that is a function call written as text speaks nothing; the request goes once more with the retry note, which never enters the context.",
+  "clause": "1",
+  "hops": [
+    [
+      {
+        "say": [
+          "default_api:ping()"
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Pong."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "shape",
+      "step": 1,
+      "equals": [
+        "[",
+        "Pong.",
+        "]"
+      ]
+    },
+    {
+      "check": "requests",
+      "equals": 2
+    },
+    {
+      "check": "retry_note",
+      "request": 2
+    },
+    {
+      "check": "said",
+      "equals": [
+        "Pong."
+      ]
+    }
+  ]
+}

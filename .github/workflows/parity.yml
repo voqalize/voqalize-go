@@ -4,7 +4,8 @@ name: parity
 # Python SDK (parity/PIN), fails if they differ from the committed files, runs
 # the shared frame-behavior cases on both SDKs (layer 3) and the shared Stage
 # cases on both Stage directors (layer 3s), runs both conformance kits against both reference brains through the relay
-# (layer 4), then runs the parity report. See parity/CONTRACT.md.
+# (layer 4), runs the shared adapter contract scripts on both SDKs' GeminiBrain and OpenAIBrain
+# (layer 5), then runs the parity report. See parity/CONTRACT.md.
 
 # A pull request runs it once (pull_request); main runs it after merge.
 on:
@@ -84,4 +85,12 @@ jobs:
         with:
           name: parity-calls
           path: parity/calls/
+          if-no-files-found: warn
+
+      - name: Upload contract results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: parity-contract
+          path: parity/contract/results/
           if-no-files-found: warn

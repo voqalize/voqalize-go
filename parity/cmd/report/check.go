@@ -131,6 +131,14 @@ type Result struct {
 	// Layer 4: nil when parity/calls/results.json is absent.
 	Calls *calltrace.Results
 
+	// Layer 5 (adapter contract).
+	ContractRead      bool
+	ContractPythonRun bool
+	ContractGoRun     bool
+	ContractRows      []ContractRow
+	ContractCounts    map[string]int
+	ContractNotes     []string
+
 	Problems []Problem
 }
 
@@ -319,6 +327,7 @@ func analyze(in *Inputs) *Result {
 	analyzeCases(in, r, add)
 	analyzeStage(in, r, add)
 	analyzeCalls(in, r, add)
+	analyzeContract(in, r, add)
 
 	sort.SliceStable(r.Problems, func(i, j int) bool {
 		a, b := r.Problems[i], r.Problems[j]

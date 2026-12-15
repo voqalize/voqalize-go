@@ -1,0 +1,46 @@
+{
+  "name": "a_tool_that_raises_is_answered_not_dropped",
+  "about": "A tool that fails is answered with the failure, and the reply after it is one unit.",
+  "clause": "3",
+  "test": "test_a_tool_that_raises_is_answered_not_dropped",
+  "hops": [
+    [
+      {
+        "call": "boom"
+      }
+    ],
+    [
+      {
+        "say": [
+          "That failed."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "unanswered"
+    },
+    {
+      "check": "result_has",
+      "all": [
+        "boom",
+        "kaboom"
+      ]
+    },
+    {
+      "check": "shape",
+      "step": 1,
+      "equals": [
+        "[",
+        "That failed.",
+        "]"
+      ]
+    }
+  ]
+}
