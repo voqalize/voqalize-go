@@ -1,0 +1,43 @@
+{
+  "name": "a_silent_tool_hop_is_never_reconciled",
+  "about": "A hop that only called a tool awaits no finalize: the reply's finalize lands on the reply.",
+  "clause": "8",
+  "test": "test_a_silent_tool_hop_is_never_reconciled",
+  "hops": [
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "there are three options this morning"
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "there are three"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "check": "calls_in_context",
+      "equals": [
+        "call: ping{}"
+      ]
+    },
+    {
+      "check": "said_last",
+      "equals": "there are three"
+    }
+  ]
+}

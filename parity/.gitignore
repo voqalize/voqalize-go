@@ -7,3 +7,5 @@ report.md
 /cases/results/
 # Layer 3s output (make parity-stage): both runners' results
 /stage/results/
+# Layer 5 output (make parity-contract): both runners' results
+/contract/results/

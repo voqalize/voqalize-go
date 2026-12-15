@@ -1,0 +1,52 @@
+{
+  "name": "a_barge_in_mid_unit_keeps_what_was_heard",
+  "about": "A barge-in while the model is still streaming a unit: the turn stops (the Interruption ends the unit, so no SpeechEnd follows), and its finalize keeps only the delivered words.",
+  "clause": "8",
+  "hops": [
+    [
+      {
+        "say": [
+          "Let me "
+        ]
+      },
+      {
+        "wait": "g"
+      },
+      {
+        "say": [
+          "check that."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "interrupt": true
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "Let me"
+      }
+    }
+  ],
+  "assert": [
+    {
+      "check": "shape",
+      "step": 1,
+      "equals": [
+        "[",
+        "Let me "
+      ]
+    },
+    {
+      "check": "said",
+      "equals": [
+        "Let me"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "name": "a_unit_nobody_heard_leaves_the_context",
+  "about": "A unit nobody heard leaves the context: the model turn goes, the user turn stays.",
+  "clause": "8",
+  "test": "test_a_unit_nobody_heard_leaves_the_context",
+  "hops": [
+    [
+      {
+        "say": [
+          "and here is the part nobody will ever hear"
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": ""
+      }
+    }
+  ],
+  "assert": [
+    {
+      "check": "said",
+      "equals": []
+    },
+    {
+      "check": "context",
+      "equals": [
+        "user: hello"
+      ]
+    }
+  ]
+}

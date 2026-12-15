@@ -1,0 +1,36 @@
+{
+  "name": "a_tool_gets_the_arguments_the_model_sent",
+  "about": "The tool runs with the arguments the model sent, validated into its argument type.",
+  "clause": "2",
+  "test": "test_a_tool_gets_the_arguments_the_model_sent",
+  "hops": [
+    [
+      {
+        "call": "show",
+        "args": {
+          "name": "glucose"
+        }
+      }
+    ],
+    [
+      {
+        "say": [
+          "There."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "tools",
+      "equals": [
+        "show {\"name\":\"glucose\"}"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "name": "the_tools_are_read_once_per_turn",
+  "about": "A turn of two hops reads the brain's tools once.",
+  "clause": "7",
+  "test": "test_the_tools_are_read_once_per_turn",
+  "hops": [
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Pong."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "tools_read",
+      "step": 1,
+      "equals": 1
+    }
+  ]
+}

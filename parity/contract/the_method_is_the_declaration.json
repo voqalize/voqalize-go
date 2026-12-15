@@ -1,0 +1,30 @@
+{
+  "name": "the_method_is_the_declaration",
+  "about": "Each tool reaches the model under its name with its description (Python: the method name and docstring).",
+  "clause": "5",
+  "test": "test_the_method_is_the_declaration",
+  "hops": [
+    [
+      {
+        "say": [
+          "Hi."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "declare",
+      "equals": {
+        "show": "Put a section of the screen in front of the caller.",
+        "ping": "Say hello to nothing in particular.",
+        "boom": "Fail."
+      }
+    }
+  ]
+}

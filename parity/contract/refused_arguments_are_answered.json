@@ -1,0 +1,35 @@
+{
+  "name": "refused_arguments_are_answered",
+  "about": "Arguments the tool's schema refuses never reach the tool: the call is answered with the validation error.",
+  "clause": "3",
+  "hops": [
+    [
+      {
+        "call": "show",
+        "args": {
+          "name": "sleep"
+        }
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "unanswered"
+    },
+    {
+      "check": "tools",
+      "equals": []
+    },
+    {
+      "check": "result_has",
+      "all": [
+        "show"
+      ]
+    }
+  ]
+}

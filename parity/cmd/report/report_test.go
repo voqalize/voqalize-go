@@ -574,7 +574,7 @@ func TestRunClean(t *testing.T) {
 			"-python", p.Python, "-go", p.Go, "-surface", p.Surface,
 			"-golden", p.Golden, "-go-results", p.GoResults, "-calls", p.Calls, "-out", "report.md",
 			"-cases", p.Cases, "-cases-python", p.CasesPython, "-cases-go", p.CasesGo,
-			"-stage", p.Stage, "-stage-python", p.StagePython, "-stage-go", p.StageGo,
+			"-stage", p.Stage, "-stage-python", p.StagePython, "-stage-go", p.StageGo, "-contract", "",
 		}, extra...)
 	}
 	var stdout, stderr bytes.Buffer
@@ -612,7 +612,7 @@ func TestRunErrorsExit1AndStillWritesReport(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	code := run([]string{"-python", p.Python, "-go", p.Go, "-surface", p.Surface,
 		"-golden", p.Golden, "-go-results", p.GoResults, "-calls", p.Calls, "-out", filepath.Join(dir, "report.md"),
-		"-cases", "", "-stage", ""}, &stdout, &stderr)
+		"-cases", "", "-stage", "", "-contract", ""}, &stdout, &stderr)
 	if code != 1 {
 		t.Fatalf("exit %d, want 1", code)
 	}
@@ -654,7 +654,7 @@ func TestRunUnknownGoResultKeyStillWritesReport(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	code := run([]string{"-python", p.Python, "-go", p.Go, "-surface", p.Surface,
 		"-golden", p.Golden, "-go-results", p.GoResults, "-calls", p.Calls, "-out", filepath.Join(dir, "report.md"),
-		"-cases", "", "-stage", ""}, &stdout, &stderr)
+		"-cases", "", "-stage", "", "-contract", ""}, &stdout, &stderr)
 	if code != 1 {
 		t.Fatalf("exit %d, want 1; stderr: %s", code, stderr.String())
 	}
@@ -693,7 +693,7 @@ func TestRunMissingInputs(t *testing.T) {
 		stdout.Reset()
 		code := run([]string{"-python", p.Python, "-go", p.Go, "-surface", tc.surface,
 			"-golden", p.Golden, "-go-results", filepath.Join(dir, "nope.json"), "-calls", filepath.Join(dir, "nope.json"), "-out", "",
-			"-cases", "", "-stage", ""}, &stdout, &stderr)
+			"-cases", "", "-stage", "", "-contract", ""}, &stdout, &stderr)
 		if code != tc.code {
 			t.Fatalf("%s: exit %d with absent go-results, want %d:\n%s", tc.surface, code, tc.code, stdout.String())
 		}

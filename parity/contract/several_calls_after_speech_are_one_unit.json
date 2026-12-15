@@ -1,0 +1,52 @@
+{
+  "name": "several_calls_after_speech_are_one_unit",
+  "about": "Speech, then two calls in the same hop: one unit, closed before the first tool runs; both calls run in order and are answered.",
+  "clause": "1",
+  "hops": [
+    [
+      {
+        "say": [
+          "Opening both."
+        ]
+      },
+      {
+        "call": "show",
+        "args": {
+          "name": "glucose"
+        }
+      },
+      {
+        "call": "show",
+        "args": {
+          "name": "meals"
+        }
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "shape",
+      "step": 1,
+      "equals": [
+        "[",
+        "Opening both.",
+        "]"
+      ]
+    },
+    {
+      "check": "tools",
+      "equals": [
+        "show {\"name\":\"glucose\"}",
+        "show {\"name\":\"meals\"}"
+      ]
+    },
+    {
+      "check": "unanswered"
+    }
+  ]
+}

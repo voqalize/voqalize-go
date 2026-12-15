@@ -1,0 +1,30 @@
+{
+  "name": "a_tool_reaches_the_session",
+  "about": "A tool runs inside the turn and can reach the session.",
+  "clause": "6",
+  "test": "test_a_tool_reaches_the_session",
+  "hops": [
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Pong."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "session_seen"
+    }
+  ]
+}

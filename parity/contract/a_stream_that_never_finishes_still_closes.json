@@ -1,0 +1,33 @@
+{
+  "name": "a_stream_that_never_finishes_still_closes",
+  "about": "A stream that ends without its finishing event still closes the unit it opened.",
+  "clause": "1",
+  "hops": [
+    {
+      "items": [
+        {
+          "say": [
+            "Half a"
+          ]
+        }
+      ],
+      "finish": "none"
+    }
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "shape",
+      "step": 1,
+      "equals": [
+        "[",
+        "Half a",
+        "]"
+      ]
+    }
+  ]
+}

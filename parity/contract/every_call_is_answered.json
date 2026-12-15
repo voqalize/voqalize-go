@@ -1,0 +1,36 @@
+{
+  "name": "every_call_is_answered",
+  "about": "Two calls in one hop: each has its result in the context.",
+  "clause": "2",
+  "test": "test_every_call_is_answered",
+  "hops": [
+    [
+      {
+        "call": "ping"
+      },
+      {
+        "call": "show",
+        "args": {
+          "name": "meals"
+        }
+      }
+    ],
+    [
+      {
+        "say": [
+          "Done."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "unanswered"
+    }
+  ]
+}

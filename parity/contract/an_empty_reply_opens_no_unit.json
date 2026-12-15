@@ -1,0 +1,30 @@
+{
+  "name": "an_empty_reply_opens_no_unit",
+  "about": "A reply with no text and no call opens no unit and sends no speech.",
+  "clause": "1",
+  "hops": [
+    [
+      {
+        "say": [
+          ""
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "shape",
+      "step": 1,
+      "equals": []
+    },
+    {
+      "check": "said",
+      "equals": []
+    }
+  ]
+}

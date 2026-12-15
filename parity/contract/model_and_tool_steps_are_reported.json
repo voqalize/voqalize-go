@@ -1,0 +1,52 @@
+{
+  "name": "model_and_tool_steps_are_reported",
+  "about": "Each tool reports a tool step when it returns and each request a model step when its stream ends, with the usage counts the API reported.",
+  "clause": "steps",
+  "hops": [
+    {
+      "items": [
+        {
+          "call": "ping"
+        }
+      ],
+      "usage": {
+        "input": 12,
+        "cached_input": 2,
+        "output": 5,
+        "reasoning": 3
+      }
+    },
+    [
+      {
+        "say": [
+          "Pong."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    }
+  ],
+  "assert": [
+    {
+      "check": "turn_steps",
+      "equals": [
+        "tool ping",
+        "model",
+        "model"
+      ]
+    },
+    {
+      "check": "step_counts",
+      "index": 2,
+      "equals": {
+        "input_tokens": "12",
+        "cached_input_tokens": "2",
+        "output_tokens": "5",
+        "reasoning_tokens": "3"
+      }
+    }
+  ]
+}

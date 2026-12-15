@@ -1,0 +1,59 @@
+{
+  "name": "every_request_extends_the_last",
+  "about": "Three turns, the middle one going round a tool: each request's text is the previous one's plus what happened since.",
+  "clause": "9",
+  "test": "test_every_request_extends_the_last",
+  "hops": [
+    [
+      {
+        "say": [
+          "One."
+        ]
+      }
+    ],
+    [
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Two."
+        ]
+      }
+    ],
+    [
+      {
+        "say": [
+          "Three."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "first"
+    },
+    {
+      "user": "second"
+    },
+    {
+      "user": "third"
+    }
+  ],
+  "assert": [
+    {
+      "check": "requests_extend",
+      "order": [
+        "first",
+        "second",
+        "third"
+      ]
+    },
+    {
+      "check": "requests",
+      "min": 3
+    }
+  ]
+}
