@@ -52,11 +52,11 @@ var (
 
 // laxReader reads one payload. set is the AppEvents doing the reading: a
 // nested struct that is one of its events is read strictly (see strictType).
-// enums makes a value of a type with a JSONSchemaEnum method one of its
-// values, as Python's Literal does (a tool's arguments; see literal).
+// unlimited leaves the limits tags unread: the value is a default, which
+// pydantic does not validate.
 type laxReader struct {
-	set   *AppEvents
-	enums bool
+	set       *AppEvents
+	unlimited bool
 }
 
 // strictType reports whether a nested struct of type t refuses unknown keys,
@@ -79,7 +79,12 @@ func (r laxReader) strictType(t reflect.Type) bool {
 // be present, and each value is read laxly. A key that names no field
 // refuses the object when strict, and is ignored otherwise. Keys match
 // exactly, case included.
+// A missing field with a default takes it, and a value outside its field's
+// limits is refused.
 func (r laxReader) fill(sf structFields, obj pyjson.Object, v reflect.Value, strict bool) error {
+	if sf.err != nil {
+		return sf.err
+	}
 	present := make(map[string]bool, len(obj))
 	for _, m := range obj {
 		present[m.Key] = true
@@ -109,6 +114,23 @@ func (r laxReader) fill(sf structFields, obj pyjson.Object, v reflect.Value, str
 		}
 		if err := r.value(m.Value, f); err != nil {
 			return fmt.Errorf("%s: %w", pyStrRepr(m.Key), err)
+		}
+	}
+	for _, rf := range sf.ruled {
+		if present[rf.name] && (r.unlimited || len(rf.limits) == 0) || !present[rf.name] && !rf.optional {
+			continue
+		}
+		f, err := fieldByIndexAlloc(v, rf.index)
+		if err != nil {
+			return err
+		}
+		if present[rf.name] {
+			err = checkLimits(rf.limits, f, pyjson.IsMillis(rf.field))
+		} else {
+			err = rf.setDefault(rf.field, f, r)
+		}
+		if err != nil {
+			return fmt.Errorf("%s: %w", pyStrRepr(rf.name), err)
 		}
 	}
 	return nil
@@ -209,7 +231,7 @@ func (r laxReader) value(x any, v reflect.Value) error {
 		}
 		return nil
 	}
-	if r.enums && reflect.PointerTo(t).Implements(enumType) {
+	if reflect.PointerTo(t).Implements(enumType) {
 		if err := literal(x, t); err != nil {
 			return err
 		}

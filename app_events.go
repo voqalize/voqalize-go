@@ -41,7 +41,8 @@ import (
 // which). Values are read as pydantic reads them by default, so "2" and 2.0
 // fill an int field and 2.5 does not: [AppEvents.Parse] lists the rules.
 // Every field is required unless its json tag says omitempty or omitzero,
-// which makes it optional (Python's field with a default); a pointer field
+// which makes it optional (Python's field with a zero default), or it has a
+// default or default_factory tag ([JSONSchema] describes them); a pointer field
 // without either is required and may be null (Python's "X | None" with no
 // default). A time.Duration (or *time.Duration) field tagged unit:"ms"
 // travels as a whole number of milliseconds (Python's int field of ms).
@@ -78,6 +79,16 @@ type appEventType struct {
 type structFields struct {
 	fields   map[string][]int // every wire key the struct declares → its field's index path
 	required []string         // the keys a payload must hold, in field order
+	ruled    []ruledField     // the fields with tags to obey, in field order
+	err      error            // a tag that cannot be read
+}
+
+// ruledField is a field with a default or limits.
+type ruledField struct {
+	name  string
+	field reflect.StructField
+	index []int
+	fieldRules
 }
 
 // NewAppEvents declares a set of app events. Hand it one value of each event
@@ -117,9 +128,12 @@ func describeAppEvent(e AppEvent) (appEventType, error) {
 	default:
 		return et, fmt.Errorf("voqalize: an app event is a struct or a pointer to one; got %T", e)
 	}
+	if err := checkTags(et.typ, map[reflect.Type]bool{}); err != nil {
+		return et, err
+	}
 	et.name = appEventName(et.typ)
 	et.structFields = describeStruct(et.typ)
-	return et, nil
+	return et, et.err
 }
 
 // appEventName is an event's wire name: its EventName method (on the value or
@@ -137,6 +151,11 @@ func appEventName(t reflect.Type) string {
 func describeStruct(t reflect.Type) structFields {
 	sf := structFields{fields: map[string][]int{}}
 	collectKeys(t, nil, &sf, map[reflect.Type]bool{})
+	for k, index := range sf.fields {
+		if index == nil { // jsonschema:"-", kept until now to hide a promoted field of its name
+			delete(sf.fields, k)
+		}
+	}
 	return sf
 }
 
@@ -172,8 +191,19 @@ func collectKeys(t reflect.Type, path []int, sf *structFields, seen map[reflect.
 		if _, ok := sf.fields[name]; ok {
 			continue
 		}
+		if notFilled(f) {
+			sf.fields[name] = nil
+			continue
+		}
 		sf.fields[name] = index
-		optional := false
+		rules, err := rulesOf(f)
+		if err != nil && sf.err == nil {
+			sf.err = err
+		}
+		if rules.optional || len(rules.limits) > 0 {
+			sf.ruled = append(sf.ruled, ruledField{name: name, field: f, index: index, fieldRules: rules})
+		}
+		optional := rules.optional
 		for o := range strings.SplitSeq(opts, ",") {
 			if o == "omitempty" || o == "omitzero" {
 				optional = true
@@ -278,6 +308,12 @@ var clientMessageWarned atomic.Bool
 //     order (an integer key read by the int rule, so when two keys read as
 //     one, "1" and "01", the later one's value is kept, as in Python's dict);
 //     a nested struct an object, by the key rules above.
+//   - a type with a JSONSchemaEnum method takes only one of its values, as a
+//     Python Literal or Enum does. Constants alone are not known at run time:
+//     without the method any value of the underlying type is read.
+//   - the default, default_factory and limits tags are obeyed ([JSONSchema]
+//     describes them): a missing field takes its default, and a value outside
+//     its limits is refused.
 //   - an interface{} field takes any value, as encoding/json decodes it
 //     (numbers as float64, NaN and infinities included); a non-empty
 //     interface, and a type with its own UnmarshalJSON or UnmarshalText, are

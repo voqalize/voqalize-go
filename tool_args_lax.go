@@ -44,6 +44,6 @@ func decodeLaxArguments(raw []byte, ptr any) error {
 	if sf == nil {
 		sf, _ = nestedStructs.LoadOrStore(t, describeStruct(t))
 	}
-	r := laxReader{enums: true}
+	r := laxReader{}
 	return r.fill(sf.(structFields), obj, v, r.strictType(t))
 }

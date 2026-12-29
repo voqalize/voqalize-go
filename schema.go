@@ -1,6 +1,7 @@
 package voqalize
 
 import (
+	"cmp"
 	"encoding"
 	"encoding/json"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/voqalize/voqalize-go/internal/laxhook"
 	"github.com/voqalize/voqalize-go/internal/pyjson"
 	"github.com/voqalize/voqalize-go/internal/pystr"
 	"github.com/voqalize/voqalize-go/wire"
@@ -27,7 +29,8 @@ import (
 //   - The schema is an object: "title" the type name, "properties" its JSON
 //     fields in encoding/json's order and names (json tags; embedded structs
 //     flattened), "required" every field whose json tag says neither
-//     omitempty nor omitzero (the rule NewAppEvents reads events by), and
+//     omitempty nor omitzero and that has no default or default_factory tag
+//     (the rule NewAppEvents reads events by), and
 //     "additionalProperties": false, as Python's Action and AppEvent forbid
 //     extra keys. A field that may be left out has a "default": the value a
 //     decoded event holds when the key is missing (null for a pointer or an
@@ -68,10 +71,55 @@ import (
 //   - A "description" comes from a JSONSchemaDescription() string method on
 //     a struct or enum type (Python's docstring) and from a field's
 //     `jsonschema:"..."` tag, its whole text (Field(description=...); the
-//     convention of the MCP Go SDK's jsonschema package).
+//     convention of the MCP Go SDK's jsonschema package) or a method, below.
 //   - An enum (Python's Enum) is a named string or number type with a
 //     JSONSchemaEnum() []any method returning its values in order; it becomes
-//     a def {"enum": [...], "title": <name>, "type": ...}.
+//     a def {"enum": [...], "title": <name>, "type": ...}. In a tool's
+//     arguments (voice.NewTool) it is Python's Literal instead: written in
+//     the field, under the field's title.
+//
+// # What a field's tags say
+//
+// Everything pydantic's Field(...) adds to a field is a struct tag, in
+// Python's words. JSONSchema and voice.NewTool declare it, and
+// [AppEvents.Parse] and a tool's arguments are read by it:
+//
+//		type AddToOrder struct {
+//			Dish     string   `json:"dish" jsonschema:"The dish, as the menu names it."`
+//			Quantity int      `json:"quantity" default:"1" limits:"ge=1,le=20"`
+//			Course   Course   `json:"course" default:"main"`
+//			Note     *string  `json:"note" default:"null"`
+//			Extras   []string `json:"extras" default_factory:"[]" limits:"max_length=3"`
+//			Total    int      `json:"total" jsonschema:"-"`
+//		}
+//
+//	  - default:"…" makes a field optional for the sender and gives its value
+//	    when it is left out: the text itself for a string field (a named one
+//	    included), JSON for any other, null for a pointer's nil (so a *string
+//	    cannot default to the text "null"). Without omitempty in the json tag,
+//	    the field is still always written when the struct is dispatched: an
+//	    action that is also a tool's arguments needs one type only.
+//	  - default_factory:"…" is the same with nothing in the schema about the
+//	    value, as pydantic writes Field(default_factory=list): [], {}, or any
+//	    other JSON.
+//	  - limits:"…" is a comma-separated list of ge, gt, le and lt for a
+//	    number, min_length and max_length for a string (in characters), a
+//	    []byte, a slice or a map. On a pointer they apply to a value that is
+//	    not null. As in Python, a default is not checked against them.
+//	  - jsonschema:"-" keeps a field out of the schema and out of what a sender
+//	    may fill: the brain sets it (Python's computed_field).
+//
+// The tags act on what is decoded and declared, not on a struct built in Go,
+// whose fields start at Go's zero values. A tag that cannot be read (a
+// default its type cannot hold, an unknown limit) is an error here and from
+// [NewAppEvents], and a panic from voice.NewTool.
+//
+// A description that has to be computed comes from a method instead of the
+// tag, by JSON name, which wins over the tag:
+//
+//	func (Search) JSONSchemaFieldDescriptions() map[string]string {
+//		return map[string]string{"brand": "One of: " + strings.Join(brands, ", ") + "."}
+//	}
 //
 // It fails when v is not a struct or a pointer to one, or reaches a type
 // encoding/json cannot write (a channel, a func, a complex number).
@@ -81,11 +129,6 @@ import (
 // Equivalent types give the same schema except where Go cannot say what the
 // Python class says:
 //
-//   - Defaults. A Go field has no default other than its zero value, so a
-//     field is either required (no omitempty/omitzero) or optional with its
-//     zero value as "default" (0, "", false, null, [], {}). A Python field
-//     with a non-zero default (retries: int = 3) has no Go equivalent: make
-//     it required, or optional with the zero default and treat zero as 3.
 //   - time.Duration is "integer" nanoseconds, as encoding/json writes it,
 //     where Python's timedelta is {"format": "duration", "type": "string"}
 //     (ISO 8601). Send a duration as an integer number of seconds or
@@ -106,7 +149,18 @@ func JSONSchema(v any) (wire.JSON, error) {
 	if t == nil || t.Kind() != reflect.Struct {
 		return nil, fmt.Errorf("voqalize: JSONSchema takes a struct or a pointer to one; got %T", v)
 	}
-	g := &schemaGen{top: t, defs: schemaDefs{}, owner: map[string]reflect.Type{}, reached: map[string]reflect.Type{}}
+	return schemaText(&schemaGen{top: t})
+}
+
+func init() { laxhook.ToolSchema = toolSchema }
+
+// toolSchema is laxhook.ToolSchema.
+func toolSchema(t reflect.Type) ([]byte, error) { return schemaText(&schemaGen{top: t, tool: true}) }
+
+// schemaText runs g on its top type.
+func schemaText(g *schemaGen) (wire.JSON, error) {
+	t := g.top
+	g.defs, g.owner, g.reached = schemaDefs{}, map[string]reflect.Type{}, map[string]reflect.Type{}
 	g.reach(t)
 	top, err := g.structSchema(t, true)
 	if err != nil {
@@ -131,8 +185,11 @@ func JSONSchema(v any) (wire.JSON, error) {
 type schemaGen struct {
 	top    reflect.Type
 	topRef bool // the top type reaches itself
-	defs   schemaDefs
-	owner  map[string]reflect.Type // def name -> its type
+	// tool writes the schema of a tool's argument model (laxhook.ToolSchema)
+	// instead of an action's or an event's.
+	tool  bool
+	defs  schemaDefs
+	owner map[string]reflect.Type // def name -> its type
 	// reached are the named types the top type reaches, by package path
 	// and name (see generic).
 	reached map[string]reflect.Type
@@ -142,6 +199,10 @@ type schemaGen struct {
 type schemaDefs map[string]any
 
 type schemaDescriber interface{ JSONSchemaDescription() string }
+
+type schemaFieldDescriber interface {
+	JSONSchemaFieldDescriptions() map[string]string
+}
 
 type schemaEnum interface{ JSONSchemaEnum() []any }
 
@@ -179,6 +240,9 @@ func (g *schemaGen) schema(t reflect.Type) (map[string]any, error) {
 	}
 	if t.Name() != "" && t.Kind() != reflect.Struct {
 		if e, ok := method[schemaEnum](t); ok {
+			if g.tool {
+				return g.literalSchema(t, e)
+			}
 			return g.enumDef(t, e)
 		}
 	}
@@ -498,28 +562,11 @@ func (g *schemaGen) def(t reflect.Type, build func() (map[string]any, error)) er
 
 func (g *schemaGen) enumDef(t reflect.Type, e schemaEnum) (map[string]any, error) {
 	err := g.def(t, func() (map[string]any, error) {
-		var values []any
-		for _, v := range e.JSONSchemaEnum() {
-			tv, err := pyjson.ToTree(v)
-			if err != nil {
-				return nil, fmt.Errorf("voqalize: JSONSchema: %s's enum value %v: %w", t, v, err)
-			}
-			values = append(values, tv)
+		d, err := enumSchema(t, e)
+		if err != nil {
+			return nil, err
 		}
-		d := map[string]any{"enum": values, "title": g.title(t)}
-		switch t.Kind() {
-		case reflect.String:
-			d["type"] = "string"
-		case reflect.Float32, reflect.Float64:
-			d["type"] = "number"
-		case reflect.Bool:
-			d["type"] = "boolean"
-		default:
-			d["type"] = "integer"
-		}
-		if desc, ok := method[schemaDescriber](t); ok {
-			d["description"] = desc.JSONSchemaDescription()
-		}
+		d["title"] = g.title(t)
 		return d, nil
 	})
 	if err != nil {
@@ -528,14 +575,66 @@ func (g *schemaGen) enumDef(t reflect.Type, e schemaEnum) (map[string]any, error
 	return g.ref(t), nil
 }
 
+// literalSchema is an enum type as a Python Literal: written in place, the
+// title left to the field, a single value a "const".
+func (g *schemaGen) literalSchema(t reflect.Type, e schemaEnum) (map[string]any, error) {
+	d, err := enumSchema(t, e)
+	if err != nil {
+		return nil, err
+	}
+	if values := d["enum"].([]any); len(values) == 1 {
+		delete(d, "enum")
+		d["const"] = values[0]
+	}
+	return d, nil
+}
+
+// enumSchema is an enum type's values, type and description.
+func enumSchema(t reflect.Type, e schemaEnum) (map[string]any, error) {
+	values := []any{}
+	for _, v := range e.JSONSchemaEnum() {
+		tv, err := pyjson.ToTree(v)
+		if err != nil {
+			return nil, fmt.Errorf("voqalize: JSONSchema: %s's enum value %v: %w", t, v, err)
+		}
+		values = append(values, tv)
+	}
+	d := map[string]any{"enum": values}
+	switch t.Kind() {
+	case reflect.String:
+		d["type"] = "string"
+	case reflect.Float32, reflect.Float64:
+		d["type"] = "number"
+	case reflect.Bool:
+		d["type"] = "boolean"
+	default:
+		d["type"] = "integer"
+	}
+	if desc, ok := method[schemaDescriber](t); ok {
+		d["description"] = desc.JSONSchemaDescription()
+	}
+	return d, nil
+}
+
 // structSchema is a named struct's model schema. The top type, and a nested
 // one that is itself an action or an event (isActionOrEvent), get
 // additionalProperties false: Python's Action and AppEvent forbid extras.
 func (g *schemaGen) structSchema(t reflect.Type, top bool) (map[string]any, error) {
 	props := pyjson.Object{}
 	var required []any
+	computed := map[string]string{}
+	if d, ok := method[schemaFieldDescriber](t); ok {
+		computed = maps.Clone(d.JSONSchemaFieldDescriptions())
+	}
 	for _, f := range pyjson.Fields(t) {
 		sf := t.FieldByIndex(f.Index)
+		if notFilled(sf) {
+			continue
+		}
+		rules, err := rulesOf(sf)
+		if err != nil {
+			return nil, fmt.Errorf("%w (in %s)", err, t)
+		}
 		s, err := g.fieldSchema(sf.Type, f.Quoted)
 		if err != nil {
 			return nil, fmt.Errorf("%w (field %s.%s)", err, t.Name(), sf.Name)
@@ -543,10 +642,16 @@ func (g *schemaGen) structSchema(t reflect.Type, top bool) (map[string]any, erro
 		if !refersToDef(s) {
 			s["title"] = pystr.FieldTitle(f.Name)
 		}
-		if desc := sf.Tag.Get("jsonschema"); desc != "" {
+		if desc := cmp.Or(computed[f.Name], sf.Tag.Get("jsonschema")); desc != "" {
 			s["description"] = desc
 		}
-		if f.OmitEmpty || f.OmitZero {
+		delete(computed, f.Name)
+		limitSchema(s, rules.limits, sf.Type)
+		if rules.optional {
+			if !rules.factory {
+				s["default"] = rules.def
+			}
+		} else if f.OmitEmpty || f.OmitZero {
 			if def, ok := zeroDefault(sf.Type, f.Quoted); ok {
 				s["default"] = def
 			}
@@ -555,11 +660,14 @@ func (g *schemaGen) structSchema(t reflect.Type, top bool) (map[string]any, erro
 		}
 		props = append(props, pyjson.Member{Key: f.Name, Value: s})
 	}
+	for name := range computed {
+		return nil, fmt.Errorf("voqalize: JSONSchema: %s.JSONSchemaFieldDescriptions names %q, which is not a field", t, name)
+	}
 	d := map[string]any{"properties": props, "title": g.title(t), "type": "object"}
 	if len(required) > 0 {
 		d["required"] = required
 	}
-	if top || isActionOrEvent(t) {
+	if top && !g.tool || isActionOrEvent(t) {
 		d["additionalProperties"] = false
 	}
 	if desc, ok := method[schemaDescriber](t); ok {
@@ -652,7 +760,7 @@ func sortedTree(n any) any {
 		for _, k := range slices.Sorted(maps.Keys(n)) {
 			v := n[k]
 			switch k {
-			case "default", "enum":
+			case "default", "enum", "const":
 			case "properties":
 				props := v.(pyjson.Object)
 				kept := make(pyjson.Object, len(props))

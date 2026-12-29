@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/voqalize/voqalize-go"
 	"github.com/voqalize/voqalize-go/internal/laxhook"
 	"github.com/voqalize/voqalize-go/internal/pyjson"
 	"github.com/voqalize/voqalize-go/wire"
@@ -37,7 +36,7 @@ func toolParameters(t reflect.Type) (wire.JSON, bool, error) {
 	if len(pyjson.Fields(st)) == 0 {
 		return emptyParameters, false, nil
 	}
-	raw, err := voqalize.JSONSchema(reflect.Zero(t).Interface())
+	raw, err := laxhook.ToolSchema(st)
 	if err != nil {
 		return nil, false, err
 	}
@@ -58,13 +57,6 @@ func toolParameters(t reflect.Type) (wire.JSON, bool, error) {
 	}
 	obj, _ := out.(pyjson.Object)
 	obj = without(obj, "title")
-	// pydantic's BaseModel allows extra keys, so its schema says nothing
-	// about them; voqalize.JSONSchema writes "additionalProperties": false on
-	// the top type as Python's Action and AppEvent do. A tool's argument
-	// model is a plain BaseModel unless it is an action or an event.
-	if !isActionOrEvent(st) {
-		obj = without(obj, "additionalProperties")
-	}
 	if _, ok := obj.Get("properties"); !ok {
 		obj = append(obj, pyjson.Member{Key: "properties", Value: pyjson.Object{}})
 	}
@@ -73,13 +65,6 @@ func toolParameters(t reflect.Type) (wire.JSON, bool, error) {
 		return nil, false, err
 	}
 	return wire.JSON(b), true, nil
-}
-
-func isActionOrEvent(t reflect.Type) bool {
-	p := reflect.PointerTo(t)
-	_, a := p.MethodByName("ActionName")
-	_, e := p.MethodByName("EventName")
-	return a || e
 }
 
 func without(o pyjson.Object, key string) pyjson.Object {
