@@ -91,6 +91,7 @@ Root tests use the fake Voqalize in `harness_test.go`. Inside a check passed to 
 
   Each new Python item then shows up as unlisted: add it, or mark it pending.
 - **Releases:**
+  - `CHANGELOG.md` lists every change a customer can notice, and what to do about it.
   - Tag `vX.Y.Z` on `main` after CI is green.
   - `v0.1.0` is retracted in `go.mod`; never reuse a released version.
   - The module is pre-1.0, so the API may change between minor versions.
