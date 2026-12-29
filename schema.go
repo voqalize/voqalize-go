@@ -129,6 +129,8 @@ import (
 // Equivalent types give the same schema except where Go cannot say what the
 // Python class says:
 //
+//   - A float field's default:"1" is declared as 1 and sent as 1.0, where
+//     Python keeps the int its default was written as and sends 1.
 //   - time.Duration is "integer" nanoseconds, as encoding/json writes it,
 //     where Python's timedelta is {"format": "duration", "type": "string"}
 //     (ISO 8601). Send a duration as an integer number of seconds or

@@ -137,7 +137,7 @@ func limitKind(t reflect.Type) string {
 		return "string"
 	case reflect.Slice:
 		if t.Elem().Kind() == reflect.Uint8 {
-			return "string"
+			return ""
 		}
 		return "list"
 	case reflect.Map:
@@ -272,8 +272,6 @@ func checkLength(l limit, v reflect.Value) error {
 		n, what, unit = utf8.RuneCountInString(v.String()), "string", "character"
 	case v.Kind() == reflect.Map:
 		what, unit, after = "dictionary", "item", " after validation, not "+strconv.Itoa(n)
-	case v.Type().Elem().Kind() == reflect.Uint8:
-		what, unit = "data", "byte"
 	default:
 		what, unit, after = "list", "item", " after validation, not "+strconv.Itoa(n)
 	}
