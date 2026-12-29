@@ -2228,6 +2228,12 @@
       "signature": "(*GeminiBrain) func(content *google.golang.org/genai.Content) error"
     },
     {
+      "id": "voqalize/gemini.GeminiBrain.ForgetUnfinalized",
+      "kind": "method",
+      "parent": "voqalize/gemini.GeminiBrain",
+      "signature": "(*GeminiBrain) func()"
+    },
+    {
       "id": "voqalize/gemini.GeminiBrain.Greet",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
@@ -2412,6 +2418,12 @@
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
       "signature": "(*OpenAIBrain) func(text string)"
+    },
+    {
+      "id": "voqalize/openai.OpenAIBrain.ForgetUnfinalized",
+      "kind": "method",
+      "parent": "voqalize/openai.OpenAIBrain",
+      "signature": "(*OpenAIBrain) func()"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.Greet",
@@ -5097,6 +5109,13 @@
       "value": "6"
     },
     {
+      "id": "voqalize/voice.FlatParams",
+      "kind": "constant",
+      "parent": "voqalize/voice",
+      "signature": "untyped string",
+      "value": "\"*\""
+    },
+    {
       "id": "voqalize/voice.KindCall",
       "kind": "constant",
       "parent": "voqalize/voice",
@@ -5456,6 +5475,12 @@
       "signature": "string"
     },
     {
+      "id": "voqalize/voice.Tool.Param",
+      "kind": "field",
+      "parent": "voqalize/voice.Tool",
+      "signature": "string"
+    },
+    {
       "id": "voqalize/voice.Tool.Parameters",
       "kind": "field",
       "parent": "voqalize/voice.Tool",
@@ -5527,6 +5552,12 @@
       "kind": "method",
       "parent": "voqalize/voice.VoiceCore",
       "signature": "(*VoiceCore) func(turn M)"
+    },
+    {
+      "id": "voqalize/voice.VoiceCore.ForgetUnfinalized",
+      "kind": "method",
+      "parent": "voqalize/voice.VoiceCore",
+      "signature": "(*VoiceCore) func()"
     },
     {
       "id": "voqalize/voice.VoiceCore.Greet",
