@@ -261,3 +261,31 @@ func TestParamSaysWhereACallsArgumentsAre(t *testing.T) {
 		t.Errorf("flat, refused: %v", err)
 	}
 }
+
+type NoArgs struct{ voice.EmptyModel }
+
+// A model with no fields is still one required parameter, as in Python; the
+// texts are google-genai's.
+func TestAModelWithNoFieldsIsARequiredParameter(t *testing.T) {
+	needCore(t)
+	ran := 0
+	tool := voice.NewTool("end_call", "Hang up.", func(context.Context, *voqalize.Session, NoArgs) (string, error) {
+		ran++
+		return "ended", nil
+	})
+	for _, args := range []map[string]any{{"args": map[string]any{}}, {"args": map[string]any{"x": 1}}} {
+		if _, err := invoke(context.Background(), nil, tool, args); err != nil {
+			t.Errorf("%v: %v", args, err)
+		}
+	}
+	_, err := invoke(context.Background(), nil, tool, map[string]any{})
+	if err == nil || !strings.HasSuffix(err.Error(), "end_call() missing 1 required positional argument: 'args'") {
+		t.Errorf("left out: %v", err)
+	}
+	if _, err := invoke(context.Background(), nil, tool, map[string]any{"args": nil}); err == nil {
+		t.Error("null was accepted")
+	}
+	if ran != 2 {
+		t.Errorf("ran %d times", ran)
+	}
+}

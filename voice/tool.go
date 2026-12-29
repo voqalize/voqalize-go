@@ -157,6 +157,18 @@ func NewTool[A, R any](name, description string, fn func(ctx context.Context, s 
 	}
 }
 
+// EmptyModel, embedded in an argument type with no fields, makes it Python's
+// pydantic model with no fields instead of no parameter at all:
+//
+//	type EndCall struct{ voice.EmptyModel }
+//
+// The tool is then declared with the model's schema (its description
+// included), and a call's arguments are read by it: an object is required, and
+// a key in it is ignored, or refused when the type is an action or an event. A
+// tool of struct{}, or of any other type with no fields, takes no arguments
+// and reads none.
+type EmptyModel struct{}
+
 // ArgumentsError is a call's arguments refused by the tool's argument type
 // before the tool ran (Python: the pydantic ValidationError Tool.call
 // raises from model_validate, or the arguments not being a JSON object): the

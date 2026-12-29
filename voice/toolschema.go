@@ -24,7 +24,7 @@ var emptyParameters = wire.JSON(`{"type": "object", "properties": {}, "additiona
 // Python's _portable._schema writes the schema of the equivalent pydantic
 // model, and whether the tool takes arguments at all. A struct with no JSON
 // fields is Python's tool with no parameter: the empty object, and its
-// arguments are never read.
+// arguments are never read; one that embeds EmptyModel is a model with no fields.
 func toolParameters(t reflect.Type) (wire.JSON, bool, error) {
 	st := t
 	if st.Kind() == reflect.Pointer {
@@ -33,7 +33,7 @@ func toolParameters(t reflect.Type) (wire.JSON, bool, error) {
 	if st.Kind() != reflect.Struct {
 		return nil, false, fmt.Errorf("the argument type must be a struct; got %s", t)
 	}
-	if len(pyjson.Fields(st)) == 0 {
+	if len(pyjson.Fields(st)) == 0 && !embedsEmptyModel(st) {
 		return emptyParameters, false, nil
 	}
 	raw, err := laxhook.ToolSchema(st)
@@ -65,6 +65,15 @@ func toolParameters(t reflect.Type) (wire.JSON, bool, error) {
 		return nil, false, err
 	}
 	return wire.JSON(b), true, nil
+}
+
+func embedsEmptyModel(st reflect.Type) bool {
+	for i := range st.NumField() {
+		if f := st.Field(i); f.Anonymous && f.Type == reflect.TypeFor[EmptyModel]() {
+			return true
+		}
+	}
+	return false
 }
 
 func without(o pyjson.Object, key string) pyjson.Object {

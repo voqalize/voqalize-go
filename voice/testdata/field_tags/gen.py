@@ -108,6 +108,17 @@ class ComputedAct(Action):
         return self.v * 2
 
 
+class Empty(BaseModel): pass
+
+
+class EmptyDoc(BaseModel):
+    """Nothing to say."""
+
+
+class EmptyAct(Action):
+    """End it."""
+
+
 class Described(BaseModel): v: str | None = Field(None, description=f"One of: {', '.join(['a', 'b'])}.")
 
 class Act(Action):
@@ -141,7 +152,7 @@ MODELS = [
     ReqLit, ReqOptLit, DefLit, DefLitNone, DefLitOpt, DefLitInt, OneLit, ListLit, ListLitNone, DictLit, DescLit,
     IntGeLe, IntGtLt, IntOptGe, IntReqOpt, IntBadDef, FloatGeLe, FloatGtLt, StrLen, StrOptLen,
     ListLen, ListOptLen, FacListLen, DictLen,
-    Nested, NestedNone, NestedFac, NestedList, Computed, ComputedAct, Described, Act, LeafEvent, PlainEvent, TabEvent,
+    Nested, NestedNone, NestedFac, NestedList, Computed, ComputedAct, Empty, EmptyDoc, EmptyAct, Described, Act, LeafEvent, PlainEvent, TabEvent,
 ]
 
 VALUES = [
@@ -184,6 +195,8 @@ def read(model, text):
     try:
         args = json.loads(text)
         if issubclass(model, AppEvent):
+            if not isinstance(args, dict):
+                return "skipped"  # an event reads any other payload as {}
             data = {"event": model.__voqal_event__, "payload": args}
             got = AppEvents(model).parse(RTVIMessage(type=RTVIType.UI_EVENT, data=data))
             return None if got is None else shown(got)
@@ -219,12 +232,12 @@ logger.remove()
 out = []
 for m in MODELS:
     f = types.FunctionDeclaration.from_callable_with_api_option(callable=tool(m), use_json_schema=True)
-    texts = TEXTS + ['{"v": %s}' % v for v in VALUES]
+    texts = ["[]", "1", "null"] + TEXTS + ['{"v": %s}' % v for v in VALUES]
     out.append({
         "name": m.__name__,
         "gemini": compact(f.parameters_json_schema),
         "openai": json.dumps(declare(tool(m)).parameters),
-        "schema": json.dumps(m.model_json_schema()) if m in (ComputedAct, PlainEvent) else "",
+        "schema": json.dumps(m.model_json_schema()) if m in (ComputedAct, EmptyAct, PlainEvent) else "",
         "reads": {t: read(m, t) for t in texts},
     })
 out = {"models": out, "params": {f.__name__: declared(f) for f in (flat, seek, named)}}

@@ -191,6 +191,9 @@ type (
 		V     int `json:"v" default:"2"`
 		Total int `json:"total" jsonschema:"-"`
 	}
+	Empty     struct{ voice.EmptyModel }
+	EmptyDoc  struct{ voice.EmptyModel }
+	EmptyAct  struct{ voice.EmptyModel }
 	Described struct {
 		V *string `json:"v" default:"null"`
 	}
@@ -217,12 +220,15 @@ type (
 	}
 )
 
-func (Leaf) JSONSchemaDescription() string { return "A leaf." }
-func (ComputedAct) ActionName() string     { return "computed_act" }
-func (Act) ActionName() string             { return "act" }
-func (LeafEvent) EventName() string        { return "leaf_event" }
-func (PlainEvent) EventName() string       { return "plain_event" }
-func (TabEvent) EventName() string         { return "tab_event" }
+func (Leaf) JSONSchemaDescription() string     { return "A leaf." }
+func (ComputedAct) ActionName() string         { return "computed_act" }
+func (EmptyDoc) JSONSchemaDescription() string { return "Nothing to say." }
+func (EmptyAct) JSONSchemaDescription() string { return "End it." }
+func (EmptyAct) ActionName() string            { return "empty_act" }
+func (Act) ActionName() string                 { return "act" }
+func (LeafEvent) EventName() string            { return "leaf_event" }
+func (PlainEvent) EventName() string           { return "plain_event" }
+func (TabEvent) EventName() string             { return "tab_event" }
 func (Described) JSONSchemaFieldDescriptions() map[string]string {
 	return map[string]string{"v": "One of: " + strings.Join([]string{"a", "b"}, ", ") + "."}
 }
@@ -255,6 +261,7 @@ var twins = map[string]twin{
 	"ListOptLen": twinOf[ListOptLen](), "FacListLen": twinOf[FacListLen](), "DictLen": twinOf[DictLen](),
 	"Nested": twinOf[Nested](), "NestedNone": twinOf[NestedNone](), "NestedFac": twinOf[NestedFac](),
 	"NestedList": twinOf[NestedList](), "Computed": twinOf[Computed](), "ComputedAct": twinOf[ComputedAct](),
+	"Empty": twinOf[Empty](), "EmptyDoc": twinOf[EmptyDoc](), "EmptyAct": twinOf[EmptyAct](),
 	"Described": twinOf[Described](), "Act": twinOf[Act](), "LeafEvent": twinOf[LeafEvent](),
 	"PlainEvent": twinOf[PlainEvent](), "TabEvent": twinOf[TabEvent](),
 }
@@ -356,6 +363,9 @@ func TestFieldTagsAreReadAsPydanticReadsThem(t *testing.T) {
 	n := 0
 	for _, m := range fieldTagTables(t).Models {
 		for text, want := range m.Reads {
+			if want != nil && *want == "skipped" {
+				continue
+			}
 			n++
 			got, err := readTwin(t, twins[m.Name], text)
 			switch {
@@ -422,6 +432,21 @@ func sameTree(t *testing.T, a, b string) bool {
 		t.Fatal(err1, err2)
 	}
 	return bytes.Equal(x, y)
+}
+
+// A type with no fields that does not say it is a model takes no arguments.
+func TestAnEmptyStructStillTakesNoArguments(t *testing.T) {
+	type Nothing struct{}
+	tool := twinOf[Nothing]().tool
+	if got := string(tool.Parameters); got != `{"type": "object", "properties": {}, "additionalProperties": false}` {
+		t.Errorf("OpenAI: %s", got)
+	}
+	if got := geminiParameters(t, tool); got != "" {
+		t.Errorf("Gemini: %s", got)
+	}
+	if _, err := tool.Call(context.Background(), nil, json.RawMessage(`[]`)); err != nil {
+		t.Error(err)
+	}
 }
 
 // Two calls never share a default's slice.

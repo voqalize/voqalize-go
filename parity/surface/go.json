@@ -5109,6 +5109,12 @@
       "value": "6"
     },
     {
+      "id": "voqalize/voice.EmptyModel",
+      "kind": "struct",
+      "parent": "voqalize/voice",
+      "signature": "struct"
+    },
+    {
       "id": "voqalize/voice.FlatParams",
       "kind": "constant",
       "parent": "voqalize/voice",
