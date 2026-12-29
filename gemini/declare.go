@@ -34,6 +34,10 @@ import (
 // the one parameter is "args" here unless Tool.Param names it, its schema
 // voqalize.JSONSchema(Tool.Args) and the response's voqalize.JSONSchema of
 // Tool.Result. With voice.FlatParams each field of the model is a parameter.
+//
+// Two signatures have no Go form: a model parameter that itself has a default
+// (args: SayArgs = NO_SAY), which Python does not list as required, is
+// required here; and a model with no fields is declared as no parameter.
 
 // paramOf is the name of a tool's one parameter on Gemini.
 func paramOf(t voice.Tool) string { return cmp.Or(t.Param, "args") }

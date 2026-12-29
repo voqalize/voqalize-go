@@ -138,7 +138,8 @@ func (in *inliner) inline(node any) (any, error) {
 // {}) into ptr as pydantic's model_validate reads the dict json.loads makes
 // of them: pydantic's lax mode, by the root package's reader (the rules
 // voqalize.AppEvents.Parse lists: "2" is 2, 2.0 is 2, "true" is true, …), a
-// required field (no omitempty, no omitzero) present, a value of a type with
+// required field (no omitempty, omitzero or default) present, a missing one
+// with a default given it, a value within its limits tag, a value of a type with
 // a JSONSchemaEnum method one of its values (Python's Literal), keys matched
 // exactly (case included), an unknown key ignored (a plain BaseModel; an
 // Action or AppEvent argument type refuses it, extra="forbid"). A refusal is

@@ -227,7 +227,7 @@ every `$ref` (the ref node's other keys kept on top), top-level `title`
 removed, `properties` set to `{}` when absent; `A = struct{}` gives
 `{"type": "object", "properties": {}, "additionalProperties": false}`.
 `Fn`/`Call` decode the arguments into A as pydantic validates (wrong JSON
-type, missing required field, value outside a `JSONSchemaEnum` are errors;
+type, missing required field, value outside a `JSONSchemaEnum` or a `limits` tag are errors;
 unknown keys ignored; `nil`/empty is `{}`), and keep `Args = *new(A)`,
 `Result = *new(R)`.
 

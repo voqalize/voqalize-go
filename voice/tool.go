@@ -113,15 +113,16 @@ func (t Tool) Call(ctx context.Context, s *voqalize.Session, arguments json.RawM
 // [voqalize.JSONSchema] of A, is what the model fills — one argument model,
 // declared flat, as every voice brain takes it. Field descriptions come from
 // `jsonschema:"…"` tags, the model's from a JSONSchemaDescription method, and
-// a Python Literal is a named type with a JSONSchemaEnum method (see
-// [voqalize.JSONSchema]). A tool that takes no arguments has A = struct{}.
+// a Python Literal is a named type with a JSONSchemaEnum method. Defaults and
+// limits (Python's Field(1, ge=1, le=20)) are the default, default_factory and
+// limits tags; all of these are described on [voqalize.JSONSchema]. A tool that takes no arguments has A = struct{}.
 // R is the result type; the result goes to the model as JSON.
 //
 // The arguments are decoded as pydantic's model_validate reads them, in its
 // lax mode (the rules [voqalize.AppEvents.Parse] lists: "2" reads as 2 into
 // an int, 2.0 as 2, "yes" as true): a value no rule reads, a missing
-// required field (one with neither omitempty nor omitzero) and a value
-// outside an enum are an [*ArgumentsError], returned to the model as the
+// required field (one with no omitempty, omitzero or default) and a value
+// outside an enum or its limits are an [*ArgumentsError], returned to the model as the
 // call's result; an unknown key is ignored.
 //
 // It panics when A is not a struct type JSONSchema can describe: a

@@ -66,7 +66,7 @@ The bench's own targets are described in `parity/AGENTS.md`.
   - `Serve` runs many sessions over one Cortex connection. A reconnect tears down only after each queued SessionStart reached its brain.
 - **`app_events*.go`, `tool_args_lax.go`:** strict keys, with pydantic's lax value rules. `tool_args_lax.go` lends that reader to `voice` through `internal/laxhook`.
 - **`auth.go`, `claims.go`:** `VerifyToken`, `PublicKeys`.
-- **`schema.go`:** `JSONSchema`, byte-equal to pydantic's for the same model.
+- **`schema.go`, `field_tags.go`:** `JSONSchema`, byte-equal to pydantic's for the same model. The `default`, `default_factory` and `limits` struct tags and `jsonschema:"-"` say what pydantic's `Field(...)` says; the schema writes them and the lax reader obeys them. The same generator writes a tool's argument model through `internal/laxhook` (an enum type is then a `Literal`).
 - **`log.go`, `context.go`:** every SDK log line inside a session must use the session's ctx (`slog.*Context`), so `NewLogHandler` adds `session_id` and `agent_id`.
 
 Root tests use the fake Voqalize in `harness_test.go`. Inside a check passed to `v.until`, the harness lock is already held, so read `v.log` directly.
