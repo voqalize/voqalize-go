@@ -278,12 +278,12 @@ func (b *GeminiBrain) OnFinalize(ctx context.Context, s *voqalize.Session, fin v
 	return b.core.OnFinalize(ctx, s, fin)
 }
 
-// ForgetUnfinalized is for a redial that goes on with this brain: what the
-// dropped socket spoke and never finalized stays in the context whole, and the
+// ForgetUnfinalized is for a redial that goes on with this brain, over s: what
+// the dropped socket spoke and never finalized stays in the context whole, and the
 // new socket's finalizes start with its own units (see
 // [voice.VoiceCore.ForgetUnfinalized]).
-func (b *GeminiBrain) ForgetUnfinalized() {
-	b.core.ForgetUnfinalized()
+func (b *GeminiBrain) ForgetUnfinalized(s *voqalize.Session) {
+	b.core.ForgetUnfinalized(s)
 }
 
 // Greet returns "": open silently (see [voice.VoiceCore.Greet]).

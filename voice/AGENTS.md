@@ -9,7 +9,7 @@ in `doc/phase4-seams.md`. Its section 7 lists the accepted differences.
   - `NeedsResultNow` hops, up to `MaxToolHops` (0 means 6), and the last hop may not call a tool;
   - one retry for a leaked or malformed call, with `RetryText`;
   - barge-in clean-up;
-  - heard-truth reconcile, where finalizes match the oldest unit first (`ForgetUnfinalized` empties that queue when a redial keeps the core);
+  - heard-truth reconcile, where finalizes match the oldest unit of their own socket first (`ForgetUnfinalized` names the new socket when a redial keeps the core);
   - turn steps.
 - **Locking contract:** the core clones history and calls `Provider.ModelStream` while it holds `c.mu`. A provider must copy everything it needs at that moment and only fetch lazily, because `OnFinalize` rewrites part text concurrently.
 - **A call whose unit a finalize already dropped:** the tool runs, nothing is filed, and the turn ends with an error, as in Python. Never send a result for a call that is no longer in the context.

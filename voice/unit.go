@@ -32,6 +32,8 @@ type unit[M comparable] struct {
 	// content is the provider's model turn, in the context from the moment
 	// the unit opens.
 	content M
+	// socket is the number of the socket it was spoken on (VoiceCore.socket).
+	socket int
 	// held is text not yet spoken, because the opening is still undecided.
 	held []string
 	// leaked is the verdict (see leak).
