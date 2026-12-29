@@ -354,12 +354,19 @@ The voice core (both layers):
   int has no bound.
 - A tool result that is a map reaches the model with its keys sorted (Go maps
   have no order); a struct keeps its field order.
+- A type with a `JSONSchemaEnum` method is a Literal in a tool, an Enum in an
+  app event.
+- A `default`, `default_factory` or `limits` tag that cannot be read is an error
+  in an argument type and passed over in a result type. A default that contains
+  itself is an error.
+- Finalizes are matched by socket after a redial (`ForgetUnfinalized`).
 - The slow-tool warning names the layer (`GeminiBrain.<tool>`,
   `OpenAIBrain.<tool>`, `VoiceCore.<tool>` for another layer), not the brain's
   own type as Python's `type(self).__name__` does.
 
 Gemini:
 
+- With `FlatParams`, arguments are read by `NewTool`'s rules, not isinstance.
 - Call arguments are decoded through genai's `map[string]any`: keys sorted
   (also in the error text the model reads) where Python keeps the model's
   order, `1.0` and `1` read the same, and integers beyond 2^53 come back rounded.

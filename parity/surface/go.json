@@ -2231,7 +2231,7 @@
       "id": "voqalize/gemini.GeminiBrain.ForgetUnfinalized",
       "kind": "method",
       "parent": "voqalize/gemini.GeminiBrain",
-      "signature": "(*GeminiBrain) func()"
+      "signature": "(*GeminiBrain) func(s *voqalize.Session)"
     },
     {
       "id": "voqalize/gemini.GeminiBrain.Greet",
@@ -2423,7 +2423,7 @@
       "id": "voqalize/openai.OpenAIBrain.ForgetUnfinalized",
       "kind": "method",
       "parent": "voqalize/openai.OpenAIBrain",
-      "signature": "(*OpenAIBrain) func()"
+      "signature": "(*OpenAIBrain) func(s *voqalize.Session)"
     },
     {
       "id": "voqalize/openai.OpenAIBrain.Greet",
@@ -5563,7 +5563,7 @@
       "id": "voqalize/voice.VoiceCore.ForgetUnfinalized",
       "kind": "method",
       "parent": "voqalize/voice.VoiceCore",
-      "signature": "(*VoiceCore) func()"
+      "signature": "(*VoiceCore) func(s *voqalize.Session)"
     },
     {
       "id": "voqalize/voice.VoiceCore.Greet",

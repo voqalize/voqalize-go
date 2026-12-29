@@ -144,8 +144,8 @@ func TestAFlatCallInErrorText(t *testing.T) {
 	})
 	tool.Param = voice.FlatParams
 	_, err := invoke(context.Background(), nil, tool, map[string]any{"sec": 5, "a": []any{"b", nil}})
-	want := "Failed to invoke function seek with converted arguments {'a': ['b', None], 'sec': 5} " +
-		"from model returned function call argument {'a': ['b', None], 'sec': 5} because of error kaboom"
+	want := "Failed to invoke function seek with converted arguments {'sec': 5, 'a': ['b', None]} " +
+		"from model returned function call argument {'sec': 5, 'a': ['b', None]} because of error kaboom"
 	if err == nil || err.Error() != want {
 		t.Errorf("got  %v\nwant %s", err, want)
 	}

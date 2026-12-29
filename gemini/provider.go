@@ -321,7 +321,7 @@ func invoke(ctx context.Context, s *voqalize.Session, t voice.Tool, args map[str
 		if err != nil {
 			return nil, err
 		}
-		converted = pyStr(argsTree(args))
+		converted = callRepr(args, t)
 		if args == nil {
 			raw = nil
 		}
@@ -416,8 +416,11 @@ func argsTree(args map[string]any) any {
 // so the model's own fields go in the argument type's field order (the
 // order its schema lists them, which a model follows), the rest sorted.
 func callRepr(args map[string]any, t voice.Tool) string {
-	if !takesArgs(t) || t.Param == voice.FlatParams {
+	switch {
+	case !takesArgs(t):
 		return pyStr(argsTree(args))
+	case t.Param == voice.FlatParams:
+		return argValueRepr(args, t)
 	}
 	parts := []string{}
 	for _, k := range orderedKeys(args, []string{paramOf(t)}) {
