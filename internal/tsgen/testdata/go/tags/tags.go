@@ -3,13 +3,10 @@ package tags
 
 import voqalize "github.com/voqalize/voqalize-go"
 
-// Line keeps its comments here: the page reads what the model reads.
-//
-//voqalize:nodoc
+// A line of the basket. Both directions reach it.
 type Line struct {
-	// Codes are upper case since the import of 2025.
 	SKU string `json:"sku"`
-	// Checked against the stock too.
+	// How many.
 	Quantity int `json:"quantity" default:"1" limits:"ge=1,le=20" jsonschema:"How many."`
 }
 
@@ -26,11 +23,15 @@ type Edit struct {
 
 func (Edit) JSONSchemaDescription() string { return "Only events reach this." }
 
+// Put an item in the basket.
 type AddItem struct {
-	SKU      string  `json:"sku" limits:"min_length=1" jsonschema:"The item's code."`
-	Quantity int     `json:"quantity" default:"1" limits:"ge=1,le=20" jsonschema:"How many."`
-	Note     *string `json:"note" default:"null" jsonschema:"What they asked for."`
-	Total    float64 `json:"total" default:"0"`
+	// The item's code.
+	SKU string `json:"sku" limits:"min_length=1" jsonschema:"The item's code."`
+	// How many.
+	Quantity int `json:"quantity" default:"1" limits:"ge=1,le=20" jsonschema:"How many."`
+	// What they asked for.
+	Note  *string `json:"note" default:"null" jsonschema:"What they asked for."`
+	Total float64 `json:"total" default:"0"`
 }
 
 const addItem = "Put an item in the basket."
@@ -45,6 +46,7 @@ type BasketShown struct {
 func (BasketShown) ActionName() string { return "basket_shown" }
 
 type BasketEdited struct {
+	// What they changed.
 	Edits []Edit `json:"edits" limits:"min_length=1" jsonschema:"What they changed."`
 	Page  string `json:"page" default:"basket"`
 }

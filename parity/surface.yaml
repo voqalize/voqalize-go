@@ -1032,7 +1032,7 @@ items:
   "cli:voqalize stage gen <spec>": {status: same, go: "cli:voqalize stage gen <spec>"}
   "cli:voqalize stage schema": {status: same, go: "cli:voqalize stage schema"}
   "cli:voqalize stage schema --out": {status: same, go: "cli:voqalize stage schema --out"}
-  "cli:voqalize types": {status: same, go: "cli:voqalize types"}
+  "cli:voqalize types": {status: differs, go: "cli:voqalize types", reason: "descriptions come from Go doc comments only: what a type tells the model (jsonschema tags, JSONSchemaDescription) stays out of the file, which ships in the customer's web page; Python has one text for both"}
   "cli:voqalize types --event-union-name": {status: same, go: "cli:voqalize types --event-union-name"}
   "cli:voqalize types --out": {status: same, go: "cli:voqalize types --out"}
   "cli:voqalize types --scene": {status: differs, go: "cli:voqalize types --scene", reason: "writes the Stage Spec's moves as Go (the same as stage gen --go); needs the phase-3 Stage spec"}

@@ -69,12 +69,14 @@
 //     follows Python: optional only in a shape no action reaches.
 //   - A nil slice or map is sent as null but typed T[] or Record<...>, as
 //     Python types list[T] and dict; use *[]T for one that may be null.
-//   - Descriptions come from doc comments or, without one, from what the
-//     model reads: a field's jsonschema tag, a type's JSONSchemaDescription
-//     constant. The directive line //voqalize:nodoc in a type's doc comment
-//     keeps its comments and its fields' out of the file. gofmt turns a doc comment's
-//     pair of backquotes into a curly quote: write one backquote (`x`)
-//     where a Python docstring writes two.
+//   - Descriptions come from doc comments only. What the model reads (a
+//     jsonschema tag, a JSONSchemaDescription method) stays out of the file,
+//     which ships in your web page, where Python writes a class's docstring
+//     and its Field(description=...) for the model and the page alike. The
+//     directive line //voqalize:nodoc in a type's doc comment keeps its
+//     comments and its fields' out too. gofmt turns a doc comment's pair of
+//     backquotes into a curly quote: write one backquote (`x`) where a
+//     Python docstring writes two.
 //   - --scene writes the Stage Spec's moves as Go (stage gen --go), where
 //     Python's writes them as Python.
 //

@@ -21,7 +21,7 @@ const (
 // reviewer's: deep nesting and generics, enums and time, shared shapes and
 // imports. (A time.Duration field is a documented difference, so rev2 has
 // none; see TestDurationIsANumber.) tags is the struct tags of
-// voqalize.JSONSchema: defaults, and descriptions written once.
+// voqalize.JSONSchema.
 var fixtures = []struct{ name, pySource, goPkg string }{
 	{"screen", pySource, goPkg},
 	{"rev1", "rev1.actions", "./testdata/go/rev1"},
@@ -185,6 +185,20 @@ func TestAMissingPackageIsALoadError(t *testing.T) {
 	var le *LoadError
 	if !errors.As(err, &le) {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+// The file ships in the customer's web page: what a type tells the model, and
+// a comment kept by //voqalize:nodoc, stay out of it.
+func TestTheModelsTextStaysOutOfThePage(t *testing.T) {
+	text := generateFrom(t, "private", "./testdata/go/private", Options{})
+	if strings.Contains(text, "SECRET") {
+		t.Errorf("the page can read the prompt:\n%s", text)
+	}
+	for _, want := range []string{"/** The code to show. */", "price: number;", "export interface Quiet {"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %q in\n%s", want, text)
+		}
 	}
 }
 

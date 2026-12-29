@@ -1,7 +1,6 @@
 package tsgen
 
 import (
-	"cmp"
 	"fmt"
 	"go/constant"
 	"go/types"
@@ -329,8 +328,7 @@ type jsonField struct {
 	optional bool         // omitempty / omitzero
 	asString bool         // ,string
 
-	defaulted bool   // a default or default_factory tag
-	modelDesc string // the jsonschema tag: what the model reads about it
+	defaulted bool // a default or default_factory tag
 }
 
 // structDef builds the def of a named struct.
@@ -350,7 +348,7 @@ func (c *converter) structDef(n *types.Named) (*node, error) {
 				docs[obj] = c.l.fieldDocs(obj)
 			}
 		}
-		if doc := cmp.Or(docs[obj][f.v.Name()], f.modelDesc); doc != "" {
+		if doc := docs[obj][f.v.Name()]; doc != "" {
 			s = withDesc(s, doc)
 		}
 		d.props = append(d.props, prop{name: f.name, schema: s, required: !f.optional, defaulted: f.defaulted})
@@ -427,9 +425,6 @@ func typeFields(n *types.Named) []jsonField {
 			_, hasDefault := tags.Lookup("default")
 			_, hasFactory := tags.Lookup("default_factory")
 			f.defaulted = hasDefault || hasFactory
-			if f.modelDesc = tags.Get("jsonschema"); f.modelDesc == "-" {
-				f.modelDesc = "" // not a description: the brain sets the field
-			}
 			for _, o := range strings.Split(opts, ",") {
 				switch o {
 				case "omitempty", "omitzero":

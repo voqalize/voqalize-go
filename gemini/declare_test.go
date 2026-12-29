@@ -1,0 +1,152 @@
+package gemini
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/voqalize/voqalize-go"
+	"github.com/voqalize/voqalize-go/internal/tsgen/testdata/go/screen"
+	"github.com/voqalize/voqalize-go/voice"
+)
+
+func declared(t *testing.T, tool voice.Tool) (params, response string) {
+	t.Helper()
+	d, err := declare(tool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(d.ParametersJsonSchema.(json.RawMessage)), string(d.ResponseJsonSchema.(json.RawMessage))
+}
+
+type Seek struct {
+	Sec int `json:"sec" default:"0"`
+}
+
+// Copies of one tool that differ in Param are declared each its own way.
+func TestEachParamHasItsOwnDeclaration(t *testing.T) {
+	tool := voice.NewTool("seek", "Seek.", func(context.Context, *voqalize.Session, Seek) (string, error) { return "", nil })
+	model := `{"properties":{"sec":{"default":0,"title":"Sec","type":"integer"}},"title":"Seek","type":"object"}`
+	for range 2 {
+		for param, want := range map[string]string{
+			"":               `{"type":"object","properties":{"args":` + model + `},"required":["args"]}`,
+			"to":             `{"type":"object","properties":{"to":` + model + `},"required":["to"]}`,
+			voice.FlatParams: `{"type":"object","properties":{"sec":{"type":"integer","default":0}},"required":[]}`,
+		} {
+			tool.Param = param
+			if got, _ := declared(t, tool); got != want {
+				t.Errorf("Param %q\n got %s\nwant %s", param, got, want)
+			}
+		}
+	}
+}
+
+var onOffer = "tea"
+
+type Order struct {
+	Item string `json:"item"`
+}
+
+func (Order) JSONSchemaFieldDescriptions() map[string]string {
+	return map[string]string{"item": "Today: " + onOffer}
+}
+
+// What a method computes is asked for when the tool is built, and both
+// providers are sent that.
+func TestComputedDescriptionsAreThoseOfTheToolOnBothProviders(t *testing.T) {
+	t.Cleanup(func() { onOffer = "tea" })
+	build := func() voice.Tool {
+		return voice.NewTool("order", "Order.", func(context.Context, *voqalize.Session, Order) (string, error) { return "", nil })
+	}
+	check := func(tool voice.Tool, want string) {
+		t.Helper()
+		params, _ := declared(t, tool)
+		for provider, text := range map[string]string{"Gemini": params, "OpenAI": string(tool.Parameters)} {
+			if !strings.Contains(text, "Today: "+want) {
+				t.Errorf("%s: %s, want %s", provider, text, want)
+			}
+		}
+	}
+	first := build()
+	onOffer = "soup"
+	check(first, "tea")
+	check(build(), "soup")
+	check(first, "tea")
+}
+
+type (
+	// Stored is a program's own type, tagged for other libraries.
+	Stored struct {
+		Tags  []string `json:"tags" default:"a,b"`
+		Wait  int      `json:"wait" default:"5s" limits:"cpu"`
+		Both  int      `json:"both" default:"1" default_factory:"2"`
+		Slip  int      `json:"slip" defualt:"1"`
+		Good  int      `json:"good" default:"1" limits:"ge=0"`
+		Self  []Stored `json:"self" default:"[{}]"`
+		Other string   `json:"other" limits:"min_length=1" default_factory:"x"`
+	}
+	ShowTable struct {
+		Rows int `json:"rows"`
+	}
+	TwoTables struct {
+		A screen.ShowTable `json:"a"`
+		B ShowTable        `json:"b"`
+	}
+)
+
+// A result's type is declared, never read: no tag of it can end a turn.
+func TestAResultTypesTagsNeverBreakATurn(t *testing.T) {
+	_, got := declared(t, voice.NewTool("t", "T.", func(context.Context, *voqalize.Session, Seek) (Stored, error) { return Stored{}, nil }))
+	want := `{"$defs":{"Stored":{"properties":{` +
+		`"tags":{"items":{"type":"string"},"title":"Tags","type":"array"},` +
+		`"wait":{"title":"Wait","type":"integer"},"both":{"title":"Both","type":"integer"},"slip":{"title":"Slip","type":"integer"},` +
+		`"good":{"default":1,"minimum":0,"title":"Good","type":"integer"},` +
+		`"self":{"items":{"$ref":"#/$defs/Stored"},"title":"Self","type":"array"},` +
+		`"other":{"minLength":1,"title":"Other","type":"string"}},` +
+		`"required":["tags","wait","both","slip","self"],"title":"Stored","type":"object"}},"$ref":"#/$defs/Stored"}`
+	if got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+	_, got = declared(t, voice.NewTool("t", "T.", func(context.Context, *voqalize.Session, Seek) (TwoTables, error) { return TwoTables{}, nil }))
+	if !strings.Contains(got, `"a":{"$ref":"#/$defs/ShowTable"},"b":{"$ref":"#/$defs/github__com__voqalize__voqalize-go__gemini__ShowTable"}`) {
+		t.Errorf("two types of one name: %s", got)
+	}
+}
+
+func TestAResultNoJSONCanHoldIsFoundByNewTool(t *testing.T) {
+	type Live struct {
+		Updates chan int `json:"updates"`
+	}
+	for range 2 {
+		func() {
+			defer func() {
+				if p := fmt.Sprint(recover()); !strings.Contains(p, `NewTool("watch"): the result type: `) || !strings.Contains(p, "chan int cannot be sent as JSON") {
+					t.Errorf("panic: %s", p)
+				}
+			}()
+			voice.NewTool("watch", "Watch.", func(context.Context, *voqalize.Session, Seek) (Live, error) { return Live{}, nil })
+		}()
+	}
+	if _, got := declared(t, voice.Tool{Name: "watch", Args: Seek{}, Result: Live{}}); got != `{}` {
+		t.Errorf("built by hand: %s", got)
+	}
+}
+
+// Python's text for async def seek(self, sec: int = 0) that raises kaboom,
+// called with {"sec": 5}, but for the method's class.
+func TestAFlatCallInErrorText(t *testing.T) {
+	needCore(t)
+	tool := voice.NewTool("seek", "Seek.", func(context.Context, *voqalize.Session, Seek) (string, error) {
+		return "", errors.New("kaboom")
+	})
+	tool.Param = voice.FlatParams
+	_, err := invoke(context.Background(), nil, tool, map[string]any{"sec": 5, "a": []any{"b", nil}})
+	want := "Failed to invoke function seek with converted arguments {'a': ['b', None], 'sec': 5} " +
+		"from model returned function call argument {'a': ['b', None], 'sec': 5} because of error kaboom"
+	if err == nil || err.Error() != want {
+		t.Errorf("got  %v\nwant %s", err, want)
+	}
+}

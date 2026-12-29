@@ -36,13 +36,13 @@
 // embedded structs flattened by encoding/json's rules). Descriptions are doc
 // comments: a type's becomes the interface's JSDoc, a field's (or its line
 // comment) the property's, where Python takes the class docstring and
-// Field(description=...). Without a comment they are what the model reads: a
-// field's jsonschema tag, and the constant a type's JSONSchemaDescription
-// method returns, so neither has to be written twice. A type whose doc comment
-// holds the directive line //voqalize:nodoc keeps its comments, and its
-// fields', for Go readers: the file has only what the model reads. (A
-// description made by JSONSchemaFieldDescriptions is not known here: nothing
-// is run.)
+// Field(description=...). A type whose doc comment holds the directive line
+// //voqalize:nodoc keeps its comments, and its fields', for Go readers.
+//
+// What a Go type tells the model apart from its comments (a jsonschema tag, a
+// JSONSchemaDescription or JSONSchemaFieldDescriptions method) is left out:
+// the file ships in the customer's web page, and that text is prompt wording.
+// Python has one text for both readers, and writes it.
 //
 //	string                       string
 //	bool                         boolean

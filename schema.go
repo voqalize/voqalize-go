@@ -331,6 +331,12 @@ func (g *schemaGen) schema(t reflect.Type) (map[string]any, error) {
 		return obj, nil
 	case reflect.Struct:
 		if t.Name() == "" {
+			if !g.result {
+				// Its fields are not declared, but they are read.
+				if err := checkTags(t, map[reflect.Type]bool{}); err != nil {
+					return nil, err
+				}
+			}
 			return map[string]any{"additionalProperties": true, "type": "object"}, nil
 		}
 		if err := g.def(t, func() (map[string]any, error) { return g.structSchema(t, false) }); err != nil {

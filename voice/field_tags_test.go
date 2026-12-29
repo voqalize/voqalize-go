@@ -13,9 +13,11 @@ import (
 	"iter"
 	"os"
 	"os/exec"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"google.golang.org/genai"
 
@@ -30,11 +32,13 @@ type (
 	Tone  string
 	Level int
 	Only  string
+	Ratio float64
 )
 
 func (Tone) JSONSchemaEnum() []any  { return []any{"soft", "firm"} }
 func (Level) JSONSchemaEnum() []any { return []any{1, 2} }
 func (Only) JSONSchemaEnum() []any  { return []any{"one"} }
+func (Ratio) JSONSchemaEnum() []any { return []any{0.5, Ratio(2)} }
 
 type (
 	DefStr struct {
@@ -165,6 +169,27 @@ type (
 	DictLen struct {
 		V map[string]int `json:"v" limits:"min_length=1,max_length=1"`
 	}
+	UintLen struct {
+		V uint8 `json:"v" default:"3" limits:"ge=2,lt=20"`
+	}
+	MsLen struct {
+		V time.Duration `json:"v" unit:"ms" default:"5" limits:"ge=2,lt=20"`
+	}
+	KeyLit struct {
+		V map[Tone]int `json:"v"`
+	}
+	KeyLitOne struct {
+		V map[Only]any `json:"v"`
+	}
+	KeyLitInt struct {
+		V map[Level]int `json:"v"`
+	}
+	DefDeep struct {
+		V map[string]map[string]int `json:"v" default:"{\"z\": {\"y\": 1, \"b\": 2}, \"a\": {}}"`
+	}
+	DefObjects struct {
+		V []map[string]map[string]int `json:"v" default:"[{\"z\": {\"y\": 1, \"b\": 2}, \"a\": {}}]"`
+	}
 
 	Leaf struct {
 		X    int      `json:"x" default:"1" limits:"ge=1" jsonschema:"How many."`
@@ -218,7 +243,38 @@ type (
 		Level Level  `json:"level" default:"1"`
 		Tones []Tone `json:"tones" default_factory:"[]"`
 	}
+	LevelEvent struct {
+		V Level `json:"v"`
+	}
+	LevelsEvent struct {
+		V *[]Level `json:"v" default:"null"`
+	}
+	RatioEvent struct {
+		V Ratio `json:"v"`
+	}
+	KeyEvent struct {
+		V map[Level]int `json:"v"`
+	}
+	KeyToneEvent struct {
+		V map[Tone]int `json:"v"`
+	}
+
+	Result struct {
+		N     int      `json:"n" default:"3" limits:"ge=1"`
+		Tone  Tone     `json:"tone" default:"soft"`
+		Names []string `json:"names" default_factory:"[]" limits:"max_length=2"`
+		Leaf  Leaf     `json:"leaf"`
+		Why   string   `json:"why" jsonschema:"In a word."`
+		Total int      `json:"total" jsonschema:"-"`
+	}
 )
+
+func (LevelEvent) EventName() string         { return "level_event" }
+func (LevelsEvent) EventName() string        { return "levels_event" }
+func (RatioEvent) EventName() string         { return "ratio_event" }
+func (KeyEvent) EventName() string           { return "key_event" }
+func (KeyToneEvent) EventName() string       { return "key_tone_event" }
+func (Result) JSONSchemaDescription() string { return "What it found." }
 
 func (Leaf) JSONSchemaDescription() string     { return "A leaf." }
 func (ComputedAct) ActionName() string         { return "computed_act" }
@@ -264,6 +320,10 @@ var twins = map[string]twin{
 	"Empty": twinOf[Empty](), "EmptyDoc": twinOf[EmptyDoc](), "EmptyAct": twinOf[EmptyAct](),
 	"Described": twinOf[Described](), "Act": twinOf[Act](), "LeafEvent": twinOf[LeafEvent](),
 	"PlainEvent": twinOf[PlainEvent](), "TabEvent": twinOf[TabEvent](),
+	"UintLen": twinOf[UintLen](), "MsLen": twinOf[MsLen](), "KeyLit": twinOf[KeyLit](),
+	"KeyLitOne": twinOf[KeyLitOne](), "KeyLitInt": twinOf[KeyLitInt](), "DefDeep": twinOf[DefDeep](),
+	"DefObjects": twinOf[DefObjects](), "LevelEvent": twinOf[LevelEvent](), "LevelsEvent": twinOf[LevelsEvent](),
+	"RatioEvent": twinOf[RatioEvent](), "KeyEvent": twinOf[KeyEvent](), "KeyToneEvent": twinOf[KeyToneEvent](),
 }
 
 type fieldTagModel struct {
@@ -273,7 +333,8 @@ type fieldTagModel struct {
 
 type fieldTagFile struct {
 	Models []fieldTagModel
-	Params map[string]string // what google-genai declares for a Python signature
+	// What google-genai declares for a Python signature, and for what it returns.
+	Params, Results map[string]string
 }
 
 const fieldTagTable = "testdata/field_tags/python.json"
@@ -331,23 +392,27 @@ func (mute) End() error            { return nil }
 
 func geminiParameters(t *testing.T, tool voice.Tool) string {
 	t.Helper()
+	raw, _ := geminiDeclaration(t, tool).ParametersJsonSchema.(json.RawMessage)
+	return string(raw)
+}
+
+func geminiDeclaration(t *testing.T, tool voice.Tool) *genai.FunctionDeclaration {
+	t.Helper()
 	model := &configs{}
 	b := gemini.New(model, gemini.Options{Tools: func() []voice.Tool { return []voice.Tool{tool} }})
-	_ = b.OnUserMessage(context.Background(), nil, voqalize.UserMessage{Text: "hi"}, mute{})
-	if model.last == nil {
-		t.Fatal("no request")
+	if err := b.OnUserMessage(context.Background(), nil, voqalize.UserMessage{Text: "hi"}, mute{}); err != nil {
+		t.Fatal(err)
 	}
-	raw, _ := model.last.Tools[0].FunctionDeclarations[0].ParametersJsonSchema.(json.RawMessage)
-	return string(raw)
+	return model.last.Tools[0].FunctionDeclarations[0]
 }
 
 func TestFieldTagsAreDeclaredAsPydanticDeclaresThem(t *testing.T) {
 	for _, m := range fieldTagTables(t).Models {
 		tw := twins[m.Name]
-		if got := geminiParameters(t, tw.tool); got != m.Gemini {
+		if got := geminiParameters(t, tw.tool); m.Gemini != "" && got != m.Gemini {
 			t.Errorf("%s on Gemini\n got %s\nwant %s", m.Name, got, m.Gemini)
 		}
-		if got := string(tw.tool.Parameters); got != m.OpenAI {
+		if got := string(tw.tool.Parameters); m.OpenAI != "" && got != m.OpenAI {
 			t.Errorf("%s on OpenAI\n got %s\nwant %s", m.Name, got, m.OpenAI)
 		}
 		if m.Schema == "" {
@@ -424,14 +489,30 @@ func dropComputed(text string) string {
 	return string(raw)
 }
 
+// sameTree compares two JSON texts, an object's order aside (a Go map has none).
 func sameTree(t *testing.T, a, b string) bool {
 	t.Helper()
-	x, err1 := pyjson.Canonical([]byte(a))
-	y, err2 := pyjson.Canonical([]byte(b))
+	x, err1 := pyjson.Parse([]byte(a))
+	y, err2 := pyjson.Parse([]byte(b))
 	if err1 != nil || err2 != nil {
 		t.Fatal(err1, err2)
 	}
-	return bytes.Equal(x, y)
+	return reflect.DeepEqual(sorted(x), sorted(y))
+}
+
+func sorted(tree any) any {
+	switch n := tree.(type) {
+	case pyjson.Object:
+		slices.SortFunc(n, func(a, b pyjson.Member) int { return strings.Compare(a.Key, b.Key) })
+		for i := range n {
+			n[i].Value = sorted(n[i].Value)
+		}
+	case []any:
+		for i := range n {
+			n[i] = sorted(n[i])
+		}
+	}
+	return tree
 }
 
 // A type with no fields that does not say it is a model takes no arguments.
@@ -533,11 +614,47 @@ func TestParamDeclaresAPythonSignature(t *testing.T) {
 	type Seek struct {
 		StartSec int `json:"start_sec" default:"0"`
 	}
+	type Place struct {
+		Z      []Leaf `json:"z"`
+		Leaf   Leaf   `json:"leaf"`
+		Extra  any    `json:"extra"`
+		Maybe  *Leaf  `json:"maybe"`
+		Tone   Tone   `json:"tone"`
+		Nested Nested `json:"nested"`
+		Note   any    `json:"note" default:"null"`
+	}
+	type Alone struct {
+		Leaf Leaf `json:"leaf"`
+	}
+	type Anything struct {
+		Extra any `json:"extra"`
+	}
 	flat, seek, named := twinOf[Flat]().tool, twinOf[Seek]().tool, twins["Act"].tool
-	flat.Param, seek.Param, named.Param = voice.FlatParams, voice.FlatParams, "action"
+	place, alone, anything := twinOf[Place]().tool, twinOf[Alone]().tool, twinOf[Anything]().tool
+	named.Param = "action"
+	for _, tool := range []*voice.Tool{&flat, &seek, &place, &alone, &anything} {
+		tool.Param = voice.FlatParams
+	}
 	want := fieldTagTables(t).Params
-	for name, tool := range map[string]voice.Tool{"flat": flat, "seek": seek, "named": named} {
+	for name, tool := range map[string]voice.Tool{
+		"flat": flat, "seek": seek, "named": named, "place": place, "alone": alone, "anything": anything,
+	} {
 		if got := geminiParameters(t, tool); got != want[name] {
+			t.Errorf("%s\n got %s\nwant %s", name, got, want[name])
+		}
+	}
+}
+
+func returning[R any]() voice.Tool {
+	return voice.NewTool("show", "Show.", func(context.Context, *voqalize.Session, DefInt) (R, error) { return *new(R), nil })
+}
+
+func TestAResultIsDeclaredAsPydanticDeclaresIt(t *testing.T) {
+	want := fieldTagTables(t).Results
+	for name, tool := range map[string]voice.Tool{
+		"flat": returning[string](), "place": returning[Result](), "alone": returning[[]Result](), "anything": returning[map[string]*Result](),
+	} {
+		if got, _ := geminiDeclaration(t, tool).ResponseJsonSchema.(json.RawMessage); string(got) != want[name] {
 			t.Errorf("%s\n got %s\nwant %s", name, got, want[name])
 		}
 	}

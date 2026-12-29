@@ -8,12 +8,14 @@ or let the test run it (PARITY_PYTHON; with PARITY_WRITE_RESULTS=1 it rewrites
 the file). For each class below, which the Go test mirrors one for one: what
 google-genai declares to Gemini, what _portable declares to OpenAI, the class's
 own schema when it is an Action or an AppEvent without a Literal (which
-voqalize.JSONSchema writes as an Enum), and for each argument text whether
+voqalize.JSONSchema writes as an Enum), and for each function its parameters and
+what it returns, and for each argument text whether
 it is read, and as what.
 """
 
 import asyncio, json, sys, warnings
-from typing import Literal
+from enum import Enum, IntEnum
+from typing import Any, Literal
 
 warnings.simplefilter("ignore")
 from google.genai import types
@@ -26,6 +28,11 @@ from voqalize.sdk.wire import RTVIType
 Tone = Literal["soft", "firm"]
 Level = Literal[1, 2]
 Only = Literal["one"]
+
+# In an event the Go types are Enums, of the same names.
+ToneEnum = Enum("Tone", {"SOFT": "soft", "FIRM": "firm"}, type=str)
+LevelEnum = IntEnum("Level", {"LOW": 1, "HIGH": 2})
+RatioEnum = Enum("Ratio", {"HALF": 0.5, "TWO": 2.0}, type=float)
 
 
 class DefStr(BaseModel): v: str = "other"
@@ -72,6 +79,13 @@ class ListLen(BaseModel): v: list[int] = Field(min_length=1, max_length=2)
 class ListOptLen(BaseModel): v: list[int] | None = Field(default=None, min_length=1)
 class FacListLen(BaseModel): v: list[int] = Field(default_factory=list, max_length=2)
 class DictLen(BaseModel): v: dict[str, int] = Field(min_length=1, max_length=1)
+class UintLen(BaseModel): v: int = Field(3, ge=2, lt=20)
+class MsLen(BaseModel): v: int = Field(5, ge=2, lt=20)
+class KeyLit(BaseModel): v: dict[Tone, int]
+class KeyLitOne(BaseModel): v: dict[Only, Any]
+class KeyLitInt(BaseModel): v: dict[Level, int]
+class DefDeep(BaseModel): v: dict[str, dict[str, int]] = {"z": {"y": 1, "b": 2}, "a": {}}
+class DefObjects(BaseModel): v: list[dict[str, dict[str, int]]] = [{"z": {"y": 1, "b": 2}, "a": {}}]
 
 
 class Leaf(BaseModel):
@@ -140,10 +154,32 @@ class PlainEvent(AppEvent):
 
 
 class TabEvent(AppEvent):
-    v: Tone
-    other: Tone | None = None
-    level: Level = 1
-    tones: list[Tone] = Field(default_factory=list)
+    v: ToneEnum
+    other: ToneEnum | None = None
+    level: LevelEnum = 1
+    tones: list[ToneEnum] = Field(default_factory=list)
+
+
+class LevelEvent(AppEvent): v: LevelEnum
+class LevelsEvent(AppEvent): v: list[LevelEnum] | None = None
+class RatioEvent(AppEvent): v: RatioEnum
+class KeyEvent(AppEvent): v: dict[LevelEnum, int]
+class KeyToneEvent(AppEvent): v: dict[ToneEnum, int]
+
+
+class Result(BaseModel):
+    """What it found."""
+
+    n: int = Field(3, ge=1)
+    tone: Tone = "soft"
+    names: list[str] = Field(default_factory=list, max_length=2)
+    leaf: Leaf
+    why: str = Field(description="In a word.")
+
+    @computed_field
+    @property
+    def total(self) -> int:
+        return self.n
 
 
 MODELS = [
@@ -151,21 +187,23 @@ MODELS = [
     DefOptInt, DefList, DefListFull, DefListNone, DefDict, FacList, FacListFull, FacDict, FacStr,
     ReqLit, ReqOptLit, DefLit, DefLitNone, DefLitOpt, DefLitInt, OneLit, ListLit, ListLitNone, DictLit, DescLit,
     IntGeLe, IntGtLt, IntOptGe, IntReqOpt, IntBadDef, FloatGeLe, FloatGtLt, StrLen, StrOptLen,
-    ListLen, ListOptLen, FacListLen, DictLen,
+    ListLen, ListOptLen, FacListLen, DictLen, UintLen, MsLen, KeyLit, KeyLitOne, KeyLitInt, DefDeep, DefObjects,
     Nested, NestedNone, NestedFac, NestedList, Computed, ComputedAct, Empty, EmptyDoc, EmptyAct, Described, Act, LeafEvent, PlainEvent, TabEvent,
+    LevelEvent, LevelsEvent, RatioEvent, KeyEvent, KeyToneEvent,
 ]
 
 VALUES = [
     "null", "true", "false", "0", "1", "2", "3", "5", "6", "9", "10", "20", "21", "-1", "0.5", "0.4999", "1.0", "2.0",
     "2.5", "2.4999", "NaN", "Infinity", "-Infinity", '""', '"1"', '"20"', '"21"', '"a"', '"abc"', '"abcd"',
     '"\\u0939\\u093f\\u0928"', '"\\u0939\\u093f\\u0928\\u0926"', '"\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00"', '"soft"', '"firm"', '"Firm"', '"one"', '"zzz"',
+    '"2"', '"2.0"', '" 1 "', '"01"', '"1.5"', '"0.50"', '{"1": 2}', '{"01": 1, "2.0": 3}', '{"3": 1}', '{"soft": 1}', '{"one": null}', '["1", 2]',
     "[]", "[1]", "[1, 2]", "[1, 2, 3]", '["a"]', '["soft"]', '["soft", "zzz"]', "[{}]", '[{"x": 0}]', '[{"tone": "zzz"}]',
     "{}", '{"a": 1}', '{"a": 1, "b": 2}', '{"a": "soft"}', '{"x": 4}', '{"x": 0}', '{"x": 2, "tone": "firm", "tags": ["t"], "extra": 1}',
 ]
 TEXTS = [
     "{}", '{"other": 1}', '{"v": 1, "total": 5}', '{"n": 0}', '{"n": 2, "note": "x"}',
     '{"v": "soft", "other": "zzz"}', '{"v": "soft", "other": "firm", "level": 2}', '{"v": "soft", "level": 3}',
-    '{"v": "soft", "tones": ["zzz"]}', '{"v": 3, "leaf": {"x": 0}}', '{"v": 3, "leaf": {"tone": "firm"}, "leaves": [{}]}',
+    '{"v": "soft", "level": "2"}', '{"v": "soft", "tones": ["zzz"]}', '{"v": 3, "leaf": {"x": 0}}', '{"v": 3, "leaf": {"tone": "firm"}, "leaves": [{}]}',
 ]
 
 
@@ -222,24 +260,39 @@ async def named(action: Act) -> str:
     return "ok"
 
 
+async def place(z: list[Leaf], leaf: Leaf, extra: Any, maybe: Leaf | None, tone: Tone, nested: Nested, note: Any = None) -> Result:
+    """Place."""
+
+
+async def alone(leaf: Leaf) -> list[Result]:
+    """Alone."""
+
+
+async def anything(extra: Any) -> dict[str, Result | None]:
+    """Anything."""
+
+
 def declared(fn):
-    return compact(types.FunctionDeclaration.from_callable_with_api_option(callable=fn, use_json_schema=True).parameters_json_schema)
+    return types.FunctionDeclaration.from_callable_with_api_option(callable=fn, use_json_schema=True)
 
 
 from loguru import logger
 
 logger.remove()
+# As a tool's argument the Go twin of one of these has Literals: only read here.
+ENUM_EVENTS = (TabEvent, LevelEvent, LevelsEvent, RatioEvent, KeyEvent, KeyToneEvent)
 out = []
 for m in MODELS:
     f = types.FunctionDeclaration.from_callable_with_api_option(callable=tool(m), use_json_schema=True)
     texts = ["[]", "1", "null"] + TEXTS + ['{"v": %s}' % v for v in VALUES]
     out.append({
         "name": m.__name__,
-        "gemini": compact(f.parameters_json_schema),
-        "openai": json.dumps(declare(tool(m)).parameters),
-        "schema": json.dumps(m.model_json_schema()) if m in (ComputedAct, EmptyAct, PlainEvent) else "",
+        "gemini": "" if m in ENUM_EVENTS else compact(f.parameters_json_schema),
+        "openai": "" if m in ENUM_EVENTS else json.dumps(declare(tool(m)).parameters),
+        "schema": json.dumps(m.model_json_schema()) if m in (ComputedAct, EmptyAct, PlainEvent, *ENUM_EVENTS) else "",
         "reads": {t: read(m, t) for t in texts},
     })
-out = {"models": out, "params": {f.__name__: declared(f) for f in (flat, seek, named)}}
+out = {"models": out, "params": {f.__name__: compact(declared(f).parameters_json_schema) for f in (flat, seek, named, place, alone, anything)},
+       "results": {f.__name__: compact(declared(f).response_json_schema) for f in (flat, place, alone, anything)}}
 json.dump(out, sys.stdout, indent=0, ensure_ascii=False)
 print()

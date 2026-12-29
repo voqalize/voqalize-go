@@ -238,17 +238,13 @@ func (l *loaded) typeDoc(obj *types.TypeName) string {
 	return ""
 }
 
-// typeDesc is what the page's file says about n: its doc comment, or what
-// its JSONSchemaDescription method tells the model when there is none or
+// typeDesc is what the page's file says about n: its doc comment, unless
 // //voqalize:nodoc keeps it for Go readers.
 func (l *loaded) typeDesc(n *types.Named) string {
-	if !l.hasDirective(n.Obj(), nodocDirective) {
-		if doc := l.typeDoc(n.Obj()); doc != "" {
-			return doc
-		}
+	if l.hasDirective(n.Obj(), nodocDirective) {
+		return ""
 	}
-	desc, _ := l.constantOf(nameMethod(n, "JSONSchemaDescription"))
-	return desc
+	return l.typeDoc(n.Obj())
 }
 
 // hasDirective reports whether obj's doc comment holds the line directive.
