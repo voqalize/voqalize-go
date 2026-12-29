@@ -44,6 +44,18 @@ func TestEachParamHasItsOwnDeclaration(t *testing.T) {
 	}
 }
 
+// A type with fields of which none is JSON's: no arguments on OpenAI, a model
+// with none on Gemini.
+func TestATypeWithNoJSONFieldsIsDeclared(t *testing.T) {
+	type Private struct {
+		N int `json:"-"`
+	}
+	got, _ := declared(t, voice.NewTool("p", "P.", func(context.Context, *voqalize.Session, Private) (string, error) { return "", nil }))
+	if want := `{"type":"object","properties":{"args":{"properties":{},"title":"Private","type":"object"}},"required":["args"]}`; got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+}
+
 var onOffer = "tea"
 
 type Order struct {

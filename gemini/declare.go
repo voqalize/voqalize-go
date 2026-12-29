@@ -79,7 +79,7 @@ func declare(t voice.Tool) (*genai.FunctionDeclaration, error) {
 // argument type, put in a declaration once per tool.
 func argsSchema(t voice.Tool) (json.RawMessage, error) {
 	param := paramOf(t)
-	if d := voicehook.DeclaredOf(t); d != nil {
+	if d := voicehook.DeclaredOf(t); d != nil && d.ArgsSchema() != nil {
 		return d.Once("args "+param, func() (json.RawMessage, error) { return parameters(d.ArgsSchema(), param) })
 	}
 	rt := reflect.TypeOf(t.Args)

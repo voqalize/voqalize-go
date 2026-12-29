@@ -13,7 +13,7 @@ import (
 // schema of its argument model as pydantic writes it, $defs and all
 // (Tool.Parameters has them written out in place), and of its result.
 type Declared interface {
-	// ArgsSchema is the argument type's.
+	// ArgsSchema is the argument type's, nil when it has no JSON fields.
 	ArgsSchema() json.RawMessage
 	// Once returns what make returned the first time it was asked for key, so
 	// that a layer builds its own form of a tool once and not on every turn.
