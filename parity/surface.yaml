@@ -1175,6 +1175,9 @@ go_only:
   voqalize/voice.ChoiceOnly: {reason: "one value of the Literal type ChoiceMode, as a typed constant (Python's Literal has no item per value)"}
   voqalize/voice.Tool.Args: {reason: "a zero value of the argument type (Python's private Tool._model), which voqalize/gemini reads to declare a tool as google-genai declares a Python callable"}
   voqalize/voice.Tool.Result: {reason: "a zero value of the result type (Python: the return annotation google-genai reads for response_json_schema)"}
+  voqalize/voice.VoiceCore.ForgetUnfinalized: {reason: "clears the queue of units awaiting a finalize when a redial goes on with this brain (Python's demos build a new brain, whose private _awaiting starts empty, and copy the old one's __dict__ into it; Go shares the pointer)"}
+  voqalize/gemini.GeminiBrain.ForgetUnfinalized: {reason: "clears the queue of units awaiting a finalize when a redial goes on with this brain (Python's demos build a new brain, whose private _awaiting starts empty, and copy the old one's __dict__ into it; Go shares the pointer)"}
+  voqalize/openai.OpenAIBrain.ForgetUnfinalized: {reason: "clears the queue of units awaiting a finalize when a redial goes on with this brain (Python's demos build a new brain, whose private _awaiting starts empty, and copy the old one's __dict__ into it; Go shares the pointer)"}
   voqalize/voice.VoiceCore.AppendTurn: {reason: "appends a provider turn to the context as it is: the path a layer's own appends take (Python's layers append to the private self._history directly)"}
   voqalize/gemini.New: {reason: "GeminiBrain's constructor (Python's GeminiBrain(client=..., ...) call, which a subclass's __init__ makes)"}
   voqalize/gemini.Options: {reason: "options struct for gemini.New (GeminiBrain's system_instruction, model, thinking, max_tool_hops, report_steps, and its tools property): Go takes an options struct where Python takes keyword arguments"}

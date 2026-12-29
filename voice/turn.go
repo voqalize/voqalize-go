@@ -277,11 +277,14 @@ func (c *VoiceCore[M, R]) respondTurn(ctx context.Context, s *voqalize.Session, 
 // finalize that will never come.
 func (c *VoiceCore[M, R]) speak(out voqalize.Speaker, u *unit[M], pieces []string) error {
 	if !u.speaking {
+		c.mu.Lock()
+		calls := c.calls
+		c.mu.Unlock()
 		if _, err := out.Start(); err != nil {
 			return err
 		}
 		c.mu.Lock()
-		c.awaiting = append(c.awaiting, u)
+		c.await(u, calls)
 		c.mu.Unlock()
 		u.speaking = true
 	}

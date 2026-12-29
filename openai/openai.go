@@ -226,6 +226,14 @@ func (b *OpenAIBrain) OnFinalize(ctx context.Context, s *voqalize.Session, fin v
 	return b.core.OnFinalize(ctx, s, fin)
 }
 
+// ForgetUnfinalized is for a redial that goes on with this brain: what the
+// dropped socket spoke and never finalized stays in the context whole, and the
+// new socket's finalizes start with its own units (see
+// [voice.VoiceCore.ForgetUnfinalized]).
+func (b *OpenAIBrain) ForgetUnfinalized() {
+	b.core.ForgetUnfinalized()
+}
+
 // Greet returns "": open silently (see [voice.VoiceCore.Greet]).
 func (b *OpenAIBrain) Greet(ctx context.Context, s *voqalize.Session) (string, error) {
 	return b.core.Greet(ctx, s)

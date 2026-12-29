@@ -67,6 +67,9 @@ type VoiceCore[M comparable, R any] struct {
 	// Voqalize will report them. Only units that opened a speech unit are
 	// here: Voqalize finalizes what it played.
 	awaiting []*unit[M]
+	// calls counts ForgetUnfinalized: a unit is only awaited by the socket it
+	// was spoken on.
+	calls int
 }
 
 // New returns a VoiceCore that drives p (Python: a layer's
@@ -166,6 +169,7 @@ func (c *VoiceCore[M, R]) SayLine(out voqalize.Speaker, line string, opts SayLin
 		parts = []any{c.provider.NewTextPart(line)}
 	}
 	u := &unit[M]{content: c.provider.NewModelTurn(parts)}
+	calls := c.calls
 	c.mu.Unlock()
 	if _, err := out.Start(); err != nil {
 		return err
@@ -176,7 +180,7 @@ func (c *VoiceCore[M, R]) SayLine(out voqalize.Speaker, line string, opts SayLin
 	if opts.Remember {
 		c.history = append(c.history, u.content)
 	}
-	c.awaiting = append(c.awaiting, u)
+	c.await(u, calls)
 	c.mu.Unlock()
 	if err := out.Chunk(line); err != nil {
 		return err
@@ -314,6 +318,42 @@ func (c *VoiceCore[M, R]) OnFinalize(ctx context.Context, s *voqalize.Session, f
 	c.awaiting = slices.Delete(c.awaiting, 0, 1)
 	c.reconcile(u, fin.Heard)
 	return nil
+}
+
+// ForgetUnfinalized stops waiting for the finalizes of what was spoken so far,
+// and leaves its words in the context whole. Call it when a redial goes on
+// with this core: Voqalize dialed again after the socket dropped
+// (wire.RedialConfig), a new session started, and the brain that takes
+// over keeps the conversation of the one before. What that socket played and
+// never finalized is finalized on no other, so without this the new socket's
+// first finalize would rewrite an old unit.
+//
+//	func (b *Desk) OnSessionStart(ctx context.Context, s *voqalize.Session) error {
+//		if old, ok := calls.Take(s.ID()); ok {
+//			b.GeminiBrain = old.GeminiBrain
+//			b.ForgetUnfinalized()
+//		}
+//		return nil
+//	}
+//
+// The core keeps its Options too: Tools is still the old brain's.
+//
+// In Python the brain that takes over is a new object, whose queue starts
+// empty, and copies the old one's history. A turn of the old socket that is
+// still being cut adds nothing to the new queue.
+func (c *VoiceCore[M, R]) ForgetUnfinalized() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.awaiting = nil
+	c.calls++
+}
+
+// await queues a unit for its finalize, unless the socket it was spoken on is
+// gone: calls is c.calls from before its Start. The caller holds c.mu.
+func (c *VoiceCore[M, R]) await(u *unit[M], calls int) {
+	if calls == c.calls {
+		c.awaiting = append(c.awaiting, u)
+	}
 }
 
 // ─── The rest of Brain, as Python's Brain defaults ───────────────────────────
