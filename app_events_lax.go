@@ -61,6 +61,9 @@ type laxReader struct {
 	set       *AppEvents
 	unlimited bool
 	defaults  []*int
+	// defaultKey: the value is a map's key in a default, which JSON can only
+	// write as text; Python's default holds the member itself.
+	defaultKey bool
 }
 
 // strictType reports whether a nested struct of type t refuses unknown keys,
@@ -366,7 +369,9 @@ func (r laxReader) plain(x any, v reflect.Value) error {
 		out := reflect.MakeMapWithSize(t, len(obj))
 		for _, m := range obj {
 			key := reflect.New(t.Key()).Elem()
-			if err := r.value(m.Key, key); err != nil {
+			kr := r
+			kr.defaultKey = r.unlimited
+			if err := kr.value(m.Key, key); err != nil {
 				return fmt.Errorf("%s (key): %w", pyStrRepr(goString(m.Key)), err)
 			}
 			val := reflect.New(t.Elem()).Elem()
@@ -609,7 +614,7 @@ var enumType = reflect.TypeFor[schemaEnum]()
 func (r laxReader) enum(x any, v reflect.Value) error {
 	t := v.Type()
 	values := enumTrees(t)
-	if r.set != nil && t.Kind() != reflect.Bool {
+	if (r.set != nil || r.defaultKey) && t.Kind() != reflect.Bool {
 		if err := r.plain(x, v); err != nil {
 			return notOneOf(values)
 		}

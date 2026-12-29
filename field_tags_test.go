@@ -445,3 +445,31 @@ func TestAnEnumWithItsOwnText(t *testing.T) {
 		}
 	}
 }
+
+type grade int
+
+func (grade) JSONSchemaEnum() []any { return []any{1, 2} }
+
+type readGrades struct {
+	V map[grade]int `json:"v" default:"{\"2\": 5}"`
+}
+
+func (readGrades) EventName() string { return "read_event" }
+
+// JSON writes a key as text only, so that is how a default writes a number's.
+func TestADefaultKeyedByAnIntegerEnum(t *testing.T) {
+	want := readGrades{V: map[grade]int{2: 5}}
+	if got, ok := parsed(t, readGrades{}, `{}`); !ok || !reflect.DeepEqual(got, want) {
+		t.Errorf("%+v %v", got, ok)
+	}
+	tool, p := newTool[readGrades]()
+	if p != "" {
+		t.Fatal(p)
+	}
+	if got, err := tool.Call(context.Background(), nil, nil); err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("%+v %v", got, err)
+	}
+	refusedAtStart[struct {
+		V map[grade]int `json:"v" default:"{\"3\": 5}"`
+	}](t, "input should be 1 or 2")
+}
