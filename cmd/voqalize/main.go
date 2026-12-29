@@ -65,11 +65,14 @@
 //     types are named ..."), where pydantic qualifies the names with their
 //     modules. Rename one.
 //   - A field is optional (name?:) exactly when its json tag says omitempty
-//     or omitzero, in every shape; Python marks a field optional only when
-//     it has a default and only in a shape no action reaches.
+//     or omitzero, in every shape. One with a default or default_factory tag
+//     follows Python: optional only in a shape no action reaches.
 //   - A nil slice or map is sent as null but typed T[] or Record<...>, as
 //     Python types list[T] and dict; use *[]T for one that may be null.
-//   - Descriptions come from doc comments, and gofmt turns a doc comment's
+//   - Descriptions come from doc comments or, without one, from what the
+//     model reads: a field's jsonschema tag, a type's JSONSchemaDescription
+//     constant. The directive line //voqalize:nodoc in a type's doc comment
+//     keeps its comments and its fields' out of the file. gofmt turns a doc comment's
 //     pair of backquotes into a curly quote: write one backquote (`x`)
 //     where a Python docstring writes two.
 //   - --scene writes the Stage Spec's moves as Go (stage gen --go), where

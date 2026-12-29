@@ -17,6 +17,7 @@ import (
 	"github.com/voqalize/voqalize-go/internal/tsgen/testdata/go/rev3"
 	"github.com/voqalize/voqalize-go/internal/tsgen/testdata/go/rev3/other"
 	"github.com/voqalize/voqalize-go/internal/tsgen/testdata/go/screen"
+	"github.com/voqalize/voqalize-go/internal/tsgen/testdata/go/tags"
 	"github.com/voqalize/voqalize-go/wire"
 )
 
@@ -48,6 +49,9 @@ var schemaFixtures = []schemaFixture{
 	{"rev2", "rev2.actions", []schemaTwin{{"SetTheme", rev2.SetTheme{}}, {"ModeChanged", rev2.ModeChanged{}}}},
 	{"rev3", "rev3.actions", []schemaTwin{
 		{"Ping", other.Ping{}}, {"Show", rev3.Show{}}, {"Clicked", rev3.Clicked{}}, {"Typed", rev3.Typed{}},
+	}},
+	{"tags", "tags.actions", []schemaTwin{
+		{"AddItem", tags.AddItem{}}, {"BasketShown", tags.BasketShown{}}, {"BasketEdited", tags.BasketEdited{}},
 	}},
 }
 

@@ -1,6 +1,7 @@
 package tsgen
 
 import (
+	"cmp"
 	"fmt"
 	"go/constant"
 	"go/types"
@@ -32,6 +33,9 @@ type prop struct {
 	name     string
 	schema   *node
 	required bool
+	// defaulted: a default or default_factory tag, so an app may leave it out
+	// of an event; an action always sends it.
+	defaulted bool
 }
 
 // converter turns Go types into schema nodes, collecting named shapes in defs
@@ -232,7 +236,7 @@ func (c *converter) named(n *types.Named) (*node, error) {
 	}
 	if values := c.enumValues(n); len(values) > 0 {
 		return c.def(n, func(n *types.Named) (*node, error) {
-			e := &node{enum: values, desc: c.l.typeDoc(n.Obj())}
+			e := &node{enum: values, desc: c.l.typeDesc(n)}
 			if b := n.Underlying().(*types.Basic); b.Info()&types.IsString != 0 {
 				e.typ = "string"
 			} else if b.Info()&types.IsInteger != 0 {
@@ -324,12 +328,15 @@ type jsonField struct {
 	owner    *types.Named // the struct declaring it (for its doc)
 	optional bool         // omitempty / omitzero
 	asString bool         // ,string
+
+	defaulted bool   // a default or default_factory tag
+	modelDesc string // the jsonschema tag: what the model reads about it
 }
 
 // structDef builds the def of a named struct.
 func (c *converter) structDef(n *types.Named) (*node, error) {
 	fields := typeFields(n)
-	d := &node{model: true, typ: "object", desc: c.l.typeDoc(n.Origin().Obj())}
+	d := &node{model: true, typ: "object", desc: c.l.typeDesc(n.Origin())}
 	docs := map[*types.TypeName]map[string]string{}
 	for _, f := range fields {
 		s, err := c.fieldSchema(f)
@@ -338,12 +345,15 @@ func (c *converter) structDef(n *types.Named) (*node, error) {
 		}
 		obj := f.owner.Origin().Obj()
 		if docs[obj] == nil {
-			docs[obj] = c.l.fieldDocs(obj)
+			docs[obj] = map[string]string{}
+			if !c.l.hasDirective(obj, nodocDirective) {
+				docs[obj] = c.l.fieldDocs(obj)
+			}
 		}
-		if doc := docs[obj][f.v.Name()]; doc != "" {
+		if doc := cmp.Or(docs[obj][f.v.Name()], f.modelDesc); doc != "" {
 			s = withDesc(s, doc)
 		}
-		d.props = append(d.props, prop{name: f.name, schema: s, required: !f.optional})
+		d.props = append(d.props, prop{name: f.name, schema: s, required: !f.optional, defaulted: f.defaulted})
 	}
 	return d, nil
 }
@@ -382,7 +392,8 @@ func typeFields(n *types.Named) []jsonField {
 	walk = func(owner *types.Named, st *types.Struct, index []int, depth int, seen map[*types.Named]bool) {
 		for i := range st.NumFields() {
 			v := st.Field(i)
-			tag := reflect.StructTag(st.Tag(i)).Get("json")
+			tags := reflect.StructTag(st.Tag(i))
+			tag := tags.Get("json")
 			if tag == "-" {
 				continue
 			}
@@ -412,6 +423,12 @@ func typeFields(n *types.Named) []jsonField {
 			f := jsonField{name: name, tagged: name != "", depth: depth, index: idx, v: v, owner: owner}
 			if f.name == "" {
 				f.name = v.Name()
+			}
+			_, hasDefault := tags.Lookup("default")
+			_, hasFactory := tags.Lookup("default_factory")
+			f.defaulted = hasDefault || hasFactory
+			if f.modelDesc = tags.Get("jsonschema"); f.modelDesc == "-" {
+				f.modelDesc = "" // not a description: the brain sets the field
 			}
 			for _, o := range strings.Split(opts, ",") {
 				switch o {

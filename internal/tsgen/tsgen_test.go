@@ -20,12 +20,14 @@ const (
 // byte; testdata/<name>.ts is Python's output, committed. rev1..rev3 are a
 // reviewer's: deep nesting and generics, enums and time, shared shapes and
 // imports. (A time.Duration field is a documented difference, so rev2 has
-// none; see TestDurationIsANumber.)
+// none; see TestDurationIsANumber.) tags is the struct tags of
+// voqalize.JSONSchema: defaults, and descriptions written once.
 var fixtures = []struct{ name, pySource, goPkg string }{
 	{"screen", pySource, goPkg},
 	{"rev1", "rev1.actions", "./testdata/go/rev1"},
 	{"rev2", "rev2.actions", "./testdata/go/rev2"},
 	{"rev3", "rev3.actions", "./testdata/go/rev3"},
+	{"tags", "tags.actions", "./testdata/go/tags"},
 }
 
 func pyOut(name string) string { return "testdata/" + name + ".ts" }

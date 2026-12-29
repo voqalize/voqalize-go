@@ -212,9 +212,10 @@ func tsType(n *node) string {
 }
 
 // declare is _declare: one def as an exported type. Python reads required
-// only for a shape only events reach; Go's required is the json tag's (see
-// the package doc), so there is no total flag.
-func declare(name string, d *node) []string {
+// only for a shape only events reach; Go's is the json tag's (see the package
+// doc), and a field with a default tag is one the sender always writes only in
+// a shape an action reaches (total).
+func declare(name string, d *node, total bool) []string {
 	out := doc(d.desc, "")
 	if !d.model {
 		rendered := tsType(d)
@@ -233,7 +234,7 @@ func declare(name string, d *node) []string {
 		}
 		out = append(out, doc(p.schema.desc, "  ")...)
 		opt := "?"
-		if p.required {
+		if p.required && (total || !p.defaulted) {
 			opt = ""
 		}
 		out = append(out, "  "+propName(p.name)+opt+": "+tsType(p.schema)+";")
@@ -279,6 +280,18 @@ func render(c *converter, actions, events []message, opts Options) (string, erro
 	}
 	slices.Sort(nested)
 
+	sent := map[string]bool{} // the shapes an action reaches
+	var reach func(names []string)
+	reach = func(names []string) {
+		for _, name := range names {
+			if !sent[name] {
+				sent[name] = true
+				reach(refs(c.defs[name]))
+			}
+		}
+	}
+	reach(actionNames)
+
 	lines := []string{
 		"// Generated from " + opts.Source + " by `voqalize types`. Do not edit — regenerate with:",
 		"//   " + opts.Command,
@@ -288,13 +301,13 @@ func render(c *converter, actions, events []message, opts Options) (string, erro
 		"",
 	}
 	for _, name := range tops {
-		lines = append(lines, declare(name, c.defs[name])...)
+		lines = append(lines, declare(name, c.defs[name], sent[name])...)
 		lines = append(lines, "")
 	}
 	if len(nested) > 0 {
 		lines = append(lines, "// ── Shapes used by the messages above ──────────────────────────────", "")
 		for _, name := range nested {
-			lines = append(lines, declare(name, c.defs[name])...)
+			lines = append(lines, declare(name, c.defs[name], sent[name])...)
 			lines = append(lines, "")
 		}
 	}
