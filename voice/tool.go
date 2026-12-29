@@ -83,6 +83,8 @@ type Tool struct {
 
 	// resultNow is the NeedsResultNow mark.
 	resultNow bool
+	// declared is what NewTool read of the types; nil for a Tool built by hand.
+	declared *declared
 }
 
 // FlatParams as a Tool's Param declares the argument type's fields as the
@@ -115,7 +117,8 @@ func (t Tool) Call(ctx context.Context, s *voqalize.Session, arguments json.RawM
 // `jsonschema:"…"` tags, the model's from a JSONSchemaDescription method, and
 // a Python Literal is a named type with a JSONSchemaEnum method. Defaults and
 // limits (Python's Field(1, ge=1, le=20)) are the default, default_factory and
-// limits tags; all of these are described on [voqalize.JSONSchema]. A tool that takes no arguments has A = struct{}.
+// limits tags; all of these are described on [voqalize.JSONSchema]. A tool that takes no
+// arguments has A = struct{}.
 // R is the result type; the result goes to the model as JSON.
 //
 // The arguments are decoded as pydantic's model_validate reads them, in its
@@ -124,10 +127,20 @@ func (t Tool) Call(ctx context.Context, s *voqalize.Session, arguments json.RawM
 // required field (one with no omitempty, omitzero or default) and a value
 // outside an enum or its limits are an [*ArgumentsError], returned to the model as the
 // call's result; an unknown key is ignored.
+// An enum's values are read as a Python Literal's: an integer one takes 2 and
+// 2.0, not "2".
 //
-// It panics when A is not a struct type JSONSchema can describe: a
-// programming error, found the first time the declaration is built, as
-// regexp.MustCompile panics on a bad pattern.
+// Everything a declaration says is read here: descriptions that methods compute
+// (JSONSchemaFieldDescriptions) are asked for now, and every request carries
+// what they said, on Gemini and OpenAI alike. Build the tool again (in the
+// Options.Tools func, say) for new ones.
+//
+// It panics when A is not a struct type JSONSchema can describe, a tag of it
+// that cannot be read included, or when R holds what JSON cannot (a channel, a
+// func): a programming error, found the first time the declaration is built, as
+// regexp.MustCompile panics on a bad pattern. R's default, default_factory and
+// limits tags are declared as Python declares a result model's and never
+// obeyed; one that cannot be read is another library's, and is passed over.
 //
 //	show := voice.NewTool("show", "Put a section of the screen in front of the caller.",
 //		func(ctx context.Context, s *voqalize.Session, args Section) (string, error) {
@@ -135,9 +148,13 @@ func (t Tool) Call(ctx context.Context, s *voqalize.Session, arguments json.RawM
 //		})
 func NewTool[A, R any](name, description string, fn func(ctx context.Context, s *voqalize.Session, args A) (R, error)) Tool {
 	var zero A
-	params, takesArgs, err := toolParameters(reflect.TypeFor[A]())
+	params, args, err := toolParameters(reflect.TypeFor[A]())
 	if err != nil {
 		panic(fmt.Sprintf("voqalize: NewTool(%q): %v", name, err))
+	}
+	takesArgs := args != nil
+	if err := checkResult(reflect.TypeFor[R]()); err != nil {
+		panic(fmt.Sprintf("voqalize: NewTool(%q): the result type: %v", name, err))
 	}
 	return Tool{
 		Name:        name,
@@ -152,8 +169,9 @@ func NewTool[A, R any](name, description string, fn func(ctx context.Context, s 
 			}
 			return fn(ctx, s, args)
 		},
-		Args:   zero,
-		Result: *new(R),
+		Args:     zero,
+		Result:   *new(R),
+		declared: &declared{argsType: reflect.TypeOf(zero), resultType: reflect.TypeOf(*new(R)), args: args},
 	}
 }
 

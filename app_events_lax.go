@@ -20,6 +20,7 @@ import (
 	"math/big"
 	"reflect"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -52,11 +53,14 @@ var (
 
 // laxReader reads one payload. set is the AppEvents doing the reading: a
 // nested struct that is one of its events is read strictly (see strictType).
-// unlimited leaves the limits tags unread: the value is a default, which
-// pydantic does not validate.
+// Without one it reads a tool's arguments, where an enum type is a Literal
+// and not an Enum. unlimited leaves the limits tags unread: the value is a
+// default, which pydantic does not validate. defaults are the defaults being
+// set, outermost first.
 type laxReader struct {
 	set       *AppEvents
 	unlimited bool
+	defaults  []*int
 }
 
 // strictType reports whether a nested struct of type t refuses unknown keys,
@@ -231,11 +235,15 @@ func (r laxReader) value(x any, v reflect.Value) error {
 		}
 		return nil
 	}
-	if reflect.PointerTo(t).Implements(enumType) {
-		if err := literal(x, t); err != nil {
-			return err
-		}
+	if t.Kind() != reflect.Struct && reflect.PointerTo(t).Implements(enumType) {
+		return r.enum(x, v)
 	}
+	return r.plain(x, v)
+}
+
+// plain is value for a type that is no pointer, any or enum.
+func (r laxReader) plain(x any, v reflect.Value) error {
+	t, tok := v.Type(), tokenOf(x)
 	if pyjson.IsRaw(t) {
 		// JSON text (wire.JSON): the value as Python's json.dumps writes it,
 		// NaN and Infinity included, which encoding/json would refuse.
@@ -586,20 +594,50 @@ func laxBool(x any) (bool, error) {
 	return false, errors.New("input should be a valid boolean")
 }
 
-var enumType = reflect.TypeFor[interface{ JSONSchemaEnum() []any }]()
+var enumType = reflect.TypeFor[schemaEnum]()
 
-// literal checks x (a tree value) against the JSONSchemaEnum values of t, as
-// pydantic checks a Literal: a str matches an equal str; a number or a bool
-// matches a number or a bool of equal value (Python's 1 == 1.0 == True);
-// nothing else matches, a string of digits included. The value is read into
-// t afterwards by t's own rule.
-func literal(x any, t reflect.Type) error {
-	values := reflect.New(t).Interface().(interface{ JSONSchemaEnum() []any }).JSONSchemaEnum()
-	for _, want := range values {
-		if literalEqual(x, want) {
-			return nil
+// enum reads x into v, whose type has a JSONSchemaEnum method.
+//
+// In a tool's arguments it is a Python Literal: x itself is one of the
+// values, a str an equal str, a number or a bool a number or a bool of equal
+// value (Python's 1 == 1.0 == True); a string of digits is no number.
+//
+// In an event it is a Python Enum over the type (IntEnum, class E(str, Enum)):
+// x is read as the type reads it, and what was read is one of the values, so
+// "1" is the member 1, as a map's key always is. No bool can be such an Enum;
+// a plain Enum of bools takes what a Literal does.
+func (r laxReader) enum(x any, v reflect.Value) error {
+	t := v.Type()
+	values := enumTrees(t)
+	if r.set != nil && t.Kind() != reflect.Bool {
+		if err := r.plain(x, v); err != nil {
+			return notOneOf(values)
+		}
+		read, err := pyjson.ToTree(v.Interface())
+		if err != nil || !slices.ContainsFunc(values, func(want any) bool { return sameValue(read, want) }) {
+			return notOneOf(values)
+		}
+		return nil
+	}
+	if !slices.ContainsFunc(values, func(want any) bool { return sameValue(x, want) }) {
+		return notOneOf(values)
+	}
+	return r.plain(x, v)
+}
+
+// enumTrees are the JSONSchemaEnum values of t, as they are sent.
+func enumTrees(t reflect.Type) []any {
+	var trees []any
+	for _, value := range reflect.New(t).Interface().(schemaEnum).JSONSchemaEnum() {
+		if tree, err := pyjson.ToTree(value); err == nil {
+			trees = append(trees, tree)
 		}
 	}
+	return trees
+}
+
+// notOneOf is pydantic's refusal of a value outside a closed set.
+func notOneOf(values []any) error {
 	reprs := make([]string, len(values))
 	for i, want := range values {
 		reprs[i] = literalRepr(want)
@@ -613,43 +651,21 @@ func literal(x any, t reflect.Type) error {
 	return fmt.Errorf("input should be %s or %s", strings.Join(reprs[:len(reprs)-1], ", "), reprs[len(reprs)-1])
 }
 
-func literalEqual(x, want any) bool {
-	w := reflect.ValueOf(want)
-	if !w.IsValid() {
-		return tokenOf(x) == tokNull
+// sameValue is Python's == between two scalar tree values.
+func sameValue(a, b any) bool {
+	switch b := b.(type) {
+	case nil:
+		return a == nil
+	case string:
+		s, ok := a.(string)
+		return ok && goString(s) == b
 	}
-	switch w.Kind() {
-	case reflect.String:
-		s, ok := x.(string)
-		return ok && goString(s) == w.String()
-	case reflect.Bool, reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
-		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr,
-		reflect.Float32, reflect.Float64:
-		a, ok := literalRat(x)
-		if !ok {
-			return false
-		}
-		var b *big.Rat
-		switch w.Kind() {
-		case reflect.Bool:
-			b = new(big.Rat)
-			if w.Bool() {
-				b.SetInt64(1)
-			}
-		case reflect.Float32, reflect.Float64:
-			f := w.Float()
-			if math.IsNaN(f) || math.IsInf(f, 0) {
-				return false
-			}
-			b = new(big.Rat).SetFloat64(f)
-		case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
-			b = new(big.Rat).SetUint64(w.Uint())
-		default:
-			b = new(big.Rat).SetInt64(w.Int())
-		}
-		return a.Cmp(b) == 0
+	x, ok := literalRat(a)
+	if !ok {
+		return false
 	}
-	return false
+	y, ok := literalRat(b)
+	return ok && x.Cmp(y) == 0
 }
 
 // literalRat is a JSON number or bool as an exact value; NaN and ±Infinity
@@ -676,20 +692,16 @@ func literalRat(x any) (*big.Rat, bool) {
 }
 
 func literalRepr(want any) string {
-	w := reflect.ValueOf(want)
-	if !w.IsValid() {
+	switch want := want.(type) {
+	case nil:
 		return "None"
-	}
-	switch w.Kind() {
-	case reflect.String:
-		return pyStrRepr(w.String())
-	case reflect.Bool:
-		if w.Bool() {
+	case string:
+		return pyStrRepr(want)
+	case bool:
+		if want {
 			return "True"
 		}
 		return "False"
-	case reflect.Float32, reflect.Float64:
-		return pyjson.FormatFloat(w.Float())
 	}
 	return fmt.Sprint(want)
 }

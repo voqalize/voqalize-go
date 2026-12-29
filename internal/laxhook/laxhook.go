@@ -11,8 +11,9 @@ import "reflect"
 // model a tool takes rather than an Action or AppEvent: a type with a
 // JSONSchemaEnum method is a Literal, written in place under the field's own
 // title, and "additionalProperties": false is on t only when t itself is an
-// action or an event.
-var ToolSchema func(t reflect.Type) ([]byte, error)
+// action or an event. result: t is what the tool returns, which is declared and
+// never read, so a default or limits tag that cannot be read is passed over.
+var ToolSchema func(t reflect.Type, result bool) ([]byte, error)
 
 // Decode reads raw (JSON text, read as Python's json.loads reads it) into
 // ptr, a pointer to a struct (or to a pointer to one), as a pydantic model's

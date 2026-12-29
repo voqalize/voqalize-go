@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
-	"sync"
+	"slices"
+	"strings"
 
 	"google.golang.org/genai"
 
 	"github.com/voqalize/voqalize-go/internal/laxhook"
 	"github.com/voqalize/voqalize-go/internal/pyjson"
+	"github.com/voqalize/voqalize-go/internal/voicehook"
 	"github.com/voqalize/voqalize-go/voice"
 )
 
@@ -61,50 +63,43 @@ func declare(t voice.Tool) (*genai.FunctionDeclaration, error) {
 	d := &genai.FunctionDeclaration{Name: t.Name, Description: t.Description}
 	switch {
 	case takesArgs(t):
-		params, err := argsSchema(reflect.TypeOf(t.Args), paramOf(t))
+		params, err := argsSchema(t)
 		if err != nil {
 			return nil, fmt.Errorf("tool %s: %w", t.Name, err)
 		}
 		d.ParametersJsonSchema = params
-		if t.Result == nil {
-			// NewTool's Result is *new(R), nil only for an interface R:
-			// Python's -> Any, whose schema is {}.
-			d.ResponseJsonSchema = json.RawMessage(`{}`)
-			break
-		}
-		resp, err := resultSchema(reflect.TypeOf(t.Result))
-		if err != nil {
-			return nil, fmt.Errorf("tool %s: %w", t.Name, err)
-		}
-		d.ResponseJsonSchema = resp
+		d.ResponseJsonSchema = responseSchema(t)
 	case t.Args == nil && len(t.Parameters) > 0:
 		d.ParametersJsonSchema = json.RawMessage(t.Parameters)
 	}
 	return d, nil
 }
 
-// schemaCache keeps each type's schema: a tool is declared on every turn, and
-// a type's schema never changes.
-var (
-	argsCache   sync.Map // argsKey → json.RawMessage
-	resultCache sync.Map // reflect.Type → json.RawMessage
-)
-
-type argsKey struct {
-	rt    reflect.Type
-	param string
+// argsSchema is t's parameters_json_schema: what voice.NewTool read of the
+// argument type, put in a declaration once per tool.
+func argsSchema(t voice.Tool) (json.RawMessage, error) {
+	param := paramOf(t)
+	if d := voicehook.DeclaredOf(t); d != nil {
+		return d.Once("args "+param, func() (json.RawMessage, error) { return parameters(d.ArgsSchema(), param) })
+	}
+	rt := reflect.TypeOf(t.Args)
+	for rt.Kind() == reflect.Pointer {
+		rt = rt.Elem()
+	}
+	raw, err := laxhook.ToolSchema(rt, false)
+	if err != nil {
+		return nil, err
+	}
+	return parameters(raw, param)
 }
 
-// argsSchema is parameters_json_schema for a function whose one parameter,
-// param, is the model rt: {"type": "object", "properties": {param: <schema
-// without $defs>}, "$defs": <its $defs>, "required": [param]}, members in
-// google-genai's order. For voice.FlatParams the properties are rt's own, as
-// flatParams writes them.
-func argsSchema(rt reflect.Type, param string) (json.RawMessage, error) {
-	if v, ok := argsCache.Load(argsKey{rt, param}); ok {
-		return v.(json.RawMessage), nil
-	}
-	tree, err := schemaTree(rt)
+// parameters is parameters_json_schema for a function whose one parameter,
+// param, is the model of schema raw: {"type": "object", "properties": {param:
+// <schema without $defs>}, "$defs": <its $defs>, "required": [param]}, members
+// in google-genai's order. For voice.FlatParams the properties are the model's
+// own, as flatParams writes them.
+func parameters(raw []byte, param string) (json.RawMessage, error) {
+	tree, err := pyjson.Parse(raw)
 	if err != nil {
 		return nil, err
 	}
@@ -113,125 +108,136 @@ func argsSchema(rt reflect.Type, param string) (json.RawMessage, error) {
 	// "default" is required, and a model parameter has none.
 	props, required := pyjson.Object{{Key: param, Value: tree}}, []any{param}
 	if param == voice.FlatParams {
-		props, required = flatParams(tree)
+		props, defs, required = flatParams(tree, defs)
 	}
 	out := pyjson.Object{
 		{Key: "type", Value: "object"},
 		{Key: "properties", Value: props},
 	}
-	if defs != nil {
+	if len(defs) > 0 {
 		out = append(out, pyjson.Member{Key: "$defs", Value: defs})
 	}
-	out = append(out, pyjson.Member{Key: "required", Value: required})
-	raw, err := dump(out)
-	if err != nil {
-		return nil, err
-	}
-	argsCache.Store(argsKey{rt, param}, raw)
-	return raw, nil
+	return dump(append(out, pyjson.Member{Key: "required", Value: required}))
 }
 
-// flatParams is a model's fields as google-genai declares plain parameters: a
-// TypeAdapter's schema of each, which has no title, its "default" added last;
-// and the names of those without one.
-func flatParams(model any) (pyjson.Object, []any) {
+// flatParams is a model's fields as google-genai declares plain parameters,
+// each with a schema of its own: a TypeAdapter's, which has no title, or for a
+// parameter that is a model the model's, in place. Its "default" is added last.
+// Then the $defs those schemas still refer to, parameter by parameter, and the
+// names google-genai requires: those with a schema that says anything, and no
+// default (a parameter of type Any is left out, though Python's call fails
+// without it).
+func flatParams(model any, defs pyjson.Object) (props, used pyjson.Object, required []any) {
 	obj, _ := model.(pyjson.Object)
+	if ref, ok := get(obj, "$ref").(string); ok { // a model that reaches itself
+		obj, _ = get(defs, strings.TrimPrefix(ref, defsPrefix)).(pyjson.Object)
+	}
 	fields, _ := get(obj, "properties").(pyjson.Object)
-	props, required := pyjson.Object{}, []any{}
+	props, required = pyjson.Object{}, []any{}
 	for _, f := range fields {
 		s, _ := f.Value.(pyjson.Object)
 		def, optional := s.Get("default")
 		s = without(without(s, "title"), "default")
+		if ref, ok := get(s, "$ref").(string); ok {
+			name := strings.TrimPrefix(ref, defsPrefix)
+			model, _ := get(defs, name).(pyjson.Object)
+			if !slices.Contains(refs(model, defs, nil), name) {
+				s = merged(model, without(s, "$ref"))
+			}
+		}
+		below := refs(s, defs, nil)
+		slices.Sort(below)
+		for _, name := range below {
+			if _, ok := used.Get(name); !ok {
+				used = append(used, pyjson.Member{Key: name, Value: get(defs, name)})
+			}
+		}
 		if optional {
 			s = append(s, pyjson.Member{Key: "default", Value: def})
-		} else {
+		} else if len(s) > 0 {
 			required = append(required, f.Key)
 		}
 		props = append(props, pyjson.Member{Key: f.Key, Value: s})
 	}
-	return props, required
+	return props, used, required
 }
 
-// resultSchema is response_json_schema for a function returning rt:
-// pydantic's model_json_schema() for a struct (a model), {"type": "null"} for
-// struct{} (Python's -> None), and TypeAdapter(rt).json_schema() for
-// anything else — the schema JSONSchema gives a field of that type, without
-// the field's title, its $defs on top.
-func resultSchema(rt reflect.Type) (json.RawMessage, error) {
-	if v, ok := resultCache.Load(rt); ok {
-		return v.(json.RawMessage), nil
+const defsPrefix = "#/$defs/"
+
+// refs adds to found the $defs that schema node n reaches.
+func refs(n any, defs pyjson.Object, found []string) []string {
+	switch n := n.(type) {
+	case []any:
+		for _, v := range n {
+			found = refs(v, defs, found)
+		}
+	case pyjson.Object:
+		for _, m := range n {
+			ref, ok := m.Value.(string)
+			if m.Key != "$ref" || !ok || !strings.HasPrefix(ref, defsPrefix) {
+				if m.Key != "default" {
+					found = refs(m.Value, defs, found)
+				}
+				continue
+			}
+			if name := strings.TrimPrefix(ref, defsPrefix); !slices.Contains(found, name) {
+				found = refs(get(defs, name), defs, append(found, name))
+			}
+		}
 	}
-	var tree any
-	base := rt
-	for base.Kind() == reflect.Pointer {
-		base = base.Elem()
+	return found
+}
+
+// merged is schema with more's members on top, its keys sorted.
+func merged(schema, more pyjson.Object) pyjson.Object {
+	for _, m := range more {
+		schema = without(schema, m.Key)
 	}
-	switch {
-	case base.Kind() == reflect.Struct && base.NumField() == 0:
-		tree = pyjson.Object{{Key: "type", Value: "null"}}
-	case rt.Kind() == reflect.Struct && rt.Name() != "":
-		t, err := schemaTree(rt)
+	out := append(slices.Clone(schema), more...)
+	slices.SortFunc(out, func(a, b pyjson.Member) int { return strings.Compare(a.Key, b.Key) })
+	return out
+}
+
+// responseSchema is t's response_json_schema. It never fails a turn: NewTool has
+// refused a result type that cannot be declared, and a Tool built by hand with
+// one is declared to return anything.
+func responseSchema(t voice.Tool) json.RawMessage {
+	rt := reflect.TypeOf(t.Result)
+	if rt == nil {
+		// NewTool's Result is *new(R), nil only for an interface R:
+		// Python's -> Any, whose schema is {}.
+		return anything
+	}
+	read := func() (json.RawMessage, error) {
+		tree, err := voicehook.ResultSchema(rt)
 		if err != nil {
 			return nil, err
 		}
-		tree = t
-	default:
-		// One field of type rt, read back out: the schema a TypeAdapter
-		// gives rt is the schema pydantic gives a field of that type, less
-		// the field's title.
-		wrap := reflect.StructOf([]reflect.StructField{{
-			Name: "V", Type: rt, Tag: `json:"v"`,
-		}})
-		t, err := schemaTree(wrap)
-		if err != nil {
-			return nil, err
-		}
-		obj, _ := t.(pyjson.Object)
-		props, _ := get(obj, "properties").(pyjson.Object)
-		field, _ := get(props, "v").(pyjson.Object)
-		if field == nil {
-			return nil, fmt.Errorf("no schema for %s", rt)
-		}
-		field = without(field, "title")
-		if defs := get(obj, "$defs"); defs != nil {
-			field = append(pyjson.Object{{Key: "$defs", Value: defs}}, field...)
-		}
-		tree = field
+		return dump(tree)
 	}
-	raw, err := dump(tree)
+	raw, err := json.RawMessage(nil), error(nil)
+	if d := voicehook.DeclaredOf(t); d != nil {
+		raw, err = d.Once("result", read)
+	} else {
+		raw, err = read()
+	}
 	if err != nil {
-		return nil, err
+		return anything
 	}
-	resultCache.Store(rt, raw)
-	return raw, nil
+	return raw
 }
 
-// schemaTree is the schema pydantic writes for the model a tool takes, as an
-// ordered tree: voqalize.JSONSchema's, with a type that has a JSONSchemaEnum
-// method a Literal and extra keys refused only by an action or an event.
-func schemaTree(rt reflect.Type) (any, error) {
-	for rt.Kind() == reflect.Pointer {
-		rt = rt.Elem()
-	}
-	raw, err := laxhook.ToolSchema(rt)
-	if err != nil {
-		return nil, err
-	}
-	return pyjson.Parse(raw)
-}
+var anything = json.RawMessage(`{}`)
 
 // takeDefs splits a schema's $defs off (google-genai lifts a parameter's $defs
 // to the top of parameters_json_schema).
-func takeDefs(tree any) (defs, rest any) {
+func takeDefs(tree any) (defs pyjson.Object, rest any) {
 	obj, ok := tree.(pyjson.Object)
 	if !ok {
 		return nil, tree
 	}
-	d := get(obj, "$defs")
-	if d == nil {
-		return nil, tree
-	}
-	return d, without(obj, "$defs")
+	defs, _ = get(obj, "$defs").(pyjson.Object)
+	return defs, without(obj, "$defs")
 }
 
 func get(o pyjson.Object, key string) any {

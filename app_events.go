@@ -6,8 +6,6 @@ import (
 	"iter"
 	"log/slog"
 	"reflect"
-	"slices"
-	"strings"
 	"sync/atomic"
 
 	"github.com/voqalize/voqalize-go/internal/pyjson"
@@ -96,8 +94,10 @@ type ruledField struct {
 // returns events of the same kind, a value for a value and a pointer for a
 // pointer.
 //
-// It fails when an event is not a struct or a pointer to one, and when two
-// events answer to one wire name (pin one with an EventName method).
+// It fails when an event is not a struct or a pointer to one, when two events
+// answer to one wire name (pin one with an EventName method), and when a field
+// has a default, default_factory or limits tag that cannot be read, or one of
+// these misspelled ([JSONSchema] describes them).
 func NewAppEvents(events ...AppEvent) (*AppEvents, error) {
 	set := &AppEvents{byName: map[string]int{}, byType: map[reflect.Type]struct{}{}}
 	for _, e := range events {
@@ -147,72 +147,29 @@ func appEventName(t reflect.Type) string {
 }
 
 // describeStruct lists the wire keys of t's fields as encoding/json names
-// them, including those promoted from embedded structs without a json name.
+// them, including those promoted from embedded structs without a json name. A
+// field tagged jsonschema:"-" is none of them, and hides a promoted field of
+// its name.
 func describeStruct(t reflect.Type) structFields {
 	sf := structFields{fields: map[string][]int{}}
-	collectKeys(t, nil, &sf, map[reflect.Type]bool{})
-	for k, index := range sf.fields {
-		if index == nil { // jsonschema:"-", kept until now to hide a promoted field of its name
-			delete(sf.fields, k)
-		}
-	}
-	return sf
-}
-
-func collectKeys(t reflect.Type, path []int, sf *structFields, seen map[reflect.Type]bool) {
-	if seen[t] {
-		return
-	}
-	seen[t] = true
-	for i := range t.NumField() {
-		f := t.Field(i)
-		tag := f.Tag.Get("json")
-		if tag == "-" {
+	for _, f := range pyjson.Fields(t) {
+		field := t.FieldByIndex(f.Index)
+		if notFilled(field) {
 			continue
 		}
-		index := append(slices.Clone(path), i)
-		name, opts, _ := strings.Cut(tag, ",")
-		if f.Anonymous && name == "" {
-			ft := f.Type
-			if ft.Kind() == reflect.Pointer {
-				ft = ft.Elem()
-			}
-			if ft.Kind() == reflect.Struct {
-				collectKeys(ft, index, sf, seen)
-				continue
-			}
-		}
-		if !f.IsExported() {
-			continue
-		}
-		if name == "" {
-			name = f.Name
-		}
-		if _, ok := sf.fields[name]; ok {
-			continue
-		}
-		if notFilled(f) {
-			sf.fields[name] = nil
-			continue
-		}
-		sf.fields[name] = index
-		rules, err := rulesOf(f)
+		sf.fields[f.Name] = f.Index
+		rules, err := rulesOf(field)
 		if err != nil && sf.err == nil {
 			sf.err = err
 		}
 		if rules.optional || len(rules.limits) > 0 {
-			sf.ruled = append(sf.ruled, ruledField{name: name, field: f, index: index, fieldRules: rules})
+			sf.ruled = append(sf.ruled, ruledField{name: f.Name, field: field, index: f.Index, fieldRules: rules})
 		}
-		optional := rules.optional
-		for o := range strings.SplitSeq(opts, ",") {
-			if o == "omitempty" || o == "omitzero" {
-				optional = true
-			}
-		}
-		if !optional {
-			sf.required = append(sf.required, name)
+		if !rules.optional && !f.OmitEmpty && !f.OmitZero {
+			sf.required = append(sf.required, f.Name)
 		}
 	}
+	return sf
 }
 
 // All yields the events the set was handed, in the order they were handed
@@ -308,9 +265,13 @@ var clientMessageWarned atomic.Bool
 //     order (an integer key read by the int rule, so when two keys read as
 //     one, "1" and "01", the later one's value is kept, as in Python's dict);
 //     a nested struct an object, by the key rules above.
-//   - a type with a JSONSchemaEnum method takes only one of its values, as a
-//     Python Literal or Enum does. Constants alone are not known at run time:
-//     without the method any value of the underlying type is read.
+//   - a type with a JSONSchemaEnum method takes only one of its values, as an
+//     Enum over the underlying type does in Python (class Level(IntEnum), class
+//     Tone(str, Enum)): the value is read by the type's own rule first, so "2"
+//     and 2.0 are the member 2 of an integer enum, and {"2": …} fills a map
+//     keyed by it. (A tool's arguments take the values as a Literal does: 2.0
+//     but not "2".) Constants alone are not known at run time: without the
+//     method any value of the underlying type is read.
 //   - the default, default_factory and limits tags are obeyed ([JSONSchema]
 //     describes them): a missing field takes its default, and a value outside
 //     its limits is refused.

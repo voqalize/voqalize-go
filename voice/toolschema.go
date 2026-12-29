@@ -7,9 +7,11 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/voqalize/voqalize-go/internal/laxhook"
 	"github.com/voqalize/voqalize-go/internal/pyjson"
+	"github.com/voqalize/voqalize-go/internal/voicehook"
 	"github.com/voqalize/voqalize-go/wire"
 )
 
@@ -22,27 +24,28 @@ var emptyParameters = wire.JSON(`{"type": "object", "properties": {}, "additiona
 
 // toolParameters returns the parameters schema of argument type t, as
 // Python's _portable._schema writes the schema of the equivalent pydantic
-// model, and whether the tool takes arguments at all. A struct with no JSON
+// model, and that schema as it was before its $defs were written out. The
+// latter is nil when the tool takes no arguments at all: a struct with no JSON
 // fields is Python's tool with no parameter: the empty object, and its
 // arguments are never read; one that embeds EmptyModel is a model with no fields.
-func toolParameters(t reflect.Type) (wire.JSON, bool, error) {
+func toolParameters(t reflect.Type) (wire.JSON, []byte, error) {
 	st := t
 	if st.Kind() == reflect.Pointer {
 		st = st.Elem()
 	}
 	if st.Kind() != reflect.Struct {
-		return nil, false, fmt.Errorf("the argument type must be a struct; got %s", t)
+		return nil, nil, fmt.Errorf("the argument type must be a struct; got %s", t)
 	}
 	if len(pyjson.Fields(st)) == 0 && !embedsEmptyModel(st) {
-		return emptyParameters, false, nil
+		return emptyParameters, nil, nil
 	}
-	raw, err := laxhook.ToolSchema(st)
+	raw, err := laxhook.ToolSchema(st, false)
 	if err != nil {
-		return nil, false, err
+		return nil, nil, err
 	}
 	tree, err := pyjson.Parse(raw)
 	if err != nil {
-		return nil, false, err
+		return nil, nil, err
 	}
 	top, _ := tree.(pyjson.Object)
 	var defs pyjson.Object
@@ -53,7 +56,7 @@ func toolParameters(t reflect.Type) (wire.JSON, bool, error) {
 	in := inliner{defs: defs}
 	out, err := in.inline(top)
 	if err != nil {
-		return nil, false, err
+		return nil, nil, err
 	}
 	obj, _ := out.(pyjson.Object)
 	obj = without(obj, "title")
@@ -62,9 +65,61 @@ func toolParameters(t reflect.Type) (wire.JSON, bool, error) {
 	}
 	b, err := pyjson.Dump(obj)
 	if err != nil {
-		return nil, false, err
+		return nil, nil, err
 	}
-	return wire.JSON(b), true, nil
+	return wire.JSON(b), raw, nil
+}
+
+// declared is voicehook.Declared.
+type declared struct {
+	argsType, resultType reflect.Type
+	args                 []byte
+
+	mu   sync.Mutex
+	made map[string]json.RawMessage
+}
+
+func (d *declared) ArgsSchema() json.RawMessage { return d.args }
+
+func (d *declared) Once(key string, make func() (json.RawMessage, error)) (json.RawMessage, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if raw, ok := d.made[key]; ok {
+		return raw, nil
+	}
+	raw, err := make()
+	if err != nil {
+		return nil, err
+	}
+	if d.made == nil {
+		d.made = map[string]json.RawMessage{}
+	}
+	d.made[key] = raw
+	return raw, nil
+}
+
+func init() {
+	voicehook.DeclaredOf = func(tool any) voicehook.Declared {
+		if t, ok := tool.(Tool); ok && t.declared != nil && reflect.TypeOf(t.Args) == t.declared.argsType &&
+			reflect.TypeOf(t.Result) == t.declared.resultType {
+			return t.declared
+		}
+		return nil
+	}
+}
+
+// resultChecks are the result types already checked: reflect.Type → error.
+var resultChecks sync.Map
+
+// checkResult fails for a result type that no provider can declare.
+func checkResult(t reflect.Type) error {
+	if done, ok := resultChecks.Load(t); ok {
+		err, _ := done.(error)
+		return err
+	}
+	_, err := voicehook.ResultSchema(t)
+	resultChecks.Store(t, err)
+	return err
 }
 
 func embedsEmptyModel(st reflect.Type) bool {

@@ -3,6 +3,7 @@ package voqalize
 import (
 	"errors"
 	"fmt"
+	"iter"
 	"math"
 	"math/big"
 	"reflect"
@@ -18,6 +19,10 @@ import (
 // cannot: default, default_factory, limits, and jsonschema:"-". JSONSchema
 // writes them and the lax reader (app events, tool arguments) obeys them. The
 // author's rules are on [JSONSchema].
+//
+// A type that is read is checked whole (checkedRules) when a schema, an event
+// set or a tool is made of it, so its readers never meet a tag they cannot
+// read. A tool's result type is only declared (looseRules).
 
 const (
 	tagDefault = "default"
@@ -34,6 +39,8 @@ type fieldRules struct {
 	// factory: the schema does not show def.
 	factory bool
 	limits  []limit
+	// id tells this default from any other, to see one inside itself.
+	id *int
 }
 
 // limit is one bound of a limits tag: Python's word for it and its number.
@@ -47,39 +54,161 @@ type limit struct {
 // page gets it, and no sender may fill it (Python's computed_field).
 func notFilled(f reflect.StructField) bool { return f.Tag.Get("jsonschema") == "-" }
 
-// rulesOf reads a field's tags. It fails on a default its type cannot hold
-// and on a limit that does not apply to it, which are mistakes in the program.
+// tagError is a tag of f that cannot be read.
+func tagError(f reflect.StructField, tag string, err error) error {
+	return fmt.Errorf("voqalize: field %s, tag %s:%q: %w; this SDK reads the default, default_factory and "+
+		"limits tags itself (voqalize.JSONSchema says how): if this one is for another library, "+
+		"give the SDK a type of its own", f.Name, tag, f.Tag.Get(tag), err)
+}
+
+// rulesOf reads a field's tags, without trying the default on its type.
 func rulesOf(f reflect.StructField) (fieldRules, error) {
 	var r fieldRules
-	fail := func(tag string, err error) (fieldRules, error) {
-		return r, fmt.Errorf("voqalize: field %s, tag %s:%q: %w", f.Name, tag, f.Tag.Get(tag), err)
+	if err := r.readLimits(f); err != nil {
+		return r, err
 	}
-	if text, ok := f.Tag.Lookup(tagLimits); ok {
-		var err error
-		if r.limits, err = parseLimits(text, f.Type); err != nil {
-			return fail(tagLimits, err)
-		}
+	return r, r.readDefault(f)
+}
+
+// checkedRules is rulesOf for a type the program hands the SDK. It fails, too,
+// on a default its type cannot hold and on a tag that is one of these
+// misspelled, which are mistakes in the program.
+func checkedRules(f reflect.StructField) (fieldRules, error) {
+	if err := misspelled(f); err != nil {
+		return fieldRules{}, err
 	}
-	tag := tagDefault
-	text, ok := f.Tag.Lookup(tagDefault)
-	if made, both := f.Tag.Lookup(tagFactory); both {
-		if ok {
-			return fail(tagFactory, errors.New("a field has a default or a default_factory, not both"))
-		}
-		tag, text, ok, r.factory = tagFactory, made, true, true
+	r, err := rulesOf(f)
+	if err != nil {
+		return r, err
 	}
+	return r, r.tryDefault(f)
+}
+
+// looseRules is a field's rules in a tool's result type. The SDK never reads
+// a value into it, and it is often a type of the program's own, tagged for
+// another library: a tag that says nothing here is not the SDK's.
+func looseRules(f reflect.StructField) fieldRules {
+	var limits, def fieldRules
+	if limits.readLimits(f) != nil {
+		limits = fieldRules{}
+	}
+	if def.readDefault(f) != nil || def.tryDefault(f) != nil {
+		def = fieldRules{}
+	}
+	def.limits = limits.limits
+	return def
+}
+
+func (r *fieldRules) readLimits(f reflect.StructField) error {
+	text, ok := f.Tag.Lookup(tagLimits)
 	if !ok {
-		return r, nil
+		return nil
 	}
-	r.optional = true
+	var err error
+	if r.limits, err = parseLimits(text, f.Type); err != nil {
+		return tagError(f, tagLimits, err)
+	}
+	return nil
+}
+
+func (r *fieldRules) readDefault(f reflect.StructField) error {
+	text, ok := f.Tag.Lookup(tagDefault)
+	made, factory := f.Tag.Lookup(tagFactory)
+	switch {
+	case ok && factory:
+		return tagError(f, tagFactory, errors.New("a field has a default or a default_factory, not both"))
+	case factory:
+		text = made
+	case !ok:
+		return nil
+	}
+	r.optional, r.factory, r.id = true, factory, new(int)
 	var err error
 	if r.def, err = parseDefault(text, f.Type); err != nil {
-		return fail(tag, err)
+		return tagError(f, r.tag(), err)
+	}
+	return nil
+}
+
+func (r fieldRules) tag() string {
+	if r.factory {
+		return tagFactory
+	}
+	return tagDefault
+}
+
+func (r fieldRules) tryDefault(f reflect.StructField) error {
+	if !r.optional {
+		return nil
 	}
 	if err := r.setDefault(f, reflect.New(f.Type).Elem(), laxReader{}); err != nil {
-		return fail(tag, err)
+		return tagError(f, r.tag(), err)
 	}
-	return r, nil
+	return nil
+}
+
+// misspelled finds a tag of f whose name is nearly one of these: another case
+// or separator (Default, default-factory), or one letter wrong, missing, added
+// or swapped (defualt, limit). Nothing else would say that the rule is not
+// obeyed. A name near limits is another library's (limit:"10") unless its
+// value reads like limits, and so is one beside the tag it resembles.
+func misspelled(f reflect.StructField) error {
+	plain := func(name string) string {
+		return strings.NewReplacer("_", "", "-", "").Replace(strings.ToLower(name))
+	}
+	for name, value := range tagPairs(string(f.Tag)) {
+		for _, meant := range []string{tagDefault, tagFactory, tagLimits} {
+			if _, there := f.Tag.Lookup(meant); there || !oneEdit(plain(name), plain(meant)) ||
+				meant == tagLimits && !strings.Contains(value, "=") {
+				continue
+			}
+			return fmt.Errorf("voqalize: field %s, tag %s:%q: is %s meant? A tag of another library "+
+				"with so near a name cannot be on a type this SDK reads", f.Name, name, value, meant)
+		}
+	}
+	return nil
+}
+
+// tagPairs yields a struct tag's names and values, as reflect.StructTag.Lookup
+// reads them.
+func tagPairs(tag string) iter.Seq2[string, string] {
+	return func(yield func(string, string) bool) {
+		for {
+			tag = strings.TrimLeft(tag, " ")
+			name, rest, ok := strings.Cut(tag, ":")
+			if !ok || name == "" {
+				return
+			}
+			quoted, err := strconv.QuotedPrefix(rest)
+			if err != nil {
+				return
+			}
+			value, err := strconv.Unquote(quoted)
+			if err != nil || !yield(name, value) {
+				return
+			}
+			tag = rest[len(quoted):]
+		}
+	}
+}
+
+// oneEdit reports whether a is b, or b with one byte replaced, left out or
+// added, or two neighbours swapped.
+func oneEdit(a, b string) bool {
+	i := 0
+	for i < len(a) && i < len(b) && a[i] == b[i] {
+		i++
+	}
+	a, b = a[i:], b[i:]
+	switch {
+	case len(a) == len(b):
+		return len(a) == 0 || a[1:] == b[1:] || len(a) > 1 && a[0] == b[1] && a[1] == b[0] && a[2:] == b[2:]
+	case len(a) == len(b)+1:
+		return a[1:] == b
+	case len(b) == len(a)+1:
+		return a == b[1:]
+	}
+	return false
 }
 
 // parseDefault reads a default's text: for a string field (or a pointer to
@@ -105,8 +234,13 @@ func parseDefault(text string, t reflect.Type) (any, error) {
 
 // setDefault puts the default in v, a new value each time, so two decoded
 // structs never share a slice or a map. Python does not validate a default,
-// so no limit applies to it.
+// so no limit applies to it. A default that is needed to make itself has no
+// value in Go (Python, which does not read it into the model, keeps its text).
 func (r fieldRules) setDefault(f reflect.StructField, v reflect.Value, lr laxReader) error {
+	if slices.Contains(lr.defaults, r.id) {
+		return errors.New("the default contains itself")
+	}
+	lr.defaults = append(slices.Clone(lr.defaults), r.id)
 	lr.unlimited = true
 	if pyjson.IsMillis(f) {
 		return millis(r.def, v)
@@ -119,6 +253,7 @@ var limitWords = map[string]map[string]string{
 	"number": {"ge": "minimum", "gt": "exclusiveMinimum", "le": "maximum", "lt": "exclusiveMaximum"},
 	"string": {"min_length": "minLength", "max_length": "maxLength"},
 	"list":   {"min_length": "minItems", "max_length": "maxItems"},
+	"data":   {"min_length": "minLength", "max_length": "maxLength"},
 	"dict":   {"min_length": "minProperties", "max_length": "maxProperties"},
 }
 
@@ -137,7 +272,7 @@ func limitKind(t reflect.Type) string {
 		return "string"
 	case reflect.Slice:
 		if t.Elem().Kind() == reflect.Uint8 {
-			return ""
+			return "data"
 		}
 		return "list"
 	case reflect.Map:
@@ -270,6 +405,8 @@ func checkLength(l limit, v reflect.Value) error {
 	switch {
 	case v.Kind() == reflect.String:
 		n, what, unit = utf8.RuneCountInString(v.String()), "string", "character"
+	case v.Kind() == reflect.Slice && v.Type().Elem().Kind() == reflect.Uint8:
+		what, unit = "data", "byte"
 	case v.Kind() == reflect.Map:
 		what, unit, after = "dictionary", "item", " after validation, not "+strconv.Itoa(n)
 	default:
@@ -289,8 +426,13 @@ func checkLength(l limit, v reflect.Value) error {
 }
 
 // checkTags reads the tags of every struct t reaches, so that a mistake in
-// one is found when an event set is built and not when a page sends it.
+// one is found when an event set is built and not when a page sends it. It
+// passes over what the reader does: a type that reads itself, and a field no
+// sender fills.
 func checkTags(t reflect.Type, seen map[reflect.Type]bool) error {
+	if t.Kind() != reflect.Pointer && (implementsEither(t, jsonUnmarshalerType) || implementsEither(t, textUnmarshalerType)) {
+		return nil
+	}
 	switch t.Kind() {
 	case reflect.Pointer, reflect.Slice, reflect.Array, reflect.Map:
 		return checkTags(t.Elem(), seen)
@@ -304,7 +446,10 @@ func checkTags(t reflect.Type, seen map[reflect.Type]bool) error {
 	seen[t] = true
 	for _, f := range pyjson.Fields(t) {
 		sf := t.FieldByIndex(f.Index)
-		if _, err := rulesOf(sf); err != nil {
+		if notFilled(sf) {
+			continue
+		}
+		if _, err := checkedRules(sf); err != nil {
 			return fmt.Errorf("%w (in %s)", err, t)
 		}
 		if err := checkTags(sf.Type, seen); err != nil {
