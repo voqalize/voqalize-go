@@ -1,4 +1,5 @@
-[
+{
+"models": [
 {
 "name": "DefStr",
 "gemini": "{\"type\":\"object\",\"properties\":{\"args\":{\"properties\":{\"v\":{\"default\":\"other\",\"title\":\"V\",\"type\":\"string\"}},\"title\":\"DefStr\",\"type\":\"object\"}},\"required\":[\"args\"]}",
@@ -3921,4 +3922,10 @@
 "{\"v\": {\"x\": 2, \"tone\": \"firm\", \"tags\": [\"t\"], \"extra\": 1}}": null
 }
 }
-]
+],
+"params": {
+"flat": "{\"type\":\"object\",\"properties\":{\"sku\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\",\"default\":1},\"tone\":{\"enum\":[\"soft\",\"firm\"],\"type\":\"string\",\"default\":\"firm\"},\"leaves\":{\"items\":{\"$ref\":\"#/$defs/Leaf\"},\"type\":\"array\",\"default\":[]},\"note\":{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"null\"}],\"default\":null}},\"$defs\":{\"Leaf\":{\"description\":\"A leaf.\",\"properties\":{\"x\":{\"default\":1,\"description\":\"How many.\",\"minimum\":1,\"title\":\"X\",\"type\":\"integer\"},\"tone\":{\"default\":\"soft\",\"enum\":[\"soft\",\"firm\"],\"title\":\"Tone\",\"type\":\"string\"},\"tags\":{\"items\":{\"type\":\"string\"},\"title\":\"Tags\",\"type\":\"array\"}},\"title\":\"Leaf\",\"type\":\"object\"}},\"required\":[\"sku\"]}",
+"seek": "{\"type\":\"object\",\"properties\":{\"start_sec\":{\"type\":\"integer\",\"default\":0}},\"required\":[]}",
+"named": "{\"type\":\"object\",\"properties\":{\"action\":{\"additionalProperties\":false,\"properties\":{\"v\":{\"default\":\"firm\",\"enum\":[\"soft\",\"firm\"],\"title\":\"V\",\"type\":\"string\"},\"n\":{\"default\":1,\"minimum\":1,\"title\":\"N\",\"type\":\"integer\"},\"note\":{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"null\"}],\"default\":null,\"title\":\"Note\"}},\"title\":\"Act\",\"type\":\"object\"}},\"required\":[\"action\"]}"
+}
+}

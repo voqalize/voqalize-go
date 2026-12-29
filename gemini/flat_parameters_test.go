@@ -225,3 +225,39 @@ func TestAFailedCallShowsTheArgumentsAsRead(t *testing.T) {
 		t.Errorf("got  %v\nwant %s", err, want)
 	}
 }
+
+// A tool whose Param is named is called with that parameter and its errors
+// say so; with voice.FlatParams the call's arguments are the struct's fields.
+func TestParamSaysWhereACallsArgumentsAre(t *testing.T) {
+	needCore(t)
+	var got Payload
+	tool := voice.NewTool("show", "Show.", func(_ context.Context, _ *voqalize.Session, p Payload) (string, error) {
+		got = p
+		return "ok", nil
+	})
+	fields := map[string]any{"section": "meals", "count": 3, "ratio": 1.5, "tags": []any{"a"}}
+	want := Payload{Section: "meals", Count: 3, Ratio: 1.5, Tags: []string{"a"}}
+
+	tool.Param = "action"
+	if _, err := invoke(context.Background(), nil, tool, map[string]any{"action": fields}); err != nil {
+		t.Fatal(err)
+	}
+	eq(t, "named", got, want)
+	_, err := invoke(context.Background(), nil, tool, map[string]any{"args": fields})
+	if err == nil || !strings.HasSuffix(err.Error(), "because of error show() missing 1 required positional argument: 'action'") {
+		t.Errorf("under another name: %v", err)
+	}
+	_, err = invoke(context.Background(), nil, tool, map[string]any{"action": map[string]any{}})
+	if err == nil || !strings.HasPrefix(err.Error(), "Failed to parse parameter action for function show ") {
+		t.Errorf("refused: %v", err)
+	}
+
+	got, tool.Param = Payload{}, voice.FlatParams
+	if _, err := invoke(context.Background(), nil, tool, fields); err != nil {
+		t.Fatal(err)
+	}
+	eq(t, "flat", got, want)
+	if _, err = invoke(context.Background(), nil, tool, map[string]any{}); err == nil || err.Error() != "Payload: 'section': field required" {
+		t.Errorf("flat, refused: %v", err)
+	}
+}

@@ -194,6 +194,25 @@ def read(model, text):
         return None
 
 
+async def flat(sku: str, quantity: int = 1, tone: Tone = "firm", leaves: list[Leaf] = [], note: str | None = None) -> str:
+    """Flat."""
+    return "ok"
+
+
+async def seek(start_sec: int = 0) -> str:
+    """Seek."""
+    return "ok"
+
+
+async def named(action: Act) -> str:
+    """Named."""
+    return "ok"
+
+
+def declared(fn):
+    return compact(types.FunctionDeclaration.from_callable_with_api_option(callable=fn, use_json_schema=True).parameters_json_schema)
+
+
 from loguru import logger
 
 logger.remove()
@@ -208,5 +227,6 @@ for m in MODELS:
         "schema": json.dumps(m.model_json_schema()) if m in (ComputedAct, PlainEvent) else "",
         "reads": {t: read(m, t) for t in texts},
     })
+out = {"models": out, "params": {f.__name__: declared(f) for f in (flat, seek, named)}}
 json.dump(out, sys.stdout, indent=0, ensure_ascii=False)
 print()

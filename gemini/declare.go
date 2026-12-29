@@ -1,6 +1,7 @@
 package gemini
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"reflect"
@@ -30,11 +31,12 @@ import (
 //
 // and merges every function into one types.Tool. A Voqalize tool takes one
 // pydantic model, named args by every example; Go has no parameter names, so
-// the one parameter is "args" here, its schema voqalize.JSONSchema(Tool.Args)
-// and the response's voqalize.JSONSchema of Tool.Result.
+// the one parameter is "args" here unless Tool.Param names it, its schema
+// voqalize.JSONSchema(Tool.Args) and the response's voqalize.JSONSchema of
+// Tool.Result. With voice.FlatParams each field of the model is a parameter.
 
-// argsParam is the name of a tool's one parameter on Gemini.
-const argsParam = "args"
+// paramOf is the name of a tool's one parameter on Gemini.
+func paramOf(t voice.Tool) string { return cmp.Or(t.Param, "args") }
 
 // takesArgs reports whether t is declared with the args parameter: a tool
 // NewTool built whose argument type has fields. A tool of struct{} declares
@@ -56,7 +58,7 @@ func declare(t voice.Tool) (*genai.FunctionDeclaration, error) {
 	d := &genai.FunctionDeclaration{Name: t.Name, Description: t.Description}
 	switch {
 	case takesArgs(t):
-		params, err := argsSchema(reflect.TypeOf(t.Args))
+		params, err := argsSchema(reflect.TypeOf(t.Args), paramOf(t))
 		if err != nil {
 			return nil, fmt.Errorf("tool %s: %w", t.Name, err)
 		}
@@ -81,16 +83,22 @@ func declare(t voice.Tool) (*genai.FunctionDeclaration, error) {
 // schemaCache keeps each type's schema: a tool is declared on every turn, and
 // a type's schema never changes.
 var (
-	argsCache   sync.Map // reflect.Type → json.RawMessage
+	argsCache   sync.Map // argsKey → json.RawMessage
 	resultCache sync.Map // reflect.Type → json.RawMessage
 )
 
+type argsKey struct {
+	rt    reflect.Type
+	param string
+}
+
 // argsSchema is parameters_json_schema for a function whose one parameter,
-// args, is the model rt: {"type": "object", "properties": {"args": <schema
-// without $defs>}, "$defs": <its $defs>, "required": ["args"]}, members in
-// google-genai's order.
-func argsSchema(rt reflect.Type) (json.RawMessage, error) {
-	if v, ok := argsCache.Load(rt); ok {
+// param, is the model rt: {"type": "object", "properties": {param: <schema
+// without $defs>}, "$defs": <its $defs>, "required": [param]}, members in
+// google-genai's order. For voice.FlatParams the properties are rt's own, as
+// flatParams writes them.
+func argsSchema(rt reflect.Type, param string) (json.RawMessage, error) {
+	if v, ok := argsCache.Load(argsKey{rt, param}); ok {
 		return v.(json.RawMessage), nil
 	}
 	tree, err := schemaTree(rt)
@@ -98,22 +106,47 @@ func argsSchema(rt reflect.Type) (json.RawMessage, error) {
 		return nil, err
 	}
 	defs, tree := takeDefs(tree)
+	// _get_required_fields_from_json_schema: a parameter without a
+	// "default" is required, and a model parameter has none.
+	props, required := pyjson.Object{{Key: param, Value: tree}}, []any{param}
+	if param == voice.FlatParams {
+		props, required = flatParams(tree)
+	}
 	out := pyjson.Object{
 		{Key: "type", Value: "object"},
-		{Key: "properties", Value: pyjson.Object{{Key: argsParam, Value: tree}}},
+		{Key: "properties", Value: props},
 	}
 	if defs != nil {
 		out = append(out, pyjson.Member{Key: "$defs", Value: defs})
 	}
-	// _get_required_fields_from_json_schema: a parameter without a
-	// "default" is required, and a model parameter has none.
-	out = append(out, pyjson.Member{Key: "required", Value: []any{argsParam}})
+	out = append(out, pyjson.Member{Key: "required", Value: required})
 	raw, err := dump(out)
 	if err != nil {
 		return nil, err
 	}
-	argsCache.Store(rt, raw)
+	argsCache.Store(argsKey{rt, param}, raw)
 	return raw, nil
+}
+
+// flatParams is a model's fields as google-genai declares plain parameters: a
+// TypeAdapter's schema of each, which has no title, its "default" added last;
+// and the names of those without one.
+func flatParams(model any) (pyjson.Object, []any) {
+	obj, _ := model.(pyjson.Object)
+	fields, _ := get(obj, "properties").(pyjson.Object)
+	props, required := pyjson.Object{}, []any{}
+	for _, f := range fields {
+		s, _ := f.Value.(pyjson.Object)
+		def, optional := s.Get("default")
+		s = without(without(s, "title"), "default")
+		if optional {
+			s = append(s, pyjson.Member{Key: "default", Value: def})
+		} else {
+			required = append(required, f.Key)
+		}
+		props = append(props, pyjson.Member{Key: f.Key, Value: s})
+	}
+	return props, required
 }
 
 // resultSchema is response_json_schema for a function returning rt:

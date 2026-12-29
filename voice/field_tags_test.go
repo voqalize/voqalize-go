@@ -264,9 +264,14 @@ type fieldTagModel struct {
 	Reads                        map[string]*string
 }
 
+type fieldTagFile struct {
+	Models []fieldTagModel
+	Params map[string]string // what google-genai declares for a Python signature
+}
+
 const fieldTagTable = "testdata/field_tags/python.json"
 
-func fieldTagModels(t *testing.T) []fieldTagModel {
+func fieldTagTables(t *testing.T) fieldTagFile {
 	t.Helper()
 	raw, err := os.ReadFile(fieldTagTable)
 	if err != nil {
@@ -293,14 +298,14 @@ func fieldTagModels(t *testing.T) []fieldTagModel {
 			t.Fatalf("%s is stale: regenerate it (PARITY_WRITE_RESULTS=1)", fieldTagTable)
 		}
 	}
-	var models []fieldTagModel
-	if err := json.Unmarshal(raw, &models); err != nil {
+	var file fieldTagFile
+	if err := json.Unmarshal(raw, &file); err != nil {
 		t.Fatal(err)
 	}
-	if len(models) != len(twins) {
-		t.Fatalf("%d classes in the table, %d Go twins", len(models), len(twins))
+	if len(file.Models) != len(twins) {
+		t.Fatalf("%d classes in the table, %d Go twins", len(file.Models), len(twins))
 	}
-	return models
+	return file
 }
 
 // configs is a Gemini that keeps what it was asked with and answers nothing.
@@ -330,7 +335,7 @@ func geminiParameters(t *testing.T, tool voice.Tool) string {
 }
 
 func TestFieldTagsAreDeclaredAsPydanticDeclaresThem(t *testing.T) {
-	for _, m := range fieldTagModels(t) {
+	for _, m := range fieldTagTables(t).Models {
 		tw := twins[m.Name]
 		if got := geminiParameters(t, tw.tool); got != m.Gemini {
 			t.Errorf("%s on Gemini\n got %s\nwant %s", m.Name, got, m.Gemini)
@@ -349,7 +354,7 @@ func TestFieldTagsAreDeclaredAsPydanticDeclaresThem(t *testing.T) {
 
 func TestFieldTagsAreReadAsPydanticReadsThem(t *testing.T) {
 	n := 0
-	for _, m := range fieldTagModels(t) {
+	for _, m := range fieldTagTables(t).Models {
 		for text, want := range m.Reads {
 			n++
 			got, err := readTwin(t, twins[m.Name], text)
@@ -487,6 +492,28 @@ func TestAWrongTagIsAnError(t *testing.T) {
 		}
 		if _, err := voqalize.NewAppEvents(c.v); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: NewAppEvents: %v", name, err)
+		}
+	}
+}
+
+// A tool's parameters on Gemini follow the Python signature a port names.
+func TestParamDeclaresAPythonSignature(t *testing.T) {
+	type Flat struct {
+		SKU      string  `json:"sku"`
+		Quantity int     `json:"quantity" default:"1"`
+		Tone     Tone    `json:"tone" default:"firm"`
+		Leaves   []Leaf  `json:"leaves" default:"[]"`
+		Note     *string `json:"note" default:"null"`
+	}
+	type Seek struct {
+		StartSec int `json:"start_sec" default:"0"`
+	}
+	flat, seek, named := twinOf[Flat]().tool, twinOf[Seek]().tool, twins["Act"].tool
+	flat.Param, seek.Param, named.Param = voice.FlatParams, voice.FlatParams, "action"
+	want := fieldTagTables(t).Params
+	for name, tool := range map[string]voice.Tool{"flat": flat, "seek": seek, "named": named} {
+		if got := geminiParameters(t, tool); got != want[name] {
+			t.Errorf("%s\n got %s\nwant %s", name, got, want[name])
 		}
 	}
 }

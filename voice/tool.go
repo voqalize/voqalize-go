@@ -64,6 +64,13 @@ type Tool struct {
 	// An error is the tool's failure, which the model reads as
 	// {"error": err.Error()}.
 	Fn func(ctx context.Context, s *voqalize.Session, args json.RawMessage) (any, error)
+	// Param is what the tool's one parameter is called on Gemini, "args" when
+	// empty. google-genai declares a Python tool by its signature, so
+	// "async def show(self, action: ShowPlan)" takes {"action": {…}}; a port
+	// that wants the same declaration says "action". [FlatParams] declares the
+	// fields of the argument type as the parameters. OpenAI has no such level
+	// and ignores it.
+	Param string
 	// Args is a zero value of the argument type (Python's private
 	// Tool._model): what a layer reads when it declares the tool its own way
 	// (voqalize/gemini builds google-genai's declaration from it). nil for a
@@ -77,6 +84,14 @@ type Tool struct {
 	// resultNow is the NeedsResultNow mark.
 	resultNow bool
 }
+
+// FlatParams as a Tool's Param declares the argument type's fields as the
+// tool's own parameters on Gemini, as google-genai declares a Python tool with
+// plain parameters ("async def seek(self, start_sec: int = 0)"): the call's
+// arguments are {"start_sec": 5}, and a parameter has no title. They are still
+// read by the rules of [NewTool], where google-genai checks a plain parameter
+// with isinstance.
+const FlatParams = "*"
 
 // Call validates arguments against the tool's argument type and runs it
 // (Python's Tool.call). A model that sent arguments the type refuses gets the

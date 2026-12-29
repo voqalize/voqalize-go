@@ -266,7 +266,8 @@ func (p *provider) Run(ctx context.Context, s *voqalize.Session, tool *voice.Too
 // args parameter is handed args["args"] (validated into its model by
 // Tool.Call; a call that left it out is the TypeError Python's call raises);
 // a tool with none is called with nothing, whatever the call carried; a Tool
-// built by hand gets the arguments object as it came.
+// built by hand or declared with voice.FlatParams gets the arguments object as
+// it came.
 //
 // A failure comes back in google-genai's wrapper text. The call failing is
 // FunctionInvocationError: "Failed to invoke function <name> with converted
@@ -279,15 +280,16 @@ func (p *provider) Run(ctx context.Context, s *voqalize.Session, tool *voice.Too
 // and the class is the Go type's package path, not a Python module.
 func invoke(ctx context.Context, s *voqalize.Session, t voice.Tool, args map[string]any) (result any, err error) {
 	converted := "{}"
+	param := paramOf(t)
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("%v", r)
 		}
 		if err != nil && isArgumentError(err, t) {
-			if v, ok := args[argsParam]; ok {
+			if v, ok := args[param]; ok {
 				err = invocationError{fmt.Sprintf(
 					"Failed to parse parameter %s for function %s from function call part because function call argument value %s is not compatible with parameter annotation <class %s>, due to error %s",
-					argsParam, t.Name, argValueRepr(v, t), pyunicode.Repr(argsClass(t)), err.Error())}
+					param, t.Name, argValueRepr(v, t), pyunicode.Repr(argsClass(t)), err.Error())}
 			}
 		} else if _, refused := err.(invocationError); err != nil && !refused {
 			err = invocationError{fmt.Sprintf(
@@ -296,25 +298,25 @@ func invoke(ctx context.Context, s *voqalize.Session, t voice.Tool, args map[str
 		}
 	}()
 	switch {
-	case takesArgs(t):
-		v, ok := args[argsParam]
+	case takesArgs(t) && param != voice.FlatParams:
+		v, ok := args[param]
 		if !ok {
-			return nil, errors.New(t.Name + "() missing 1 required positional argument: '" + argsParam + "'")
+			return nil, errors.New(t.Name + "() missing 1 required positional argument: '" + param + "'")
 		}
 		if _, isObject := v.(map[string]any); !isObject {
 			// google-genai validates only a dict into the model; any other
 			// value is refused before the call, with no pydantic error.
 			return nil, invocationError{fmt.Sprintf(
 				"Failed to parse parameter %s for function %s from function call part because function call argument value %s is not compatible with parameter annotation <class %s>.",
-				argsParam, t.Name, pyStr(v), pyunicode.Repr(argsClass(t)))}
+				param, t.Name, pyStr(v), pyunicode.Repr(argsClass(t)))}
 		}
 		raw, err := json.Marshal(v)
 		if err != nil {
 			return nil, err
 		}
-		converted = "{" + pyunicode.Repr(argsParam) + ": " + modelRepr(reflect.TypeOf(t.Args), raw) + "}"
+		converted = "{" + pyunicode.Repr(param) + ": " + modelRepr(reflect.TypeOf(t.Args), raw) + "}"
 		return t.Call(ctx, s, raw)
-	case t.Args == nil:
+	case t.Args == nil || takesArgs(t):
 		raw, err := json.Marshal(args)
 		if err != nil {
 			return nil, err
@@ -414,13 +416,13 @@ func argsTree(args map[string]any) any {
 // so the model's own fields go in the argument type's field order (the
 // order its schema lists them, which a model follows), the rest sorted.
 func callRepr(args map[string]any, t voice.Tool) string {
-	if !takesArgs(t) {
+	if !takesArgs(t) || t.Param == voice.FlatParams {
 		return pyStr(argsTree(args))
 	}
 	parts := []string{}
-	for _, k := range orderedKeys(args, []string{argsParam}) {
+	for _, k := range orderedKeys(args, []string{paramOf(t)}) {
 		v := reprOf(args[k])
-		if k == argsParam {
+		if k == paramOf(t) {
 			v = argValueRepr(args[k], t)
 		}
 		parts = append(parts, pyunicode.Repr(k)+": "+v)
