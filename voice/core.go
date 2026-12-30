@@ -69,10 +69,9 @@ type VoiceCore[M comparable, R any] struct {
 	// unit are here: Voqalize finalizes what it played.
 	awaiting []*unit[M]
 	// socket numbers the sockets this core has served, 0 the first and one
-	// more at each ForgetUnfinalized; current is the Session that named the
-	// newest, and sockets the number of each one named.
+	// more at each ForgetUnfinalized; sockets has the number of each one named
+	// there, by sessionhook.Socket.
 	socket  int
-	current *voqalize.Session
 	sockets map[any]int
 }
 
@@ -356,40 +355,57 @@ func (c *VoiceCore[M, R]) ForgetUnfinalized(s *voqalize.Session) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.socket++
-	c.current = s
-	if s != nil {
+	if key := sessionhook.Socket(s); key != nil {
 		if c.sockets == nil {
 			c.sockets = map[any]int{}
 		}
-		c.sockets[sessionhook.Socket(s)] = c.socket
+		c.sockets[key] = c.socket
 	}
 }
 
 // socketOf numbers the socket s belongs to: the first, unless ForgetUnfinalized
-// named it. nil (a test's session) is the newest. The caller holds c.mu.
+// named it. A test's session (nil, or a zero one) is the newest. The caller
+// holds c.mu.
 func (c *VoiceCore[M, R]) socketOf(s *voqalize.Session) int {
-	if s == nil {
+	key := sessionhook.Socket(s)
+	if key == nil {
 		return c.socket
 	}
-	return c.sockets[sessionhook.Socket(s)]
+	return c.sockets[key]
 }
 
 // start opens a speech unit through out and returns the number of the socket it
-// was opened on: s's, or without s (a line of the brain's own, whose Speaker
-// does not say) the newest one, if that socket did open a unit of this id
-// meanwhile, else the one before.
+// was opened on: s's, or without s (a line of the brain's own) out's. A Speaker
+// the brain wrapped does not say, so then it is the socket whose newest unit is
+// another one after the Start than before; the first, which nobody named, when
+// that is none of the others. Should two sockets open a unit in that moment, the
+// id decides, if the wrapper passes it on, and else the newer one is taken.
 func (c *VoiceCore[M, R]) start(out voqalize.Speaker, s *voqalize.Session) (int, error) {
 	c.mu.Lock()
-	socket, current := c.socketOf(s), c.current
+	socket, key := c.socketOf(s), sessionhook.SpeakerSocket(out)
+	if s == nil && key != nil {
+		socket = c.sockets[key]
+	}
+	known := s != nil || key != nil || len(c.sockets) == 0
+	before := map[any]int64{}
+	if !known {
+		for key := range c.sockets {
+			before[key] = sessionhook.LastSpeech(key)
+		}
+	}
 	c.mu.Unlock()
-	if s != nil || current == nil {
-		_, err := out.Start()
+	id, err := out.Start()
+	if known {
 		return socket, err
 	}
-	before := sessionhook.LastSpeech(current)
-	id, err := out.Start()
-	if id <= before || id > sessionhook.LastSpeech(current) {
-		socket--
+	socket = 0
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for key, was := range before {
+		last := sessionhook.LastSpeech(key)
+		if last > was && (id == 0 || id > was && id <= last) {
+			socket = max(socket, c.sockets[key])
+		}
 	}
 	return socket, err
 }

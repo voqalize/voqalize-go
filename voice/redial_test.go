@@ -2,6 +2,7 @@ package voice
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"testing"
 	"time"
@@ -154,6 +155,8 @@ type desk struct {
 	finalizing, proceed chan struct{}
 	// line, when set, is waited for by each turn, which then says it.
 	line chan string
+	// wrap, when set, is put around the Speaker of each turn.
+	wrap func(voqalize.Speaker) voqalize.Speaker
 }
 
 func (d *desk) OnSessionStart(_ context.Context, s *voqalize.Session) error {
@@ -173,6 +176,9 @@ func (d *desk) OnFinalize(ctx context.Context, s *voqalize.Session, fin voqalize
 }
 
 func (d *desk) OnUserMessage(ctx context.Context, s *voqalize.Session, msg voqalize.UserMessage, out voqalize.Speaker) error {
+	if d.wrap != nil {
+		out = d.wrap(out)
+	}
 	if d.line != nil {
 		return d.SayLine(out, <-d.line, SayLineOptions{Remember: true})
 	}
@@ -239,4 +245,121 @@ func TestALineOfTheOldSocketAfterTheRedial(t *testing.T) {
 	next.put(&wire.FinalizeFrame{SpeechID: 2, HeardText: "Ne"})
 	next.hangUp()
 	equal(t, "history", r.history(), []string{"model: New", "model: Old", "user: hello", "model: Ne"})
+}
+
+// wrapper is a brain's own Speaker around the SDK's.
+type wrapper struct {
+	voqalize.Speaker
+	keepsID bool
+	// before, when set, runs as Start is called.
+	before func()
+}
+
+func (w wrapper) Start() (int64, error) {
+	if w.before != nil {
+		w.before()
+	}
+	id, err := w.Speaker.Start()
+	if !w.keepsID {
+		id = 0
+	}
+	return id, err
+}
+
+// Three sockets of one call each say a line and then report it, in every order.
+func TestALineIsFinalizedOnItsOwnSocket(t *testing.T) {
+	orders := [][3]int{{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}}
+	for kind, wrap := range map[string]func(voqalize.Speaker) voqalize.Speaker{
+		"the SDK's Speaker":        nil,
+		"a wrapper":                func(out voqalize.Speaker) voqalize.Speaker { return wrapper{Speaker: out, keepsID: true} },
+		"a wrapper that returns 0": func(out voqalize.Speaker) voqalize.Speaker { return wrapper{Speaker: out} },
+	} {
+		for _, spoken := range orders {
+			for _, reported := range orders {
+				r := newRig(nil)
+				var desks [3]*desk
+				var sockets [3]*socket
+				for i := range desks {
+					desks[i] = &desk{VoiceCore: r.core, line: make(chan string), wrap: wrap}
+					if i > 0 {
+						desks[i].before = desks[0]
+					}
+					sockets[i] = connect(t, desks[i])
+					// The turn has begun, so the session has started.
+					sockets[i].put(&wire.UserMessageFrame{TurnID: 2, Text: "hello"})
+					desks[i].line <- "Welcome."
+					sockets[i].spoken()
+					sockets[i].put(&wire.FinalizeFrame{SpeechID: 1, HeardText: "Welcome."})
+					sockets[i].put(&wire.UserMessageFrame{TurnID: 3, Text: "hello"})
+				}
+				lines := [3]string{"First line.", "Second line.", "Third line."}
+				want := []string{"model: Welcome.", "model: Welcome.", "model: Welcome."}
+				for _, i := range spoken {
+					desks[i].line <- lines[i]
+					sockets[i].spoken()
+					want = append(want, "model: "+lines[i][:4])
+				}
+				for _, i := range reported {
+					sockets[i].put(&wire.FinalizeFrame{SpeechID: 2, HeardText: lines[i][:4]})
+					sockets[i].hangUp()
+				}
+				equal(t, fmt.Sprintf("%s, spoken %v, reported %v", kind, spoken, reported), r.history(), want)
+			}
+		}
+	}
+}
+
+// The new socket opens its first unit while the old one is opening its second.
+func TestTwoSocketsOpenAUnitAtOnce(t *testing.T) {
+	for name, c := range map[string]struct {
+		line    bool // a line of the brain's, or the model's words
+		keepsID bool
+	}{
+		"a line whose wrapper passes the id on": {line: true, keepsID: true},
+		"the model's words":                     {},
+	} {
+		r := newRig(text("Old words."))
+		first := &desk{VoiceCore: r.core, line: make(chan string, 1)}
+		old := connect(t, first)
+		first.line <- "One."
+		old.say(2)
+		old.put(&wire.FinalizeFrame{SpeechID: 1, HeardText: "One."})
+		second := &desk{before: first, line: make(chan string, 1)}
+		next := connect(t, second)
+		first.wrap = func(out voqalize.Speaker) voqalize.Speaker {
+			return wrapper{Speaker: out, keepsID: c.keepsID, before: func() {
+				second.line <- "New words."
+				next.say(2)
+			}}
+		}
+		// The model's turn is in the context before it speaks.
+		want := []string{"model: One.", "user: hello", "model: Old", "model: New"}
+		if c.line {
+			first.line <- "Old words."
+			want = []string{"model: One.", "model: New", "model: Old"}
+		} else {
+			first.line = nil
+		}
+		old.say(3)
+		old.put(&wire.FinalizeFrame{SpeechID: 2, HeardText: "Old"})
+		old.hangUp()
+		next.put(&wire.FinalizeFrame{SpeechID: 1, HeardText: "New"})
+		next.hangUp()
+		equal(t, name, r.history(), want)
+	}
+}
+
+// A brain's own test has no socket: a nil Session, or a zero one.
+func TestARedialInATestWithoutSockets(t *testing.T) {
+	for _, s := range []*voqalize.Session{nil, {}} {
+		r := newRig(nil)
+		r.core.ForgetUnfinalized(s)
+		if err := r.core.SayLine(&recSpeaker{ctx: context.Background()}, "A line.", SayLineOptions{Remember: true}); err != nil {
+			t.Fatal(err)
+		}
+		if err := r.core.OnFinalize(context.Background(), s, voqalize.Finalize{SpeechID: 1, Heard: "A"}); err != nil {
+			t.Fatal(err)
+		}
+		equal(t, "history", r.history(), []string{"model: A"})
+	}
 }

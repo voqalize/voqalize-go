@@ -119,9 +119,20 @@ func newSessionCore(ctx context.Context, em runner.Emitter, clk clock.Clock, f *
 }
 
 func init() {
-	sessionhook.Socket = func(s any) any { return s.(*Session).c }
-	sessionhook.LastSpeech = func(s any) int64 {
-		c := s.(*Session).c
+	sessionhook.Socket = func(s any) any {
+		if s := s.(*Session); s != nil && s.c != nil {
+			return s.c
+		}
+		return nil
+	}
+	sessionhook.SpeakerSocket = func(out any) any {
+		if sp, ok := out.(*speaker); ok && sp != nil {
+			return sp.c
+		}
+		return nil
+	}
+	sessionhook.LastSpeech = func(socket any) int64 {
+		c := socket.(*sessionCore)
 		c.mu.Lock()
 		defer c.mu.Unlock()
 		return c.speechSeq
