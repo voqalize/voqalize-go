@@ -171,12 +171,9 @@ func misspelled(f reflect.StructField) error {
 }
 
 // plainName is a tag's name in small letters without its separators. It runs
-// for every tag each time a tool is built, so it copies only a name that has
-// something to change.
+// for every tag each time a tool is built: strings.Map copies only a name that
+// has something to change.
 func plainName(name string) string {
-	if !strings.ContainsFunc(name, func(r rune) bool { return r == '_' || r == '-' || r >= 'A' && r <= 'Z' || r >= utf8.RuneSelf }) {
-		return name
-	}
 	return strings.Map(func(r rune) rune {
 		if r == '_' || r == '-' {
 			return -1
