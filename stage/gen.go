@@ -576,7 +576,7 @@ func (g *goGen) enum(typeName, moveID, arg string, values []string) {
 }
 
 // slices writes SliceID, its constants and ReadRequest (Python's SliceId
-// and ReadRequest).
+// and ReadRequest, whose docstring the model reads).
 func (g *goGen) slices() {
 	spec := g.spec
 	g.p("")
@@ -612,6 +612,12 @@ func (g *goGen) slices() {
 	g.p("type ReadRequest struct {")
 	g.comment("\t", "Slice is "+strings.TrimSuffix(lowerFirst(desc), "."))
 	g.p("\tSlice SliceID %s", goString(tag))
+	g.p("}")
+	g.p("")
+	g.p("// JSONSchemaDescription is what the model reads about the request")
+	g.p("// (voqalize.JSONSchema reads it).")
+	g.p("func (ReadRequest) JSONSchemaDescription() string {")
+	g.p("\treturn %q", "What the read tool takes: the slice to read, from the brain's mirror.")
 	g.p("}")
 }
 

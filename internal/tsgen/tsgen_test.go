@@ -20,12 +20,14 @@ const (
 // byte; testdata/<name>.ts is Python's output, committed. rev1..rev3 are a
 // reviewer's: deep nesting and generics, enums and time, shared shapes and
 // imports. (A time.Duration field is a documented difference, so rev2 has
-// none; see TestDurationIsANumber.)
+// none; see TestDurationIsANumber.) tags is the struct tags of
+// voqalize.JSONSchema.
 var fixtures = []struct{ name, pySource, goPkg string }{
 	{"screen", pySource, goPkg},
 	{"rev1", "rev1.actions", "./testdata/go/rev1"},
 	{"rev2", "rev2.actions", "./testdata/go/rev2"},
 	{"rev3", "rev3.actions", "./testdata/go/rev3"},
+	{"tags", "tags.actions", "./testdata/go/tags"},
 }
 
 func pyOut(name string) string { return "testdata/" + name + ".ts" }
@@ -186,6 +188,20 @@ func TestAMissingPackageIsALoadError(t *testing.T) {
 	}
 }
 
+// The file ships in the customer's web page: what a type tells the model, and
+// a comment kept by //voqalize:nodoc, stay out of it.
+func TestTheModelsTextStaysOutOfThePage(t *testing.T) {
+	text := generateFrom(t, "private", "./testdata/go/private", Options{})
+	if strings.Contains(text, "SECRET") {
+		t.Errorf("the page can read the prompt:\n%s", text)
+	}
+	for _, want := range []string{"/** The code to show. */", "price: number;", "export interface Quiet {"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %q in\n%s", want, text)
+		}
+	}
+}
+
 func TestNewAppEventsAndActionPayloadMarkTypes(t *testing.T) {
 	// The fake SDK stands in for the root package: its NewAppEvents and
 	// ActionPayload mark events and actions at their call sites, including a
@@ -243,6 +259,18 @@ func TestGenericsAreNamedByPythonTypes(t *testing.T) {
 		"  e: Box_dict_str__Union_Leaf__NoneType___;", "  f: Box_Pair_int__str__;", "  h: Box_Any_;",
 		"  i: Box_datetime_;", "  j: Box_bytes_;", "  k: Box_Union_list_dict_int__dict_str__Any_____NoneType__;",
 		"export interface Box_Pair_int__str__ {\n  item: Pair_int_str_;",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %q in\n%s", want, text)
+		}
+	}
+}
+
+func TestAFieldOnlyTheBrainFillsInAShapeBothReachIsOptional(t *testing.T) {
+	text := generateFrom(t, "unfilled", "./testdata/go/unfilled", Options{})
+	for _, want := range []string{
+		"export interface Line {\n  sku: string;\n\n  total?: number;\n}",
+		"export type Left = Record<string, never>;",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("missing %q in\n%s", want, text)

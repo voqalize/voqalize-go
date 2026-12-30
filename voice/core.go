@@ -7,6 +7,7 @@ import (
 
 	"github.com/voqalize/voqalize-go"
 	"github.com/voqalize/voqalize-go/internal/clock"
+	"github.com/voqalize/voqalize-go/internal/sessionhook"
 )
 
 // Options configure a [VoiceCore] (Python's VoiceCore keyword arguments and
@@ -63,10 +64,15 @@ type VoiceCore[M comparable, R any] struct {
 	mu sync.Mutex
 	// history is the conversation, in the provider's own type, on purpose.
 	history []M
-	// awaiting are the units still awaiting their heard truth, in the order
-	// Voqalize will report them. Only units that opened a speech unit are
-	// here: Voqalize finalizes what it played.
+	// awaiting are the units still awaiting their heard truth, each socket's
+	// in the order Voqalize will report them. Only units that opened a speech
+	// unit are here: Voqalize finalizes what it played.
 	awaiting []*unit[M]
+	// socket numbers the sockets this core has served, 0 the first and one
+	// more at each ForgetUnfinalized; sockets has the number of each one named
+	// there, by sessionhook.Socket.
+	socket  int
+	sockets map[any]int
 }
 
 // New returns a VoiceCore that drives p (Python: a layer's
@@ -167,7 +173,8 @@ func (c *VoiceCore[M, R]) SayLine(out voqalize.Speaker, line string, opts SayLin
 	}
 	u := &unit[M]{content: c.provider.NewModelTurn(parts)}
 	c.mu.Unlock()
-	if _, err := out.Start(); err != nil {
+	socket, err := c.start(out, nil)
+	if err != nil {
 		return err
 	}
 	// Only once the start has been taken: a barge-in that lands on it leaves
@@ -176,7 +183,7 @@ func (c *VoiceCore[M, R]) SayLine(out voqalize.Speaker, line string, opts SayLin
 	if opts.Remember {
 		c.history = append(c.history, u.content)
 	}
-	c.awaiting = append(c.awaiting, u)
+	c.await(u, socket)
 	c.mu.Unlock()
 	if err := out.Chunk(line); err != nil {
 		return err
@@ -304,16 +311,109 @@ func (c *VoiceCore[M, R]) InvokeTool(ctx context.Context, tool *Tool, name strin
 func (c *VoiceCore[M, R]) OnFinalize(ctx context.Context, s *voqalize.Session, fin voqalize.Finalize) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if len(c.awaiting) == 0 {
+	socket := c.socketOf(s)
+	i := slices.IndexFunc(c.awaiting, func(u *unit[M]) bool { return u.socket == socket })
+	if i < 0 {
 		if fin.Heard != "" {
 			c.history = append(c.history, c.provider.NewModelTurn([]any{c.provider.NewTextPart(fin.Heard)}))
 		}
 		return nil
 	}
-	u := c.awaiting[0]
-	c.awaiting = slices.Delete(c.awaiting, 0, 1)
+	u := c.awaiting[i]
+	c.awaiting = slices.Delete(c.awaiting, i, i+1)
 	c.reconcile(u, fin.Heard)
 	return nil
+}
+
+// ForgetUnfinalized says that the call goes on over s, a new socket: nothing
+// spoken so far is waited for on it, and its words stay in the context whole.
+// Call it when a redial goes on with this core: Voqalize dialed again after the
+// socket dropped (wire.RedialConfig), a new session started, and the brain
+// that takes over keeps the conversation of the one before. What that socket
+// played and never finalized is finalized on no other, so without this the new
+// socket's first finalize would rewrite an old unit.
+//
+//	func (b *Desk) OnSessionStart(ctx context.Context, s *voqalize.Session) error {
+//		if old, ok := calls.Take(s.ID()); ok {
+//			b.GeminiBrain = old.GeminiBrain
+//			b.ForgetUnfinalized(s)
+//		}
+//		return nil
+//	}
+//
+// The core keeps its Options too: Tools is still the old brain's.
+//
+// The old socket can still be at work when the new one starts: Voqalize may see
+// it drop before this process does, and an OnFinalize under way is waited for,
+// not cut. A finalize that comes on it that late is matched with what was
+// spoken on it, and never with the new socket's units; the same holds for a
+// turn of it that is still being cut.
+//
+// In Python the brain that takes over is a new object, whose queue starts
+// empty, and copies the old one's history.
+func (c *VoiceCore[M, R]) ForgetUnfinalized(s *voqalize.Session) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.socket++
+	if key := sessionhook.Socket(s); key != nil {
+		if c.sockets == nil {
+			c.sockets = map[any]int{}
+		}
+		c.sockets[key] = c.socket
+	}
+}
+
+// socketOf numbers the socket s belongs to: the first, unless ForgetUnfinalized
+// named it. A test's session (nil, or a zero one) is the newest. The caller
+// holds c.mu.
+func (c *VoiceCore[M, R]) socketOf(s *voqalize.Session) int {
+	key := sessionhook.Socket(s)
+	if key == nil {
+		return c.socket
+	}
+	return c.sockets[key]
+}
+
+// start opens a speech unit through out and returns the number of the socket it
+// was opened on: s's, or without s (a line of the brain's own) out's. A Speaker
+// the brain wrapped does not say, so then it is the socket whose newest unit is
+// another one after the Start than before; the first, which nobody named, when
+// that is none of the others. Should two sockets open a unit in that moment, the
+// id decides, if the wrapper passes it on, and else the newer one is taken.
+func (c *VoiceCore[M, R]) start(out voqalize.Speaker, s *voqalize.Session) (int, error) {
+	c.mu.Lock()
+	socket, key := c.socketOf(s), sessionhook.SpeakerSocket(out)
+	if s == nil && key != nil {
+		socket = c.sockets[key]
+	}
+	known := s != nil || key != nil || len(c.sockets) == 0
+	before := map[any]int64{}
+	if !known {
+		for key := range c.sockets {
+			before[key] = sessionhook.LastSpeech(key)
+		}
+	}
+	c.mu.Unlock()
+	id, err := out.Start()
+	if known {
+		return socket, err
+	}
+	socket = 0
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for key, was := range before {
+		last := sessionhook.LastSpeech(key)
+		if last > was && (id == 0 || id > was && id <= last) {
+			socket = max(socket, c.sockets[key])
+		}
+	}
+	return socket, err
+}
+
+// await queues a unit for its finalize. The caller holds c.mu.
+func (c *VoiceCore[M, R]) await(u *unit[M], socket int) {
+	u.socket = socket
+	c.awaiting = append(c.awaiting, u)
 }
 
 // ─── The rest of Brain, as Python's Brain defaults ───────────────────────────

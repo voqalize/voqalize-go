@@ -68,7 +68,7 @@ func (c *VoiceCore[M, R]) respondTurn(ctx context.Context, s *voqalize.Session, 
 
 	speak := func(pieces []string) error {
 		clk.markSpeak()
-		return c.speak(out, u, pieces)
+		return c.speak(s, out, u, pieces)
 	}
 
 	for {
@@ -275,13 +275,14 @@ func (c *VoiceCore[M, R]) respondTurn(ctx context.Context, s *voqalize.Session, 
 // (Python's _speak). The unit is enqueued for its finalize only once the
 // Start was taken: a barge-in that lands on it leaves nothing awaiting a
 // finalize that will never come.
-func (c *VoiceCore[M, R]) speak(out voqalize.Speaker, u *unit[M], pieces []string) error {
+func (c *VoiceCore[M, R]) speak(s *voqalize.Session, out voqalize.Speaker, u *unit[M], pieces []string) error {
 	if !u.speaking {
-		if _, err := out.Start(); err != nil {
+		socket, err := c.start(out, s)
+		if err != nil {
 			return err
 		}
 		c.mu.Lock()
-		c.awaiting = append(c.awaiting, u)
+		c.await(u, socket)
 		c.mu.Unlock()
 		u.speaking = true
 	}

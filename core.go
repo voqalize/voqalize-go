@@ -14,6 +14,7 @@ import (
 	"github.com/voqalize/voqalize-go/internal/clock"
 	"github.com/voqalize/voqalize-go/internal/pyjson"
 	"github.com/voqalize/voqalize-go/internal/runner"
+	"github.com/voqalize/voqalize-go/internal/sessionhook"
 	"github.com/voqalize/voqalize-go/wire"
 )
 
@@ -115,6 +116,27 @@ func newSessionCore(ctx context.Context, em runner.Emitter, clk clock.Clock, f *
 	slices.Sort(c.caps)
 	c.base = &Session{c: c}
 	return c
+}
+
+func init() {
+	sessionhook.Socket = func(s any) any {
+		if s := s.(*Session); s != nil && s.c != nil {
+			return s.c
+		}
+		return nil
+	}
+	sessionhook.SpeakerSocket = func(out any) any {
+		if sp, ok := out.(*speaker); ok && sp != nil {
+			return sp.c
+		}
+		return nil
+	}
+	sessionhook.LastSpeech = func(socket any) int64 {
+		c := socket.(*sessionCore)
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		return c.speechSeq
+	}
 }
 
 // view is the Session handed to a speaking hook for turn.

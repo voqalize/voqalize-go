@@ -17,6 +17,6 @@ when they are stale.
 | `framespb` | protobuf stubs | `make generate`; never edit |
 | `golden` | `TestGoldenResults`: writes Go's raw wire results for layer 2 | `make parity-go-golden` |
 | `clock` | the real clock and the fake clock tests use | — |
-| `laxhook`, `voicehook` | seams: the root's lax reader for `voice`; renders a `VoiceCore` history for tests and the bench | — |
+| `laxhook`, `voicehook`, `sessionhook` | seams: the root's lax reader and tool schemas for `voice` and `gemini`; what `NewTool` read of a tool's types, for `gemini`; a `VoiceCore` history rendered for tests and the bench; which socket a `Session` is, for `voice` | — |
 
 **Unicode:** never use Go's `unicode` package where Python's behaviour matters. Go has Unicode 17 and Python 3.12 has Unicode 15, and the two differ on a few characters. Use `pyunicode`.

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/voqalize/voqalize-go"
+	"github.com/voqalize/voqalize-go/internal/pyjson"
 	"github.com/voqalize/voqalize-go/internal/pyunicode"
 	"github.com/voqalize/voqalize-go/wire"
 )
@@ -64,6 +65,13 @@ type Tool struct {
 	// An error is the tool's failure, which the model reads as
 	// {"error": err.Error()}.
 	Fn func(ctx context.Context, s *voqalize.Session, args json.RawMessage) (any, error)
+	// Param is what the tool's one parameter is called on Gemini, "args" when
+	// empty. google-genai declares a Python tool by its signature, so
+	// "async def show(self, action: ShowPlan)" takes {"action": {…}}; a port
+	// that wants the same declaration says "action". [FlatParams] declares the
+	// fields of the argument type as the parameters. OpenAI has no such level
+	// and ignores it.
+	Param string
 	// Args is a zero value of the argument type (Python's private
 	// Tool._model): what a layer reads when it declares the tool its own way
 	// (voqalize/gemini builds google-genai's declaration from it). nil for a
@@ -76,7 +84,17 @@ type Tool struct {
 
 	// resultNow is the NeedsResultNow mark.
 	resultNow bool
+	// declared is what NewTool read of the types; nil for a Tool built by hand.
+	declared *declared
 }
+
+// FlatParams as a Tool's Param declares the argument type's fields as the
+// tool's own parameters on Gemini, as google-genai declares a Python tool with
+// plain parameters ("async def seek(self, start_sec: int = 0)"): the call's
+// arguments are {"start_sec": 5}, and a parameter has no title. They are still
+// read by the rules of [NewTool], where google-genai checks a plain parameter
+// with isinstance.
+const FlatParams = "*"
 
 // Call validates arguments against the tool's argument type and runs it
 // (Python's Tool.call). A model that sent arguments the type refuses gets the
@@ -98,20 +116,34 @@ func (t Tool) Call(ctx context.Context, s *voqalize.Session, arguments json.RawM
 // [voqalize.JSONSchema] of A, is what the model fills — one argument model,
 // declared flat, as every voice brain takes it. Field descriptions come from
 // `jsonschema:"…"` tags, the model's from a JSONSchemaDescription method, and
-// a Python Literal is a named type with a JSONSchemaEnum method (see
-// [voqalize.JSONSchema]). A tool that takes no arguments has A = struct{}.
+// a Python Literal is a named type with a JSONSchemaEnum method. Defaults and
+// limits (Python's Field(1, ge=1, le=20)) are the default, default_factory and
+// limits tags; all of these are described on [voqalize.JSONSchema]. A tool that takes no
+// arguments has A = struct{}.
 // R is the result type; the result goes to the model as JSON.
 //
 // The arguments are decoded as pydantic's model_validate reads them, in its
 // lax mode (the rules [voqalize.AppEvents.Parse] lists: "2" reads as 2 into
 // an int, 2.0 as 2, "yes" as true): a value no rule reads, a missing
-// required field (one with neither omitempty nor omitzero) and a value
-// outside an enum are an [*ArgumentsError], returned to the model as the
+// required field (one with no omitempty, omitzero or default) and a value
+// outside an enum or its limits are an [*ArgumentsError], returned to the model as the
 // call's result; an unknown key is ignored.
+// An enum's values are read as a Python Literal's: an integer one takes 2 and
+// 2.0, not "2".
 //
-// It panics when A is not a struct type JSONSchema can describe: a
-// programming error, found the first time the declaration is built, as
-// regexp.MustCompile panics on a bad pattern.
+// Everything a declaration says is read here: descriptions that methods compute
+// (JSONSchemaFieldDescriptions) are asked for now, and every request carries
+// what they said, on Gemini and OpenAI alike. Build the tool again (in the
+// Options.Tools func, say) for new ones.
+//
+// It panics when A is not a struct type JSONSchema can describe, a tag of it
+// that cannot be read included, or when no R can be sent as JSON (a channel, a
+// func, a struct with such a field): a programming error, found the first time
+// the declaration is built, as regexp.MustCompile panics on a bad pattern. Where
+// R holds one that can be absent (below a pointer, say), it is declared as
+// anything ({}). R's default, default_factory and
+// limits tags are declared as Python declares a result model's and never
+// obeyed; one that cannot be read is another library's, and is passed over.
 //
 //	show := voice.NewTool("show", "Put a section of the screen in front of the caller.",
 //		func(ctx context.Context, s *voqalize.Session, args Section) (string, error) {
@@ -119,9 +151,13 @@ func (t Tool) Call(ctx context.Context, s *voqalize.Session, arguments json.RawM
 //		})
 func NewTool[A, R any](name, description string, fn func(ctx context.Context, s *voqalize.Session, args A) (R, error)) Tool {
 	var zero A
-	params, takesArgs, err := toolParameters(reflect.TypeFor[A]())
+	params, args, err := toolParameters(reflect.TypeFor[A]())
 	if err != nil {
 		panic(fmt.Sprintf("voqalize: NewTool(%q): %v", name, err))
+	}
+	takesArgs := args != nil
+	if err := pyjson.CanWrite(reflect.TypeFor[R]()); err != nil {
+		panic(fmt.Sprintf("voqalize: NewTool(%q): the result type: %v", name, err))
 	}
 	return Tool{
 		Name:        name,
@@ -136,10 +172,23 @@ func NewTool[A, R any](name, description string, fn func(ctx context.Context, s 
 			}
 			return fn(ctx, s, args)
 		},
-		Args:   zero,
-		Result: *new(R),
+		Args:     zero,
+		Result:   *new(R),
+		declared: &declared{argsType: reflect.TypeOf(zero), resultType: reflect.TypeOf(*new(R)), args: args},
 	}
 }
+
+// EmptyModel, embedded in an argument type with no fields, makes it Python's
+// pydantic model with no fields instead of no parameter at all:
+//
+//	type EndCall struct{ voice.EmptyModel }
+//
+// The tool is then declared with the model's schema (its description
+// included), and a call's arguments are read by it: an object is required, and
+// a key in it is ignored, or refused when the type is an action or an event. A
+// tool of struct{}, or of any other type with no fields, takes no arguments
+// and reads none.
+type EmptyModel struct{}
 
 // ArgumentsError is a call's arguments refused by the tool's argument type
 // before the tool ran (Python: the pydantic ValidationError Tool.call

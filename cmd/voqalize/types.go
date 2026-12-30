@@ -53,7 +53,8 @@ when it has an ActionName or EventName method, is passed to Dispatch,
 ActionPayload or NewAppEvents in the package, or its doc comment holds
 //voqalize:action or //voqalize:event; time.Duration is a number
 (nanoseconds); two structs of one name are an error; a field is optional
-exactly when tagged omitempty or omitzero; --scene writes Go. See "go doc
+when tagged omitempty or omitzero, or default where only events reach it;
+--scene writes Go. See "go doc
 github.com/voqalize/voqalize-go/cmd/voqalize".
 `
 

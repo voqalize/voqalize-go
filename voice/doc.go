@@ -91,6 +91,27 @@
 //     leaves the context, as Python's does.
 //   - An integer argument beyond int64 is refused as a bad argument; Python's
 //     int has no bound.
+//   - A model parameter that itself has a default in Python (args: SayArgs =
+//     NO_SAY) is not listed as required there, and a call may leave it out; on
+//     Gemini a Go tool's one parameter is always required.
+//   - A pydantic validator (BeforeValidator, field_validator) has no tag: the
+//     field is read by its type and its limits, and the tool's function does
+//     the rest.
+//   - With [FlatParams] arguments are read by the rules of [NewTool], where
+//     google-genai checks a plain parameter with isinstance. A struct field's
+//     jsonschema tag replaces the struct's own description there, which
+//     google-genai refuses to declare.
+//   - A type with a JSONSchemaEnum method is a Literal in a tool's arguments
+//     and result, and an Enum in an app event; Python's class says which.
+//   - A default, default_factory or limits tag that cannot be read is an error
+//     in an argument type and passed over in a result type, which is often a
+//     type of the program's own with another library's tags. Two result types of
+//     one name are told apart by their Go package, not a Python module.
+//   - A default that contains itself (Kids []Node with default:"[{}]") is
+//     refused: Python keeps it as plain dicts, never as the model.
+//   - A finalize or a turn of a socket that a redial has replaced is matched
+//     with that socket's units ([VoiceCore.ForgetUnfinalized]); in Python it
+//     goes to the brain object of that socket.
 //   - A tool result that is a map reaches the model with its keys sorted
 //     (Go maps have no order); a struct keeps its field order.
 //   - The slow-tool warning names the layer (GeminiBrain.<tool>,

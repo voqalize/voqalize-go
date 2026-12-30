@@ -30,6 +30,7 @@ const (
 	eventNameMethod  = "EventName"
 	actionDirective  = "//voqalize:action"
 	eventDirective   = "//voqalize:event"
+	nodocDirective   = "//voqalize:nodoc"
 )
 
 // listedPkg is one package as `go list -json` describes it.
@@ -235,6 +236,15 @@ func (l *loaded) typeDoc(obj *types.TypeName) string {
 		}
 	}
 	return ""
+}
+
+// typeDesc is what the page's file says about n: its doc comment, unless
+// //voqalize:nodoc keeps it for Go readers.
+func (l *loaded) typeDesc(n *types.Named) string {
+	if l.hasDirective(n.Obj(), nodocDirective) {
+		return ""
+	}
+	return l.typeDoc(n.Obj())
 }
 
 // hasDirective reports whether obj's doc comment holds the line directive.
@@ -540,26 +550,35 @@ func (l *loaded) wireName(n *types.Named, method string) (string, error) {
 	if fn == nil {
 		return snakeCase(n.Obj().Name()), nil
 	}
-	fail := fmt.Errorf("%s.%s must be `return <string constant>`, which the generator reads without running it", n.Obj().Name(), method)
+	s, ok := l.constantOf(fn)
+	if !ok {
+		return "", fmt.Errorf("%s.%s must be `return <string constant>`, which the generator reads without running it", n.Obj().Name(), method)
+	}
+	return s, nil
+}
+
+// constantOf is the constant a func() string method returns; false when fn is
+// nil or its body is anything but `return <string constant>`.
+func (l *loaded) constantOf(fn *types.Func) (string, bool) {
+	if fn == nil {
+		return "", false
+	}
 	decl, file := l.funcDecl(fn)
 	if decl == nil || decl.Body == nil || len(decl.Body.List) != 1 {
-		return "", fail
+		return "", false
 	}
 	ret, ok := decl.Body.List[0].(*ast.ReturnStmt)
 	if !ok || len(ret.Results) != 1 {
-		return "", fail
+		return "", false
 	}
 	expr := ret.Results[0]
 	if fn.Pkg() == l.pkg {
 		if tv, ok := l.info.Types[expr]; ok && tv.Value != nil && tv.Value.Kind() == constant.String {
-			return constant.StringVal(tv.Value), nil
+			return constant.StringVal(tv.Value), true
 		}
-		return "", fail
+		return "", false
 	}
-	if s, ok := l.constString(fn.Pkg(), file, expr); ok {
-		return s, nil
-	}
-	return "", fail
+	return l.constString(fn.Pkg(), file, expr)
 }
 
 // funcDecl finds a method's declaration and its file.

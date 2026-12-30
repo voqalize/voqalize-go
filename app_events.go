@@ -6,8 +6,6 @@ import (
 	"iter"
 	"log/slog"
 	"reflect"
-	"slices"
-	"strings"
 	"sync/atomic"
 
 	"github.com/voqalize/voqalize-go/internal/pyjson"
@@ -41,7 +39,8 @@ import (
 // which). Values are read as pydantic reads them by default, so "2" and 2.0
 // fill an int field and 2.5 does not: [AppEvents.Parse] lists the rules.
 // Every field is required unless its json tag says omitempty or omitzero,
-// which makes it optional (Python's field with a default); a pointer field
+// which makes it optional (Python's field with a zero default), or it has a
+// default or default_factory tag ([JSONSchema] describes them); a pointer field
 // without either is required and may be null (Python's "X | None" with no
 // default). A time.Duration (or *time.Duration) field tagged unit:"ms"
 // travels as a whole number of milliseconds (Python's int field of ms).
@@ -78,6 +77,16 @@ type appEventType struct {
 type structFields struct {
 	fields   map[string][]int // every wire key the struct declares → its field's index path
 	required []string         // the keys a payload must hold, in field order
+	ruled    []ruledField     // the fields with tags to obey, in field order
+	err      error            // a tag that cannot be read
+}
+
+// ruledField is a field with a default or limits.
+type ruledField struct {
+	name  string
+	field reflect.StructField
+	index []int
+	fieldRules
 }
 
 // NewAppEvents declares a set of app events. Hand it one value of each event
@@ -85,8 +94,10 @@ type structFields struct {
 // returns events of the same kind, a value for a value and a pointer for a
 // pointer.
 //
-// It fails when an event is not a struct or a pointer to one, and when two
-// events answer to one wire name (pin one with an EventName method).
+// It fails when an event is not a struct or a pointer to one, when two events
+// answer to one wire name (pin one with an EventName method), and when a field
+// has a default, default_factory or limits tag that cannot be read, or one of
+// these misspelled ([JSONSchema] describes them).
 func NewAppEvents(events ...AppEvent) (*AppEvents, error) {
 	set := &AppEvents{byName: map[string]int{}, byType: map[reflect.Type]struct{}{}}
 	for _, e := range events {
@@ -117,72 +128,47 @@ func describeAppEvent(e AppEvent) (appEventType, error) {
 	default:
 		return et, fmt.Errorf("voqalize: an app event is a struct or a pointer to one; got %T", e)
 	}
+	if err := checkTags(et.typ, map[reflect.Type]bool{}); err != nil {
+		return et, err
+	}
 	et.name = appEventName(et.typ)
 	et.structFields = describeStruct(et.typ)
-	return et, nil
+	return et, et.err
 }
 
 // appEventName is an event's wire name: its EventName method (on the value or
 // on a pointer to it) when it has one, else its type name in snake_case.
 func appEventName(t reflect.Type) string {
-	// A pointer's method set holds the value's methods too.
-	if n, ok := reflect.New(t).Interface().(appEventNamer); ok {
+	if n, ok := method[appEventNamer](t); ok {
 		return n.EventName()
 	}
 	return snakeCase(t.Name())
 }
 
 // describeStruct lists the wire keys of t's fields as encoding/json names
-// them, including those promoted from embedded structs without a json name.
+// them, including those promoted from embedded structs without a json name. A
+// field tagged jsonschema:"-" is none of them, and hides a promoted field of
+// its name.
 func describeStruct(t reflect.Type) structFields {
 	sf := structFields{fields: map[string][]int{}}
-	collectKeys(t, nil, &sf, map[reflect.Type]bool{})
+	for _, f := range pyjson.Fields(t) {
+		field := t.FieldByIndex(f.Index)
+		if notFilled(field) {
+			continue
+		}
+		sf.fields[f.Name] = f.Index
+		rules, err := rulesOf(field)
+		if err != nil && sf.err == nil {
+			sf.err = err
+		}
+		if rules.optional || len(rules.limits) > 0 {
+			sf.ruled = append(sf.ruled, ruledField{name: f.Name, field: field, index: f.Index, fieldRules: rules})
+		}
+		if !rules.optional && !f.OmitEmpty && !f.OmitZero {
+			sf.required = append(sf.required, f.Name)
+		}
+	}
 	return sf
-}
-
-func collectKeys(t reflect.Type, path []int, sf *structFields, seen map[reflect.Type]bool) {
-	if seen[t] {
-		return
-	}
-	seen[t] = true
-	for i := range t.NumField() {
-		f := t.Field(i)
-		tag := f.Tag.Get("json")
-		if tag == "-" {
-			continue
-		}
-		index := append(slices.Clone(path), i)
-		name, opts, _ := strings.Cut(tag, ",")
-		if f.Anonymous && name == "" {
-			ft := f.Type
-			if ft.Kind() == reflect.Pointer {
-				ft = ft.Elem()
-			}
-			if ft.Kind() == reflect.Struct {
-				collectKeys(ft, index, sf, seen)
-				continue
-			}
-		}
-		if !f.IsExported() {
-			continue
-		}
-		if name == "" {
-			name = f.Name
-		}
-		if _, ok := sf.fields[name]; ok {
-			continue
-		}
-		sf.fields[name] = index
-		optional := false
-		for o := range strings.SplitSeq(opts, ",") {
-			if o == "omitempty" || o == "omitzero" {
-				optional = true
-			}
-		}
-		if !optional {
-			sf.required = append(sf.required, name)
-		}
-	}
 }
 
 // All yields the events the set was handed, in the order they were handed
@@ -278,6 +264,16 @@ var clientMessageWarned atomic.Bool
 //     order (an integer key read by the int rule, so when two keys read as
 //     one, "1" and "01", the later one's value is kept, as in Python's dict);
 //     a nested struct an object, by the key rules above.
+//   - a type with a JSONSchemaEnum method takes only one of its values, as an
+//     Enum over the underlying type does in Python (class Level(IntEnum), class
+//     Tone(str, Enum)): the value is read by the type's own rule first, so "2"
+//     and 2.0 are the member 2 of an integer enum, and {"2": …} fills a map
+//     keyed by it. (A tool's arguments take the values as a Literal does: 2.0
+//     but not "2".) Constants alone are not known at run time: without the
+//     method any value of the underlying type is read.
+//   - the default, default_factory and limits tags are obeyed ([JSONSchema]
+//     describes them): a missing field takes its default, and a value outside
+//     its limits is refused.
 //   - an interface{} field takes any value, as encoding/json decodes it
 //     (numbers as float64, NaN and infinities included); a non-empty
 //     interface, and a type with its own UnmarshalJSON or UnmarshalText, are

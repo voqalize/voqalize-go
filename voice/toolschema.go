@@ -7,10 +7,11 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 
-	"github.com/voqalize/voqalize-go"
 	"github.com/voqalize/voqalize-go/internal/laxhook"
 	"github.com/voqalize/voqalize-go/internal/pyjson"
+	"github.com/voqalize/voqalize-go/internal/voicehook"
 	"github.com/voqalize/voqalize-go/wire"
 )
 
@@ -23,27 +24,28 @@ var emptyParameters = wire.JSON(`{"type": "object", "properties": {}, "additiona
 
 // toolParameters returns the parameters schema of argument type t, as
 // Python's _portable._schema writes the schema of the equivalent pydantic
-// model, and whether the tool takes arguments at all. A struct with no JSON
+// model, and that schema as it was before its $defs were written out. The
+// latter is nil when the tool takes no arguments at all: a struct with no JSON
 // fields is Python's tool with no parameter: the empty object, and its
-// arguments are never read.
-func toolParameters(t reflect.Type) (wire.JSON, bool, error) {
+// arguments are never read; one that embeds EmptyModel is a model with no fields.
+func toolParameters(t reflect.Type) (wire.JSON, []byte, error) {
 	st := t
 	if st.Kind() == reflect.Pointer {
 		st = st.Elem()
 	}
 	if st.Kind() != reflect.Struct {
-		return nil, false, fmt.Errorf("the argument type must be a struct; got %s", t)
+		return nil, nil, fmt.Errorf("the argument type must be a struct; got %s", t)
 	}
-	if len(pyjson.Fields(st)) == 0 {
-		return emptyParameters, false, nil
+	if len(pyjson.Fields(st)) == 0 && !embedsEmptyModel(st) {
+		return emptyParameters, nil, nil
 	}
-	raw, err := voqalize.JSONSchema(reflect.Zero(t).Interface())
+	raw, err := laxhook.ToolSchema(st, false)
 	if err != nil {
-		return nil, false, err
+		return nil, nil, err
 	}
 	tree, err := pyjson.Parse(raw)
 	if err != nil {
-		return nil, false, err
+		return nil, nil, err
 	}
 	top, _ := tree.(pyjson.Object)
 	var defs pyjson.Object
@@ -54,32 +56,65 @@ func toolParameters(t reflect.Type) (wire.JSON, bool, error) {
 	in := inliner{defs: defs}
 	out, err := in.inline(top)
 	if err != nil {
-		return nil, false, err
+		return nil, nil, err
 	}
 	obj, _ := out.(pyjson.Object)
 	obj = without(obj, "title")
-	// pydantic's BaseModel allows extra keys, so its schema says nothing
-	// about them; voqalize.JSONSchema writes "additionalProperties": false on
-	// the top type as Python's Action and AppEvent do. A tool's argument
-	// model is a plain BaseModel unless it is an action or an event.
-	if !isActionOrEvent(st) {
-		obj = without(obj, "additionalProperties")
-	}
 	if _, ok := obj.Get("properties"); !ok {
 		obj = append(obj, pyjson.Member{Key: "properties", Value: pyjson.Object{}})
 	}
 	b, err := pyjson.Dump(obj)
 	if err != nil {
-		return nil, false, err
+		return nil, nil, err
 	}
-	return wire.JSON(b), true, nil
+	return wire.JSON(b), raw, nil
 }
 
-func isActionOrEvent(t reflect.Type) bool {
-	p := reflect.PointerTo(t)
-	_, a := p.MethodByName("ActionName")
-	_, e := p.MethodByName("EventName")
-	return a || e
+// declared is voicehook.Declared.
+type declared struct {
+	argsType, resultType reflect.Type
+	args                 []byte
+
+	mu   sync.Mutex
+	made map[string]json.RawMessage
+}
+
+func (d *declared) ArgsSchema() json.RawMessage { return d.args }
+
+func (d *declared) Once(key string, make func() (json.RawMessage, error)) (json.RawMessage, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if raw, ok := d.made[key]; ok {
+		return raw, nil
+	}
+	raw, err := make()
+	if err != nil {
+		return nil, err
+	}
+	if d.made == nil {
+		d.made = map[string]json.RawMessage{}
+	}
+	d.made[key] = raw
+	return raw, nil
+}
+
+func init() {
+	voicehook.DeclaredOf = func(tool any) voicehook.Declared {
+		if t, ok := tool.(Tool); ok && t.declared != nil && reflect.TypeOf(t.Args) == t.declared.argsType &&
+			reflect.TypeOf(t.Result) == t.declared.resultType {
+			return t.declared
+		}
+		return nil
+	}
+}
+
+func embedsEmptyModel(st reflect.Type) bool {
+	for i := range st.NumField() {
+		if f := st.Field(i); f.Anonymous && f.Type == reflect.TypeFor[EmptyModel]() {
+			return true
+		}
+	}
+	return false
 }
 
 func without(o pyjson.Object, key string) pyjson.Object {
@@ -153,7 +188,8 @@ func (in *inliner) inline(node any) (any, error) {
 // {}) into ptr as pydantic's model_validate reads the dict json.loads makes
 // of them: pydantic's lax mode, by the root package's reader (the rules
 // voqalize.AppEvents.Parse lists: "2" is 2, 2.0 is 2, "true" is true, …), a
-// required field (no omitempty, no omitzero) present, a value of a type with
+// required field (no omitempty, omitzero or default) present, a missing one
+// with a default given it, a value within its limits tag, a value of a type with
 // a JSONSchemaEnum method one of its values (Python's Literal), keys matched
 // exactly (case included), an unknown key ignored (a plain BaseModel; an
 // Action or AppEvent argument type refuses it, extra="forbid"). A refusal is

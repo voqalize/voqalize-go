@@ -36,7 +36,13 @@
 // embedded structs flattened by encoding/json's rules). Descriptions are doc
 // comments: a type's becomes the interface's JSDoc, a field's (or its line
 // comment) the property's, where Python takes the class docstring and
-// Field(description=...).
+// Field(description=...). A type whose doc comment holds the directive line
+// //voqalize:nodoc keeps its comments, and its fields', for Go readers.
+//
+// What a Go type tells the model apart from its comments (a jsonschema tag, a
+// JSONSchemaDescription or JSONSchemaFieldDescriptions method) is left out:
+// the file ships in the customer's web page, and that text is prompt wording.
+// Python has one text for both readers, and writes it.
 //
 //	string                       string
 //	bool                         boolean
@@ -64,10 +70,12 @@
 // A field is optional (`name?:`) exactly when its json tag says omitempty or
 // omitzero, in every shape: that is when encoding/json leaves it out of an
 // action, and when an app may leave it out of an event (Go decodes a missing
-// field as its zero value). Python marks a field optional only in a shape
-// only events reach and only when it has a default; an action's shape is
-// always total. So an equivalent Go type tags omitempty exactly the fields
-// the Python class gives a default in an event-only shape.
+// field as its zero value). A field with a default or default_factory tag
+// follows Python's rule: optional only in a shape only events reach, since an
+// action always sends it. A field tagged jsonschema:"-", which the brain sets
+// and no sender may fill, is written as Python writes a computed_field: left out
+// of a shape only events reach. In a shape that both reach, which Python writes
+// twice, it is optional.
 //
 // A nil slice or map is sent as null by encoding/json, but is typed T[] /
 // Record<...> (Python's list[T] / dict[str, V]); a slice that may be null is

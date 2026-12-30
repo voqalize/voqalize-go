@@ -1,0 +1,177 @@
+{
+ "AddItem": {
+  "$defs": {
+   "Price": {
+    "description": "Only actions reach this.",
+    "properties": {
+     "net": {
+      "title": "Net",
+      "type": "number"
+     }
+    },
+    "required": [
+     "net"
+    ],
+    "title": "Price",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "Put an item in the basket.",
+  "properties": {
+   "sku": {
+    "description": "The item's code.",
+    "minLength": 1,
+    "title": "Sku",
+    "type": "string"
+   },
+   "quantity": {
+    "default": 1,
+    "description": "How many.",
+    "maximum": 20,
+    "minimum": 1,
+    "title": "Quantity",
+    "type": "integer"
+   },
+   "note": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null,
+    "description": "What they asked for.",
+    "title": "Note"
+   },
+   "total": {
+    "default": 0,
+    "title": "Total",
+    "type": "number"
+   },
+   "price": {
+    "$ref": "#/$defs/Price"
+   }
+  },
+  "required": [
+   "sku",
+   "price"
+  ],
+  "title": "AddItem",
+  "type": "object"
+ },
+ "BasketShown": {
+  "$defs": {
+   "Line": {
+    "description": "A line of the basket. Both directions reach it.",
+    "properties": {
+     "sku": {
+      "title": "Sku",
+      "type": "string"
+     },
+     "quantity": {
+      "default": 1,
+      "description": "How many.",
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Quantity",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "sku"
+    ],
+    "title": "Line",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "lines": {
+    "items": {
+     "$ref": "#/$defs/Line"
+    },
+    "title": "Lines",
+    "type": "array"
+   }
+  },
+  "title": "BasketShown",
+  "type": "object"
+ },
+ "BasketEdited": {
+  "$defs": {
+   "Edit": {
+    "description": "Only events reach this.",
+    "properties": {
+     "line": {
+      "$ref": "#/$defs/Line"
+     },
+     "why": {
+      "default": "changed",
+      "title": "Why",
+      "type": "string"
+     },
+     "tags": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 3,
+      "title": "Tags",
+      "type": "array"
+     }
+    },
+    "required": [
+     "line"
+    ],
+    "title": "Edit",
+    "type": "object"
+   },
+   "Line": {
+    "description": "A line of the basket. Both directions reach it.",
+    "properties": {
+     "sku": {
+      "title": "Sku",
+      "type": "string"
+     },
+     "quantity": {
+      "default": 1,
+      "description": "How many.",
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Quantity",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "sku"
+    ],
+    "title": "Line",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "properties": {
+   "edits": {
+    "description": "What they changed.",
+    "items": {
+     "$ref": "#/$defs/Edit"
+    },
+    "minItems": 1,
+    "title": "Edits",
+    "type": "array"
+   },
+   "page": {
+    "default": "basket",
+    "title": "Page",
+    "type": "string"
+   }
+  },
+  "required": [
+   "edits"
+  ],
+  "title": "BasketEdited",
+  "type": "object"
+ }
+}

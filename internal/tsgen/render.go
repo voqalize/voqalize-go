@@ -212,9 +212,12 @@ func tsType(n *node) string {
 }
 
 // declare is _declare: one def as an exported type. Python reads required
-// only for a shape only events reach; Go's required is the json tag's (see
-// the package doc), so there is no total flag.
-func declare(name string, d *node) []string {
+// only for a shape only events reach; Go's is the json tag's (see the package
+// doc), and a field with a default tag is one the sender always writes only in
+// a shape an action reaches (sent). A field no sender may fill is left out of a
+// shape only events reach. Python writes a shape both reach twice, with it and
+// without; here it is one, where the field is optional.
+func declare(name string, d *node, sent, received bool) []string {
 	out := doc(d.desc, "")
 	if !d.model {
 		rendered := tsType(d)
@@ -223,17 +226,18 @@ func declare(name string, d *node) []string {
 		}
 		return append(out, "export type "+name+" = "+rendered+";")
 	}
-	if len(d.props) == 0 {
+	props := slices.DeleteFunc(slices.Clone(d.props), func(p prop) bool { return p.unfilled && !sent })
+	if len(props) == 0 {
 		return append(out, "export type "+name+" = Record<string, never>;")
 	}
 	out = append(out, "export interface "+name+" {")
-	for i, p := range d.props {
+	for i, p := range props {
 		if i > 0 {
 			out = append(out, "")
 		}
 		out = append(out, doc(p.schema.desc, "  ")...)
 		opt := "?"
-		if p.required {
+		if p.required && (sent || !p.defaulted) && !(p.unfilled && received) {
 			opt = ""
 		}
 		out = append(out, "  "+propName(p.name)+opt+": "+tsType(p.schema)+";")
@@ -270,10 +274,24 @@ func render(c *converter, actions, events []message, opts Options) (string, erro
 	if err != nil {
 		return "", err
 	}
+	// The shapes an action reaches, and those an event does.
+	sent, received := map[string]bool{}, map[string]bool{}
+	var reach func(reached map[string]bool, names []string, sending bool)
+	reach = func(reached map[string]bool, names []string, sending bool) {
+		for _, name := range names {
+			if !reached[name] {
+				reached[name] = true
+				reach(reached, refs(c.defs[name], sending), sending)
+			}
+		}
+	}
+	reach(sent, actionNames, true)
+	reach(received, eventNames, false)
+
 	tops := append(slices.Clone(actionNames), eventNames...)
 	var nested []string
 	for name := range c.defs {
-		if !slices.Contains(tops, name) {
+		if (sent[name] || received[name]) && !slices.Contains(tops, name) {
 			nested = append(nested, name)
 		}
 	}
@@ -288,13 +306,13 @@ func render(c *converter, actions, events []message, opts Options) (string, erro
 		"",
 	}
 	for _, name := range tops {
-		lines = append(lines, declare(name, c.defs[name])...)
+		lines = append(lines, declare(name, c.defs[name], sent[name], received[name])...)
 		lines = append(lines, "")
 	}
 	if len(nested) > 0 {
 		lines = append(lines, "// ── Shapes used by the messages above ──────────────────────────────", "")
 		for _, name := range nested {
-			lines = append(lines, declare(name, c.defs[name])...)
+			lines = append(lines, declare(name, c.defs[name], sent[name], received[name])...)
 			lines = append(lines, "")
 		}
 	}

@@ -175,3 +175,18 @@ func TestAToolWithNoFnIsAnError(t *testing.T) {
 		t.Fatal("no error")
 	}
 }
+
+func BenchmarkNewTool(b *testing.B) {
+	type Row struct {
+		ID   string   `json:"id" jsonschema:"The id."`
+		Tags []string `json:"tags,omitempty"`
+	}
+	type Find struct {
+		Query string `json:"query" jsonschema:"What to look for."`
+		Most  *int   `json:"most,omitempty" limits:"ge=1"`
+		Rows  []Row  `json:"rows"`
+	}
+	for b.Loop() {
+		NewTool("find", "Find.", func(context.Context, *voqalize.Session, Find) (Row, error) { return Row{}, nil })
+	}
+}
