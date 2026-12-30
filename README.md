@@ -15,7 +15,7 @@ full guide and a measured comparison with the Python SDK.
 You need Go 1.26 or later.
 
 ```sh
-go get github.com/voqalize/voqalize-go@v0.4.0
+go get github.com/voqalize/voqalize-go@v0.4.1
 ```
 
 Pin the version: releases before 1.0 may change the API.
@@ -89,7 +89,7 @@ Every signature is on [pkg.go.dev](https://pkg.go.dev/github.com/voqalize/voqali
 
 ## The Python SDK
 
-v0.4.0 matches [`voqalize-agent-sdk`](https://pypi.org/project/voqalize-agent-sdk/)
+v0.4.1 matches [`voqalize-agent-sdk`](https://pypi.org/project/voqalize-agent-sdk/)
 0.18.0. Python is the reference, and the tests in [`parity/`](parity/) compare the
 two in CI. The Go SDK has its own version numbers. `LiteLLMBrain` and
 `GeminiInteractionsBrain` are only in Python.
