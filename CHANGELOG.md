@@ -3,6 +3,15 @@
 What changed for a program that uses this module, and what to do about it. Before
 1.0 a minor version may change behaviour; every such change is listed here.
 
+## v0.4.1
+
+### Fixed
+
+- **`GeminiBrain`: a request after a tool call could be refused by Gemini** (400,
+  `required oneof field 'data' must have one initialized field`). A stream often
+  ends with an empty text; it was kept in the context and sent back as a part with
+  nothing in it. Such parts are no longer kept. No change is needed in your code.
+
 ## v0.4.0
 
 Matches `voqalize-agent-sdk` 0.18.0, as v0.3.0 does. This version closes gaps in

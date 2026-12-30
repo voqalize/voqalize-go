@@ -21,7 +21,7 @@ func TestStreamChunksAsTheCoreReadsThem(t *testing.T) {
 	thought := &genai.Part{Text: "hmm", Thought: true, ThoughtSignature: []byte("s")}
 	words := &genai.Part{Text: "Hello."}
 	call := &genai.Part{FunctionCall: &genai.FunctionCall{Name: "ping"}, ThoughtSignature: []byte("t")}
-	empty := &genai.Part{}
+	empty := &genai.Part{} // what genai makes of the empty text that often ends a stream
 	resp := &genai.GenerateContentResponse{Candidates: []*genai.Candidate{
 		{Content: &genai.Content{Parts: []*genai.Part{thought, words}}},
 		{Content: &genai.Content{Parts: []*genai.Part{call, empty}}},
@@ -31,13 +31,34 @@ func TestStreamChunksAsTheCoreReadsThem(t *testing.T) {
 		{Kind: voice.KindThought, Raw: thought},
 		{Kind: voice.KindText, Raw: words, Text: "Hello."},
 		{Kind: voice.KindCall, Raw: call, Call: call.FunctionCall},
-		{Kind: voice.KindOther, Raw: empty},
 	})
 	if got.Parts[0].Raw.(*genai.Part) != thought {
 		t.Error("a part is not kept verbatim")
 	}
 	if got.Finished || got.Malformed || got.Usage != nil {
 		t.Errorf("chunk %+v: not finished, no usage", got)
+	}
+}
+
+// Gemini refuses a whole request over one part without data, and genai leaves an empty text
+// out of it. So such a part is not kept; a signature alone is, and Gemini takes it.
+func TestABlankPartIsNotKept(t *testing.T) {
+	for name, tc := range map[string]struct {
+		part *genai.Part
+		kept bool
+	}{
+		"empty text":          {&genai.Part{}, false},
+		"empty thought":       {&genai.Part{Thought: true}, false},
+		"a signature alone":   {&genai.Part{ThoughtSignature: []byte("s")}, true},
+		"a space":             {&genai.Part{Text: " "}, true},
+		"an answer of a tool": {&genai.Part{FunctionResponse: &genai.FunctionResponse{Name: "ping"}}, true},
+	} {
+		got := modelChunk(&genai.GenerateContentResponse{Candidates: []*genai.Candidate{
+			{Content: &genai.Content{Parts: []*genai.Part{tc.part}}},
+		}})
+		if kept := len(got.Parts) == 1; kept != tc.kept {
+			t.Errorf("%s: kept %v, want %v", name, kept, tc.kept)
+		}
 	}
 }
 

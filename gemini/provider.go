@@ -673,7 +673,7 @@ func modelChunk(resp *genai.GenerateContentResponse) voice.ModelChunk {
 		}
 		if c.Content != nil {
 			for _, part := range c.Content.Parts {
-				if part != nil {
+				if part != nil && !blank(part) {
 					chunk.Parts = append(chunk.Parts, modelPart(part))
 				}
 			}
@@ -687,6 +687,15 @@ func modelChunk(resp *genai.GenerateContentResponse) voice.ModelChunk {
 	}
 	chunk.Usage = usage(resp.UsageMetadata)
 	return chunk
+}
+
+// blank says that a part holds nothing at all. A stream often ends with an empty text, and
+// genai leaves an empty text out when it is sent back: Gemini refuses the whole request over a
+// part without data (400, "required oneof field 'data'"). A thought signature alone is something.
+func blank(part *genai.Part) bool {
+	rest := *part
+	rest.Thought = false
+	return reflect.ValueOf(rest).IsZero()
 }
 
 // modelPart is Python's _model_part: one Gemini part, verbatim (so a thought
