@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/voqalize/voqalize-go/internal/pyjson"
@@ -153,13 +154,13 @@ func (r fieldRules) tryDefault(f reflect.StructField) error {
 // obeyed. A name near limits is another library's (limit:"10") unless its
 // value reads like limits, and so is one beside the tag it resembles.
 func misspelled(f reflect.StructField) error {
-	plain := func(name string) string {
-		return strings.NewReplacer("_", "", "-", "").Replace(strings.ToLower(name))
-	}
 	for name, value := range tagPairs(string(f.Tag)) {
-		for _, meant := range []string{tagDefault, tagFactory, tagLimits} {
-			if _, there := f.Tag.Lookup(meant); there || !oneEdit(plain(name), plain(meant)) ||
-				meant == tagLimits && !strings.Contains(value, "=") {
+		letters := plainName(name)
+		for _, meant := range [...]string{tagDefault, tagFactory, tagLimits} {
+			if !oneEdit(letters, plainName(meant)) || meant == tagLimits && !strings.Contains(value, "=") {
+				continue
+			}
+			if _, there := f.Tag.Lookup(meant); there {
 				continue
 			}
 			return fmt.Errorf("voqalize: field %s, tag %s:%q: is %s meant? A tag of another library "+
@@ -167,6 +168,21 @@ func misspelled(f reflect.StructField) error {
 		}
 	}
 	return nil
+}
+
+// plainName is a tag's name in small letters without its separators. It runs
+// for every tag each time a tool is built, so it copies only a name that has
+// something to change.
+func plainName(name string) string {
+	if !strings.ContainsFunc(name, func(r rune) bool { return r == '_' || r == '-' || r >= 'A' && r <= 'Z' || r >= utf8.RuneSelf }) {
+		return name
+	}
+	return strings.Map(func(r rune) rune {
+		if r == '_' || r == '-' {
+			return -1
+		}
+		return unicode.ToLower(r)
+	}, name)
 }
 
 // tagPairs yields a struct tag's names and values, as reflect.StructTag.Lookup

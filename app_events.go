@@ -139,8 +139,7 @@ func describeAppEvent(e AppEvent) (appEventType, error) {
 // appEventName is an event's wire name: its EventName method (on the value or
 // on a pointer to it) when it has one, else its type name in snake_case.
 func appEventName(t reflect.Type) string {
-	// A pointer's method set holds the value's methods too.
-	if n, ok := reflect.New(t).Interface().(appEventNamer); ok {
+	if n, ok := method[appEventNamer](t); ok {
 		return n.EventName()
 	}
 	return snakeCase(t.Name())

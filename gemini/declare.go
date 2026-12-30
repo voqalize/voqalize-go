@@ -1,12 +1,14 @@
 package gemini
 
 import (
+	"bytes"
 	"cmp"
 	"encoding/json"
 	"fmt"
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 
 	"google.golang.org/genai"
 
@@ -79,30 +81,30 @@ func declare(t voice.Tool) (*genai.FunctionDeclaration, error) {
 // argument type, put in a declaration once per tool.
 func argsSchema(t voice.Tool) (json.RawMessage, error) {
 	param := paramOf(t)
-	if d := voicehook.DeclaredOf(t); d != nil && d.ArgsSchema() != nil {
-		return d.Once("args "+param, func() (json.RawMessage, error) { return parameters(d.ArgsSchema(), param) })
-	}
 	rt := reflect.TypeOf(t.Args)
 	for rt.Kind() == reflect.Pointer {
 		rt = rt.Elem()
+	}
+	if d := voicehook.DeclaredOf(t); d != nil && d.ArgsSchema() != nil {
+		return d.Once("args "+param, func() (json.RawMessage, error) { return parameters(rt, d.ArgsSchema(), param) })
 	}
 	raw, err := laxhook.ToolSchema(rt, false)
 	if err != nil {
 		return nil, err
 	}
-	return parameters(raw, param)
+	return parameters(rt, raw, param)
 }
 
 // parameters is parameters_json_schema for a function whose one parameter,
-// param, is the model of schema raw: {"type": "object", "properties": {param:
-// <schema without $defs>}, "$defs": <its $defs>, "required": [param]}, members
-// in google-genai's order. For voice.FlatParams the properties are the model's
-// own, as flatParams writes them.
-func parameters(raw []byte, param string) (json.RawMessage, error) {
-	tree, err := pyjson.Parse(raw)
-	if err != nil {
-		return nil, err
-	}
+// param, is the model of schema raw (type rt): {"type": "object",
+// "properties": {param: <schema without $defs>}, "$defs": <its $defs>,
+// "required": [param]}, members in google-genai's order. For voice.FlatParams
+// the properties are the model's own, as flatParams writes them.
+func parameters(rt reflect.Type, raw []byte, param string) (json.RawMessage, error) {
+	return rewritten(rt, "arg "+param, raw, func(tree any) (json.RawMessage, error) { return parametersOf(tree, param) })
+}
+
+func parametersOf(tree any, param string) (json.RawMessage, error) {
 	defs, tree := takeDefs(tree)
 	// _get_required_fields_from_json_schema: a parameter without a
 	// "default" is required, and a model parameter has none.
@@ -199,8 +201,8 @@ func merged(schema, more pyjson.Object) pyjson.Object {
 }
 
 // responseSchema is t's response_json_schema. It never fails a turn: NewTool has
-// refused a result type that cannot be declared, and a Tool built by hand with
-// one is declared to return anything.
+// refused a result type that can never be sent, and a Tool built by hand with one
+// is declared to return anything.
 func responseSchema(t voice.Tool) json.RawMessage {
 	rt := reflect.TypeOf(t.Result)
 	if rt == nil {
@@ -208,13 +210,7 @@ func responseSchema(t voice.Tool) json.RawMessage {
 		// Python's -> Any, whose schema is {}.
 		return anything
 	}
-	read := func() (json.RawMessage, error) {
-		tree, err := voicehook.ResultSchema(rt)
-		if err != nil {
-			return nil, err
-		}
-		return dump(tree)
-	}
+	read := func() (json.RawMessage, error) { return resultSchema(rt) }
 	raw, err := json.RawMessage(nil), error(nil)
 	if d := voicehook.DeclaredOf(t); d != nil {
 		raw, err = d.Once("result", read)
@@ -225,6 +221,84 @@ func responseSchema(t voice.Tool) json.RawMessage {
 		return anything
 	}
 	return raw
+}
+
+// resultSchema is the schema of a function's result type as google-genai writes
+// it (response_json_schema): pydantic's model_json_schema() for a struct (a
+// model), {"type": "null"} for struct{} (Python's -> None), and
+// TypeAdapter(rt).json_schema() for anything else, which is the schema a field
+// of that type has, without the field's title, its $defs on top. So is that of
+// a struct that writes itself (time.Time, a json.Marshaler).
+func resultSchema(rt reflect.Type) (json.RawMessage, error) {
+	if err := pyjson.CanWrite(rt); err != nil {
+		return nil, err
+	}
+	base := rt
+	for base.Kind() == reflect.Pointer {
+		base = base.Elem()
+	}
+	own := pyjson.WritesItself(base) // whatever its fields are
+	if !own && base.Kind() == reflect.Struct && base.NumField() == 0 {
+		return json.RawMessage(`{"type":"null"}`), nil
+	}
+	if !own && rt.Kind() == reflect.Struct && rt.Name() != "" {
+		raw, err := laxhook.ToolSchema(rt, true)
+		if err != nil {
+			return nil, err
+		}
+		return rewritten(rt, "", raw, func(tree any) (json.RawMessage, error) { return dump(tree) })
+	}
+	field := reflect.StructOf([]reflect.StructField{{Name: "V", Type: rt, Tag: `json:"v"`}})
+	raw, err := laxhook.ToolSchema(field, true)
+	if err != nil {
+		return nil, err
+	}
+	return rewritten(rt, "", raw, func(tree any) (json.RawMessage, error) {
+		defs, tree := takeDefs(tree)
+		obj, _ := tree.(pyjson.Object)
+		fields, _ := get(obj, "properties").(pyjson.Object)
+		v, ok := get(fields, "v").(pyjson.Object)
+		if !ok {
+			return nil, fmt.Errorf("no schema for %s", rt)
+		}
+		out := pyjson.Object{}
+		if len(defs) > 0 {
+			out = append(out, pyjson.Member{Key: "$defs", Value: defs})
+		}
+		return dump(append(out, without(v, "title")...))
+	})
+}
+
+// written is the last declaration made of a type's schema.
+type written struct{ from, to []byte }
+
+// writtenKey is that type, and what it was declared as: the result, "", or a
+// parameter, "arg " and its name.
+type writtenKey struct {
+	t     reflect.Type
+	param string
+}
+
+var lastWritten sync.Map // writtenKey → written
+
+// rewritten returns what write makes of schema raw. A brain that builds its
+// tools anew on every turn gets the last answer again as long as the types say
+// the same.
+func rewritten(t reflect.Type, param string, raw []byte, write func(tree any) (json.RawMessage, error)) (json.RawMessage, error) {
+	key := writtenKey{t, param}
+	if last, ok := lastWritten.Load(key); ok && bytes.Equal(last.(written).from, raw) {
+		return last.(written).to, nil
+	}
+	tree, err := pyjson.Parse(raw)
+	if err != nil {
+		return nil, err
+	}
+	out, err := write(tree)
+	if err != nil {
+		return nil, err
+	}
+	lastWritten.Store(key, written{raw, out})
+	return out, nil
 }
 
 var anything = json.RawMessage(`{}`)

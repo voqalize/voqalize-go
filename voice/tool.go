@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/voqalize/voqalize-go"
+	"github.com/voqalize/voqalize-go/internal/pyjson"
 	"github.com/voqalize/voqalize-go/internal/pyunicode"
 	"github.com/voqalize/voqalize-go/wire"
 )
@@ -136,9 +137,11 @@ func (t Tool) Call(ctx context.Context, s *voqalize.Session, arguments json.RawM
 // Options.Tools func, say) for new ones.
 //
 // It panics when A is not a struct type JSONSchema can describe, a tag of it
-// that cannot be read included, or when R holds what JSON cannot (a channel, a
-// func): a programming error, found the first time the declaration is built, as
-// regexp.MustCompile panics on a bad pattern. R's default, default_factory and
+// that cannot be read included, or when no R can be sent as JSON (a channel, a
+// func, a struct with such a field): a programming error, found the first time
+// the declaration is built, as regexp.MustCompile panics on a bad pattern. Where
+// R holds one that can be absent (below a pointer, say), it is declared as
+// anything ({}). R's default, default_factory and
 // limits tags are declared as Python declares a result model's and never
 // obeyed; one that cannot be read is another library's, and is passed over.
 //
@@ -153,7 +156,7 @@ func NewTool[A, R any](name, description string, fn func(ctx context.Context, s 
 		panic(fmt.Sprintf("voqalize: NewTool(%q): %v", name, err))
 	}
 	takesArgs := args != nil
-	if err := checkResult(reflect.TypeFor[R]()); err != nil {
+	if err := pyjson.CanWrite(reflect.TypeFor[R]()); err != nil {
 		panic(fmt.Sprintf("voqalize: NewTool(%q): the result type: %v", name, err))
 	}
 	return Tool{

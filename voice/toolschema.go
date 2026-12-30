@@ -108,20 +108,6 @@ func init() {
 	}
 }
 
-// resultChecks are the result types already checked: reflect.Type → error.
-var resultChecks sync.Map
-
-// checkResult fails for a result type that no provider can declare.
-func checkResult(t reflect.Type) error {
-	if done, ok := resultChecks.Load(t); ok {
-		err, _ := done.(error)
-		return err
-	}
-	_, err := voicehook.ResultSchema(t)
-	resultChecks.Store(t, err)
-	return err
-}
-
 func embedsEmptyModel(st reflect.Type) bool {
 	for i := range st.NumField() {
 		if f := st.Field(i); f.Anonymous && f.Type == reflect.TypeFor[EmptyModel]() {

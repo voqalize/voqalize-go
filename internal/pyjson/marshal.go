@@ -343,6 +343,58 @@ func (w treeWriter) tree(v reflect.Value, depth int, inModel bool) (any, error) 
 	return nil, fmt.Errorf("pyjson: cannot marshal a %s", t)
 }
 
+// WritesItself reports whether t or *t is a json.Marshaler or an
+// encoding.TextMarshaler, so that its fields say nothing of what is written.
+func WritesItself(t reflect.Type) bool {
+	p := reflect.PointerTo(t)
+	return t.Implements(marshalerType) || p.Implements(marshalerType) ||
+		t.Implements(textMarshalerType) || p.Implements(textMarshalerType)
+}
+
+// CanWrite fails for a type no value of which [Marshal] can write: a channel, a
+// func, a complex number, and a struct or an array that always holds one. A
+// type that holds one below a pointer, a slice, a map or an interface, or in a
+// field that omitzero leaves out, has values that can be written.
+func CanWrite(t reflect.Type) error {
+	switch t.Kind() {
+	case reflect.Chan, reflect.Func, reflect.Complex64, reflect.Complex128, reflect.UnsafePointer:
+		if !WritesItself(t) {
+			return fmt.Errorf("%s cannot be sent as JSON", t)
+		}
+	case reflect.Array:
+		if t.Len() > 0 && !WritesItself(t) {
+			return CanWrite(t.Elem())
+		}
+	case reflect.Struct:
+		if WritesItself(t) {
+			return nil
+		}
+		for _, f := range cachedFields(t) {
+			if f.omitZero {
+				continue
+			}
+			if ft, always := fieldType(t, f.index); always {
+				if err := CanWrite(ft); err != nil {
+					return fmt.Errorf("%w (field %s.%s)", err, t.Name(), f.name)
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// fieldType is the type of the field at index, and whether every t has it: not
+// one below an embedded pointer.
+func fieldType(t reflect.Type, index []int) (reflect.Type, bool) {
+	for i, x := range index {
+		if i > 0 && t.Kind() == reflect.Pointer {
+			return nil, false
+		}
+		t = t.Field(x).Type
+	}
+	return t, true
+}
+
 func fromMarshaler(m json.Marshaler) (any, error) {
 	b, err := m.MarshalJSON()
 	if err != nil {

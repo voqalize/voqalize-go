@@ -212,7 +212,8 @@ type schemaGen struct {
 	// tool writes the schema of a tool's argument model (laxhook.ToolSchema)
 	// instead of an action's or an event's.
 	tool bool
-	// result writes a tool's result type, which the SDK never reads.
+	// result writes a tool's result type, which the SDK never reads: whatever
+	// it cannot declare is declared as anything ({}).
 	result bool
 	defs   schemaDefs
 	owner  map[string]reflect.Type // def name -> its type
@@ -242,10 +243,41 @@ var (
 	textMarshalType = reflect.TypeFor[encoding.TextMarshaler]()
 )
 
-// method returns t's (or *t's) implementation of interface I, if any.
+// method returns t's (or *t's) implementation of interface I, if any, on a
+// zero value whose embedded pointers point to zero values too: the method may
+// be one that Go promotes through such a pointer.
 func method[I any](t reflect.Type) (I, bool) {
-	i, ok := reflect.New(t).Interface().(I)
+	if !reflect.PointerTo(t).Implements(reflect.TypeFor[I]()) {
+		var none I
+		return none, false
+	}
+	v := reflect.New(t)
+	fillEmbedded(v.Elem(), nil)
+	i, ok := v.Interface().(I)
 	return i, ok
+}
+
+// fillEmbedded sets the embedded pointers of struct v, each type once.
+func fillEmbedded(v reflect.Value, seen []reflect.Type) {
+	t := v.Type()
+	if t.Kind() != reflect.Struct || slices.Contains(seen, t) {
+		return
+	}
+	seen = append(slices.Clone(seen), t)
+	for i := range t.NumField() {
+		if !t.Field(i).Anonymous {
+			continue
+		}
+		f := v.Field(i)
+		if f.Kind() == reflect.Pointer {
+			p := reflect.New(f.Type().Elem())
+			// Set refuses a pointer to an unexported type, whose methods are
+			// promoted all the same.
+			reflect.NewAt(f.Type(), f.Addr().UnsafePointer()).Elem().Set(p)
+			f = p.Elem()
+		}
+		fillEmbedded(f, seen)
+	}
 }
 
 func implementsEither(t, iface reflect.Type) bool {
@@ -254,6 +286,11 @@ func implementsEither(t, iface reflect.Type) bool {
 
 // schema converts t.
 func (g *schemaGen) schema(t reflect.Type) (map[string]any, error) {
+	if g.result && pyjson.CanWrite(t) != nil {
+		// Below a pointer, a slice or a map, or in a field left out: the tool
+		// works as long as it returns none.
+		return map[string]any{}, nil
+	}
 	switch t {
 	case timeType:
 		return map[string]any{"format": "date-time", "type": "string"}, nil
@@ -634,6 +671,9 @@ func (g *schemaGen) enumDef(t reflect.Type, e schemaEnum) (map[string]any, error
 // title left to the field, a single value a "const".
 func (g *schemaGen) literalSchema(t reflect.Type, e schemaEnum) (map[string]any, error) {
 	d, err := enumSchema(t, e)
+	if g.result && err != nil {
+		return map[string]any{}, nil
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -678,7 +718,7 @@ func (g *schemaGen) structSchema(t reflect.Type, top bool) (map[string]any, erro
 	props := pyjson.Object{}
 	var required []any
 	computed, err := computedDescriptions(t)
-	if err != nil {
+	if err != nil && !g.result {
 		return nil, err
 	}
 	for _, f := range pyjson.Fields(t) {

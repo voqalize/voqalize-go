@@ -87,6 +87,9 @@ func TestAMisspelledTagIsFoundAtStart(t *testing.T) {
 		V int `json:"v" limit:"ge=1"`
 	}](t, `tag limit:"ge=1": is limits meant?`)
 	refusedAtStart[struct {
+		V int `json:"v" limitss:"ge=1"`
+	}](t, `tag limitss:"ge=1": is limits meant?`)
+	refusedAtStart[struct {
 		V int `json:"v" LIMITS:"ge=1"`
 	}](t, `is limits meant?`)
 	refusedAtStart[struct {
@@ -364,7 +367,24 @@ type (
 		X int `json:"x"`
 	}
 	wrongBelow struct{ wrongName }
+	aside      struct {
+		W int `json:"w"`
+	}
+	// The methods of these are promoted from below embedded pointers.
+	byPointer  struct{ *Base }
+	byPointers struct{ *byPointer }
+	byHidden   struct{ *aside }
+	loop       struct {
+		*loop
+		*aside
+	}
 )
+
+func (aside) JSONSchemaDescription() string { return "Aside." }
+func (aside) EventName() string             { return "read_event" }
+func (aside) JSONSchemaFieldDescriptions() map[string]string {
+	return map[string]string{"w": "The w."}
+}
 
 func (Base) JSONSchemaFieldDescriptions() map[string]string { return catalogue }
 func (Side) JSONSchemaFieldDescriptions() map[string]string { return map[string]string{"z": "The z."} }
@@ -384,6 +404,8 @@ func TestComputedDescriptions(t *testing.T) {
 		{Base{}, "x", "The x, computed."}, {Base{}, "q", "The q, written."},
 		{both{}, "x", "The x, computed."}, {both{}, "z", "The z."}, {both{}, "own", ""},
 		{bothAndOwn{}, "x", "The x, computed."}, {bothAndOwn{}, "z", "The outer z."}, {bothAndOwn{}, "own", "The own."},
+		{byPointer{}, "x", "The x, computed."}, {byPointers{}, "x", "The x, computed."},
+		{byHidden{}, "w", "The w."}, {loop{}, "w", "The w."},
 		{overBase{}, "x", "Mine."}, {overBase{}, "q", "The q, written."},
 	} {
 		var schema struct{ Description string }
@@ -472,4 +494,54 @@ func TestADefaultKeyedByAnIntegerEnum(t *testing.T) {
 	refusedAtStart[struct {
 		V map[grade]int `json:"v" default:"{\"3\": 5}"`
 	}](t, "input should be 1 or 2")
+}
+
+func TestAMethodFromBelowAnEmbeddedPointer(t *testing.T) {
+	raw, err := voqalize.JSONSchema(byHidden{})
+	if err != nil || !strings.Contains(string(raw), `"description": "Aside."`) {
+		t.Errorf("%s %v", raw, err)
+	}
+	if _, p := newTool[byHidden](); p != "" {
+		t.Error(p)
+	}
+	if _, err := voqalize.NewAppEvents(byHidden{}); err != nil {
+		t.Error(err)
+	}
+}
+
+type onlyTrue bool
+
+func (onlyTrue) JSONSchemaEnum() []any { return []any{true} }
+
+type readOnlyTrue struct {
+	V onlyTrue `json:"v"`
+}
+
+func (readOnlyTrue) EventName() string { return "read_event" }
+
+// class V(Enum): YES = True, which pydantic looks up by value and does not read
+// as a bool first.
+func TestAnEnumOfBools(t *testing.T) {
+	for value, want := range map[string]bool{
+		"true": true, "1": true, "1.0": true, "false": false, "0": false, `"true"`: false, `"1"`: false, "null": false,
+	} {
+		if got, ok := parsed(t, readOnlyTrue{}, `{"v": `+value+`}`); ok != want {
+			t.Errorf("%s: %v %v", value, got, ok)
+		}
+	}
+}
+
+// Tools can be built on every turn, and each tag of theirs is looked at.
+func TestReadingTagsCopiesNothing(t *testing.T) {
+	type Row struct {
+		Q string `json:"q,omitempty" jsonschema:"What to look for." db:"q"`
+	}
+	type Bare struct {
+		Q string `json:"q,omitempty"`
+	}
+	build := func(v any) func() { return func() { _, _ = voqalize.JSONSchema(v) } }
+	tagged, bare := testing.AllocsPerRun(100, build(Row{})), testing.AllocsPerRun(100, build(Bare{}))
+	if tagged > bare+6 { // the description's own
+		t.Errorf("%v allocations with tags, %v without", tagged, bare)
+	}
 }

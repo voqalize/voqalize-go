@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/voqalize/voqalize-go"
 	"github.com/voqalize/voqalize-go/internal/tsgen/testdata/go/screen"
@@ -142,6 +143,25 @@ func TestAResultNoJSONCanHoldIsFoundByNewTool(t *testing.T) {
 			voice.NewTool("watch", "Watch.", func(context.Context, *voqalize.Session, Seek) (Live, error) { return Live{}, nil })
 		}()
 	}
+	for name, refused := range map[string]func(){
+		"a func": func() { returning[func()]() },
+		"a func omitempty never omits": func() {
+			returning[struct {
+				F func() `json:"f,omitempty"`
+			}]()
+		},
+		"an array of them":      func() { returning[[1]Live]() },
+		"in an embedded struct": func() { returning[struct{ Live }]() },
+	} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("%s: no panic", name)
+				}
+			}()
+			refused()
+		}()
+	}
 	if _, got := declared(t, voice.Tool{Name: "watch", Args: Seek{}, Result: Live{}}); got != `{}` {
 		t.Errorf("built by hand: %s", got)
 	}
@@ -160,5 +180,117 @@ func TestAFlatCallInErrorText(t *testing.T) {
 		"from model returned function call argument {'sec': 5, 'a': ['b', None]} because of error kaboom"
 	if err == nil || err.Error() != want {
 		t.Errorf("got  %v\nwant %s", err, want)
+	}
+}
+
+func returning[R any]() voice.Tool {
+	return voice.NewTool("t", "T.", func(context.Context, *voqalize.Session, Seek) (R, error) { return *new(R), nil })
+}
+
+type (
+	hook     struct{ Run func() }
+	ownJSON  struct{ C chan int }
+	ownText  struct{ C chan int }
+	ownEmpty struct{}
+	oddEnum  string
+	misnamed struct {
+		N int `json:"n"`
+	}
+)
+
+func (ownJSON) MarshalJSON() ([]byte, error)  { return []byte(`{"c":1}`), nil }
+func (*ownText) MarshalText() ([]byte, error) { return []byte("c"), nil }
+func (ownEmpty) MarshalJSON() ([]byte, error) { return []byte("[]"), nil }
+func (oddEnum) JSONSchemaEnum() []any         { return []any{func() {}} }
+func (misnamed) JSONSchemaFieldDescriptions() map[string]string {
+	return map[string]string{"m": "No such field.", "n": "The n."}
+}
+
+// Every one of these has values that JSON can hold, so a tool may return it.
+func TestAResultThatCanBeSentIsDeclared(t *testing.T) {
+	type (
+		Pointer struct {
+			Next *hook `json:"next"`
+		}
+		Below struct {
+			List  []hook          `json:"list,omitempty"`
+			Map   map[string]hook `json:"map"`
+			None  [0]hook         `json:"none"`
+			Fixed [2]*hook        `json:"fixed"`
+		}
+		LeftOut struct {
+			F func()      `json:"f,omitzero"`
+			C *complex128 `json:"c,omitempty"`
+		}
+		ByPointer struct {
+			N int `json:"n"`
+			*hook
+		}
+	)
+	for name, c := range map[string]struct {
+		tool voice.Tool
+		want string
+	}{
+		"its own JSON":            {returning[ownJSON](), `{}`},
+		"a pointer to its own":    {returning[*ownJSON](), `{"anyOf":[{},{"type":"null"}]}`},
+		"its own text":            {returning[ownText](), `{"type":"string"}`},
+		"its own JSON, no fields": {returning[ownEmpty](), `{}`},
+		"a time":                  {returning[time.Time](), `{"format":"date-time","type":"string"}`},
+		"a pointer to a hook":     {returning[*hook](), `{"anyOf":[{},{"type":"null"}]}`},
+		"in a pointer": {returning[Pointer](), `{"properties":{"next":{"anyOf":[{},{"type":"null"}],"title":"Next"}},` +
+			`"required":["next"],"title":"Pointer","type":"object"}`},
+		"below others": {returning[Below](), `{"properties":{"list":{"default":[],"items":{},"title":"List","type":"array"},` +
+			`"map":{"additionalProperties":true,"title":"Map","type":"object"},"none":{"items":{},"title":"None","type":"array"},` +
+			`"fixed":{"items":{"anyOf":[{},{"type":"null"}]},"title":"Fixed","type":"array"}},` +
+			`"required":["map","none","fixed"],"title":"Below","type":"object"}`},
+		"left out": {returning[LeftOut](), `{"properties":{"f":{"title":"F"},` +
+			`"c":{"anyOf":[{},{"type":"null"}],"default":null,"title":"C"}},"title":"LeftOut","type":"object"}`},
+		"below an embedded pointer": {returning[ByPointer](), `{"properties":{"n":{"title":"N","type":"integer"},` +
+			`"Run":{"title":"Run"}},"required":["n","Run"],"title":"ByPointer","type":"object"}`},
+		"an enum of what JSON cannot hold": {returning[oddEnum](), `{}`},
+		"a description of no field": {returning[misnamed](), `{"properties":{"n":{"description":"The n.","title":"N","type":"integer"}},` +
+			`"required":["n"],"title":"misnamed","type":"object"}`},
+	} {
+		if _, got := declared(t, c.tool); got != c.want {
+			t.Errorf("%s:\n got %s\nwant %s", name, got, c.want)
+		}
+	}
+}
+
+// A program may give a tool another argument type after NewTool read the first.
+func TestAToolWhoseArgsWereChangedIsDeclaredByThem(t *testing.T) {
+	type Other struct {
+		Name string `json:"name"`
+	}
+	tool := returning[string]()
+	declared(t, tool)
+	tool.Args = Other{}
+	want := `{"type":"object","properties":{"args":{"properties":{"name":{"title":"Name","type":"string"}},` +
+		`"required":["name"],"title":"Other","type":"object"}},"required":["args"]}`
+	if got, _ := declared(t, tool); got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+}
+
+// tellers says something new each time it is asked.
+type tellers struct {
+	N int `json:"n"`
+}
+
+var told int
+
+func (tellers) JSONSchemaFieldDescriptions() map[string]string {
+	return map[string]string{"n": fmt.Sprintf("Answer %d.", told)}
+}
+
+// The declarations kept between turns are kept for what the types say, not for
+// the types.
+func TestAToolBuiltAgainSaysWhatItsTypesSayNow(t *testing.T) {
+	for told = range 3 {
+		tool := voice.NewTool("t", "T.", func(context.Context, *voqalize.Session, tellers) (tellers, error) { return tellers{}, nil })
+		params, response := declared(t, tool)
+		if want := fmt.Sprintf(`"description":"Answer %d."`, told); !strings.Contains(params, want) || !strings.Contains(response, want) {
+			t.Errorf("want %s in\n%s\n%s", want, params, response)
+		}
 	}
 }
