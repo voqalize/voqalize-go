@@ -451,3 +451,20 @@ func TestRenderGoRefusesAPackageThatIsNotAnIdentifier(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// The model reads what the class's docstring says in Python.
+func TestTheReadRequestIsDescribed(t *testing.T) {
+	spec, err := LoadSpec([]byte(`{"stage": 1, "id": "shop", "slices": [{"id": "cart", "fields": [{"name": "n"}]}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, err := RenderGo(spec, "shop", "s.json", "c")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "func (ReadRequest) JSONSchemaDescription() string {\n" +
+		"\treturn \"What the read tool takes: the slice to read, from the brain's mirror.\"\n}"
+	if !strings.Contains(src, want) {
+		t.Errorf("missing\n%s\nin\n%s", want, src)
+	}
+}
