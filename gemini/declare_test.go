@@ -222,6 +222,9 @@ func TestAResultThatCanBeSentIsDeclared(t *testing.T) {
 			F func()      `json:"f,omitzero"`
 			C *complex128 `json:"c,omitempty"`
 		}
+		Odd struct {
+			E oddEnum `json:"e"`
+		}
 		ByPointer struct {
 			N int `json:"n"`
 			*hook
@@ -247,7 +250,7 @@ func TestAResultThatCanBeSentIsDeclared(t *testing.T) {
 			`"c":{"anyOf":[{},{"type":"null"}],"default":null,"title":"C"}},"title":"LeftOut","type":"object"}`},
 		"below an embedded pointer": {returning[ByPointer](), `{"properties":{"n":{"title":"N","type":"integer"},` +
 			`"Run":{"title":"Run"}},"required":["n","Run"],"title":"ByPointer","type":"object"}`},
-		"an enum of what JSON cannot hold": {returning[oddEnum](), `{}`},
+		"an enum of what JSON cannot hold": {returning[Odd](), `{"properties":{"e":{"title":"E"}},"required":["e"],"title":"Odd","type":"object"}`},
 		"a description of no field": {returning[misnamed](), `{"properties":{"n":{"description":"The n.","title":"N","type":"integer"}},` +
 			`"required":["n"],"title":"misnamed","type":"object"}`},
 	} {

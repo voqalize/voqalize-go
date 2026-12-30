@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/voqalize/voqalize-go"
+	"github.com/voqalize/voqalize-go/internal/sessionhook"
 	"github.com/voqalize/voqalize-go/wire"
 )
 
@@ -157,12 +158,17 @@ type desk struct {
 	line chan string
 	// wrap, when set, is put around the Speaker of each turn.
 	wrap func(voqalize.Speaker) voqalize.Speaker
+	// started, when set, is closed when the session has started.
+	started chan struct{}
 }
 
 func (d *desk) OnSessionStart(_ context.Context, s *voqalize.Session) error {
 	if d.before != nil {
 		d.VoiceCore = d.before.VoiceCore
 		d.ForgetUnfinalized(s)
+	}
+	if d.started != nil {
+		close(d.started)
 	}
 	return nil
 }
@@ -309,13 +315,15 @@ func TestALineIsFinalizedOnItsOwnSocket(t *testing.T) {
 	}
 }
 
-// The new socket opens its first unit while the old one is opening its second.
+// The new socket opens a unit while the old one is opening its second.
 func TestTwoSocketsOpenAUnitAtOnce(t *testing.T) {
 	for name, c := range map[string]struct {
 		line    bool // a line of the brain's, or the model's words
 		keepsID bool
+		already int // units the new socket has spoken before
 	}{
-		"a line whose wrapper passes the id on": {line: true, keepsID: true},
+		"a line, the id above the new socket's": {line: true, keepsID: true},
+		"a line, the id below the new socket's": {line: true, keepsID: true, already: 2},
 		"the model's words":                     {},
 	} {
 		r := newRig(text("Old words."))
@@ -324,29 +332,57 @@ func TestTwoSocketsOpenAUnitAtOnce(t *testing.T) {
 		first.line <- "One."
 		old.say(2)
 		old.put(&wire.FinalizeFrame{SpeechID: 1, HeardText: "One."})
-		second := &desk{before: first, line: make(chan string, 1)}
+		second := &desk{before: first, line: make(chan string, 1), started: make(chan struct{})}
 		next := connect(t, second)
+		<-second.started
+		want := []string{"model: One."}
+		for i := range c.already {
+			second.line <- "Before."
+			next.say(uint64(2 + i))
+			next.put(&wire.FinalizeFrame{SpeechID: uint64(1 + i), HeardText: "Before."})
+			want = append(want, "model: Before.")
+		}
 		first.wrap = func(out voqalize.Speaker) voqalize.Speaker {
 			return wrapper{Speaker: out, keepsID: c.keepsID, before: func() {
 				second.line <- "New words."
-				next.say(2)
+				next.say(uint64(2 + c.already))
 			}}
 		}
 		// The model's turn is in the context before it speaks.
-		want := []string{"model: One.", "user: hello", "model: Old", "model: New"}
 		if c.line {
 			first.line <- "Old words."
-			want = []string{"model: One.", "model: New", "model: Old"}
+			want = append(want, "model: New", "model: Old")
 		} else {
 			first.line = nil
+			want = append(want, "user: hello", "model: Old", "model: New")
 		}
 		old.say(3)
 		old.put(&wire.FinalizeFrame{SpeechID: 2, HeardText: "Old"})
 		old.hangUp()
-		next.put(&wire.FinalizeFrame{SpeechID: 1, HeardText: "New"})
+		next.put(&wire.FinalizeFrame{SpeechID: uint64(1 + c.already), HeardText: "New"})
 		next.hangUp()
 		equal(t, name, r.history(), want)
 	}
+}
+
+// The SDK's own Speaker says which socket it is on: what other sockets do
+// meanwhile is not looked at.
+func TestTheSDKsSpeakerIsNotGuessedAt(t *testing.T) {
+	was := sessionhook.LastSpeech
+	defer func() { sessionhook.LastSpeech = was }()
+	sessionhook.LastSpeech = func(any) int64 { t.Error("guessed"); return 0 }
+	r := newRig(nil)
+	first := &desk{VoiceCore: r.core}
+	next := connect(t, &desk{before: first, wrap: func(out voqalize.Speaker) voqalize.Speaker {
+		if err := r.core.SayLine(out, "A line.", SayLineOptions{Remember: true}); err != nil {
+			t.Error(err)
+		}
+		return out
+	}})
+	next.say(2)
+	next.put(&wire.FinalizeFrame{SpeechID: 1, HeardText: "A"})
+	next.hangUp()
+	equal(t, "history", r.history()[:1], []string{"model: A"})
 }
 
 // A brain's own test has no socket: a nil Session, or a zero one.

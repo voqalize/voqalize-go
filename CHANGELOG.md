@@ -47,9 +47,13 @@ Found when the program builds a tool, an event set or a schema:
   `Default`, `limit:"ge=1"`. Other tags (`validate`, `gorm`, `envDefault`,
   `limit:"10"`) are not looked at.
   *Do:* correct the name.
-- **`voice.NewTool` panics when a result type holds what JSON cannot**: a channel,
-  a func, a complex number. Before, every turn with that tool failed on Gemini,
-  and OpenAI was sent Go's print of the value.
+- **`voice.NewTool` panics when no value of the result type can be sent as JSON**:
+  a channel, a func, a complex number, or a struct with such a field, even one with
+  `omitempty`, which leaves out no func. Before, every turn with that tool failed
+  on Gemini, and an OpenAI model read Go's print of the value (`{1 <nil>}`) as the
+  result. A type that can be sent is not refused: one with its own `MarshalJSON`,
+  or one that holds a func below a pointer, a slice or a map, or in an `omitzero`
+  field. What cannot be declared in it is declared as anything (`{}`).
   *Do:* return a type without that field, or tag it `json:"-"`.
 
 Seen in what is read:
@@ -68,8 +72,17 @@ Seen in what is read:
 - **A struct's own field wins over an embedded one with the same JSON name**, as in
   `encoding/json` and in the schema, which always said so. Before, the first one
   declared was filled. When two embedded structs have the name at the same depth,
-  neither is filled, and an event that sends it is refused.
+  neither is filled, and an event that sends it is refused. So it is with two
+  fields of one struct that have one name, which `go vet` reports: they were never
+  in the schema or in what is sent, but the first one was filled, and required.
   *Do:* nothing if the names differ. Otherwise read the outer field, or rename one.
+- **An app event's field of an enum of bools takes `true` and 1, not the text
+  `"true"`**, as a Python `Enum` does.
+  *Do:* send the bool.
+- **A struct type with a `JSONSchemaEnum` method is read as any struct in a tool's
+  arguments.** Its values were never declared to the model, and Python has no such
+  set. Before, a call with a value outside them was refused.
+  *Do:* check the value in the tool.
 
 Seen in what is sent to the model (a prompt cache starts afresh once, and exact
 comparisons in your tests need new text):
@@ -85,6 +98,14 @@ comparisons in your tests need new text):
   `JSONSchemaEnum`) **is asked for each time `NewTool` is called**, as on OpenAI.
   Before, the first answer was kept for the life of the process.
   *Do:* build the tool once if the text must stay the same.
+- **Gemini: a result type's `default` and `limits` tags are in the declaration of
+  what the tool returns**, and a field with a default is not among the required
+  ones, as in Python. The value that is sent is not changed.
+- **Gemini: a result type that reaches itself no longer says
+  `"additionalProperties": false`**, as no other result type did.
+- **Gemini: a result type that writes its own JSON or text is declared as that**:
+  a `time.Time` is a date-time, a type with `MarshalJSON` is anything (`{}`). Before,
+  its Go fields were declared, if it had any.
 
 Seen in `voqalize types`:
 
@@ -92,6 +113,10 @@ Seen in `voqalize types`:
   type only events reach.** An action always sends it, so there it stays required.
   *Do:* generate the file again. TypeScript that reads such a field of an event it
   built may need to allow `undefined`.
+- **A field tagged `jsonschema:"-"` is not in the type of an event**, nor in a type
+  only events reach, as Python leaves out a `computed_field`. In a type that both an
+  event and an action reach it is optional.
+  *Do:* generate the file again.
 - Descriptions still come from doc comments only. The `jsonschema` tag and
   `JSONSchemaDescription` are for the model and are never written to the file, which
   ships in your web page.
@@ -102,3 +127,8 @@ Seen in `voqalize types`:
   is read. Before, every value was refused.
 - On Gemini, a tool whose result type holds two types of one name is declared.
   Before, every turn with that tool failed.
+- A description method (`JSONSchemaDescription`, `JSONSchemaFieldDescriptions`) or
+  `EventName` that a type has from an embedded pointer is read. Before, `JSONSchema`,
+  `NewTool` and `NewAppEvents` crashed on the nil pointer.
+- `voqalize stage gen --go`: `ReadRequest` has the description Python's has, which
+  the model reads.
