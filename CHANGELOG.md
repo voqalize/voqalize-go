@@ -131,4 +131,4 @@ Seen in `voqalize types`:
   `EventName` that a type has from an embedded pointer is read. Before, `JSONSchema`,
   `NewTool` and `NewAppEvents` crashed on the nil pointer.
 - `voqalize stage gen --go`: `ReadRequest` has the description Python's has, which
-  the model reads.
+  the model reads. *Do:* generate the file again.
