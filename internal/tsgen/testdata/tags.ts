@@ -16,6 +16,10 @@ export interface AddItem {
   note: string | null;
 
   total: number;
+
+  price: Price;
+
+  lines: number;
 }
 
 export interface BasketShown {
@@ -46,6 +50,13 @@ export interface Line {
 
   /** How many. */
   quantity: number;
+}
+
+/** Only actions reach this. */
+export interface Price {
+  net: number;
+
+  gross: number;
 }
 
 /** Everything the brain can put on screen, discriminated by `command`. */

@@ -265,3 +265,15 @@ func TestGenericsAreNamedByPythonTypes(t *testing.T) {
 		}
 	}
 }
+
+func TestAFieldOnlyTheBrainFillsInAShapeBothReachIsOptional(t *testing.T) {
+	text := generateFrom(t, "unfilled", "./testdata/go/unfilled", Options{})
+	for _, want := range []string{
+		"export interface Line {\n  sku: string;\n\n  total?: number;\n}",
+		"export type Left = Record<string, never>;",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %q in\n%s", want, text)
+		}
+	}
+}

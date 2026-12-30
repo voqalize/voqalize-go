@@ -1,5 +1,21 @@
 {
  "AddItem": {
+  "$defs": {
+   "Price": {
+    "description": "Only actions reach this.",
+    "properties": {
+     "net": {
+      "title": "Net",
+      "type": "number"
+     }
+    },
+    "required": [
+     "net"
+    ],
+    "title": "Price",
+    "type": "object"
+   }
+  },
   "additionalProperties": false,
   "description": "Put an item in the basket.",
   "properties": {
@@ -34,10 +50,14 @@
     "default": 0,
     "title": "Total",
     "type": "number"
+   },
+   "price": {
+    "$ref": "#/$defs/Price"
    }
   },
   "required": [
-   "sku"
+   "sku",
+   "price"
   ],
   "title": "AddItem",
   "type": "object"

@@ -72,7 +72,10 @@
 // action, and when an app may leave it out of an event (Go decodes a missing
 // field as its zero value). A field with a default or default_factory tag
 // follows Python's rule: optional only in a shape only events reach, since an
-// action always sends it.
+// action always sends it. A field tagged jsonschema:"-", which the brain sets
+// and no sender may fill, is written as Python writes a computed_field: left out
+// of a shape only events reach. In a shape that both reach, which Python writes
+// twice, it is optional.
 //
 // A nil slice or map is sent as null by encoding/json, but is typed T[] /
 // Record<...> (Python's list[T] / dict[str, V]); a slice that may be null is

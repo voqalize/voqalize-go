@@ -35,6 +35,9 @@ type prop struct {
 	// defaulted: a default or default_factory tag, so an app may leave it out
 	// of an event; an action always sends it.
 	defaulted bool
+	// unfilled: tagged jsonschema:"-", so an action sends it and no event may
+	// carry it (Python's computed_field).
+	unfilled bool
 }
 
 // converter turns Go types into schema nodes, collecting named shapes in defs
@@ -329,6 +332,7 @@ type jsonField struct {
 	asString bool         // ,string
 
 	defaulted bool // a default or default_factory tag
+	unfilled  bool // jsonschema:"-"
 }
 
 // structDef builds the def of a named struct.
@@ -351,7 +355,7 @@ func (c *converter) structDef(n *types.Named) (*node, error) {
 		if doc := docs[obj][f.v.Name()]; doc != "" {
 			s = withDesc(s, doc)
 		}
-		d.props = append(d.props, prop{name: f.name, schema: s, required: !f.optional, defaulted: f.defaulted})
+		d.props = append(d.props, prop{name: f.name, schema: s, required: !f.optional, defaulted: f.defaulted, unfilled: f.unfilled})
 	}
 	return d, nil
 }
@@ -425,6 +429,7 @@ func typeFields(n *types.Named) []jsonField {
 			_, hasDefault := tags.Lookup("default")
 			_, hasFactory := tags.Lookup("default_factory")
 			f.defaulted = hasDefault || hasFactory
+			f.unfilled = tags.Get("jsonschema") == "-"
 			for _, o := range strings.Split(opts, ",") {
 				switch o {
 				case "omitempty", "omitzero":
@@ -480,8 +485,9 @@ func dominant(fs []jsonField) jsonField {
 	return jsonField{}
 }
 
-// refs are the def names n refers to, anywhere inside it.
-func refs(n *node) []string {
+// refs are the def names n refers to, anywhere inside it; sent says whether n
+// is read as an action sends it or as an event brings it.
+func refs(n *node, sent bool) []string {
 	if n == nil {
 		return nil
 	}
@@ -490,12 +496,14 @@ func refs(n *node) []string {
 		out = append(out, n.ref)
 	}
 	for _, m := range n.anyOf {
-		out = append(out, refs(m)...)
+		out = append(out, refs(m, sent)...)
 	}
-	out = append(out, refs(n.items)...)
-	out = append(out, refs(n.addl)...)
+	out = append(out, refs(n.items, sent)...)
+	out = append(out, refs(n.addl, sent)...)
 	for _, p := range n.props {
-		out = append(out, refs(p.schema)...)
+		if sent || !p.unfilled {
+			out = append(out, refs(p.schema, sent)...)
+		}
 	}
 	return out
 }
