@@ -29,7 +29,7 @@
 // connected byte channel with [RunSession]; either way a [BrainFactory] builds
 // a fresh brain per session, given the verified [Identity] of the call.
 //
-// The API matches the Python SDK, voqalize-agent-sdk 0.18.0, item by item; the
+// The API matches the Python SDK, voqalize-agent-sdk 0.19.0, item by item; the
 // parity bench in the parity/ directory of this repository tracks which items
 // are done. The Go SDK has its own version numbers.
 package voqalize

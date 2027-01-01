@@ -241,21 +241,19 @@ func TestRequestIsBuiltWhenAsked(t *testing.T) {
 // ─── The stream ──────────────────────────────────────────────────────────────
 
 func TestStreamEvents(t *testing.T) {
-	chunk, ok, err := chunkOf(ev(t, say("Hi")))
-	if err != nil || !ok || len(chunk.Parts) != 1 || chunk.Parts[0].Kind != voice.KindText || chunk.Parts[0].Text != "Hi" {
-		t.Fatalf("text: %+v %v %v", chunk, ok, err)
+	for text, e := range map[string]event{"Hi": say("Hi"), "No.": refuse("No.")} {
+		chunks, err := newResponse().read(ev(t, e))
+		if err != nil || len(chunks) != 1 || len(chunks[0].Parts) != 1 || chunks[0].Parts[0].Kind != voice.KindText || chunks[0].Parts[0].Text != text {
+			t.Fatalf("text: %+v %v", chunks, err)
+		}
+		if raw := chunks[0].Parts[0].Raw.(*part); raw.kind != kindText || raw.text != text || raw.phase != "" {
+			t.Fatalf("text raw %+v", raw)
+		}
 	}
-	if raw := chunk.Parts[0].Raw.(*part); raw.kind != kindText || raw.text != "Hi" {
-		t.Fatalf("text raw %+v", raw)
-	}
-	chunk, ok, _ = chunkOf(ev(t, refuse("No.")))
-	if !ok || chunk.Parts[0].Kind != voice.KindText || chunk.Parts[0].Text != "No." {
-		t.Fatalf("refusal: %+v", chunk)
-	}
-	if _, ok, _ := chunkOf(ev(t, say(""))); ok {
+	if chunks, _ := newResponse().read(ev(t, say(""))); len(chunks) != 0 {
 		t.Fatal("an empty delta made a part")
 	}
-	chunk, ok, _ = chunkOf(ev(t, callEv("open_section", `{"section": "pricing"}`, "c7")))
+	chunk, ok, _ := chunkOf(ev(t, callEv("open_section", `{"section": "pricing"}`, "c7")))
 	c := chunk.Parts[0]
 	if !ok || c.Kind != voice.KindCall || c.Call != c.Raw {
 		t.Fatalf("call: %+v", chunk)

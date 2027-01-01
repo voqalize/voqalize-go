@@ -2,7 +2,7 @@
 // the configuration a brain may ask for, and the protobuf serializer that turns
 // one into the other.
 //
-// It matches the Python SDK's voqalize.sdk.wire (voqalize-agent-sdk 0.18.0)
+// It matches the Python SDK's voqalize.sdk.wire (voqalize-agent-sdk 0.19.0)
 // item by item; the parity bench in this repository's parity/ directory
 // tracks which items are done.
 //

@@ -1,0 +1,51 @@
+{
+  "name": "a_barge_in_on_held_commentary_speaks_nothing",
+  "about": "A barge-in while commentary and a call are held: nothing is spoken, nothing runs, and neither is in the context.",
+  "clause": "1",
+  "engines": [
+    "openai"
+  ],
+  "hops": [
+    [
+      {
+        "say": [
+          "One moment."
+        ],
+        "phase": "commentary"
+      },
+      {
+        "call": "ping"
+      },
+      {
+        "wait": "g"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "interrupt": true
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "tools",
+      "equals": []
+    },
+    {
+      "check": "units_balance"
+    }
+  ]
+}

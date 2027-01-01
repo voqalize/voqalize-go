@@ -92,6 +92,8 @@ func TestScriptSchema(t *testing.T) {
 		{"incomplete on gemini", `"hops": [{"items": [], "finish": "incomplete"}]`, "openai only"},
 		{"chunk on openai", `"hops": [[{"chunk": [{"say": ["a"]}, {"call": "ping"}]}]]`, "gemini only"},
 		{"bad chunk part", `"hops": [[{"chunk": [{"wait": "g"}]}]], "engines": ["gemini"]`, "part 1"},
+		{"phase on gemini", `"hops": [[{"say": ["a"], "phase": "commentary"}]]`, "openai only"},
+		{"phase alone", `"hops": [[{"call": "ping", "phase": "commentary"}]], "engines": ["openai"]`, "phase goes on"},
 		{"bad signature", `"hops": [[{"say": ["a"], "signature": "%%"}]]`, "signature"},
 		{"signature alone", `"hops": [[{"wait": "g", "signature": "YQ=="}]]`, "signature goes on"},
 		{"bad respond_with", `"clause": "1", "brain": {"respond_with": "only:"}`, "respond_with"},

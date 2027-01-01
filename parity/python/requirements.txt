@@ -2162,9 +2162,9 @@ urllib3==2.8.0 \
     # via
     #   botocore
     #   requests
-voqalize-agent-sdk==0.18.0 \
-    --hash=sha256:1853eca9d4ae28c13da9458c1ead609a4f5c66474ca6ea0c2776710fcb3e0720 \
-    --hash=sha256:74d521669491e1c0e613239f8d14615ae9c853beb2ee8ab564a17872c6142b6e
+voqalize-agent-sdk==0.19.0 \
+    --hash=sha256:00bf991b3cf14ffc8da9c97c4bf9a22602ce843b5ef4d1a4ec128b5e6445fea1 \
+    --hash=sha256:4b82942ca4a460068d83f77b41bc692b783ecadf56be27287da05e6a24a81adf
 websockets==17.4 \
     --hash=sha256:00ad98e4bb0df7a6711c645eec16d5a9fdf99f0692bd4f5b6cb85a68677ba8df \
     --hash=sha256:0132e3cbd3f5cfc1ec77588961b302d72a02e2603b82c2c23fd5fb59dc4fa206 \

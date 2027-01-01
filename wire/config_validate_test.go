@@ -10,7 +10,7 @@ import (
 // SttConfig make when they are built. Ported from the Python SDK's
 // tests/wire/test_config_pairing.py, test_stt_patience.py,
 // test_string_config.py and tests/direct/test_stt_model.py. The expected
-// messages are Python 0.18.0's vstr(ConfigError), copied from a run of it.
+// messages are Python 0.19.0's vstr(ConfigError), copied from a run of it.
 
 func vstr(s string) *string { return &s }
 func vint(n int) *int       { return &n }
@@ -21,7 +21,7 @@ const (
 		"even when they differ."
 	emptyTail    = " is an empty string. Leave it as None to keep the current setting, or name one."
 	patienceTail = ", outside the range 0 to 10. It is a scale, not a duration in milliseconds or frames: " +
-		"0 answers as soon as it can and 10 waits longest. Unset takes the deployment's calibration, which is 7."
+		"0 answers as soon as it can and 10 waits longest. Unset takes the deployment's calibration, which is 3."
 	mismatchTail = ". stt.language is the deprecated spelling of the primary language, the first of " +
 		"stt.languages: give stt.languages alone."
 )

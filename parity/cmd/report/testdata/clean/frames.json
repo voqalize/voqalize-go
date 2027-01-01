@@ -1,5 +1,5 @@
 {
-  "source": "voqalize-agent-sdk 0.18.0",
+  "source": "voqalize-agent-sdk 0.19.0",
   "cases": [
     {"name": "decode_unknown_body", "direction": "to_brain", "frame": "Envelope", "fields": {}, "hex": "ba3e020801", "decode_only": true, "expect": {"kind": "unknown", "ratio": 1.0, "tags": ["a", "b"]}, "expect_lenient": null},
     {"name": "error_internal", "direction": "from_brain", "frame": "ErrorFrame", "fields": {"code": "internal", "message": "boom"}, "hex": "0a04", "decoded": {"code": "internal", "message": "boom"}},

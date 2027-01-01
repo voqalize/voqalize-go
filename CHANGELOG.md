@@ -3,6 +3,29 @@
 What changed for a program that uses this module, and what to do about it. Before
 1.0 a minor version may change behaviour; every such change is listed here.
 
+## v0.5.0
+
+Matches `voqalize-agent-sdk` 0.19.0. No change is needed in your code.
+
+### Changed
+
+- **`OpenAIBrain`: an answer the model writes twice is spoken once.** A response
+  can hold more than one message, and OpenAI labels each: `commentary` on the way
+  to the answer, `final_answer` for the answer. `gpt-6-luna` often writes its
+  answer as both, in the same words or nearly, and the caller heard both. Now
+  commentary is spoken only when no other message follows it in the response.
+  - A line the model says ahead of a tool call is still spoken ahead of it. The
+    two now go out when the response ends, a moment after the call is written.
+  - An answer is never held back, and neither is a message with no label, as
+    other servers and older models write them.
+  - Commentary left out is not kept in the conversation. A DEBUG line says so.
+- **`OpenAIBrain`: two answers in one response have a space between them** when
+  the model wrote none.
+- **`OpenAIBrain`: a message goes back to the model with its label**, as OpenAI
+  asks: without one, a line said ahead of a call can be read as a finished answer.
+- The error for an end-of-turn patience that is out of range names the right
+  default.
+
 ## v0.4.1
 
 ### Fixed

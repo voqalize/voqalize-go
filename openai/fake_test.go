@@ -55,6 +55,28 @@ func refuse(text string) event {
 		"content_index": 0, "delta": text, "sequence_number": 1}
 }
 
+// phased is one message of a response as the API sends it, under its phase;
+// "" is a message that says none.
+func phased(index int, phase string, pieces ...string) []event {
+	item := map[string]any{"type": "message", "id": fmt.Sprintf("msg_%d", index), "role": "assistant",
+		"status": "in_progress", "content": []any{}}
+	if phase != "" {
+		item["phase"] = phase
+	}
+	out := []event{{"type": "response.output_item.added", "output_index": index, "sequence_number": 0, "item": item}}
+	for _, text := range pieces {
+		e := say(text)
+		e["item_id"], e["output_index"] = item["id"], index
+		out = append(out, e)
+	}
+	whole := map[string]any{"type": "message", "id": item["id"], "role": "assistant", "status": "completed",
+		"content": []any{map[string]any{"type": "output_text", "text": strings.Join(pieces, ""), "annotations": []any{}}}}
+	if phase != "" {
+		whole["phase"] = phase
+	}
+	return append(out, event{"type": "response.output_item.done", "output_index": index, "sequence_number": 0, "item": whole})
+}
+
 func callEv(name, arguments, callID string) event {
 	return event{"type": "response.output_item.done", "output_index": 0, "sequence_number": 2,
 		"item": map[string]any{"type": "function_call", "id": "fc_1", "call_id": callID, "name": name,

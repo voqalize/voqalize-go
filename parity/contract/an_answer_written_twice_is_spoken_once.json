@@ -1,0 +1,69 @@
+{
+  "name": "an_answer_written_twice_is_spoken_once",
+  "about": "A response whose commentary and final answer say the same: only the answer is spoken, and only it goes back, with its phase.",
+  "clause": "1",
+  "engines": [
+    "openai"
+  ],
+  "hops": [
+    [
+      {
+        "say": [
+          "It is ",
+          "ten."
+        ],
+        "phase": "commentary"
+      },
+      {
+        "say": [
+          "It is ",
+          "ten."
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "finalize": {
+        "unit": 1,
+        "heard": "It is ten."
+      }
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "shape",
+      "step": 1,
+      "equals": [
+        "[",
+        "It is ",
+        "ten.",
+        "]"
+      ]
+    },
+    {
+      "check": "said",
+      "equals": [
+        "It is ten.",
+        "Ok."
+      ]
+    },
+    {
+      "check": "units_balance"
+    }
+  ]
+}

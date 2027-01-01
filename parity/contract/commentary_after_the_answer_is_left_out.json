@@ -1,0 +1,53 @@
+{
+  "name": "commentary_after_the_answer_is_left_out",
+  "about": "Commentary that follows the final answer is not spoken.",
+  "clause": "1",
+  "engines": [
+    "openai"
+  ],
+  "hops": [
+    [
+      {
+        "say": [
+          "It is ten."
+        ],
+        "phase": "final_answer"
+      },
+      {
+        "say": [
+          "It is ten."
+        ],
+        "phase": "commentary"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "shape",
+      "step": 1,
+      "equals": [
+        "[",
+        "It is ten.",
+        "]"
+      ]
+    },
+    {
+      "check": "units_balance"
+    }
+  ]
+}

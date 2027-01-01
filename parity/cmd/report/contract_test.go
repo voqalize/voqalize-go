@@ -42,7 +42,7 @@ func contractInputs(t *testing.T) *Inputs {
 			Context: []string{"user: hello", "model: Hi."},
 		}}}
 	}
-	py := &contract.Results{Source: "voqalize-agent-sdk 0.18.0"}
+	py := &contract.Results{Source: "voqalize-agent-sdk 0.19.0"}
 	gor := &contract.Results{Source: "go"}
 	for _, s := range scripts {
 		for _, e := range s.EnginesOf() {

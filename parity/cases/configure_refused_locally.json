@@ -36,7 +36,7 @@
           "[message go] configure !Unsupported: configure: the Voqalize serving this session does not support it (it did not advertise 'redial'). Check the matching session.can_* property before calling.",
           "[message go] configure !Unsupported: configure: the Voqalize serving this session does not support it (it did not advertise 'late'). Check the matching session.can_* property before calling.",
           "[message go] configure !ConfigError: This configuration sets tts.language but not stt.language. A language has two legs — the recognizer and the recorded speaker — and moving one without the other is silent: the words stay right and only the voice is wrong. Set both, even when they differ.",
-          "[message go] configure !ConfigError: stt.patience is 11, outside the range 0 to 10. It is a scale, not a duration in milliseconds or frames: 0 answers as soon as it can and 10 waits longest. Unset takes the deployment's calibration, which is 7."
+          "[message go] configure !ConfigError: stt.patience is 11, outside the range 0 to 10. It is a scale, not a duration in milliseconds or frames: 0 answers as soon as it can and 10 waits longest. Unset takes the deployment's calibration, which is 3."
         ]
       }
     },

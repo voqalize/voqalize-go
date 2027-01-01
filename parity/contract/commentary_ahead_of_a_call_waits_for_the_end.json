@@ -1,0 +1,50 @@
+{
+  "name": "commentary_ahead_of_a_call_waits_for_the_end",
+  "about": "Commentary and the call after it are held while the response goes on, and go out in order when it ends.",
+  "clause": "1",
+  "engines": [
+    "openai"
+  ],
+  "hops": [
+    [
+      {
+        "say": [
+          "One moment."
+        ],
+        "phase": "commentary"
+      },
+      {
+        "call": "show",
+        "args": {
+          "name": "glucose"
+        }
+      },
+      {
+        "wait": "g"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "open": "g"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "units_balance"
+    }
+  ]
+}
