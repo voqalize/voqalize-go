@@ -31,7 +31,8 @@ const (
 // docstring). It is always held by pointer: the voice core finds parts again
 // by identity.
 //
-//   - kindText: text.
+//   - kindText: text, and phase, what OpenAI calls the message it came in
+//     ("" when it does not say).
 //   - kindReasoning: raw, the provider's reasoning item as it came (Python's
 //     item.model_dump(exclude_none=True, mode="json") without "status").
 //   - kindCall: callID, name, arguments (the model's JSON text).
@@ -41,6 +42,7 @@ const (
 type part struct {
 	kind      string
 	text      string
+	phase     string
 	raw       json.RawMessage
 	callID    string
 	name      string
@@ -218,6 +220,15 @@ func (p *provider) ModelStream(ctx context.Context, contents []*turn, r *request
 			return
 		}
 		defer stream.Close()
+		answer := newResponse()
+		pass := func(chunks []voice.ModelChunk) bool {
+			for _, chunk := range chunks {
+				if !yield(chunk, nil) {
+					return false
+				}
+			}
+			return true
+		}
 		for {
 			if err := ctx.Err(); err != nil {
 				yield(voice.ModelChunk{}, err)
@@ -226,17 +237,24 @@ func (p *provider) ModelStream(ctx context.Context, contents []*turn, r *request
 			if !stream.Next() {
 				break
 			}
-			chunk, ok, err := chunkOf(stream.Current())
+			chunks, err := answer.read(stream.Current())
 			if err != nil {
 				yield(voice.ModelChunk{}, err)
 				return
 			}
-			if ok && !yield(chunk, nil) {
+			if !pass(chunks) {
 				return
 			}
 		}
-		if err := stream.Err(); err != nil {
-			yield(voice.ModelChunk{}, err)
+		err := stream.Err()
+		if err == nil {
+			err = ctx.Err()
 		}
+		if err != nil {
+			yield(voice.ModelChunk{}, err)
+			return
+		}
+		// A server that ends its stream without a final event.
+		pass(answer.ended())
 	}
 }

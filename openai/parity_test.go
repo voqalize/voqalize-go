@@ -50,7 +50,14 @@ type pyRequest struct {
 		} `json:"choice"`
 	} `json:"request"`
 	Events []json.RawMessage `json:"events"`
-	Body   json.RawMessage   `json:"body"`
+	// Read is what Python's _model_stream passed on of the events.
+	Read []readPart      `json:"read"`
+	Body json.RawMessage `json:"body"`
+}
+
+type readPart struct {
+	Kind string `json:"kind"`
+	Text string `json:"text"`
 }
 
 func loadScenarios(t *testing.T) []pyScenario {
@@ -90,6 +97,7 @@ func goTurns(t *testing.T, r pyRequest) []*turn {
 			var d struct {
 				Type      string `json:"type"`
 				Text      string `json:"text"`
+				Phase     string `json:"phase"`
 				CallID    string `json:"call_id"`
 				Name      string `json:"name"`
 				Arguments string `json:"arguments"`
@@ -98,7 +106,7 @@ func goTurns(t *testing.T, r pyRequest) []*turn {
 			if err := json.Unmarshal(raw, &d); err != nil {
 				t.Fatal(err)
 			}
-			p := &part{kind: d.Type, text: d.Text, callID: d.CallID, name: d.Name, arguments: d.Arguments, output: d.Output}
+			p := &part{kind: d.Type, text: d.Text, phase: d.Phase, callID: d.CallID, name: d.Name, arguments: d.Arguments, output: d.Output}
 			if d.Type == kindReasoning {
 				var buf bytes.Buffer
 				if err := json.Compact(&buf, raw); err != nil {
@@ -265,27 +273,21 @@ func TestRequestParityWithPython(t *testing.T) {
 				}
 				choice := voice.ToolChoice{Mode: voice.ChoiceMode(r.Request.Choice.Mode), Name: r.Request.Choice.Name}
 				req := p.TurnRequest(declaredTools(t, r), choice)
-				var parts int
+				var read []readPart
 				for chunk, err := range p.ModelStream(context.Background(), goTurns(t, r), req) {
 					if err != nil {
 						t.Fatalf("request %d: stream: %v", i, err)
 					}
-					parts += len(chunk.Parts)
+					for _, p := range chunk.Parts {
+						read = append(read, readPart{string(p.Kind), p.Text})
+					}
 				}
 				h.mu.Lock()
 				body := h.bodies[0]
 				h.mu.Unlock()
 				sameJSON(t, fmt.Sprintf("request %d body", i), body, r.Body)
-				wantParts := 0
-				for _, e := range r.Events {
-					var head struct{ Type string }
-					_ = json.Unmarshal(e, &head)
-					if head.Type != "response.completed" {
-						wantParts++
-					}
-				}
-				if parts != wantParts {
-					t.Errorf("request %d: read %d parts, want %d", i, parts, wantParts)
+				if !slices.Equal(read, r.Read) {
+					t.Errorf("request %d: read %v, want %v", i, read, r.Read)
 				}
 			}
 		})

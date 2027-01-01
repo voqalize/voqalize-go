@@ -75,7 +75,7 @@ func (c Config) Validate() error {
 			return configError(
 				"stt.patience is %d, outside the range %d to %d. It is a scale, not a duration in "+
 					"milliseconds or frames: %d answers as soon as it can and %d waits longest. "+
-					"Unset takes the deployment's calibration, which is 7.",
+					"Unset takes the deployment's calibration, which is 3.",
 				*p, PatienceMin, PatienceMax, PatienceMin, PatienceMax)
 		}
 	}

@@ -47,6 +47,16 @@ def say(text: str) -> dict[str, Any]:
     }
 
 
+def phased(index: int, phase: str, *pieces: str) -> list[dict[str, Any]]:
+    """One message of a response, as the API sends it, under its phase."""
+    item = {"type": "message", "id": f"msg_{index}", "role": "assistant", "phase": phase}
+    added = {"type": "response.output_item.added", "output_index": index, "sequence_number": 0}
+    return [
+        {**added, "item": {**item, "status": "in_progress", "content": []}},
+        *({**say(text), "item_id": item["id"], "output_index": index} for text in pieces),
+    ]
+
+
 def refuse(text: str) -> dict[str, Any]:
     return {
         "type": "response.refusal.delta",
@@ -172,6 +182,7 @@ async def run(name: str, options: dict[str, Any], steps: list[Any], script: list
     original = brain._model_stream  # pyright: ignore[reportPrivateUsage]
 
     def model_stream(contents: Any, request: Any) -> Any:
+        read: list[dict[str, Any]] = []
         seen.append(
             {
                 "contents": [{"role": t.role, "parts": copy.deepcopy(t.parts)} for t in contents],
@@ -179,9 +190,16 @@ async def run(name: str, options: dict[str, Any], steps: list[Any], script: list
                     "tools": [t.name for t in request.tools],
                     "choice": {"mode": request.choice.mode, "name": request.choice.name or ""},
                 },
+                "read": read,
             }
         )
-        return original(contents, request)
+
+        async def recorded() -> Any:
+            async for chunk in original(contents, request):
+                read.extend({"kind": p.kind, "text": p.text} for p in chunk.parts)
+                yield chunk
+
+        return recorded()
 
     brain._model_stream = model_stream  # type: ignore[method-assign]
     session: Any = Session()
@@ -306,6 +324,33 @@ SCENARIOS: list[tuple[str, dict[str, Any], list[Any], list[list[dict[str, Any]]]
         [{"user": "go"}, {"finalize": [1, "First.", "First."]}, {"finalize": [2, "Second.", "Second."]}, {"user": "next"}],
         [
             [say("First."), call("open_section", '{"section": "security"}', "c3"), say("Second."), done()],
+            [say("Ok."), done()],
+        ],
+    ),
+    # test_what_a_message_was_goes_back_with_it
+    (
+        "phases",
+        {},
+        [{"user": "open it"}, {"user": "again"}, {"user": "next"}],
+        [
+            [*phased(0, "commentary", "Let me ", "look."), call("open_section", '{"section": "pricing"}'), done()],
+            [*phased(0, "commentary", "Here."), *phased(1, "final_answer", "Here."), done()],
+            [*phased(0, "final_answer", "One."), *phased(1, "final_answer", "Two."), done()],
+        ],
+    ),
+    # test_an_answer_after_a_call_replaces_the_line_ahead_of_it (+ the next request)
+    (
+        "answer_after_a_call",
+        {},
+        [{"user": "open it"}, {"user": "next"}],
+        [
+            [
+                thought(),
+                *phased(1, "commentary", "It is ten."),
+                call("open_section", '{"section": "pricing"}'),
+                *phased(3, "final_answer", "It is ten."),
+                done(),
+            ],
             [say("Ok."), done()],
         ],
     ),

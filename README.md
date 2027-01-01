@@ -90,7 +90,7 @@ Every signature is on [pkg.go.dev](https://pkg.go.dev/github.com/voqalize/voqali
 ## The Python SDK
 
 v0.4.1 matches [`voqalize-agent-sdk`](https://pypi.org/project/voqalize-agent-sdk/)
-0.18.0. Python is the reference, and the tests in [`parity/`](parity/) compare the
+0.19.0. Python is the reference, and the tests in [`parity/`](parity/) compare the
 two in CI. The Go SDK has its own version numbers. `LiteLLMBrain` and
 `GeminiInteractionsBrain` are only in Python.
 

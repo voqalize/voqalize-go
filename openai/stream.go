@@ -13,17 +13,11 @@ import (
 	"github.com/voqalize/voqalize-go/voice"
 )
 
-// chunkOf reads one stream event (Python's match in
-// OpenAIBrain._model_stream): ok false for an event that carries nothing the
-// core reads; an error for a failed response or an error event.
+// chunkOf reads one stream event other than a message's (response.read has
+// those): ok false for an event that carries nothing the core reads; an error
+// for a failed response or an error event.
 func chunkOf(ev responses.ResponseStreamEventUnion) (chunk voice.ModelChunk, ok bool, err error) {
 	switch ev.Type {
-	case "response.output_text.delta", "response.refusal.delta":
-		if ev.Delta == "" {
-			return chunk, false, nil
-		}
-		p := &part{kind: kindText, text: ev.Delta}
-		return voice.ModelChunk{Parts: []voice.ModelPart{{Kind: voice.KindText, Raw: p, Text: ev.Delta}}}, true, nil
 	case "response.output_item.done":
 		switch ev.Item.Type {
 		case "function_call":

@@ -79,8 +79,8 @@ func toolChoice(c voice.ToolChoice) responses.ResponseNewParamsToolChoiceUnion {
 
 // input is the context as Responses API input items (Python's _input).
 //
-// A model turn's text pieces become one assistant message per run of text, in
-// place among its calls. A reasoning item goes back only ahead of something
+// A model turn's text pieces become one assistant message per run of text of
+// one phase, in place among its calls. A reasoning item goes back only ahead of something
 // it produced: one whose words were all cut by a barge-in has nothing after
 // it, and the API refuses reasoning that precedes nothing.
 func input(contents []*turn) responses.ResponseInputParam {
@@ -88,7 +88,7 @@ func input(contents []*turn) responses.ResponseInputParam {
 	for _, t := range contents {
 		switch t.role {
 		case "user":
-			items = append(items, message(responses.EasyInputMessageRoleUser, t.text()))
+			items = append(items, message(responses.EasyInputMessageRoleUser, t.text(), ""))
 			continue
 		case "results":
 			for _, p := range t.parts {
@@ -102,16 +102,20 @@ func input(contents []*turn) responses.ResponseInputParam {
 			continue
 		}
 		var words strings.Builder
-		said := false
+		said, phase := false, ""
 		flush := func() {
 			if said {
-				items = append(items, message(responses.EasyInputMessageRoleAssistant, words.String()))
+				items = append(items, message(responses.EasyInputMessageRoleAssistant, words.String(), phase))
 				words.Reset()
 				said = false
 			}
 		}
 		for i, p := range t.parts {
 			if p.kind == kindText {
+				if p.phase != phase {
+					flush()
+				}
+				phase = p.phase
 				words.WriteString(p.text)
 				said = true
 				continue
@@ -147,10 +151,13 @@ func producedSomething(rest []*part) bool {
 	return false
 }
 
-// message is an easy input message: {"role": role, "content": text}.
-func message(role responses.EasyInputMessageRole, text string) responses.ResponseInputItemUnionParam {
+// message is an easy input message: {"role": role, "content": text}, and the
+// phase OpenAI gave it, if any: a line said ahead of a call that comes back
+// without one can be read as a finished answer.
+func message(role responses.EasyInputMessageRole, text, phase string) responses.ResponseInputItemUnionParam {
 	return responses.ResponseInputItemUnionParam{OfMessage: &responses.EasyInputMessageParam{
 		Role:    role,
 		Content: responses.EasyInputMessageContentUnionParam{OfString: param.NewOpt(text)},
+		Phase:   responses.EasyInputMessagePhase(phase),
 	}}
 }

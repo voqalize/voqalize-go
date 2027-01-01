@@ -1,0 +1,56 @@
+{
+  "name": "held_commentary_of_a_stream_that_never_finishes_is_spoken",
+  "about": "A stream that ends with no final event while commentary is held: it is spoken, and the call after it runs.",
+  "clause": "1",
+  "engines": [
+    "openai"
+  ],
+  "hops": [
+    {
+      "items": [
+        {
+          "say": [
+            "One moment."
+          ],
+          "phase": "commentary"
+        },
+        {
+          "call": "show",
+          "args": {
+            "name": "glucose"
+          }
+        }
+      ],
+      "finish": "none"
+    },
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "shape",
+      "step": 1,
+      "equals": [
+        "[",
+        "One moment.",
+        "]"
+      ]
+    },
+    {
+      "check": "units_balance"
+    }
+  ]
+}

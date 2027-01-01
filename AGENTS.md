@@ -26,7 +26,7 @@ The Go brain SDK for Voqalize (`github.com/voqalize/voqalize-go`): a Go port of 
 recorded difference, or a recorded reason it is not in Go. The parity bench in `parity/` proves this,
 and CI runs it.
 
-The current pin is in `parity/PIN` (`voqalize-agent-sdk==0.18.0`). The wire schema in
+The current pin is in `parity/PIN` (`voqalize-agent-sdk==0.19.0`). The wire schema in
 `proto/voqalize/frames/frames.proto` is a byte-exact copy of the matching voqalize tag in `proto/PIN`.
 Never edit the proto by hand.
 

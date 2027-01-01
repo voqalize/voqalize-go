@@ -1,0 +1,67 @@
+{
+  "name": "commentary_ahead_of_a_call_is_spoken_ahead_of_it",
+  "about": "A line said on the way to a tool call is spoken, the tool runs after it, and the line goes back as commentary.",
+  "clause": "1",
+  "engines": [
+    "openai"
+  ],
+  "hops": [
+    [
+      {
+        "say": [
+          "One moment."
+        ],
+        "phase": "commentary"
+      },
+      {
+        "call": "ping"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Pong."
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    [
+      {
+        "say": [
+          "Ok."
+        ]
+      }
+    ]
+  ],
+  "steps": [
+    {
+      "user": "hello"
+    },
+    {
+      "user": "again"
+    }
+  ],
+  "assert": [
+    {
+      "check": "tools",
+      "equals": [
+        "ping {}"
+      ]
+    },
+    {
+      "check": "context",
+      "equals": [
+        "user: hello",
+        "model: One moment.",
+        "call: ping{}",
+        "result: ping -> pong",
+        "model: Pong.",
+        "user: again",
+        "model: Ok."
+      ]
+    },
+    {
+      "check": "units_balance"
+    }
+  ]
+}

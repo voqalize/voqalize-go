@@ -15,7 +15,7 @@
 # - A Speech item is a call on the Speaker interface (D2; Speaker is an interface, owner
 #   2026-12-14: Start() (int64, error) / Chunk(string) error / End() error), so Stage.Cued and VoiceCore can
 #   wrap it.
-python: voqalize-agent-sdk 0.18.0
+python: voqalize-agent-sdk 0.19.0
 golden_required: true
 items:
 

@@ -3,7 +3,7 @@
 The parity bench proves the Go SDK matches the Python SDK, which is always the
 reference. This file defines every file the bench reads or writes. The Python
 release the bench compares against is pinned in `parity/PIN`
-(`voqalize-agent-sdk==0.18.0`); the wire definition is
+(`voqalize-agent-sdk==0.19.0`); the wire definition is
 `proto/voqalize/frames/frames.proto` from the matching voqalize tag
 (`proto/PIN`).
 
@@ -44,7 +44,7 @@ cannot pass on a stale `go.json`. CI (`.github/workflows/parity.yml`) runs
 ```json
 {
   "language": "python",
-  "source": "voqalize-agent-sdk 0.18.0",
+  "source": "voqalize-agent-sdk 0.19.0",
   "items": [
     {"id": "voqalize.sdk.Brain.on_user_message",
      "kind": "method",
@@ -56,7 +56,7 @@ cannot pass on a stale `go.json`. CI (`.github/workflows/parity.yml`) runs
 ```
 
 - `language`: `"python"` or `"go"`.
-- `source`: `"voqalize-agent-sdk 0.18.0"` for Python;
+- `source`: `"voqalize-agent-sdk 0.19.0"` for Python;
   `"github.com/voqalize/voqalize-go@<git describe or 'dev'>"` for Go.
 - Item fields:
   - `id` (string, unique).
@@ -264,7 +264,7 @@ How Python items read:
 ## Golden frames (`parity/golden/frames.json`)
 
 ```json
-{"source": "voqalize-agent-sdk 0.18.0",
+{"source": "voqalize-agent-sdk 0.19.0",
  "cases": [{"name": "session_start", "direction": "to_brain", "frame": "SessionStartFrame",
             "fields": {"session_id": "s1"}, "hex": "0a02…"}]}
 ```
@@ -430,7 +430,7 @@ How the report compares (per case, per part):
 ## `parity/surface.yaml`
 
 ```yaml
-python: voqalize-agent-sdk 0.18.0
+python: voqalize-agent-sdk 0.19.0
 items:
   voqalize.sdk.Brain:            {status: pending, phase: 1, go: voqalize.Brain}
   voqalize.sdk.litellm.LiteLLMBrain: {status: not_in_go, reason: "LiteLLM is a Python-only library (D1)"}
@@ -1034,7 +1034,7 @@ brains exactly as the table says (with the error kinds), add it to
 ### Results (`parity/cases/results/{python,go}.json`)
 
 ```json
-{"source": "voqalize-agent-sdk 0.18.0",
+{"source": "voqalize-agent-sdk 0.19.0",
  "cases": [{"name": "inv_watermark_one_way",
             "steps": [{"frames": [...], "log": [...], "returned": true}],
             "ended": "ok"}]}
@@ -1420,7 +1420,7 @@ Each records `<name> <args as compact sorted JSON> session=<true|false>`
   whose counts are plain `int32`, cannot tell it from absent; OpenAI
   `usage`: `input_tokens`, `cached_tokens`, `output_tokens` = output +
   reasoning, `reasoning_tokens`, zeros included). Items, exactly one key
-  each (`signature` aside):
+  each (`signature` and `phase` aside):
   - `{"say": [chunks]}`: each chunk its own stream event (Gemini: a chunk
     with one text part, an empty chunk none; OpenAI:
     `response.output_text.delta`).
@@ -1443,6 +1443,10 @@ Each records `<name> <args as compact sorted JSON> session=<true|false>`
     the j-th item's call with id `call_<i>_<j>_<name>`.
   - `"signature": base64` beside a `say`, `call` or `thought`: the Gemini
     `thought_signature` of the item's first part (OpenAI ignores it).
+  - `"phase": name` beside a `say` (the script must run on OpenAI only):
+    what OpenAI calls the message, `commentary` or `final_answer`. The
+    stream then opens the message with a `response.output_item.added` that
+    carries it. Without one, no such event is sent.
   When a request may not call a tool (Gemini tool config mode `NONE`, OpenAI
   `tool_choice` `"none"`), the fake drops the hop's calls, as `engines.py`
   does: the model answers instead. OpenAI's stream starts with

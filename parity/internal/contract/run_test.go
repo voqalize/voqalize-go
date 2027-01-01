@@ -701,6 +701,11 @@ func openaiEvents(hop Hop) []openaiEvent {
 		case it.Raise != nil:
 			out = append(out, openaiEvent{raise: *it.Raise})
 		case it.Say != nil:
+			if it.Phase != "" {
+				ev(map[string]any{"type": "response.output_item.added", "output_index": i, "item": map[string]any{
+					"type": "message", "id": fmt.Sprintf("msg_%d", i), "role": "assistant", "status": "in_progress",
+					"content": []any{}, "phase": it.Phase}})
+			}
 			for _, c := range it.Say {
 				ev(map[string]any{"type": "response.output_text.delta", "item_id": fmt.Sprintf("msg_%d", i),
 					"output_index": i, "content_index": 0, "delta": c, "logprobs": []any{}})

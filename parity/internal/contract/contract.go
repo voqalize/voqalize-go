@@ -32,7 +32,7 @@ var Engines = []string{"gemini", "openai"}
 var Clauses = []string{"1", "2", "3", "4", "5", "6", "7", "8", "9", "steps"}
 
 // Tests are the 21 tests of test_brain_contract.py (voqalize-agent-sdk
-// 0.18.0). Every one must be some script's "test".
+// 0.19.0). Every one must be some script's "test".
 var Tests = []string{
 	"test_a_plain_turn_is_one_unit",
 	"test_a_silent_hop_opens_no_unit",
@@ -160,7 +160,10 @@ func (h Hop) NoCalls() Hop {
 // RawArgs as the exact JSON text), Thought (a reasoning part), Wait (the
 // stream stops until a step opens this gate), Raise and Chunk.
 type Item struct {
-	Say     []string        `json:"say,omitempty"`
+	Say []string `json:"say,omitempty"`
+	// Phase: what OpenAI calls the message a say is, such as "commentary"
+	// (OpenAI only).
+	Phase   string          `json:"phase,omitempty"`
 	Call    string          `json:"call,omitempty"`
 	Args    json.RawMessage `json:"args,omitempty"`
 	RawArgs *string         `json:"raw_args,omitempty"`
@@ -421,6 +424,14 @@ func (s Script) Check() error {
 					return fmt.Errorf("hop %d item %d: signature: %v", i+1, j+1, err)
 				}
 			}
+			if it.Phase != "" {
+				if it.Say == nil {
+					return fmt.Errorf("hop %d item %d: a phase goes on a say", i+1, j+1)
+				}
+				if slices.Contains(s.EnginesOf(), "gemini") {
+					return fmt.Errorf("hop %d item %d: phase is OpenAI's: the script must run on openai only", i+1, j+1)
+				}
+			}
 			if it.Chunk != nil {
 				if slices.Contains(s.EnginesOf(), "openai") {
 					return fmt.Errorf("hop %d item %d: chunk is Gemini's: the script must run on gemini only", i+1, j+1)
@@ -432,7 +443,7 @@ func (s Script) Check() error {
 							kinds++
 						}
 					}
-					if kinds != 1 || in.Wait != "" || in.Raise != nil || in.Chunk != nil || in.Signature != "" {
+					if kinds != 1 || in.Wait != "" || in.Raise != nil || in.Chunk != nil || in.Signature != "" || in.Phase != "" {
 						return fmt.Errorf("hop %d item %d part %d: exactly one of say, call, thought", i+1, j+1, k+1)
 					}
 				}

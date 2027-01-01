@@ -1,4 +1,4 @@
-python: voqalize-agent-sdk 0.18.0
+python: voqalize-agent-sdk 0.19.0
 golden_required: true
 items:
   voqalize.sdk: {status: same, go: voqalize}

@@ -1,8 +1,8 @@
 # Parity report
 
-- Python: voqalize-agent-sdk 0.18.0
+- Python: voqalize-agent-sdk 0.19.0
 - Go: github.com/voqalize/voqalize-go@dev
-- surface.yaml matches: voqalize-agent-sdk 0.18.0
+- surface.yaml matches: voqalize-agent-sdk 0.19.0
 - Result: PASS (0 errors)
 
 ## Layer 1: interface

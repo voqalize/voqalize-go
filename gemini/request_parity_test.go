@@ -3,7 +3,7 @@ package gemini
 // The requests GeminiBrain sends, compared with Python's.
 //
 // testdata/requests/python.json is what Python's GeminiBrain (voqalize-agent-
-// sdk 0.18.0 on google-genai 3.9.0) POSTs for each scenario of
+// sdk 0.19.0 on google-genai 3.9.0) POSTs for each scenario of
 // testdata/requests/probe.py: its own _turn_request / _answer_now_request /
 // _retry_note_turn / _model_stream on a real client whose transport records
 // the body. Regenerate with `make parity-python`, then

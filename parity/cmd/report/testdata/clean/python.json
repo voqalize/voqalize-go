@@ -1,6 +1,6 @@
 {
   "language": "python",
-  "source": "voqalize-agent-sdk 0.18.0",
+  "source": "voqalize-agent-sdk 0.19.0",
   "items": [
     {"id": "voqalize.sdk", "kind": "module", "parent": null, "signature": ""},
     {"id": "voqalize.sdk.Brain", "kind": "class", "parent": "voqalize.sdk", "signature": "", "aliases": ["voqalize.sdk.brain.Brain"]},

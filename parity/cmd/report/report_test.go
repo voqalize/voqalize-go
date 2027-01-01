@@ -508,8 +508,8 @@ func TestParseSurfaceMap(t *testing.T) {
 	cases := []struct {
 		name, src, wantErr string
 	}{
-		{"placeholder", "python: voqalize-agent-sdk 0.18.0\nitems: {}\ngo_only: {}\n", ""},
-		{"empty maps omitted", "python: voqalize-agent-sdk 0.18.0\n", ""},
+		{"placeholder", "python: voqalize-agent-sdk 0.19.0\nitems: {}\ngo_only: {}\n", ""},
+		{"empty maps omitted", "python: voqalize-agent-sdk 0.19.0\n", ""},
 		{"unknown entry key", "python: x\nitems:\n  a: {status: same, go: b, why: c}\n", "field why not found"},
 		{"unknown top key", "python: x\nextra: 1\n", "field extra not found"},
 		{"duplicate key", "python: x\nitems:\n  a: {status: same, go: b}\n  a: {status: same, go: b}\n", "already defined"},
@@ -549,7 +549,7 @@ func TestPlaceholderSurfaceYAML(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if m.Python != "voqalize-agent-sdk 0.18.0" {
+	if m.Python != "voqalize-agent-sdk 0.19.0" {
 		t.Errorf("python = %q", m.Python)
 	}
 }
@@ -607,7 +607,7 @@ func TestRunErrorsExit1AndStillWritesReport(t *testing.T) {
 		}
 		os.WriteFile(filepath.Join(dir, f), b, 0o644)
 	}
-	os.WriteFile(filepath.Join(dir, "surface.yaml"), []byte("python: voqalize-agent-sdk 0.18.0\nitems: {}\ngo_only: {}\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "surface.yaml"), []byte("python: voqalize-agent-sdk 0.19.0\nitems: {}\ngo_only: {}\n"), 0o644)
 	p := cleanPaths(dir)
 	var stdout, stderr bytes.Buffer
 	code := run([]string{"-python", p.Python, "-go", p.Go, "-surface", p.Surface,
