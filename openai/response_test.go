@@ -267,3 +267,24 @@ func TestAPhaseIsOneMessage(t *testing.T) {
 		t.Errorf("sent %v, want %v", got, want)
 	}
 }
+
+// What was held goes out ahead of the chunk that says the response is over,
+// which carries its usage.
+func TestHeldWordsGoOutAheadOfTheEnd(t *testing.T) {
+	r := newResponse()
+	var got []voice.ModelChunk
+	for _, e := range slices.Concat(phased(0, phaseCommentary, "One moment."), []event{openPricing(), done()}) {
+		var ev responses.ResponseStreamEventUnion
+		if err := ev.UnmarshalJSON(eventJSON(t, e)); err != nil {
+			t.Fatal(err)
+		}
+		chunks, err := r.read(ev)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, chunks...)
+	}
+	if len(got) != 3 || got[0].Finished || got[1].Finished || !got[2].Finished {
+		t.Errorf("got %+v, want the line, the call, then the end", got)
+	}
+}
